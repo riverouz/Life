@@ -12,6 +12,9 @@ import { applyTheme } from "@/lib/theme";
 export function Boot() {
   useEffect(() => {
     ensureSeed();
+    // Ask the browser not to evict our IndexedDB under storage pressure: until sync is on,
+    // the phone holds the only copy.
+    void navigator.storage?.persist?.().catch(() => {});
 
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {});
