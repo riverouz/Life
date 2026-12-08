@@ -1,4 +1,4 @@
-import Dexie, { type EntityTable } from "dexie";
+import Dexie, { type Table } from "dexie";
 import type { Day } from "./dates";
 
 // Local (IndexedDB) copy of everything. The UI only ever reads from here.
@@ -69,12 +69,12 @@ export interface Meta {
 }
 
 export type LifeDB = Dexie & {
-  settings: EntityTable<Settings, "id">;
-  habits: EntityTable<Habit, "id">;
-  habitLogs: EntityTable<HabitLog, "key">;
-  water: EntityTable<WaterLog, "day">;
-  weights: EntityTable<WeightLog, "day">;
-  meta: EntityTable<Meta, "key">;
+  settings: Table<Settings, string>;
+  habits: Table<Habit, string>;
+  habitLogs: Table<HabitLog, string>;
+  water: Table<WaterLog, string>;
+  weights: Table<WeightLog, string>;
+  meta: Table<Meta, string>;
 };
 
 export function createDB(name = "life"): LifeDB {

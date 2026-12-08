@@ -1,0 +1,129 @@
+"use client";
+
+import { useState } from "react";
+import { toggleHabit } from "@/lib/actions";
+import { DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
+import { EMPTY_DAYS, useDoneDays, useHabits, useSettings, useToday, useWeights } from "@/lib/hooks";
+import { habitStats } from "@/lib/streaks";
+import { Card, CardTitle, PageHeader, Skeleton, vibrate } from "../ui";
+import { WeightSheet } from "../WeightSheet";
+import { CountdownCard } from "./CountdownCard";
+import { HabitRow } from "./HabitRow";
+import { SupplementsCard } from "./SupplementsCard";
+import { WaterCard } from "./WaterCard";
+
+const LINES = [
+  "Small steps still move you forward.",
+  "You don't have to feel like it. Just tap one.",
+  "Progress, not perfection.",
+  "One tiny thing is enough to count today.",
+  "Showing up beats being perfect.",
+  "Future you says thanks.",
+  "Easy wins first. Momentum does the rest.",
+];
+
+function greeting(tz: string) {
+  const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: tz }).format(new Date()));
+  return h < 5 ? "Still up?" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+}
+
+export function TodayScreen() {
+  const today = useToday();
+  const settings = useSettings();
+  const lists = useHabits();
+  const doneDays = useDoneDays();
+  const weights = useWeights();
+  const [weightOpen, setWeightOpen] = useState(false);
+
+  if (!today || !settings || !lists || !doneDays || !weights) {
+    return (
+      <div className="space-y-4 pt-6" aria-busy>
+        <Skeleton className="h-16 w-2/3" />
+        <Skeleton className="h-36" />
+        <Skeleton className="h-52" />
+        <Skeleton className="h-40" />
+      </div>
+    );
+  }
+
+  const daysFor = (id: string) => doneDays.get(id) ?? EMPTY_DAYS;
+  const doneCount = lists.habits.filter((h) => daysFor(h.id).has(today)).length;
+  const total = lists.habits.length;
+  const next = lists.habits.find((h) => !daysFor(h.id).has(today));
+  const line = LINES[Number(today.replaceAll("-", "")) % LINES.length];
+  const todayWeight = weights.find((w) => w.day === today);
+  const latest = weights.at(-1);
+
+  const toggle = async (id: string, day: Day) => {
+    vibrate();
+    await toggleHabit(id, day);
+  };
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        sub={formatDay(today, { weekday: "long", day: "numeric", month: "long" })}
+        title={greeting(settings.timezone || DEFAULT_TZ)}
+      />
+
+      <CountdownCard settings={settings} today={today} latestKg={latest?.weightKg} />
+
+      <Card>
+        <CardTitle
+          right={
+            <span className="tabular text-sm font-semibold text-ink-2">
+              {doneCount}/{total}
+            </span>
+          }
+        >
+          Today&apos;s habits
+        </CardTitle>
+        <p className="mb-3 text-[15px] text-ink-2">
+          {total === 0
+            ? "Add a habit in Settings to get started."
+            : doneCount === total
+              ? "All done today. That's a real win. 🎉"
+              : doneCount === 0
+                ? `Start tiny: ${next!.emoji} ${next!.name}. Just that one.`
+                : `Nice. Next tiny thing: ${next!.emoji} ${next!.name}.`}
+        </p>
+        <ul className="space-y-2">
+          {lists.habits.map((h) => (
+            <HabitRow
+              key={h.id}
+              habit={h}
+              done={daysFor(h.id).has(today)}
+              stats={habitStats(daysFor(h.id), h.startDay, today)}
+              onToggle={() => toggle(h.id, today)}
+            />
+          ))}
+        </ul>
+      </Card>
+
+      <WaterCard today={today} settings={settings} />
+
+      {settings.supplementsEnabled && lists.supplements.length > 0 && (
+        <SupplementsCard items={lists.supplements} isDone={(id) => daysFor(id).has(today)} onToggle={(id) => toggle(id, today)} />
+      )}
+
+      <Card className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-semibold tracking-wide text-ink-2 uppercase">Weight</h2>
+          <p className="tabular text-lg font-semibold">
+            {todayWeight ? `${todayWeight.weightKg.toFixed(1)} kg today ✓` : latest ? `Last: ${latest.weightKg.toFixed(1)} kg` : "Not logged yet"}
+          </p>
+        </div>
+        <button
+          onClick={() => setWeightOpen(true)}
+          className="min-h-12 rounded-2xl bg-sunken px-5 font-semibold active:scale-[0.97]"
+        >
+          {todayWeight ? "Edit" : "Log"}
+        </button>
+      </Card>
+
+      <p className="px-2 pt-2 text-center text-sm text-ink-3">{line}</p>
+
+      <WeightSheet open={weightOpen} onClose={() => setWeightOpen(false)} day={today} initialKg={todayWeight?.weightKg ?? latest?.weightKg ?? settings.startWeightKg} />
+    </div>
+  );
+}

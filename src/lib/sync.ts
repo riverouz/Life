@@ -20,7 +20,7 @@ const num = (v: unknown) => (v == null ? null : Number(v));
 
 const settingsSpec: Spec<Settings> = {
   remote: "settings",
-  local: db.settings as unknown as Table<Settings, string>,
+  local: db.settings,
   onConflict: "user_id",
   toRemote: (s) => ({
     wedding_date: s.weddingDate,

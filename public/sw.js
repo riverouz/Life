@@ -1,0 +1,77 @@
+// Life service worker: makes the app open with no signal.
+// Pages: network first (fresh after deploys), cached copy when offline.
+// Hashed build assets and icons: cache first (they never change in place).
+// Supabase and other cross-origin requests are never touched.
+
+const VERSION = "v1";
+const CACHE = `life-${VERSION}`;
+const PAGES = ["/", "/history", "/weight", "/settings"];
+const NETWORK_TIMEOUT_MS = 3500;
+
+async function precache() {
+  const cache = await caches.open(CACHE);
+  await cache.addAll(["/manifest.webmanifest", "/icons/icon-192.png"]);
+  await Promise.all(
+    PAGES.map(async (path) => {
+      const res = await fetch(path, { cache: "no-store" });
+      if (!res.ok) return;
+      const html = await res.clone().text();
+      await cache.put(path, res);
+      // Pull in the JS/CSS each page needs, so routes never visited still open offline.
+      const assets = [...new Set(html.match(/\/_next\/static\/[^"'\s)\\]+/g) || [])];
+      await Promise.all(assets.map((a) => cache.match(a).then((hit) => hit || cache.add(a).catch(() => {}))));
+    }),
+  );
+}
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(precache().then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("life-") && k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+function timeout(ms) {
+  return new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms));
+}
+
+async function networkFirstPage(request) {
+  const url = new URL(request.url);
+  const key = PAGES.includes(url.pathname) ? url.pathname : null;
+  const cache = await caches.open(CACHE);
+  try {
+    const res = await Promise.race([fetch(request), timeout(NETWORK_TIMEOUT_MS)]);
+    if (res.ok && key) cache.put(key, res.clone());
+    return res;
+  } catch {
+    return (key && (await cache.match(key))) || (await cache.match("/")) || Response.error();
+  }
+}
+
+async function cacheFirst(request) {
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const res = await fetch(request);
+  if (res.ok) cache.put(request, res.clone());
+  return res;
+}
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  if (request.mode === "navigate") {
+    event.respondWith(networkFirstPage(request));
+  } else if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
+    event.respondWith(cacheFirst(request));
+  }
+});

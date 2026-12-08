@@ -1,0 +1,164 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { WeightLog } from "@/lib/db";
+import { daysBetween, formatDay, type Day } from "@/lib/dates";
+
+export interface Point {
+  day: Day;
+  kg: number;
+  avg: number; // trailing 7-calendar-day mean
+}
+
+/** Trailing 7-day average: daily scale noise (water, salt) hides the real trend. */
+export function withAverage(logs: WeightLog[]): Point[] {
+  return logs.map((w, i) => {
+    let sum = 0;
+    let n = 0;
+    for (let j = i; j >= 0 && daysBetween(logs[j].day, w.day) < 7; j--) {
+      sum += logs[j].weightKg;
+      n++;
+    }
+    return { day: w.day, kg: w.weightKg, avg: sum / n };
+  });
+}
+
+const H = 220;
+const PAD = { top: 16, right: 64, bottom: 28, left: 40 };
+
+export function WeightChart({ points, goalKg }: { points: Point[]; goalKg: number | null }) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(340);
+  const [hover, setHover] = useState<number | null>(null);
+
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setWidth(Math.round(e.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const geo = useMemo(() => {
+    const first = points[0].day;
+    const span = Math.max(1, daysBetween(first, points.at(-1)!.day));
+    const vals = points.flatMap((p) => [p.kg, p.avg]);
+    if (goalKg != null) vals.push(goalKg);
+    let lo = Math.floor(Math.min(...vals) - 0.5);
+    let hi = Math.ceil(Math.max(...vals) + 0.5);
+    if (hi - lo < 4) {
+      const mid = (hi + lo) / 2;
+      lo = Math.floor(mid - 2);
+      hi = Math.ceil(mid + 2);
+    }
+    const iw = width - PAD.left - PAD.right;
+    const ih = H - PAD.top - PAD.bottom;
+    const x = (d: Day) => PAD.left + (points.length === 1 ? iw / 2 : (daysBetween(first, d) / span) * iw);
+    const y = (kg: number) => PAD.top + ((hi - kg) / (hi - lo)) * ih;
+    const step = Math.max(1, Math.ceil((hi - lo) / 4));
+    const ticks: number[] = [];
+    for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) ticks.push(t);
+    return { x, y, ticks, iw };
+  }, [points, goalKg, width]);
+
+  const { x, y, ticks } = geo;
+  const avgPath = points.map((p, i) => `${i ? "L" : "M"}${x(p.day).toFixed(1)},${y(p.avg).toFixed(1)}`).join("");
+  const last = points.at(-1)!;
+  const h = hover != null ? points[hover] : null;
+
+  const pick = (clientX: number) => {
+    const r = wrap.current!.getBoundingClientRect();
+    const px = clientX - r.left;
+    let best = 0;
+    for (let i = 1; i < points.length; i++) {
+      if (Math.abs(x(points[i].day) - px) < Math.abs(x(points[best].day) - px)) best = i;
+    }
+    setHover(best);
+  };
+
+  return (
+    <div>
+      {/* Readout sits above the plot so a finger never hides the line it's reading. */}
+      <div className="mb-2 flex min-h-5 items-center gap-4 text-xs text-ink-2" aria-live="polite">
+        {h ? (
+          <span className="tabular">
+            <span className="font-semibold text-ink">{formatDay(h.day, { weekday: "short", day: "numeric", month: "short" })}</span>
+            {" · "}Weigh-in <span className="font-semibold text-ink">{h.kg.toFixed(1)}</span>
+            {" · "}7-day avg <span className="font-semibold text-ink">{h.avg.toFixed(1)}</span>
+          </span>
+        ) : (
+          <>
+            <span className="flex items-center gap-1.5">
+              <span className="size-2.5 rounded-full bg-ink-3" /> Weigh-in
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-0.5 w-4 rounded bg-accent" /> 7-day average
+            </span>
+            <span className="ml-auto text-ink-3">Touch to read</span>
+          </>
+        )}
+      </div>
+      <div
+        ref={wrap}
+        className="relative touch-pan-y select-none"
+        onPointerDown={(e) => pick(e.clientX)}
+        onPointerMove={(e) => (e.pointerType === "mouse" || e.buttons) && pick(e.clientX)}
+        onPointerLeave={() => setHover(null)}
+      >
+        <svg width={width} height={H} role="img" aria-label={`Weight chart, latest ${last.kg.toFixed(1)} kg, 7-day average ${last.avg.toFixed(1)} kg`}>
+          {ticks.map((t) => (
+            <g key={t}>
+              <line x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeWidth={1} />
+              <text x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={11} fill="var(--ink-3)" className="tabular">
+                {t}
+              </text>
+            </g>
+          ))}
+
+          {goalKg != null && (
+            <g>
+              <line
+                x1={PAD.left}
+                x2={width - PAD.right}
+                y1={y(goalKg)}
+                y2={y(goalKg)}
+                stroke="var(--ink-2)"
+                strokeWidth={1.5}
+                strokeDasharray="4 4"
+              />
+              <text x={width - PAD.right + 6} y={y(goalKg)} dy="0.32em" fontSize={11} fill="var(--ink-2)" fontWeight={600}>
+                Goal {goalKg}
+              </text>
+            </g>
+          )}
+
+          {points.map((p) => (
+            <circle key={p.day} cx={x(p.day)} cy={y(p.kg)} r={3.5} fill="var(--ink-3)" stroke="var(--card)" strokeWidth={2} />
+          ))}
+          <path d={avgPath} fill="none" stroke="var(--accent)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx={x(last.day)} cy={y(last.avg)} r={4.5} fill="var(--accent)" stroke="var(--card)" strokeWidth={2} />
+          <text x={x(last.day) + 8} y={y(last.avg)} dy="0.32em" fontSize={12} fontWeight={700} fill="var(--ink)" className="tabular">
+            {last.avg.toFixed(1)}
+          </text>
+
+          <text x={PAD.left} y={H - 8} fontSize={11} fill="var(--ink-3)">
+            {formatDay(points[0].day, { day: "numeric", month: "short" })}
+          </text>
+          {points.length > 1 && (
+            <text x={width - PAD.right} y={H - 8} fontSize={11} fill="var(--ink-3)" textAnchor="end">
+              {formatDay(last.day, { day: "numeric", month: "short" })}
+            </text>
+          )}
+
+          {h && (
+            <g pointerEvents="none">
+              <line x1={x(h.day)} x2={x(h.day)} y1={PAD.top} y2={H - PAD.bottom} stroke="var(--ink-2)" strokeWidth={1} />
+              <circle cx={x(h.day)} cy={y(h.kg)} r={5} fill="var(--ink-2)" stroke="var(--card)" strokeWidth={2} />
+              <circle cx={x(h.day)} cy={y(h.avg)} r={5} fill="var(--accent)" stroke="var(--card)" strokeWidth={2} />
+            </g>
+          )}
+        </svg>
+      </div>
+    </div>
+  );
+}

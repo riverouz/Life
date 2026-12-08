@@ -1,0 +1,42 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Icon, type IconName } from "./Icon";
+
+const TABS: { href: "/" | "/history" | "/weight" | "/settings"; label: string; icon: IconName }[] = [
+  { href: "/", label: "Today", icon: "sun" },
+  { href: "/history", label: "History", icon: "calendar" },
+  { href: "/weight", label: "Weight", icon: "scale" },
+  { href: "/settings", label: "Settings", icon: "gear" },
+];
+
+export function BottomNav() {
+  const path = usePathname();
+  return (
+    <nav
+      aria-label="Main"
+      className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card/90 backdrop-blur-lg"
+    >
+      <ul className="mx-auto flex max-w-md">
+        {TABS.map((t) => {
+          const active = path === t.href;
+          return (
+            <li key={t.href} className="flex-1">
+              <Link
+                href={t.href}
+                aria-current={active ? "page" : undefined}
+                className={`flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors ${
+                  active ? "text-accent" : "text-ink-3"
+                }`}
+              >
+                <Icon name={t.icon} className="size-6" />
+                {t.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
