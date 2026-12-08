@@ -138,15 +138,16 @@ push_subscriptions  id, endpoint, p256dh, auth, user_agent
               │  row marked dirty=1
               ▼
          sync loop (on start, on reconnect, after writes, every 60 s)
-           push: upsert dirty rows ──► Supabase ──► mark clean
-           pull: rows where server_updated_at > cursor ──► IndexedDB
-                 (skip rows that are dirty locally: your phone wins)
+           1. pull: rows where server_updated_at > cursor ──► IndexedDB
+                    (unless this device has a newer unpushed edit)
+           2. push: upsert dirty rows ──► Supabase ──► mark clean
 ```
 
 - The phone is the source of truth for the UI. Supabase is the backup and the
   bridge between devices.
-- Conflicts: last push wins. For one person, that's the right amount of
-  cleverness.
+- Conflicts: newest `updated_at` wins, per row. Seeded defaults are stamped
+  1970, so a brand-new phone never overwrites your real settings. For one
+  person, that's the right amount of cleverness.
 - Signed out? Everything still works locally. Signing in later uploads it all.
 - The service worker caches the app shell + JS so it opens with no signal.
 
