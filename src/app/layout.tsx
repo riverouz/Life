@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Boot } from "@/components/Boot";
+import { Reminders } from "@/components/Reminders";
 import { BottomNav } from "@/components/BottomNav";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full">
         <Boot />
+        <Reminders />
         <main className="pt-safe mx-auto w-full max-w-md px-4 pb-28">{children}</main>
         <BottomNav />
       </body>

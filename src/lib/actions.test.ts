@@ -14,7 +14,7 @@ describe("local actions", () => {
     await ensureSeed(T);
     await ensureSeed(T);
     const habits = await db.habits.toArray();
-    expect(habits).toHaveLength(4);
+    expect(habits).toHaveLength(2);
     expect(habits.map((h) => h.id)).toContain(SEED_IDS.walk);
     expect((await db.settings.get("me"))?.journeyStart).toBe(T);
   });

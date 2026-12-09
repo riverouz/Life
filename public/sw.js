@@ -3,7 +3,7 @@
 // Hashed build assets and icons: cache first (they never change in place).
 // Supabase and other cross-origin requests are never touched.
 
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE = `life-${VERSION}`;
 const PAGES = ["/", "/history", "/weight", "/settings"];
 const NETWORK_TIMEOUT_MS = 3500;
@@ -62,6 +62,17 @@ async function cacheFirst(request) {
   if (res.ok) cache.put(request, res.clone());
   return res;
 }
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      const open = clients.find((client) => "focus" in client);
+      if (open) return open.focus();
+      return self.clients.openWindow("/");
+    }),
+  );
+});
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;

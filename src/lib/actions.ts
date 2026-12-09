@@ -1,4 +1,4 @@
-import { db, logKey, type Habit, type HabitKind, type Settings } from "./db";
+import { db, logKey, normalizeHabit, normalizeSettings, type Frequency, type Habit, type HabitKind, type Settings } from "./db";
 import { DEFAULT_TZ, todayIn, type Day } from "./dates";
 
 // Every write: local first, mark dirty, poke the sync loop. Never awaits the network.
@@ -14,8 +14,6 @@ function poke() {
 export const SEED_IDS = {
   water: "00000000-0000-4000-8000-000000000001",
   walk: "00000000-0000-4000-8000-000000000002",
-  whey: "00000000-0000-4000-8000-000000000003",
-  creatine: "00000000-0000-4000-8000-000000000004",
 } as const;
 
 export const DEFAULT_SETTINGS: Omit<Settings, "journeyStart" | "updatedAt" | "dirty"> = {
@@ -27,45 +25,68 @@ export const DEFAULT_SETTINGS: Omit<Settings, "journeyStart" | "updatedAt" | "di
   waterGoal: 8,
   waterUnit: "glass",
   waterUnitMl: 250,
-  supplementsEnabled: false,
+  supplementsEnabled: true,
+  remindersEnabled: true,
   timezone: DEFAULT_TZ,
 };
 
-/** One-tap suggestions in "Add habit". */
-export const HABIT_SUGGESTIONS: { name: string; emoji: string; kind: HabitKind }[] = [
-  { name: "Healthy meal", emoji: "🥗", kind: "habit" },
-  { name: "Workout", emoji: "🏋️", kind: "habit" },
-  { name: "In bed by midnight", emoji: "🌙", kind: "habit" },
-  { name: "Protein shake", emoji: "🥤", kind: "habit" },
-  { name: "Creatine", emoji: "💊", kind: "habit" },
-  { name: "10 minutes outside", emoji: "☀️", kind: "habit" },
-];
+const DAILY = { frequency: "daily" as const, everyN: 1, days: "0123456" };
 
-/** First launch: two tiny habits, two (hidden) supplements, default settings. */
+/** First launch: the two daily habits, with a time you can change. Anything else, you add yourself. */
 export async function ensureSeed(today: Day = todayIn()) {
-  await db.transaction("rw", db.settings, db.habits, async () => {
+  await db.transaction("rw", db.settings, db.habits, db.meta, async () => {
     if (!(await db.settings.get("me"))) {
       await db.settings.put({ ...DEFAULT_SETTINGS, journeyStart: today, updatedAt: EPOCH, dirty: 1 });
     }
     if ((await db.habits.count()) === 0) {
-      const seed = (id: string, name: string, emoji: string, kind: HabitKind, sortOrder: number): Habit => ({
-        id, name, emoji, kind, sortOrder, startDay: today, archived: false, updatedAt: EPOCH, dirty: 1,
+      const seed = (
+        id: string,
+        name: string,
+        emoji: string,
+        kind: HabitKind,
+        sortOrder: number,
+        remindAt: string,
+      ): Habit => ({
+        id,
+        name,
+        emoji,
+        kind,
+        sortOrder,
+        startDay: today,
+        archived: false,
+        remindAt,
+        ...DAILY,
+        updatedAt: EPOCH,
+        dirty: 1,
       });
       await db.habits.bulkPut([
-        seed(SEED_IDS.water, "Finished my water bottle", "💧", "habit", 0),
-        seed(SEED_IDS.walk, "5-min walk after my 12 PM pill", "🚶", "habit", 1),
-        seed(SEED_IDS.whey, "Whey protein", "🥤", "supplement", 0),
-        seed(SEED_IDS.creatine, "Creatine", "💪", "supplement", 1),
+        seed(SEED_IDS.water, "Finished my water bottle", "💧", "habit", 0, "10:00"),
+        seed(SEED_IDS.walk, "5-min walk after my 12 PM pill", "🚶", "habit", 1, "12:00"),
       ]);
+    }
+    // Once: turn supplements and reminders on for a book that was created with them off.
+    // A brand-new seed stays at the epoch so it still loses to a real backup.
+    if (!(await db.meta.get("prefs:all-on"))) {
+      const s = await db.settings.get("me");
+      if (s && s.updatedAt !== EPOCH) {
+        await db.settings.put({
+          ...normalizeSettings(s),
+          supplementsEnabled: true,
+          remindersEnabled: true,
+          updatedAt: now(),
+          dirty: 1,
+        });
+      }
+      await db.meta.put({ key: "prefs:all-on", value: "1" });
     }
   });
 }
 
 export async function getSettings(): Promise<Settings> {
   const s = await db.settings.get("me");
-  if (s) return s;
+  if (s) return normalizeSettings(s);
   await ensureSeed();
-  return (await db.settings.get("me"))!;
+  return normalizeSettings((await db.settings.get("me"))!);
 }
 
 export async function updateSettings(patch: Partial<Omit<Settings, "id" | "updatedAt" | "dirty">>) {
@@ -87,9 +108,19 @@ export async function toggleHabit(habitId: string, day: Day): Promise<boolean> {
   return done;
 }
 
-export async function addHabit(input: { name: string; emoji: string; kind: HabitKind }, today: Day = todayIn()) {
+export interface HabitDraft {
+  name: string;
+  emoji: string;
+  kind: HabitKind;
+  remindAt?: string | null;
+  frequency?: Frequency;
+  everyN?: number;
+  days?: string;
+}
+
+export async function addHabit(input: HabitDraft, today: Day = todayIn()) {
   const siblings = await db.habits.where("kind").equals(input.kind).toArray();
-  const habit: Habit = {
+  const habit = normalizeHabit({
     id: crypto.randomUUID(),
     name: input.name.trim().slice(0, 80),
     emoji: input.emoji || "✅",
@@ -97,18 +128,25 @@ export async function addHabit(input: { name: string; emoji: string; kind: Habit
     sortOrder: siblings.reduce((m, h) => Math.max(m, h.sortOrder + 1), 0),
     startDay: today,
     archived: false,
+    remindAt: input.remindAt ?? null,
+    frequency: input.frequency ?? "daily",
+    everyN: input.everyN ?? 1,
+    days: input.days ?? "0123456",
     updatedAt: now(),
     dirty: 1,
-  };
+  });
   await db.habits.put(habit);
   poke();
   return habit;
 }
 
-export async function updateHabit(id: string, patch: Partial<Pick<Habit, "name" | "emoji" | "archived" | "sortOrder">>) {
+export async function updateHabit(
+  id: string,
+  patch: Partial<Pick<Habit, "name" | "emoji" | "archived" | "sortOrder" | "remindAt" | "frequency" | "everyN" | "days">>,
+) {
   const h = await db.habits.get(id);
   if (!h) return;
-  await db.habits.put({ ...h, ...patch, updatedAt: now(), dirty: 1 });
+  await db.habits.put(normalizeHabit({ ...h, ...patch, updatedAt: now(), dirty: 1 }));
   poke();
 }
 

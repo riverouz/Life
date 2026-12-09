@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { moveHabit, updateHabit, updateSettings } from "@/lib/actions";
 import type { Habit } from "@/lib/db";
+import { formatSchedule } from "@/lib/schedule";
 import { useHabits, useSettings } from "@/lib/hooks";
 import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
 import { Icon } from "../Icon";
@@ -34,7 +35,7 @@ export function SettingsScreen() {
         <CardTitle>Habits</CardTitle>
         <HabitList items={lists.habits} onEdit={(h) => setSheet({ mode: "edit", habit: h })} />
         <AddButton label="Add a habit" onClick={() => setSheet({ mode: "add", kind: "habit" })} />
-        <p className="mt-3 text-sm text-ink-3">Fewer is better. Add one only when the others feel automatic.</p>
+        <p className="mt-3 text-sm text-ink-3">Name it, set a time, and pick how often. Rename any of them whenever you want.</p>
       </Card>
 
       <Card>
@@ -52,10 +53,13 @@ export function SettingsScreen() {
         {settings.supplementsEnabled ? (
           <>
             <HabitList items={lists.supplements} onEdit={(h) => setSheet({ mode: "edit", habit: h })} />
-            <AddButton label="Add supplement" onClick={() => setSheet({ mode: "add", kind: "supplement" })} />
+            <AddButton label="Add one" onClick={() => setSheet({ mode: "add", kind: "supplement" })} />
+            {lists.supplements.filter((h) => !h.archived).length === 0 && (
+              <p className="mt-2 text-sm text-ink-2">Nothing here yet. Add whatever you actually take, with its own time.</p>
+            )}
           </>
         ) : (
-          <p className="text-ink-2">Off for now. Switch on when you start whey or creatine; a checklist appears on Today.</p>
+          <p className="text-ink-2">Hidden on Today. Switch it on to see the list.</p>
         )}
       </Card>
 
@@ -116,6 +120,24 @@ export function SettingsScreen() {
       </Card>
 
       <Card>
+        <CardTitle
+          right={
+            <Toggle
+              label="Reminders"
+              checked={settings.remindersEnabled}
+              onChange={(v) => updateSettings({ remindersEnabled: v })}
+            />
+          }
+        >
+          Reminders
+        </CardTitle>
+        <p className="mb-3 text-sm text-ink-2">
+          Each item pings at the time you set, on the days it&apos;s due. Today still lists them if the phone stays quiet.
+        </p>
+        {settings.remindersEnabled && <ReminderPermission />}
+      </Card>
+
+      <Card>
         <CardTitle>Appearance</CardTitle>
         <ThemePicker />
       </Card>
@@ -124,7 +146,7 @@ export function SettingsScreen() {
 
       <ArchivedHabits items={all.filter((h) => h.archived)} />
 
-      <HabitSheet state={sheet} onClose={() => setSheet(null)} existing={all} />
+      <HabitSheet state={sheet} onClose={() => setSheet(null)} />
     </div>
   );
 }
@@ -139,7 +161,10 @@ function HabitList({ items, onEdit }: { items: Habit[]; onEdit: (h: Habit) => vo
             <span aria-hidden className="text-xl">
               {h.emoji}
             </span>
-            <span className="font-medium">{h.name}</span>
+            <span className="min-w-0">
+              <span className="block font-medium">{h.name}</span>
+              <span className="block text-sm text-ink-3">{formatSchedule(h)}</span>
+            </span>
           </button>
           <button
             onClick={() => moveHabit(h.id, -1)}
@@ -191,6 +216,30 @@ function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
       className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line font-semibold text-ink-2 active:scale-[0.98]"
     >
       <Icon name="plus" /> {label}
+    </button>
+  );
+}
+
+function ReminderPermission() {
+  const [perm, setPerm] = useState<NotificationPermission | "unsupported">("default");
+  useEffect(() => {
+    setPerm(typeof Notification === "undefined" ? "unsupported" : Notification.permission);
+  }, []);
+  if (perm === "unsupported") {
+    return <p className="text-sm text-ink-2">This browser can&apos;t ping. What&apos;s due still shows on Today.</p>;
+  }
+  if (perm === "granted") return <p className="text-sm text-ink-2">Pings are allowed. Set a time on each item.</p>;
+  if (perm === "denied") {
+    return <p className="text-sm text-ink-2">Pings are blocked. Allow notifications for Life in the phone&apos;s settings.</p>;
+  }
+  return (
+    <button
+      onClick={() => {
+        void Notification.requestPermission().then(setPerm);
+      }}
+      className="min-h-12 rounded-2xl bg-accent px-5 font-semibold text-accent-ink"
+    >
+      Allow reminders
     </button>
   );
 }

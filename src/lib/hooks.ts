@@ -2,7 +2,7 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { useSyncExternalStore } from "react";
-import { db, type Habit } from "./db";
+import { db, normalizeHabit, normalizeSettings, type Habit } from "./db";
 import { DEFAULT_TZ, todayIn, type Day } from "./dates";
 
 function subscribeClock(cb: () => void) {
@@ -21,7 +21,10 @@ export function useToday(): Day | null {
 }
 
 export function useSettings() {
-  return useLiveQuery(() => db.settings.get("me"), []);
+  return useLiveQuery(async () => {
+    const s = await db.settings.get("me");
+    return s ? normalizeSettings(s) : undefined;
+  }, []);
 }
 
 const byOrder = (a: Habit, b: Habit) => a.sortOrder - b.sortOrder;
@@ -29,7 +32,7 @@ const byOrder = (a: Habit, b: Habit) => a.sortOrder - b.sortOrder;
 /** Active habits (and supplements, when switched on), in display order. */
 export function useHabits(opts: { includeArchived?: boolean } = {}) {
   return useLiveQuery(async () => {
-    const all = await db.habits.toArray();
+    const all = (await db.habits.toArray()).map(normalizeHabit);
     const visible = all.filter((h) => opts.includeArchived || !h.archived);
     return {
       habits: visible.filter((h) => h.kind === "habit").sort(byOrder),

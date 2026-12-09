@@ -13,9 +13,9 @@ wedding in March 2027.
 |---|---|
 | Starting is tiny | Opens straight to **Today**. No onboarding, no login wall. Two habits, pre-filled. |
 | One tap to log | Habits, water, supplements: one tap each. Weight: one sheet, pre-filled with last value, ± buttons. |
-| Never miss twice | Missing a day is normal and gets a kind note. Two days in a row is flagged *gently*. No red Xs, no shame. |
+| Streak | Consecutive due days. A missed due day ends it. A day that isn't scheduled does neither. |
 | Works offline | Every write goes to the phone first (IndexedDB), then syncs to Supabase when online. |
-| Not overwhelming | 4 tabs. Supplements are hidden until you switch them on. |
+| Yours to name | Every item is added and renamed in the app, with a time and how often. |
 
 ## 2. Screens
 
@@ -24,7 +24,7 @@ Bottom tab bar, 4 tabs, thumb-reachable. Everything else is a bottom sheet.
 1. **Today** (`/`)
    - Wedding countdown card (days left, % of the journey done, kg lost so far).
    - "One tiny thing" nudge: the next unchecked habit, big.
-   - Habit list: big rows, tap to check/uncheck. Each shows streak + never-miss-twice state.
+   - Habit list: big rows, tap to check/uncheck. Each shows its streak, time, and how often.
    - Water counter: big **+1** button, ring toward the daily goal, small undo.
    - Supplements checklist (only when enabled in Settings).
    - Quick "Log weight" button → weight sheet.

@@ -60,7 +60,7 @@ describe("sync", () => {
     await ensureSeed(T);
     await toggleHabit(SEED_IDS.walk, T);
     await syncOnce(sb);
-    expect(tables.habits).toHaveLength(4);
+    expect(tables.habits).toHaveLength(2);
     expect(tables.habit_logs).toEqual([expect.objectContaining({ habit_id: SEED_IDS.walk, done: true })]);
     expect(await pendingCount()).toBe(0);
   });

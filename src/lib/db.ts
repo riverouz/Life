@@ -9,6 +9,8 @@ type Dirty = 0 | 1;
 
 export type WaterUnit = "glass" | "bottle";
 export type HabitKind = "habit" | "supplement";
+/** daily = every day. interval = every `everyN` days from the start. days = only the weekdays in `days`. */
+export type Frequency = "daily" | "interval" | "days";
 
 export interface Settings {
   id: "me";
@@ -21,6 +23,8 @@ export interface Settings {
   waterUnit: WaterUnit;
   waterUnitMl: number;
   supplementsEnabled: boolean;
+  /** Phone pings at each item's time. Today still shows what's due when this is off. */
+  remindersEnabled: boolean;
   timezone: string;
   updatedAt: string;
   dirty: Dirty;
@@ -34,6 +38,13 @@ export interface Habit {
   sortOrder: number;
   startDay: Day;
   archived: boolean;
+  /** "HH:MM" in the user's timezone, or null when this item has no ping. */
+  remindAt: string | null;
+  frequency: Frequency;
+  /** Used when frequency is "interval". 1 means every day. */
+  everyN: number;
+  /** Used when frequency is "days". Digits 0–6, Sunday = 0. */
+  days: string;
   updatedAt: string;
   dirty: Dirty;
 }
@@ -93,3 +104,23 @@ export function createDB(name = "life"): LifeDB {
 export const db = createDB();
 
 export const logKey = (habitId: string, day: Day) => `${habitId}|${day}`;
+
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Old rows predate schedules. Fill the blanks without writing. */
+export function normalizeHabit(h: Habit): Habit {
+  const frequency: Frequency = h.frequency === "interval" || h.frequency === "days" ? h.frequency : "daily";
+  const everyN = Number.isFinite(h.everyN) ? Math.min(30, Math.max(1, Math.round(h.everyN))) : 1;
+  const days = typeof h.days === "string" && /^[0-6]{0,7}$/.test(h.days) ? [...new Set(h.days)].sort().join("") : "0123456";
+  return {
+    ...h,
+    frequency,
+    everyN,
+    days,
+    remindAt: typeof h.remindAt === "string" && TIME.test(h.remindAt) ? h.remindAt : null,
+  };
+}
+
+export function normalizeSettings(s: Settings): Settings {
+  return { ...s, remindersEnabled: s.remindersEnabled !== false };
+}

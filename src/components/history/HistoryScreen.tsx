@@ -5,6 +5,7 @@ import { toggleHabit } from "@/lib/actions";
 import type { Habit } from "@/lib/db";
 import { addMonths, formatDay, monthStart, type Day } from "@/lib/dates";
 import { EMPTY_DAYS, useDoneDays, useHabits, useSettings, useToday } from "@/lib/hooks";
+import { isDue } from "@/lib/schedule";
 import { habitStats } from "@/lib/streaks";
 import { Icon } from "../Icon";
 import { Card, CardTitle, PageHeader, Skeleton, vibrate } from "../ui";
@@ -43,7 +44,7 @@ export function HistoryScreen() {
   const firstMonth = monthStart(settings.journeyStart < today ? settings.journeyStart : today);
 
   const dayInfo = (day: Day) => {
-    const eligible = visible.filter((h) => h.startDay <= day);
+    const eligible = visible.filter((h) => isDue(h, day));
     const done = eligible.filter((h) => daysFor(h.id).has(day)).length;
     return { eligible: eligible.length, done };
   };
@@ -55,7 +56,7 @@ export function HistoryScreen() {
   };
 
   const sel = selected ?? today;
-  const selHabits = tracked.filter((h) => h.startDay <= sel);
+  const selHabits = tracked.filter((h) => isDue(h, sel) || daysFor(h.id).has(sel));
 
   return (
     <div className="space-y-4">
@@ -154,25 +155,22 @@ export function HistoryScreen() {
         <CardTitle>Streaks</CardTitle>
         <ul className="space-y-3">
           {tracked.map((h) => {
-            const s = habitStats(daysFor(h.id), h.startDay, today);
+            const s = habitStats(daysFor(h.id), h, today);
             return (
               <li key={h.id} className="rounded-2xl bg-sunken p-3">
                 <p className="mb-2 font-semibold">
                   <span aria-hidden>{h.emoji}</span> {h.name}
                 </p>
-                <dl className="tabular grid grid-cols-4 gap-1 text-center">
-                  <Stat label="Current" value={`${s.current}d`} />
+                <dl className="tabular grid grid-cols-3 gap-1 text-center">
+                  <Stat label="Streak" value={`${s.current}d`} />
                   <Stat label="Best" value={`${s.best}d`} />
-                  <Stat label="No 2× miss" value={`${s.chain}d`} />
                   <Stat label="30 days" value={`${Math.round(s.last30 * 100)}%`} />
                 </dl>
               </li>
             );
           })}
         </ul>
-        <p className="mt-3 text-sm text-ink-3">
-          “No 2× miss” counts the days since you last skipped two in a row. One miss never breaks it.
-        </p>
+        <p className="mt-3 text-sm text-ink-3">A missed due day ends the streak. A day that isn&apos;t scheduled doesn&apos;t.</p>
       </Card>
     </div>
   );

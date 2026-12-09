@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toggleHabit } from "@/lib/actions";
 import { DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
 import { EMPTY_DAYS, useDoneDays, useHabits, useSettings, useToday, useWeights } from "@/lib/hooks";
+import { isDue } from "@/lib/schedule";
 import { habitStats } from "@/lib/streaks";
 import { Card, CardTitle, PageHeader, Skeleton, vibrate } from "../ui";
 import { WeightSheet } from "../WeightSheet";
@@ -47,9 +48,14 @@ export function TodayScreen() {
   }
 
   const daysFor = (id: string) => doneDays.get(id) ?? EMPTY_DAYS;
-  const doneCount = lists.habits.filter((h) => daysFor(h.id).has(today)).length;
-  const total = lists.habits.length;
-  const next = lists.habits.find((h) => !daysFor(h.id).has(today));
+  const byTime = (a: (typeof lists.habits)[number], b: (typeof lists.habits)[number]) =>
+    (a.remindAt ?? "99:99").localeCompare(b.remindAt ?? "99:99") || a.sortOrder - b.sortOrder;
+  const habits = [...lists.habits].sort((a, b) => Number(isDue(b, today)) - Number(isDue(a, today)) || byTime(a, b));
+  const due = habits.filter((h) => isDue(h, today));
+  const doneCount = due.filter((h) => daysFor(h.id).has(today)).length;
+  const total = due.length;
+  const next = due.find((h) => !daysFor(h.id).has(today));
+  const supplements = [...lists.supplements].sort(byTime);
   const line = LINES[Number(today.replaceAll("-", "")) % LINES.length];
   const todayWeight = weights.find((w) => w.day === today);
   const latest = weights.at(-1);
@@ -80,7 +86,9 @@ export function TodayScreen() {
         </CardTitle>
         <p className="mb-3 text-[15px] text-ink-2">
           {total === 0
-            ? "Add a habit in Settings to get started."
+            ? habits.length === 0
+              ? "Add a habit in Settings to get started."
+              : "Nothing due today."
             : doneCount === total
               ? "All done today. That's a real win. 🎉"
               : doneCount === 0
@@ -88,12 +96,12 @@ export function TodayScreen() {
                 : `Nice. Next tiny thing: ${next!.emoji} ${next!.name}.`}
         </p>
         <ul className="space-y-2">
-          {lists.habits.map((h) => (
+          {habits.map((h) => (
             <HabitRow
               key={h.id}
               habit={h}
               done={daysFor(h.id).has(today)}
-              stats={habitStats(daysFor(h.id), h.startDay, today)}
+              stats={habitStats(daysFor(h.id), h, today)}
               onToggle={() => toggle(h.id, today)}
             />
           ))}
@@ -102,8 +110,8 @@ export function TodayScreen() {
 
       <WaterCard today={today} settings={settings} />
 
-      {settings.supplementsEnabled && lists.supplements.length > 0 && (
-        <SupplementsCard items={lists.supplements} isDone={(id) => daysFor(id).has(today)} onToggle={(id) => toggle(id, today)} />
+      {settings.supplementsEnabled && supplements.length > 0 && (
+        <SupplementsCard items={supplements} today={today} daysFor={daysFor} onToggle={(id) => toggle(id, today)} />
       )}
 
       <Card className="flex items-center justify-between gap-3">

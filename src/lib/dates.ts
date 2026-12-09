@@ -64,3 +64,40 @@ export function addMonths(day: Day, n: number): Day {
 export function monthEnd(day: Day): Day {
   return addDays(addMonths(day, 1), -1);
 }
+
+/** The real instant of `hh:mm` on `day` in `tz`. */
+export function zonedTime(day: Day, hhmm: string, tz: string): Date {
+  const [y, m, d] = day.split("-").map(Number);
+  const [hh, mm] = hhmm.split(":").map(Number);
+  let utc = Date.UTC(y, m - 1, d, hh, mm);
+  const format = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  for (let i = 0; i < 3; i++) {
+    const parts = format.formatToParts(new Date(utc));
+    const get = (type: string) => Number(parts.find((p) => p.type === type)!.value);
+    const shown = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"));
+    const want = Date.UTC(y, m - 1, d, hh, mm);
+    if (shown === want) break;
+    utc += want - shown;
+  }
+  return new Date(utc);
+}
+
+/** "HH:MM" right now in `tz`. */
+export function clockIn(tz: string, now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: tz,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const get = (type: string) => parts.find((p) => p.type === type)!.value;
+  return `${get("hour")}:${get("minute")}`;
+}

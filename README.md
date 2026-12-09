@@ -1,6 +1,6 @@
 # Life
 
-A tiny, calm habit & health tracker PWA. One tap to log. Never miss twice.
+A tiny, calm habit tracker PWA. One tap to log. A missed due day ends the streak.
 
 - **Plan, data model, screens, v2 design:** [`docs/PLAN.md`](docs/PLAN.md)
 - **Database schema:** [`supabase/migrations/`](supabase/migrations)
@@ -22,8 +22,9 @@ Supabase adds backup and multi-device sync.
 ## Turn on sync (Supabase), once
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. **SQL Editor** → paste and run `supabase/migrations/20261208000000_init.sql`
-   (or `supabase db push` with the CLI).
+2. **SQL Editor** → paste and run `supabase/migrations/20261208000000_init.sql`,
+   then `supabase/migrations/20261209000000_schedules.sql`
+   (or `supabase db push` with the CLI, which runs both).
 3. **Authentication → Emails → Magic Link template**: make the email show the
    code by including `{{ .Token }}`, e.g. `Your Life code: <b>{{ .Token }}</b>`.
    The app signs in with a 6-digit code, not a link, because on iPhone a link

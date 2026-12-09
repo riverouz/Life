@@ -1,105 +1,83 @@
-import { addDays, daysBetween, type Day } from "./dates";
+import { addDays, type Day } from "./dates";
+import { isDue, previousDue, type Schedule } from "./schedule";
 
 export type HabitStatus =
-  | "done-today" // checked today
-  | "new" // started today, nothing to judge yet
-  | "on-track" // yesterday was done
-  | "missed-once" // yesterday missed: totally fine, comeback day
-  | "missed-twice"; // two or more in a row: gentle nudge
+  | "done-today" // due today and checked
+  | "new" // first due day, not checked yet
+  | "open" // streak is alive and today is still due
+  | "broken" // a due day passed with no check. The streak is 0.
+  | "rest"; // not due today, and the streak is still alive
 
 export interface HabitStats {
   status: HabitStatus;
-  /** Consecutive done days ending today (or yesterday if today isn't done yet). */
+  /** Consecutive due days done, ending at the last finished due day (today counts once it's done). */
   current: number;
   best: number;
-  /** Days spanned by the current "never miss twice" chain (single misses allowed). */
-  chain: number;
-  /** Missed days in a row, ending yesterday. Today never counts: it isn't over. */
-  missedInARow: number;
-  /** Share of the last 30 days done (0..1). Today only counts once it's done. */
+  /** Share of due days in the last 30 that were done. An unfinished today is left out. */
   last30: number;
 }
 
 /**
- * Stats for one habit.
- * @param done   days the habit was done
- * @param start  first day the habit existed (earlier days are never misses)
- * @param today  today's local day
+ * A real streak. A missed due day ends it. A day the habit isn't scheduled
+ * does not count and does not break it. Today stays open until it's done.
  */
-export function habitStats(done: ReadonlySet<Day>, start: Day, today: Day): HabitStats {
-  if (start > today) start = today;
-  const has = (d: Day) => done.has(d);
-  const doneToday = has(today);
-  const yesterday = addDays(today, -1);
-  const end = doneToday ? today : yesterday; // last day we can judge
+export function habitStats(done: ReadonlySet<Day>, schedule: Schedule, today: Day): HabitStats {
+  const start = schedule.startDay > today ? today : schedule.startDay;
+  const plan: Schedule = { ...schedule, startDay: start };
+  const dueToday = isDue(plan, today);
+  const doneToday = dueToday && done.has(today);
 
+  const anchor = doneToday ? today : previousDue(plan, today);
   let current = 0;
-  for (let d = end; d >= start && has(d); d = addDays(d, -1)) current++;
-
-  let missedInARow = 0;
-  if (!doneToday) {
-    for (let d = yesterday; d >= start && !has(d); d = addDays(d, -1)) missedInARow++;
-  }
-
-  // Never-miss-twice chain: walk back until two misses in a row.
-  let earliestDone: Day | null = null;
-  let misses = 0;
-  for (let d = end; d >= start; d = addDays(d, -1)) {
-    if (has(d)) {
-      misses = 0;
-      earliestDone = d;
-    } else if (++misses === 2) {
-      break;
-    }
-  }
-  const chain = earliestDone ? daysBetween(earliestDone, end) + 1 : 0;
+  for (let d = anchor; d && done.has(d); d = previousDue(plan, d)) current++;
 
   let best = 0;
   let run = 0;
-  let prev: Day | null = null;
-  for (const d of [...done].filter((d) => d >= start && d <= today).sort()) {
-    run = prev && addDays(prev, 1) === d ? run + 1 : 1;
-    best = Math.max(best, run);
-    prev = d;
+  for (let d = start; d <= today; d = addDays(d, 1)) {
+    if (!isDue(plan, d)) continue;
+    if (done.has(d)) {
+      run++;
+      best = Math.max(best, run);
+    } else if (d < today) {
+      run = 0;
+    }
   }
 
   const windowStart = [addDays(today, -29), start].sort()[1];
   let eligible = 0;
   let hits = 0;
-  for (let d = windowStart; d <= end; d = addDays(d, 1)) {
+  for (let d = windowStart; d <= today; d = addDays(d, 1)) {
+    if (!isDue(plan, d)) continue;
+    if (d === today && !done.has(d)) continue;
     eligible++;
-    if (has(d)) hits++;
+    if (done.has(d)) hits++;
   }
 
+  const hadDueBefore = previousDue(plan, today) !== null;
   let status: HabitStatus;
   if (doneToday) status = "done-today";
-  else if (start === today) status = "new";
-  else if (missedInARow === 0) status = "on-track";
-  else if (missedInARow === 1) status = "missed-once";
-  else status = "missed-twice";
+  else if (!dueToday && current > 0) status = "rest";
+  else if (!dueToday && hadDueBefore) status = "broken";
+  else if (!dueToday) status = "rest";
+  else if (!hadDueBefore) status = "new";
+  else if (current > 0) status = "open";
+  else status = "broken";
 
-  return {
-    status,
-    current,
-    best,
-    chain: missedInARow >= 2 ? 0 : chain,
-    missedInARow,
-    last30: eligible ? hits / eligible : 0,
-  };
+  return { status, current, best, last30: eligible ? hits / eligible : 0 };
 }
 
-/** Kind words for each state. Never guilt. */
 export function statusLine(s: HabitStats): string {
+  const days = s.current === 1 ? "1-day streak" : `${s.current}-day streak`;
   switch (s.status) {
     case "done-today":
-      return s.current > 1 ? `${s.current}-day streak` : "Done today";
+      return s.current > 0 ? days : "Done today";
     case "new":
-      return "Day one starts with one tap";
-    case "on-track":
-      return s.current > 0 ? `${s.current}-day streak · keep it going` : "Ready when you are";
-    case "missed-once":
-      return "Missed yesterday · today's the comeback";
-    case "missed-twice":
-      return "A couple of days off · one tap gets you back";
+      return "Starts today";
+    case "open":
+      return `${days} · today keeps it`;
+    case "broken":
+      return "Streak: 0";
+    case "rest":
+      return s.current > 0 ? `${days} · off today` : "Off today";
   }
 }

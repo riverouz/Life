@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Table } from "dexie";
-import { db, logKey, type Habit, type HabitLog, type Settings, type WaterLog, type WeightLog } from "./db";
+import { db, logKey, normalizeHabit, normalizeSettings, type Habit, type HabitLog, type Settings, type WaterLog, type WeightLog } from "./db";
 
 // Pull, then push. Newest `updatedAt` wins. Tables are pushed in FK order.
 // v2 tables (workouts, meals, sleep, mood…) plug in by adding one entry here.
@@ -32,6 +32,7 @@ const settingsSpec: Spec<Settings> = {
     water_unit: s.waterUnit,
     water_unit_ml: s.waterUnitMl,
     supplements_enabled: s.supplementsEnabled,
+    reminders_enabled: s.remindersEnabled,
     timezone: s.timezone,
     updated_at: s.updatedAt,
   }),
@@ -45,7 +46,8 @@ const settingsSpec: Spec<Settings> = {
     waterGoal: Number(r.water_goal),
     waterUnit: r.water_unit as Settings["waterUnit"],
     waterUnitMl: Number(r.water_unit_ml),
-    supplementsEnabled: Boolean(r.supplements_enabled),
+    supplementsEnabled: r.supplements_enabled == null ? true : Boolean(r.supplements_enabled),
+    remindersEnabled: r.reminders_enabled == null ? true : Boolean(r.reminders_enabled),
     timezone: r.timezone as string,
     updatedAt: r.updated_at as string,
   }),
@@ -55,26 +57,39 @@ const habitsSpec: Spec<Habit> = {
   remote: "habits",
   local: db.habits,
   onConflict: "user_id,id",
-  toRemote: (h) => ({
-    id: h.id,
-    name: h.name,
-    emoji: h.emoji,
-    kind: h.kind,
-    sort_order: h.sortOrder,
-    start_day: h.startDay,
-    archived: h.archived,
-    updated_at: h.updatedAt,
-  }),
-  fromRemote: (r) => ({
-    id: r.id as string,
-    name: r.name as string,
-    emoji: r.emoji as string,
-    kind: r.kind as Habit["kind"],
-    sortOrder: Number(r.sort_order),
-    startDay: r.start_day as string,
-    archived: Boolean(r.archived),
-    updatedAt: r.updated_at as string,
-  }),
+  toRemote: (h) => {
+    const n = normalizeHabit(h);
+    return {
+      id: n.id,
+      name: n.name,
+      emoji: n.emoji,
+      kind: n.kind,
+      sort_order: n.sortOrder,
+      start_day: n.startDay,
+      archived: n.archived,
+      remind_at: n.remindAt,
+      frequency: n.frequency,
+      every_n: n.everyN,
+      days: n.days,
+      updated_at: n.updatedAt,
+    };
+  },
+  fromRemote: (r) =>
+    normalizeHabit({
+      id: r.id as string,
+      name: r.name as string,
+      emoji: r.emoji as string,
+      kind: r.kind as Habit["kind"],
+      sortOrder: Number(r.sort_order),
+      startDay: r.start_day as string,
+      archived: Boolean(r.archived),
+      remindAt: (r.remind_at as string | null) ?? null,
+      frequency: r.frequency as Habit["frequency"],
+      everyN: Number(r.every_n),
+      days: r.days as string,
+      updatedAt: r.updated_at as string,
+      dirty: 0,
+    }),
 };
 
 const habitLogsSpec: Spec<HabitLog> = {
