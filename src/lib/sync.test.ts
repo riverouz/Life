@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it } from "vitest";
-import { ensureSeed, toggleHabit, updateSettings, SEED_IDS } from "./actions";
+import { ensureSeed, setMeal, setMood, setSleep, toggleHabit, updateSettings, SEED_IDS } from "./actions";
 import { db } from "./db";
 import { pendingCount, syncOnce } from "./sync";
 
@@ -89,5 +89,23 @@ describe("sync", () => {
     await syncOnce(sb);
     expect((await db.settings.get("me"))?.waterGoal).toBe(12);
     expect(tables.settings[0].water_goal).toBe(12);
+  });
+
+  it("syncs check-ins to a second device", async () => {
+    const { sb } = fakeServer();
+    await ensureSeed(T);
+    await setMood(T, 2);
+    await setSleep(T, 6.5);
+    await setMeal(T, "dinner", "bad");
+    await updateSettings({ showMeals: false });
+    await syncOnce(sb);
+
+    await wipeLocal();
+    await ensureSeed(T);
+    await syncOnce(sb);
+    expect((await db.moods.get(T))?.mood).toBe(2);
+    expect((await db.sleep.get(T))?.hours).toBe(6.5);
+    expect((await db.meals.get(`${T}|dinner`))?.quality).toBe("bad");
+    expect((await db.settings.get("me"))?.showMeals).toBe(false);
   });
 });

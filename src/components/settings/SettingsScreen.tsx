@@ -8,6 +8,7 @@ import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
 import { Icon } from "../Icon";
 import { Card, CardTitle, PageHeader, Skeleton } from "../ui";
 import { AccountSection } from "./AccountSection";
+import { BackupSection } from "./BackupSection";
 import { HabitSheet, type HabitSheetState } from "./HabitSheet";
 
 export function SettingsScreen() {
@@ -57,6 +58,20 @@ export function SettingsScreen() {
         ) : (
           <p className="text-ink-2">Off for now. Switch on when you start whey or creatine; a checklist appears on Today.</p>
         )}
+      </Card>
+
+      <Card>
+        <CardTitle>Today shows</CardTitle>
+        <Row label="😊 Mood check-in">
+          <Toggle label="Mood check-in" checked={settings.showMood} onChange={(v) => updateSettings({ showMood: v })} />
+        </Row>
+        <Row label="😴 Sleep">
+          <Toggle label="Sleep" checked={settings.showSleep} onChange={(v) => updateSettings({ showSleep: v })} />
+        </Row>
+        <Row label="🥗 Meals">
+          <Toggle label="Meals" checked={settings.showMeals} onChange={(v) => updateSettings({ showMeals: v })} />
+        </Row>
+        <p className="mt-2 text-sm text-ink-3">Feeling like too much? Switch things off. Your history stays.</p>
       </Card>
 
       <Card>
@@ -119,6 +134,8 @@ export function SettingsScreen() {
         <CardTitle>Appearance</CardTitle>
         <ThemePicker />
       </Card>
+
+      <BackupSection />
 
       <AccountSection />
 

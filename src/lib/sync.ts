@@ -1,6 +1,18 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Table } from "dexie";
-import { db, logKey, type Habit, type HabitLog, type Settings, type WaterLog, type WeightLog } from "./db";
+import {
+  db,
+  logKey,
+  mealKey,
+  type Habit,
+  type HabitLog,
+  type MealLog,
+  type MoodLog,
+  type Settings,
+  type SleepLog,
+  type WaterLog,
+  type WeightLog,
+} from "./db";
 
 // Pull, then push. Newest `updatedAt` wins. Tables are pushed in FK order.
 // v2 tables (workouts, meals, sleep, mood…) plug in by adding one entry here.
@@ -32,6 +44,9 @@ const settingsSpec: Spec<Settings> = {
     water_unit: s.waterUnit,
     water_unit_ml: s.waterUnitMl,
     supplements_enabled: s.supplementsEnabled,
+    show_mood: s.showMood,
+    show_sleep: s.showSleep,
+    show_meals: s.showMeals,
     timezone: s.timezone,
     updated_at: s.updatedAt,
   }),
@@ -46,6 +61,9 @@ const settingsSpec: Spec<Settings> = {
     waterUnit: r.water_unit as Settings["waterUnit"],
     waterUnitMl: Number(r.water_unit_ml),
     supplementsEnabled: Boolean(r.supplements_enabled),
+    showMood: r.show_mood !== false,
+    showSleep: r.show_sleep !== false,
+    showMeals: r.show_meals !== false,
     timezone: r.timezone as string,
     updatedAt: r.updated_at as string,
   }),
@@ -117,8 +135,47 @@ const weightsSpec: Spec<WeightLog> = {
   }),
 };
 
+const moodsSpec: Spec<MoodLog> = {
+  remote: "mood_logs",
+  local: db.moods,
+  onConflict: "user_id,day",
+  toRemote: (m) => ({ day: m.day, mood: m.mood, updated_at: m.updatedAt }),
+  fromRemote: (r) => ({ day: r.day as string, mood: num(r.mood) as MoodLog["mood"], updatedAt: r.updated_at as string }),
+};
+
+const mealsSpec: Spec<MealLog> = {
+  remote: "meal_logs",
+  local: db.meals,
+  onConflict: "user_id,day,slot",
+  toRemote: (m) => ({ day: m.day, slot: m.slot, quality: m.quality, updated_at: m.updatedAt }),
+  fromRemote: (r) => ({
+    key: mealKey(r.day as string, r.slot as MealLog["slot"]),
+    day: r.day as string,
+    slot: r.slot as MealLog["slot"],
+    quality: (r.quality as MealLog["quality"]) ?? null,
+    updatedAt: r.updated_at as string,
+  }),
+};
+
+const sleepSpec: Spec<SleepLog> = {
+  remote: "sleep_logs",
+  local: db.sleep,
+  onConflict: "user_id,day",
+  toRemote: (s) => ({ day: s.day, hours: s.hours, updated_at: s.updatedAt }),
+  fromRemote: (r) => ({ day: r.day as string, hours: num(r.hours), updatedAt: r.updated_at as string }),
+};
+
 // Order matters: habits before habit_logs (foreign key).
-const SPECS = [settingsSpec, habitsSpec, habitLogsSpec, waterSpec, weightsSpec] as unknown as Spec<Local>[];
+export const SPECS = [
+  settingsSpec,
+  habitsSpec,
+  habitLogsSpec,
+  waterSpec,
+  weightsSpec,
+  moodsSpec,
+  mealsSpec,
+  sleepSpec,
+] as unknown as Spec<Local>[];
 
 const PAGE = 1000;
 const cursorKey = (t: string) => `cursor:${t}`;

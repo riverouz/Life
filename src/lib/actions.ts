@@ -1,4 +1,4 @@
-import { db, logKey, type Habit, type HabitKind, type Settings } from "./db";
+import { db, logKey, mealKey, type Habit, type HabitKind, type MealQuality, type MealSlot, type Mood, type Settings } from "./db";
 import { DEFAULT_TZ, todayIn, type Day } from "./dates";
 
 // Every write: local first, mark dirty, poke the sync loop. Never awaits the network.
@@ -7,7 +7,7 @@ const EPOCH = "1970-01-01T00:00:00.000Z"; // seeds lose to anything real on sync
 const now = () => new Date().toISOString();
 
 export const DIRTY_EVENT = "life:dirty";
-function poke() {
+export function poke() {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(DIRTY_EVENT));
 }
 
@@ -28,6 +28,9 @@ export const DEFAULT_SETTINGS: Omit<Settings, "journeyStart" | "updatedAt" | "di
   waterUnit: "glass",
   waterUnitMl: 250,
   supplementsEnabled: false,
+  showMood: true,
+  showSleep: true,
+  showMeals: true,
   timezone: DEFAULT_TZ,
 };
 
@@ -157,5 +160,22 @@ export async function deleteWeight(day: Day) {
   const w = await db.weights.get(day);
   if (!w) return;
   await db.weights.put({ ...w, deleted: true, updatedAt: now(), dirty: 1 });
+  poke();
+}
+
+// Check-ins: mood, sleep, meals. Passing null clears (tap the selected option again).
+
+export async function setMood(day: Day, mood: Mood | null) {
+  await db.moods.put({ day, mood, updatedAt: now(), dirty: 1 });
+  poke();
+}
+
+export async function setSleep(day: Day, hours: number | null) {
+  await db.sleep.put({ day, hours, updatedAt: now(), dirty: 1 });
+  poke();
+}
+
+export async function setMeal(day: Day, slot: MealSlot, quality: MealQuality | null) {
+  await db.meals.put({ key: mealKey(day, slot), day, slot, quality, updatedAt: now(), dirty: 1 });
   poke();
 }

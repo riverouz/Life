@@ -22,7 +22,7 @@ Supabase adds backup and multi-device sync.
 ## Turn on sync (Supabase), once
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. **SQL Editor** → paste and run `supabase/migrations/20261208000000_init.sql`
+2. **SQL Editor** → run each file in `supabase/migrations/` in order
    (or `supabase db push` with the CLI).
 3. **Authentication → Emails → Magic Link template**: make the email show the
    code by including `{{ .Token }}`, e.g. `Your Life code: <b>{{ .Token }}</b>`.
@@ -53,5 +53,7 @@ src/
     streaks.ts          streaks + "never miss twice" (pure, tested)
     dates.ts            calendar days in Asia/Baghdad
     sync.ts             pull-then-push sync with Supabase, newest edit wins
+    insights.ts         weekly summary + mood-vs-habits (pure, tested)
+    backup.ts           export / restore JSON, newest row wins
 public/sw.js            service worker: app opens and logs with no signal
 ```

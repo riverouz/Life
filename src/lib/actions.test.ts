@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
-import { addHabit, addWater, deleteWeight, ensureSeed, logWeight, moveHabit, SEED_IDS, toggleHabit } from "./actions";
+import { addHabit, addWater, deleteWeight, ensureSeed, logWeight, moveHabit, SEED_IDS, setMeal, setMood, setSleep, toggleHabit } from "./actions";
 import { db } from "./db";
 
 const T = "2026-12-08";
@@ -52,5 +52,16 @@ describe("local actions", () => {
     await moveHabit(h.id, -1);
     const order = (await db.habits.where("kind").equals("habit").sortBy("sortOrder")).map((x) => x.id);
     expect(order).toEqual([SEED_IDS.water, h.id, SEED_IDS.walk]);
+  });
+
+  it("records and clears check-ins", async () => {
+    await setMood(T, 4);
+    await setMood(T, null);
+    await setSleep(T, 7);
+    await setMeal(T, "lunch", "healthy");
+    await setMeal(T, "lunch", "ok");
+    expect(await db.moods.get(T)).toMatchObject({ mood: null, dirty: 1 });
+    expect((await db.sleep.get(T))?.hours).toBe(7);
+    expect(await db.meals.where("day").equals(T).toArray()).toEqual([expect.objectContaining({ slot: "lunch", quality: "ok" })]);
   });
 });

@@ -3,12 +3,15 @@
 import { useState } from "react";
 import { toggleHabit } from "@/lib/actions";
 import type { Habit } from "@/lib/db";
-import { addMonths, formatDay, monthStart, type Day } from "@/lib/dates";
-import { EMPTY_DAYS, useDoneDays, useHabits, useSettings, useToday } from "@/lib/hooks";
+import { addDays, addMonths, formatDay, monthStart, type Day } from "@/lib/dates";
+import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useSettings, useToday } from "@/lib/hooks";
+import { moodByHabit, moodLabel, weekStartOf, weekStats } from "@/lib/insights";
 import { habitStats } from "@/lib/streaks";
 import { Icon } from "../Icon";
 import { Card, CardTitle, PageHeader, Skeleton, vibrate } from "../ui";
 import { Heatmap, type HeatLevel } from "./Heatmap";
+import { MoodHabitsCard } from "./MoodHabitsCard";
+import { WeekCard } from "./WeekCard";
 
 function level(frac: number): HeatLevel {
   if (frac <= 0) return 0;
@@ -23,11 +26,12 @@ export function HistoryScreen() {
   const settings = useSettings();
   const lists = useHabits();
   const doneDays = useDoneDays();
+  const checkins = useCheckins();
   const [month, setMonth] = useState<Day | null>(null);
   const [filter, setFilter] = useState<string>("all");
   const [selected, setSelected] = useState<Day | null>(null);
 
-  if (!today || !settings || !lists || !doneDays) {
+  if (!today || !settings || !lists || !doneDays || !checkins) {
     return (
       <div className="space-y-4 pt-6" aria-busy>
         <Skeleton className="h-12 w-1/2" />
@@ -57,9 +61,40 @@ export function HistoryScreen() {
   const sel = selected ?? today;
   const selHabits = tracked.filter((h) => h.startDay <= sel);
 
+  // Insights always look at all habits, whatever the calendar filter says.
+  const allInfo = (day: Day) => {
+    const eligible = lists.habits.filter((h) => h.startDay <= day);
+    return { eligible: eligible.length, done: eligible.filter((h) => daysFor(h.id).has(day)).length };
+  };
+  const allLevelOf = (day: Day): HeatLevel | null => {
+    const { eligible, done } = allInfo(day);
+    return eligible ? level(done / eligible) : null;
+  };
+  const describeDay = (day: Day, withHabits = true) => {
+    const parts: string[] = [];
+    const m = checkins.moods.get(day);
+    if (m != null) parts.push(`Mood ${moodLabel(m)}`);
+    const { eligible, done } = allInfo(day);
+    if (eligible && withHabits) parts.push(`Habits ${done}/${eligible}`);
+    const sl = checkins.sleep.get(day);
+    if (sl != null) parts.push(`Slept ${sl}h`);
+    const meals = checkins.meals.filter((x) => x.day === day);
+    if (meals.length) parts.push(`${meals.filter((x) => x.quality === "healthy").length}/${meals.length} healthy meals`);
+    return parts.join(" · ") || "Nothing logged";
+  };
+
+  const insightInput = { habits: lists.habits, done: doneDays, ...checkins };
+  const ws = weekStartOf(today);
+  const week = weekStats(ws, addDays(ws, 6), today, insightInput);
+  const lastWeek = weekStats(addDays(ws, -7), addDays(ws, -1), today, insightInput);
+  const chartFrom = [addDays(today, -29), settings.journeyStart].sort()[1];
+  const lifts = moodByHabit(lists.habits, doneDays, checkins.moods, today);
+
   return (
     <div className="space-y-4">
       <PageHeader title="History" sub="Every square is a day you showed up for." />
+
+      <WeekCard week={week} last={lastWeek} />
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label="Filter by habit">
         {[{ id: "all", emoji: "✨", name: "All habits" } as const, ...tracked].map((h) => (
@@ -117,6 +152,9 @@ export function HistoryScreen() {
         ) : (
           <>
             {sel !== today && <p className="mb-2 text-sm text-ink-3">Forgot to log? Tap to fix it.</p>}
+            {(checkins.moods.has(sel) || checkins.sleep.has(sel) || checkins.meals.some((m) => m.day === sel)) && (
+              <p className="mb-2 text-sm text-ink-2">{describeDay(sel, false)}</p>
+            )}
             <ul className="divide-y divide-line">
               {selHabits.map((h) => {
                 const done = daysFor(h.id).has(sel);
@@ -149,6 +187,17 @@ export function HistoryScreen() {
           </>
         )}
       </Card>
+
+      {settings.showMood && (
+        <MoodHabitsCard
+          from={chartFrom}
+          today={today}
+          moods={checkins.moods}
+          levelOf={allLevelOf}
+          describe={describeDay}
+          lifts={lifts}
+        />
+      )}
 
       <Card>
         <CardTitle>Streaks</CardTitle>

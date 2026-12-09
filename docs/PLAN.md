@@ -105,7 +105,17 @@ when `supplements_enabled` is on.
 their own "water bottle" habit and then sync into duplicates. (That's why the
 habits key is `(user_id, id)`: fixed ids are only unique per person.)
 
-### v2 (designed, not built)
+### v2: built
+
+- **Mood** (`mood_logs`, 1–5, one tap), **sleep** (`sleep_logs`, hours for the
+  night ending that morning), **meals** (`meal_logs`, breakfast/lunch/dinner ×
+  healthy/ok/bad). Each can be hidden from Today in Settings.
+- **History**: weekly summary (Sat–Fri) and a mood & habits card (two aligned
+  strips on one time axis, plus "mood on days you did X vs didn't").
+- **Backup**: export/restore a JSON file; restore keeps the newer copy of every row.
+- Schema: `supabase/migrations/20261209000000_checkins.sql`.
+
+### v2: still to build
 
 Every v2 log is also keyed by `(user_id, day)` or a client UUID, uses the same
 `updated_at` / `server_updated_at` columns, and plugs into the same sync loop by

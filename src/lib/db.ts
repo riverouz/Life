@@ -21,6 +21,10 @@ export interface Settings {
   waterUnit: WaterUnit;
   waterUnitMl: number;
   supplementsEnabled: boolean;
+  /** Which optional cards Today shows. */
+  showMood: boolean;
+  showSleep: boolean;
+  showMeals: boolean;
   timezone: string;
   updatedAt: string;
   dirty: Dirty;
@@ -63,6 +67,35 @@ export interface WeightLog {
   dirty: Dirty;
 }
 
+export type Mood = 1 | 2 | 3 | 4 | 5;
+
+export interface MoodLog {
+  day: Day;
+  mood: Mood | null; // null = cleared
+  updatedAt: string;
+  dirty: Dirty;
+}
+
+export type MealSlot = "breakfast" | "lunch" | "dinner";
+export type MealQuality = "healthy" | "ok" | "bad";
+
+export interface MealLog {
+  key: string; // `${day}|${slot}`
+  day: Day;
+  slot: MealSlot;
+  quality: MealQuality | null; // null = cleared
+  updatedAt: string;
+  dirty: Dirty;
+}
+
+/** Sleep for the night that ended on the morning of `day`. */
+export interface SleepLog {
+  day: Day;
+  hours: number | null; // null = cleared
+  updatedAt: string;
+  dirty: Dirty;
+}
+
 export interface Meta {
   key: string;
   value: string;
@@ -74,6 +107,9 @@ export type LifeDB = Dexie & {
   habitLogs: Table<HabitLog, string>;
   water: Table<WaterLog, string>;
   weights: Table<WeightLog, string>;
+  moods: Table<MoodLog, string>;
+  meals: Table<MealLog, string>;
+  sleep: Table<SleepLog, string>;
   meta: Table<Meta, string>;
 };
 
@@ -87,9 +123,29 @@ export function createDB(name = "life"): LifeDB {
     weights: "day, dirty",
     meta: "key",
   });
+  // v2: mood, meals, sleep. Existing data is untouched; settings gain the new toggles.
+  db.version(2)
+    .stores({
+      moods: "day, dirty",
+      meals: "key, day, dirty",
+      sleep: "day, dirty",
+    })
+    .upgrade((tx) =>
+      tx
+        .table("settings")
+        .toCollection()
+        .modify((s: Partial<Settings>) => {
+          s.showMood ??= true;
+          s.showSleep ??= true;
+          s.showMeals ??= true;
+        }),
+    );
   return db;
 }
 
 export const db = createDB();
 
 export const logKey = (habitId: string, day: Day) => `${habitId}|${day}`;
+export const mealKey = (day: Day, slot: MealSlot) => `${day}|${slot}`;
+
+export const MEAL_SLOTS: MealSlot[] = ["breakfast", "lunch", "dinner"];

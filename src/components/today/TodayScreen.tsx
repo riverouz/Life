@@ -3,12 +3,14 @@
 import { useState } from "react";
 import { toggleHabit } from "@/lib/actions";
 import { DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
-import { EMPTY_DAYS, useDoneDays, useHabits, useSettings, useToday, useWeights } from "@/lib/hooks";
+import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useSettings, useToday, useWeights } from "@/lib/hooks";
 import { habitStats } from "@/lib/streaks";
 import { Card, CardTitle, PageHeader, Skeleton, vibrate } from "../ui";
 import { WeightSheet } from "../WeightSheet";
+import { CheckinCard } from "./CheckinCard";
 import { CountdownCard } from "./CountdownCard";
 import { HabitRow } from "./HabitRow";
+import { MealsCard } from "./MealsCard";
 import { SupplementsCard } from "./SupplementsCard";
 import { WaterCard } from "./WaterCard";
 
@@ -33,9 +35,10 @@ export function TodayScreen() {
   const lists = useHabits();
   const doneDays = useDoneDays();
   const weights = useWeights();
+  const checkin = useDayCheckin(today);
   const [weightOpen, setWeightOpen] = useState(false);
 
-  if (!today || !settings || !lists || !doneDays || !weights) {
+  if (!today || !settings || !lists || !doneDays || !weights || !checkin) {
     return (
       <div className="space-y-4 pt-6" aria-busy>
         <Skeleton className="h-16 w-2/3" />
@@ -100,7 +103,19 @@ export function TodayScreen() {
         </ul>
       </Card>
 
+      {(settings.showMood || settings.showSleep) && (
+        <CheckinCard
+          today={today}
+          mood={checkin.mood}
+          sleep={checkin.sleep}
+          showMood={settings.showMood}
+          showSleep={settings.showSleep}
+        />
+      )}
+
       <WaterCard today={today} settings={settings} />
+
+      {settings.showMeals && <MealsCard today={today} meals={checkin.meals} />}
 
       {settings.supplementsEnabled && lists.supplements.length > 0 && (
         <SupplementsCard items={lists.supplements} isDone={(id) => daysFor(id).has(today)} onToggle={(id) => toggle(id, today)} />
