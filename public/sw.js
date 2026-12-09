@@ -3,7 +3,7 @@
 // Hashed build assets and icons: cache first (they never change in place).
 // Supabase and other cross-origin requests are never touched.
 
-const VERSION = "v2";
+const VERSION = "v3";
 const CACHE = `life-${VERSION}`;
 const PAGES = ["/", "/history", "/weight", "/settings"];
 const NETWORK_TIMEOUT_MS = 3500;
@@ -28,14 +28,19 @@ self.addEventListener("install", (event) => {
   event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
+function deleteOldCaches() {
+  return caches
+    .keys()
+    .then((keys) => Promise.all(keys.filter((k) => k.startsWith("life-") && k !== CACHE).map((k) => caches.delete(k))));
+}
+
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("life-") && k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim()),
-  );
+  event.waitUntil(deleteOldCaches().then(() => self.clients.claim()));
 });
+
+// The previous worker can still be finishing a request during the handover and
+// re-create its cache after activate deleted it. Sweep again on our first fetch.
+let swept = false;
 
 function timeout(ms) {
   return new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms));
@@ -64,6 +69,10 @@ async function cacheFirst(request) {
 }
 
 self.addEventListener("fetch", (event) => {
+  if (!swept) {
+    swept = true;
+    event.waitUntil(deleteOldCaches());
+  }
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
