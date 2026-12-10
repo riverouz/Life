@@ -48,6 +48,10 @@ export const DEFAULT_SETTINGS: Omit<Settings, "journeyStart" | "updatedAt" | "di
   remindersEnabled: true,
   workoutGoalDays: 3,
   standEveryMin: 0,
+  awayFrom: null,
+  awayUntil: null,
+  showStands: true,
+  standGoal: 8,
   timezone: DEFAULT_TZ,
 };
 
@@ -192,6 +196,18 @@ export async function moveHabit(id: string, dir: -1 | 1) {
 }
 
 // Water ----------------------------------------------------------------------
+
+export async function addStand(day: Day, delta: number) {
+  const goal = (await getSettings()).standGoal || 8;
+  const count = await db.transaction("rw", db.stands, async () => {
+    const cur = await db.stands.get(day);
+    const count = Math.max(0, Math.min(100, (cur?.count ?? 0) + delta));
+    await db.stands.put({ day, count, goal, updatedAt: now(), dirty: 1 });
+    return count;
+  });
+  poke();
+  return count;
+}
 
 export async function addWater(day: Day, delta: number) {
   const { waterGoal } = await getSettings();

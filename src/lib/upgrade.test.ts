@@ -39,7 +39,7 @@ describe("IndexedDB v1 → latest upgrade", () => {
     expect(await v2.sets.count()).toBe(0);
     await v2.notes.put({ day: "2026-12-09", body: "Hi", updatedAt: "x", dirty: 1 });
     expect(await v2.notes.count()).toBe(1);
-    expect(v2.verno).toBe(4);
+    expect(v2.verno).toBe(5);
     v2.close();
   });
 });

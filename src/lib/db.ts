@@ -33,6 +33,13 @@ export interface Settings {
   workoutGoalDays: number;
   /** Minutes between stand-up pings. 0 is off. */
   standEveryMin: number;
+  /** First day of a pause. Empty when you are not away. */
+  awayFrom: Day | null;
+  /** The day you are back. That day counts again. */
+  awayUntil: Day | null;
+  showStands: boolean;
+  /** How many times standing up counts as enough for a desk day. */
+  standGoal: number;
   timezone: string;
   updatedAt: string;
   dirty: Dirty;
@@ -66,6 +73,14 @@ export interface HabitLog {
 }
 
 export interface WaterLog {
+  day: Day;
+  count: number;
+  goal: number;
+  updatedAt: string;
+  dirty: Dirty;
+}
+
+export interface StandLog {
   day: Day;
   count: number;
   goal: number;
@@ -163,6 +178,7 @@ export type LifeDB = Dexie & {
   machines: Table<Machine, string>;
   sets: Table<WorkoutSet, string>;
   notes: Table<DayNote, string>;
+  stands: Table<StandLog, string>;
   meta: Table<Meta, string>;
 };
 
@@ -210,6 +226,7 @@ export function createDB(name = "life"): LifeDB {
           s.showNotes ??= true;
         }),
     );
+  db.version(5).stores({ stands: "day, dirty" });
   return db;
 }
 
