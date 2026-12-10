@@ -297,6 +297,26 @@ export async function addSet(
   return set;
 }
 
+/** Fix a logged set in place. The time it was logged stays, so the order does not jump. */
+export async function updateSet(
+  id: string,
+  v: { reps?: number | null; weightKg?: number | null; minutes?: number | null },
+) {
+  const cur = await db.sets.get(id);
+  if (!cur || cur.deleted) return;
+  const clamp = (x: number | null | undefined, lo: number, hi: number) =>
+    x == null || !Number.isFinite(x) ? null : Math.min(hi, Math.max(lo, Math.round(x * 100) / 100));
+  await db.sets.put({
+    ...cur,
+    reps: v.reps === undefined ? cur.reps : clamp(v.reps, 0, 500),
+    weightKg: v.weightKg === undefined ? cur.weightKg : clamp(v.weightKg, 0, 500),
+    minutes: v.minutes === undefined ? cur.minutes : clamp(v.minutes, 0, 600),
+    updatedAt: now(),
+    dirty: 1,
+  });
+  poke();
+}
+
 /** Every live set, oldest first. Sorted in memory: `at` isn't indexed, and years of sets are still small. */
 export async function listSets(): Promise<WorkoutSet[]> {
   const all = await db.sets.toArray();

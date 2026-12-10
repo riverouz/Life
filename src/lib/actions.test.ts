@@ -6,6 +6,7 @@ import {
   addSet,
   addWater,
   deleteSet,
+  updateSet,
   deleteWeight,
   claimDevice,
   clearLocalBook,
@@ -91,6 +92,8 @@ describe("local actions", () => {
     const a = await addSet(T, press.id, { reps: 10, weightKg: 42.5 });
     await addSet(T, bike.id, { minutes: 20 });
     expect(await addSet(T, press.id, { reps: 9999, weightKg: -3 })).toMatchObject({ reps: 500, weightKg: 0 });
+    await updateSet(a.id, { reps: 8, weightKg: 40 });
+    expect(await db.sets.get(a.id)).toMatchObject({ reps: 8, weightKg: 40, dirty: 1 });
     await deleteSet(a.id);
     expect(await db.sets.get(a.id)).toMatchObject({ deleted: true, dirty: 1 });
     expect(await db.sets.where("day").equals(T).count()).toBe(3);

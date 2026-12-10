@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { addSet, deleteSet } from "@/lib/actions";
+import { addSet, deleteSet, updateSet } from "@/lib/actions";
 import type { Machine, WorkoutSet } from "@/lib/db";
 import { formatDay, type Day } from "@/lib/dates";
 import { addRest, mmss, startRest, stopRest, useRestLeft } from "@/lib/restTimer";
@@ -38,6 +38,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
   const [minutes, setMinutes] = useState(start.minutes);
   const [hintUsed, setHintUsed] = useState(false);
   const [newBest, setNewBest] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const rest = useRestLeft();
 
   const todays = sessions.find((s) => s.day === today)?.sets ?? [];
@@ -46,12 +47,28 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
 
   const add = async () => {
     vibrate(20);
+    if (editingId) {
+      if (cardio) await updateSet(editingId, { minutes });
+      else await updateSet(editingId, { reps, weightKg: weight });
+      setEditingId(null);
+      return;
+    }
     if (cardio) await addSet(today, machine.id, { minutes });
     else {
       await addSet(today, machine.id, { reps, weightKg: weight });
       startRest();
       // A personal best only counts once there's a past to beat.
       if (best > 0 && weight > best) setNewBest(weight);
+    }
+  };
+
+  const beginEdit = (s: WorkoutSet) => {
+    setEditingId(s.id);
+    setNewBest(null);
+    if (cardio) setMinutes(s.minutes ?? 0);
+    else {
+      setWeight(s.weightKg ?? 0);
+      setReps(s.reps ?? 0);
     }
   };
 
@@ -101,8 +118,18 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
       )}
 
       <Button onClick={add} className="w-full text-lg">
-        <Icon name="plus" /> {cardio ? `Log ${kg(minutes)} min` : `Add set ${todays.length + 1}`}
+        <Icon name="plus" />{" "}
+        {editingId
+          ? "Save correction"
+          : cardio
+            ? `Log ${kg(minutes)} min`
+            : `Add set ${todays.length + 1}`}
       </Button>
+      {editingId && (
+        <Button variant="ghost" className="w-full" onClick={() => setEditingId(null)}>
+          Cancel
+        </Button>
+      )}
 
       {rest != null && (
         <div className="flex items-center gap-2 rounded-2xl bg-sunken px-3 py-2" role="timer" aria-live="off">
@@ -122,11 +149,16 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
           <p className="mb-1 text-sm font-semibold tracking-wide text-ink-2 uppercase">Today</p>
           <ul className="divide-y divide-line">
             {todays.map((s, i) => (
-              <li key={s.id} className="tabular flex min-h-12 items-center justify-between">
-                <span>
+              <li key={s.id} className="tabular flex min-h-12 items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => beginEdit(s)}
+                  aria-pressed={editingId === s.id}
+                  className="flex min-h-12 flex-1 items-center text-left"
+                >
                   <span className="mr-2 text-ink-3">{i + 1}.</span>
                   {cardio ? `${kg(s.minutes ?? 0)} min` : `${weightLabel(s.weightKg)} × ${s.reps}`}
-                </span>
+                </button>
                 <button
                   onClick={() => deleteSet(s.id)}
                   aria-label={`Delete set ${i + 1}`}
