@@ -120,7 +120,7 @@ function HabitForm({ state, onDone, existing }: { state: NonNullable<HabitSheetS
               type="button"
               aria-pressed={frequency === value}
               onClick={() => setFrequency(value)}
-              className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${frequency === value ? "border-transparent bg-ink text-bg" : "border-line"}`}
+              className={`press min-h-11 rounded-full border px-4 text-sm font-semibold ${frequency === value ? "border-transparent bg-accent text-accent-ink" : "border-line"}`}
             >
               {label}
             </button>

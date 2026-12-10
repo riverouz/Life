@@ -91,18 +91,34 @@ export function SettingsScreen() {
 
       <Card>
         <CardTitle>{t("set.shows")}</CardTitle>
-        <Row label={`😊 ${t("set.mood")}`}>
-          <Toggle label={t("set.mood")} checked={settings.showMood} onChange={(v) => updateSettings({ showMood: v })} />
-        </Row>
-        <Row label={`😴 ${t("set.sleep")}`}>
-          <Toggle label={t("set.sleep")} checked={settings.showSleep} onChange={(v) => updateSettings({ showSleep: v })} />
-        </Row>
-        <Row label={`🥗 ${t("set.meals")}`}>
-          <Toggle label={t("set.meals")} checked={settings.showMeals} onChange={(v) => updateSettings({ showMeals: v })} />
-        </Row>
-        <Row label={`📝 ${t("set.note")}`}>
-          <Toggle label={t("set.note")} checked={settings.showNotes} onChange={(v) => updateSettings({ showNotes: v })} />
-        </Row>
+        <div className="grid grid-cols-2 gap-2">
+          {(
+            [
+              { emoji: "😊", label: t("set.mood"), on: settings.showMood, set: (v: boolean) => updateSettings({ showMood: v }) },
+              { emoji: "😴", label: t("set.sleep"), on: settings.showSleep, set: (v: boolean) => updateSettings({ showSleep: v }) },
+              { emoji: "🥗", label: t("set.meals"), on: settings.showMeals, set: (v: boolean) => updateSettings({ showMeals: v }) },
+              { emoji: "📝", label: t("set.note"), on: settings.showNotes, set: (v: boolean) => updateSettings({ showNotes: v }) },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              aria-pressed={item.on}
+              onClick={() => item.set(!item.on)}
+              className={`press flex min-h-28 flex-col items-start justify-between text-start ${
+                item.on ? "rounded-2xl bg-accent p-3 text-accent-ink shadow-[0_10px_22px_rgb(36_118_97/0.22)]" : "stat-tile"
+              }`}
+            >
+              <span className="text-3xl" aria-hidden>
+                {item.emoji}
+              </span>
+              <span>
+                <span className="block leading-tight font-semibold">{item.label}</span>
+                <span className={`block text-sm ${item.on ? "opacity-80" : "text-ink-3"}`}>{item.on ? t("set.on") : t("set.off")}</span>
+              </span>
+            </button>
+          ))}
+        </div>
         <p className="mt-2 text-sm text-ink-3">{t("set.showsHint")}</p>
       </Card>
 

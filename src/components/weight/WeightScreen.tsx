@@ -7,14 +7,15 @@ import { Icon } from "../Icon";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, PageHeader, Skeleton } from "../ui";
 import { WeightSheet } from "../WeightSheet";
+import type { Key } from "@/lib/i18n";
 import { projectWeight, withAverage } from "@/lib/weightTrend";
 import { WaistChart, WeightChart } from "./WeightChart";
 
 const RANGES = [
-  { id: "1m", label: "1 month", days: 30 },
-  { id: "3m", label: "3 months", days: 91 },
-  { id: "all", label: "All", days: Infinity },
-] as const;
+  { id: "1m", label: "wt.1m", days: 30 },
+  { id: "3m", label: "wt.3m", days: 91 },
+  { id: "all", label: "wt.all", days: Infinity },
+] as const satisfies readonly { id: string; label: Key; days: number }[];
 
 export function WeightScreen() {
   const { t } = useI18n();
@@ -67,41 +68,50 @@ export function WeightScreen() {
       <Card>
         {latest ? (
           <>
-            <div className="tabular flex flex-wrap gap-x-4 gap-y-1 text-[15px] text-ink-2">
-              <span className={change < 0 ? "font-semibold text-accent" : ""}>
-                {t("wt.since", { sign: change <= 0 ? "−" : "+", n: Math.abs(change).toFixed(1) })}
-              </span>
-              {toGoal != null && <span>{toGoal > 0 ? `${toGoal.toFixed(1)} kg to goal` : "Goal reached 🎉"}</span>}
-              {bmi && <span>{t("wt.bmi", { n: bmi.toFixed(1) })}</span>}
-              {settings.showWaist !== false && waists.at(-1) && <span>{t("waist.cm", { n: waists.at(-1)!.cm })}</span>}
-            </div>
+            <dl className="grid grid-cols-2 gap-2">
+              <Stat
+                value={`${Math.abs(change) < 0.05 ? "" : change < 0 ? "−" : "+"}${Math.abs(change).toFixed(1)}`}
+                unit="kg"
+                label={t("wt.sinceLabel")}
+                good={change < -0.05}
+              />
+              {toGoal != null && (
+                <Stat
+                  value={toGoal > 0 ? toGoal.toFixed(1) : "🎉"}
+                  unit={toGoal > 0 ? "kg" : undefined}
+                  label={toGoal > 0 ? t("wt.goalLabel") : t("wt.goalHit")}
+                  good={toGoal <= 0}
+                />
+              )}
+              {bmi != null && <Stat value={bmi.toFixed(1)} label={t("wt.bmiLabel")} />}
+              {settings.showWaist !== false && waists.at(-1) && (
+                <Stat value={String(waists.at(-1)!.cm)} unit="cm" label={t("waist.trend")} />
+              )}
+            </dl>
             {projection && (
-              <p className="tabular mt-3 rounded-2xl bg-accent-soft px-3 py-2.5 text-[15px]">
-                💍 At your recent pace ({"\u2212"}
-                {Math.abs(projection.perWeek).toFixed(1)} kg/week),{" "}
-                {projection.reachesFloorOn ? (
-                  <>
-                    you&apos;d reach <span className="font-bold">{projection.projected.toFixed(0)} kg</span> around{" "}
-                    {formatDay(projection.reachesFloorOn, { month: "long", year: "numeric" })}, before the wedding.
-                  </>
-                ) : (
-                  <>
-                    about <span className="font-bold">{projection.projected.toFixed(0)} kg</span> by the wedding on{" "}
-                    {formatDay(settings.weddingDate, { day: "numeric", month: "long" })}.
-                  </>
-                )}{" "}
-                A guess, not a promise.
+              <p className="mt-3 rounded-2xl bg-accent-soft px-3 py-2.5 text-[15px]">
+                {t("wt.pace", { n: Math.abs(projection.perWeek).toFixed(1) })}{" "}
+                {projection.reachesFloorOn
+                  ? t("wt.reach", {
+                      kg: projection.projected.toFixed(0),
+                      date: formatDay(projection.reachesFloorOn, { month: "long", year: "numeric" }),
+                    })
+                  : t("wt.by", {
+                      kg: projection.projected.toFixed(0),
+                      date: formatDay(settings.weddingDate, { day: "numeric", month: "long" }),
+                    })}{" "}
+                {t("wt.guess")}
               </p>
             )}
           </>
         ) : (
-          <p className="text-ink-2">No weigh-ins yet. Step on the scale whenever. Once a week is plenty.</p>
+          <p className="text-ink-2">{t("wt.none")}</p>
         )}
         <Button
           className="mt-4 w-full text-lg"
           onClick={() => setEditing({ day: today, kg: todayLog?.weightKg ?? latest?.kg ?? settings.startWeightKg, existing: !!todayLog })}
         >
-          <Icon name="plus" /> {todayLog ? "Update today's weight" : "Log today's weight"}
+          <Icon name="plus" /> {todayLog ? t("wt.update") : t("wt.log")}
         </Button>
       </Card>
 
@@ -129,43 +139,43 @@ export function WeightScreen() {
 
       {all.length > 0 && (
         <Card>
-          <CardTitle>Trend</CardTitle>
-          <div className="mb-3 flex gap-2" role="tablist" aria-label="Time range">
+          <CardTitle>{t("wt.trend")}</CardTitle>
+          <div className="mb-3 flex gap-2" role="tablist" aria-label={t("wt.range")}>
             {RANGES.map((r) => (
               <button
                 key={r.id}
                 role="tab"
                 aria-selected={range === r.id}
                 onClick={() => setRange(r.id)}
-                className={`press min-h-10 rounded-full px-4 text-sm font-semibold ${range === r.id ? "bg-ink text-bg" : "bg-sunken text-ink-2"}`}
+                className={`press min-h-10 rounded-full px-4 text-sm font-semibold ${range === r.id ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2"}`}
               >
-                {r.label}
+                {t(r.label)}
               </button>
             ))}
           </div>
           {shown.length > 0 ? (
             <WeightChart points={shown} goalKg={settings.goalWeightKg} />
           ) : (
-            <p className="py-8 text-center text-ink-2">No weigh-ins in this range.</p>
+            <p className="py-8 text-center text-ink-2">{t("wt.emptyRange")}</p>
           )}
-          {all.length < 3 && <p className="mt-2 text-sm text-ink-3">A few more weigh-ins and the trend line gets interesting.</p>}
+          {all.length < 3 && <p className="mt-2 text-sm text-ink-3">{t("wt.more")}</p>}
         </Card>
       )}
 
       {all.length > 0 && (
         <Card>
-          <CardTitle>Entries</CardTitle>
-          <ul className="divide-y divide-line">
+          <CardTitle>{t("wt.entries")}</CardTitle>
+          <ul className="space-y-2">
             {[...all].reverse().slice(0, showAll ? undefined : 10).map((p) => (
-              <li key={p.day}>
+              <li key={p.day} className="todo-row rounded-2xl">
                 <button
                   onClick={() => setEditing({ day: p.day, kg: p.kg, existing: true })}
-                  className="tabular flex min-h-14 w-full items-center justify-between text-left"
+                  className="press flex min-h-14 w-full items-center justify-between gap-3 px-3 text-start"
                 >
                   <span className="text-ink-2">{formatDay(p.day, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</span>
-                  <span>
-                    <span className="font-semibold">{p.kg.toFixed(1)} kg</span>
-                    <span className="ml-2 text-sm text-ink-3">avg {p.avg.toFixed(1)}</span>
+                  <span className="text-end">
+                    <span className="figure block font-bold">{p.kg.toFixed(1)} kg</span>
+                    <span className="block text-sm text-ink-3">{t("wt.avg", { n: p.avg.toFixed(1) })}</span>
                   </span>
                 </button>
               </li>
@@ -173,7 +183,7 @@ export function WeightScreen() {
           </ul>
           {all.length > 10 && !showAll && (
             <Button variant="ghost" className="w-full" onClick={() => setShowAll(true)}>
-              Show all {all.length}
+              {t("wt.showAll")} {all.length}
             </Button>
           )}
         </Card>
@@ -188,6 +198,18 @@ export function WeightScreen() {
         showWaist={settings.showWaist !== false}
         canDelete={editing?.existing}
       />
+    </div>
+  );
+}
+
+function Stat({ value, unit, label, good }: { value: string; unit?: string; label: string; good?: boolean }) {
+  return (
+    <div className="stat-tile">
+      <p className={`figure text-[1.7rem] leading-none font-bold ${good ? "text-accent" : ""}`}>
+        {value}
+        {unit && <span className="ms-1 text-sm font-semibold text-ink-3">{unit}</span>}
+      </p>
+      <p className="mt-1.5 text-xs font-semibold text-ink-2">{label}</p>
     </div>
   );
 }
