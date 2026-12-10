@@ -23,7 +23,7 @@ export function PageHeader({ title, sub, right }: { title: string; sub?: ReactNo
     <header className="flex items-end justify-between gap-3 pt-6 pb-4">
       <div>
         {sub && <p className="text-sm text-ink-2">{sub}</p>}
-        <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+        <h1 className="text-[2rem] leading-none font-bold tracking-tight">{title}</h1>
       </div>
       {right}
     </header>

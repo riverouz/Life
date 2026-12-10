@@ -31,7 +31,9 @@ export function BottomNav() {
                   active ? "text-accent" : "text-ink-3"
                 }`}
               >
-                <Icon name={t.icon} className="size-6" />
+                <span className={`tab-icon${active ? " tab-icon-on" : ""}`}>
+                  <Icon name={t.icon} className="size-6" />
+                </span>
                 {t.label}
                 <span className={`tab-mark${active ? " tab-mark-on" : ""}`} />
               </Link>

@@ -31,21 +31,19 @@ function DayLine({ day, saved }: { day: Day; saved: string }) {
   const [text, setText] = useState(saved);
   useEffect(() => setText(saved), [saved, day]);
   return (
-    <Card>
-      <label className="block">
-        <span className="text-sm font-semibold tracking-wide text-ink-2 uppercase">A line for today</span>
-        <input
-          value={text}
-          maxLength={280}
-          placeholder="One sentence. How the day went."
-          onChange={(e) => setText(e.target.value)}
-          onBlur={() => {
-            if (text.trim() !== saved) void setDayNote(day, text);
-          }}
-          className="mt-2 min-h-12 w-full rounded-2xl bg-sunken px-4 text-base outline-none"
-        />
-      </label>
-    </Card>
+    <label className="block px-1">
+      <span className="text-sm font-semibold tracking-wide text-ink-2 uppercase">A line for today</span>
+      <input
+        value={text}
+        maxLength={280}
+        placeholder="One sentence. How the day went."
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => {
+          if (text.trim() !== saved) void setDayNote(day, text);
+        }}
+        className="mt-2 min-h-12 w-full rounded-2xl border border-line bg-card px-4 text-base outline-none"
+      />
+    </label>
   );
 }
 
@@ -56,28 +54,20 @@ function UpNext({
   items: { id: string; emoji: string; name: string; time: string; done: boolean }[];
   onToggle: (id: string) => void;
 }) {
-  if (items.length === 0) return null;
+  const next = items.find((item) => !item.done);
+  if (!next) return null;
   return (
-    <Card>
-      <CardTitle>Up next</CardTitle>
-      <ul className="space-y-1">
-        {items.map((item) => (
-          <li key={item.id}>
-            <button
-              type="button"
-              onClick={() => onToggle(item.id)}
-              aria-pressed={item.done}
-              className="press flex min-h-12 w-full items-center gap-3 text-left"
-            >
-              <span className={`tabular w-12 font-semibold ${item.done ? "text-ink-3 line-through" : ""}`}>{item.time}</span>
-              <span className={item.done ? "text-ink-3" : "font-medium"}>
-                {item.emoji} {item.name}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </Card>
+    <button
+      type="button"
+      onClick={() => onToggle(next.id)}
+      className="press flex min-h-12 w-full items-center gap-3 rounded-2xl border border-line bg-card px-3 text-left"
+    >
+      <span className="tabular w-12 font-semibold text-accent">{next.time}</span>
+      <span className="min-w-0 flex-1 font-medium">
+        <span className="text-ink-3">Up next · </span>
+        {next.emoji} {next.name}
+      </span>
+    </button>
   );
 }
 
@@ -138,7 +128,7 @@ export function TodayScreen() {
       <CountdownCard settings={settings} today={today} latestKg={latest?.weightKg} />
 
       <UpNext
-        items={agenda(lists.habits, today, (id) => daysFor(id).has(today))}
+        items={agenda(lists.habits, today, (id) => daysFor(id).has(today)).filter((item) => item.id !== next?.id)}
         onToggle={(id) => toggle(id, today)}
       />
 
@@ -158,21 +148,24 @@ export function TodayScreen() {
             : total === 0
               ? "Nothing due today."
               : doneCount === total
-                ? "All done today. That's a real win. 🎉"
-                : doneCount === 0
-                  ? `Start tiny: ${next!.emoji} ${next!.name}. Just that one.`
-                  : `Nice. Next tiny thing: ${next!.emoji} ${next!.name}.`}
+                ? "All done today. That's a real win."
+                : "The outlined one is the next tap."}
         </p>
         <ul className="space-y-2">
-          {lists.habits.map((h) => (
-            <HabitRow
-              key={h.id}
-              habit={h}
-              done={daysFor(h.id).has(today)}
-              stats={habitStats(daysFor(h.id), h.startDay, today, scheduleOf(h))}
-              onToggle={() => toggle(h.id, today)}
-            />
-          ))}
+          {lists.habits.map((h) => {
+            const due = isDue(scheduleOf(h), today);
+            const done = daysFor(h.id).has(today);
+            return (
+              <HabitRow
+                key={h.id}
+                habit={h}
+                done={done}
+                lead={Boolean(next && h.id === next.id && due && !done)}
+                stats={habitStats(daysFor(h.id), h.startDay, today, scheduleOf(h))}
+                onToggle={() => toggle(h.id, today)}
+              />
+            );
+          })}
         </ul>
       </Card>
 

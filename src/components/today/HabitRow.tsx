@@ -17,11 +17,14 @@ const TONE: Record<HabitStats["status"], string> = {
 export function HabitRow({
   habit,
   done,
+  lead = false,
   stats,
   onToggle,
 }: {
   habit: Habit;
   done: boolean;
+  /** The one tap that matters right now. */
+  lead?: boolean;
   stats: HabitStats;
   onToggle: () => void;
 }) {
@@ -31,7 +34,7 @@ export function HabitRow({
         onClick={onToggle}
         aria-pressed={done}
         className={`flex min-h-[72px] w-full items-center gap-3 rounded-2xl border px-3 py-2 text-left press ${
-          done ? "border-transparent bg-accent-soft" : "border-line bg-card"
+          done ? "border-2 border-transparent bg-accent-soft" : lead ? "border-2 border-accent bg-card" : "border-2 border-line bg-card"
         }`}
       >
         <span className="grid size-11 shrink-0 place-items-center rounded-full bg-sunken text-2xl" aria-hidden>

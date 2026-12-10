@@ -210,9 +210,20 @@ button {
   animation: page-enter var(--motion-travel) var(--ease-settle);
 }
 
+.tab-icon {
+  display: grid;
+  width: 2.25rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 0.8rem;
+  transition: background-color var(--motion-confirm) var(--ease-settle);
+}
+.tab-icon-on {
+  background: var(--accent-soft);
+}
 .tab-mark {
-  height: 4px;
-  width: 16px;
+  height: 3px;
+  width: 14px;
   border-radius: 999px;
   background: transparent;
   transition: background-color var(--motion-confirm) var(--ease-settle);
