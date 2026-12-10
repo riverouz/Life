@@ -6,6 +6,7 @@ import type { Settings } from "@/lib/db";
 import type { Day } from "@/lib/dates";
 import { useWater } from "@/lib/hooks";
 import { Icon } from "../Icon";
+import { offerUndo } from "@/lib/undo";
 import { Card, vibrate } from "../ui";
 
 const R = 34;
@@ -35,7 +36,14 @@ export function WaterCard({ today, settings }: { today: Day; settings: Settings 
 
   const add = (d: number) => {
     vibrate(d < 0 ? "tick" : "tap");
-    void addWater(today, d);
+    void (async () => {
+      const before = count;
+      const after = await addWater(today, d);
+      if (after === before) return;
+      offerUndo(d > 0 ? `Added a ${unit}` : `Removed a ${unit}`, async () => {
+        await addWater(today, before - after);
+      });
+    })();
   };
 
   return (

@@ -4,6 +4,7 @@ import { Reminders } from "@/components/Reminders";
 import { BottomNav } from "@/components/BottomNav";
 import { PageEnter } from "@/components/PageEnter";
 import { Toaster } from "@/components/Toaster";
+import { UndoBar } from "@/components/UndoBar";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </main>
         <BottomNav />
         <Toaster />
+        <UndoBar />
       </body>
     </html>
   );

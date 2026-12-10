@@ -5,8 +5,8 @@ import { Icon } from "./Icon";
 
 export { vibrate } from "@/lib/haptics";
 
-export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-3xl border border-line bg-card p-4 ${className}`}>{children}</section>;
+export function Card({ children, className = "", id }: { children: ReactNode; className?: string; id?: string }) {
+  return <section id={id} className={`rounded-3xl border border-line bg-card p-4 ${className}`}>{children}</section>;
 }
 
 export function CardTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
