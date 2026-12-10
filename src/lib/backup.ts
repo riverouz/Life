@@ -10,6 +10,7 @@ const TABLES = [
   "habitLogs",
   "water",
   "weights",
+  "waists",
   "moods",
   "meals",
   "sleep",

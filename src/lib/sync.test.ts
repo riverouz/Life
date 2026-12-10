@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it } from "vitest";
-import { addMachine, addSet, ensureSeed, setMeal, setMood, setSleep, toggleHabit, updateSettings, SEED_IDS } from "./actions";
+import { addMachine, addSet, ensureSeed, logWaist, setMeal, setMood, setSleep, toggleHabit, updateSettings, SEED_IDS } from "./actions";
 import { db } from "./db";
 import { pendingCount, syncOnce } from "./sync";
 
@@ -89,6 +89,17 @@ describe("sync", () => {
     await syncOnce(sb);
     expect((await db.settings.get("me"))?.waterGoal).toBe(12);
     expect(tables.settings[0].water_goal).toBe(12);
+  });
+
+  it("syncs a waist measurement to a second device", async () => {
+    const { tables, sb } = fakeServer();
+    await logWaist(T, 94.24);
+    await syncOnce(sb);
+    expect(tables.waist_logs[0]).toMatchObject({ day: T, cm: 94.2, deleted: false });
+
+    await wipeLocal();
+    await syncOnce(sb);
+    expect(await db.waists.get(T)).toMatchObject({ cm: 94.2, dirty: 0 });
   });
 
   it("syncs check-ins to a second device", async () => {

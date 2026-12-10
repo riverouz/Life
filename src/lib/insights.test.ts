@@ -64,9 +64,10 @@ describe("weekStats", () => {
       meals,
       workoutDays: new Set([ago(4), ago(1), ago(9)]),
       weights: new Map([[ago(2), 103], [ago(1), 102], [ago(8), 104]]),
+      waists: new Map([[ago(2), 95], [ago(1), 94], [ago(8), 99]]),
     });
     // Sat–Tue: 4 days × 2 habits = 8 possible; today: only "a" (done) counts.
     expect(s).toMatchObject({ habitsDone: 6, habitsPossible: 9, waterGoalDays: 1, waterDays: 4, moodAvg: 3, sleepAvg: 6.5 });
-    expect(s).toMatchObject({ healthyMeals: 1, mealsLogged: 2, workouts: 2, weightAvg: 102.5 });
+    expect(s).toMatchObject({ healthyMeals: 1, mealsLogged: 2, workouts: 2, weightAvg: 102.5, waistAvg: 94.5 });
   });
 });

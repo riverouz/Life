@@ -8,11 +8,13 @@ import {
   deleteSet,
   updateSet,
   deleteWeight,
+  deleteWaist,
   claimDevice,
   clearLocalBook,
   ensureSeed,
   listSets,
   logWeight,
+  logWaist,
   moveHabit,
   SEED_IDS,
   setMeal,
@@ -62,6 +64,16 @@ describe("local actions", () => {
     await deleteWeight(T);
     expect((await db.weights.get(T))?.deleted).toBe(true);
     await expect(logWeight(T, 1050)).rejects.toThrow();
+  });
+
+  it("logs, overwrites and soft-deletes a waist measurement", async () => {
+    await logWaist(T, 94.24);
+    await logWaist(T, 93.7);
+    expect((await db.waists.get(T))?.cm).toBe(93.7);
+    await deleteWaist(T);
+    expect((await db.waists.get(T))?.deleted).toBe(true);
+    await expect(logWaist(T, 20)).rejects.toThrow();
+    await expect(logWaist(T, 201)).rejects.toThrow();
   });
 
   it("adds habits at the end and reorders them", async () => {

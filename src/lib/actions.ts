@@ -238,6 +238,21 @@ export async function deleteWeight(day: Day) {
   poke();
 }
 
+/** One tape reading a day. Re-logging the same day replaces it. */
+export async function logWaist(day: Day, cm: number) {
+  const n = Math.round(cm * 10) / 10;
+  if (!(n >= 40 && n <= 200)) throw new Error("That waist doesn't look right");
+  await db.waists.put({ day, cm: n, deleted: false, updatedAt: now(), dirty: 1 });
+  poke();
+}
+
+export async function deleteWaist(day: Day) {
+  const w = await db.waists.get(day);
+  if (!w) return;
+  await db.waists.put({ ...w, deleted: true, updatedAt: now(), dirty: 1 });
+  poke();
+}
+
 // Check-ins: mood, sleep, meals. Passing null clears (tap the selected option again).
 
 export async function setMood(day: Day, mood: Mood | null) {

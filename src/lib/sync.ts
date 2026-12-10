@@ -14,6 +14,7 @@ import {
   type StandLog,
   type WaterLog,
   type WeightLog,
+  type WaistLog,
   type DayNote,
   type WorkoutSet,
 } from "./db";
@@ -178,6 +179,19 @@ const weightsSpec: Spec<WeightLog> = {
   }),
 };
 
+const waistsSpec: Spec<WaistLog> = {
+  remote: "waist_logs",
+  local: db.waists,
+  onConflict: "user_id,day",
+  toRemote: (w) => ({ day: w.day, cm: w.cm, deleted: w.deleted, updated_at: w.updatedAt }),
+  fromRemote: (r) => ({
+    day: r.day as string,
+    cm: Number(r.cm),
+    deleted: Boolean(r.deleted),
+    updatedAt: r.updated_at as string,
+  }),
+};
+
 const moodsSpec: Spec<MoodLog> = {
   remote: "mood_logs",
   local: db.moods,
@@ -279,6 +293,7 @@ export const SPECS = [
   habitLogsSpec,
   waterSpec,
   weightsSpec,
+  waistsSpec,
   moodsSpec,
   mealsSpec,
   sleepSpec,

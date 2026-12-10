@@ -133,6 +133,10 @@ habits key is `(user_id, id)`: fixed ids are only unique per person.)
   weight estimate from the last 4 weeks of 7-day averages (shown only when the
   trend is genuinely down, capped at the goal weight); workouts and week-vs-week
   weight in the weekly summary; workouts in the mood comparison and day detail.
+- **Waist tape** (`waist_logs`): one measurement a day on the Weight screen,
+  same soft-delete sync as a weigh-in. The scale wobbles; the tape is the
+  slower number. Once a week is enough. It shows up in the week summary only
+  after you have measured. Schema: `supabase/migrations/20261215000000_waist.sql`.
 
 ### Schedules and reminders (built locally)
 

@@ -7,7 +7,23 @@ import type { Point } from "@/lib/weightTrend";
 const H = 220;
 const PAD = { top: 16, right: 64, bottom: 28, left: 40 };
 
-export function WeightChart({ points, goalKg }: { points: Point[]; goalKg: number | null }) {
+export function WeightChart({
+  points,
+  goalKg,
+  dotLabel = "Weigh-in",
+  avgLabel = "7-day average",
+  touchLabel = "Touch to read",
+  goalLabel,
+  ariaLabel,
+}: {
+  points: Point[];
+  goalKg: number | null;
+  dotLabel?: string;
+  avgLabel?: string;
+  touchLabel?: string;
+  goalLabel?: string;
+  ariaLabel?: string;
+}) {
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(340);
   const [hover, setHover] = useState<number | null>(null);
@@ -64,18 +80,20 @@ export function WeightChart({ points, goalKg }: { points: Point[]; goalKg: numbe
         {h ? (
           <span className="tabular">
             <span className="font-semibold text-ink">{formatDay(h.day, { weekday: "short", day: "numeric", month: "short" })}</span>
-            {" · "}Weigh-in <span className="font-semibold text-ink">{h.kg.toFixed(1)}</span>
-            {" · "}7-day avg <span className="font-semibold text-ink">{h.avg.toFixed(1)}</span>
+            {" · "}
+            {dotLabel} <span className="font-semibold text-ink">{h.kg.toFixed(1)}</span>
+            {" · "}
+            {avgLabel} <span className="font-semibold text-ink">{h.avg.toFixed(1)}</span>
           </span>
         ) : (
           <>
             <span className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-full bg-ink-3" /> Weigh-in
+              <span className="size-2.5 rounded-full bg-ink-3" /> {dotLabel}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-0.5 w-4 rounded bg-accent" /> 7-day average
+              <span className="h-0.5 w-4 rounded bg-accent" /> {avgLabel}
             </span>
-            <span className="ml-auto text-ink-3">Touch to read</span>
+            <span className="ms-auto text-ink-3">{touchLabel}</span>
           </>
         )}
       </div>
@@ -86,7 +104,7 @@ export function WeightChart({ points, goalKg }: { points: Point[]; goalKg: numbe
         onPointerMove={(e) => (e.pointerType === "mouse" || e.buttons) && pick(e.clientX)}
         onPointerLeave={() => setHover(null)}
       >
-        <svg width={width} height={H} role="img" aria-label={`Weight chart, latest ${last.kg.toFixed(1)} kg, 7-day average ${last.avg.toFixed(1)} kg`}>
+        <svg dir="ltr" width={width} height={H} role="img" aria-label={ariaLabel ?? `Weight chart, latest ${last.kg.toFixed(1)} kg, 7-day average ${last.avg.toFixed(1)} kg`}>
           {ticks.map((t) => (
             <g key={t}>
               <line x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeWidth={1} />
@@ -108,7 +126,7 @@ export function WeightChart({ points, goalKg }: { points: Point[]; goalKg: numbe
                 strokeDasharray="4 4"
               />
               <text x={width - PAD.right + 6} y={y(goalKg)} dy="0.32em" fontSize={11} fill="var(--ink-2)" fontWeight={600}>
-                Goal {goalKg}
+                {goalLabel ?? `Goal ${goalKg}`}
               </text>
             </g>
           )}
