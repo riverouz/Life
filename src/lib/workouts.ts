@@ -94,8 +94,8 @@ export interface Prefill {
   weightKg: number;
   reps: number;
   minutes: number;
-  /** A gentle progression nudge, when it's earned. */
-  hint?: { text: string; weightKg?: number; minutes?: number };
+  /** A gentle progression nudge, when it's earned. The screen writes the words. */
+  hint?: { kind: "weight" | "reps" | "minutes"; weightKg?: number; minutes?: number; last?: number };
 }
 
 export const REPS_TO_PROGRESS = 12;
@@ -122,13 +122,13 @@ export function prefill(sessions: Session[], kind: MachineKind, today: Day): Pre
       if (top > 0) {
         const step = top < 10 ? 1 : 2.5;
         const next = Number((top + step).toFixed(2));
-        return { ...base, hint: { text: `Every set hit ${REPS_TO_PROGRESS}+ reps last time. Try ${kg(next)} kg?`, weightKg: next } };
+        return { ...base, hint: { kind: "weight", weightKg: next } };
       }
-      return { ...base, hint: { text: `Every set hit ${REPS_TO_PROGRESS}+ reps last time. Strong. Add a rep or two?` } };
+      return { ...base, hint: { kind: "reps" } };
     }
   } else {
     const total = previous.sets.reduce((t, s) => t + (s.minutes ?? 0), 0);
-    if (total >= 20) return { ...base, hint: { text: `${kg(total)} min last time. Try ${kg(total + 5)} today?`, minutes: total + 5 } };
+    if (total >= 20) return { ...base, hint: { kind: "minutes", minutes: total + 5, last: total } };
   }
   return base;
 }
