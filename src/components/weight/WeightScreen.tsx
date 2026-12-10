@@ -53,7 +53,7 @@ export function WeightScreen() {
       <Card>
         {latest ? (
           <>
-            <p className="tabular text-5xl font-bold tracking-tight">
+            <p className="figure text-5xl font-bold">
               {latest.kg.toFixed(1)}
               <span className="text-2xl text-ink-2"> kg</span>
             </p>

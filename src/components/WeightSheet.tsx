@@ -64,7 +64,7 @@ function WeightForm({ day, initialKg, onDone, canDelete }: { day: Day; initialKg
             value={text}
             onChange={(e) => setText(e.target.value)}
             onFocus={(e) => e.target.select()}
-            className="tabular w-32 bg-transparent text-center text-5xl font-bold outline-none"
+            className="figure w-32 bg-transparent text-center text-5xl font-bold outline-none"
             style={{ fontSize: 48 }}
           />
           <span className="text-xl font-semibold text-ink-2">kg</span>

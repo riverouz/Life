@@ -5,38 +5,39 @@
 
 :root {
   color-scheme: light;
-  --bg: #f6f5f1;
+  /* Paper sits just under the white cards. Small gray text clears 4.5:1 on both. */
+  --bg: #f4f2ec;
   --card: #ffffff;
-  --sunken: #efede7;
-  --line: #e4e1da;
+  --sunken: #e7e3da;
+  --line: #d9d4ca;
   --ink: #1c2421;
   --ink-2: #5a6560;
-  --ink-3: #8a938f;
-  --accent: #2a846d;
+  --ink-3: #686e6a;
+  --accent: #247661;
   --accent-ink: #ffffff;
   --accent-soft: #e2f2ec;
-  --warm: #a8681a; /* missed once */
+  --warm: #9c6116; /* missed day: still amber, readable on paper */
   --warm-soft: #fbf0df;
-  --rose: #b04a6c; /* missed twice: gentle, not alarm-red */
+  --rose: #b04a6c; /* two misses: warm rose, not alarm-red */
   --rose-soft: #f9e6ec;
-  /* History heatmap: one hue, validated ordinal ramp (light end ≥ 2:1 on card). */
+  /* History heatmap: one hue, same green as the buttons. */
   --heat-0: #ebe8e1;
   --heat-1: #72c2ab;
-  --heat-2: #43a68b;
-  --heat-3: #2a846d;
+  --heat-2: #3d9d82;
+  --heat-3: #247661;
   --heat-4: #1a5e4e;
   --heat-ink-strong: #ffffff;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0e1211;
-  --card: #171c1b;
-  --sunken: #1e2523;
-  --line: #29322f;
+  --bg: #121615;
+  --card: #1b211f;
+  --sunken: #242b28;
+  --line: #323b37;
   --ink: #eef2f0;
   --ink-2: #a3ada8;
-  --ink-3: #75807b;
+  --ink-3: #909a94;
   --accent: #4cc0a2;
   --accent-ink: #08211b;
   --accent-soft: #163a31;
@@ -96,6 +97,13 @@ button {
 
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* Big counts use the phone's plain face so the figures read sharper than the rounded labels. */
+.figure {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
 }
 
 .pb-safe {

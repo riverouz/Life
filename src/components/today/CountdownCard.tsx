@@ -20,7 +20,7 @@ export function CountdownCard({ settings, today, latestKg }: { settings: Setting
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm font-semibold tracking-wide text-ink-2 uppercase">Until the wedding</p>
-          <p className="tabular mt-1 text-5xl font-bold tracking-tight">{headline}</p>
+          <p className="figure mt-1 text-5xl font-bold">{headline}</p>
           {left > 1 && (
             <p className="tabular mt-1 text-[15px] text-ink-2">
               {Math.floor(left / 7)} weeks, {left % 7} days · {formatDay(settings.weddingDate, { day: "numeric", month: "short", year: "numeric" })}

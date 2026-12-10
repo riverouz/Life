@@ -58,7 +58,7 @@ export function WaterCard({ today, settings }: { today: Day; settings: Settings 
         </svg>
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold tracking-wide text-ink-2 uppercase">Water</h2>
-          <p className="tabular text-3xl font-bold" aria-live="polite">
+          <p className="figure text-3xl font-bold" aria-live="polite">
             {count}
             <span className="text-lg font-semibold text-ink-2"> / {goal} {unit === "glass" ? "glasses" : "bottles"}</span>
           </p>

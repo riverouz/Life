@@ -265,7 +265,7 @@ function Stepper({
             if (text != null && Number.isFinite(n)) onChange(clamp(decimals ? n : Math.round(n)));
             setText(null);
           }}
-          className="tabular w-24 bg-transparent text-center text-4xl font-bold outline-none"
+          className="figure w-24 bg-transparent text-center text-4xl font-bold outline-none"
           style={{ fontSize: 36 }}
         />
         {unit && <span className="text-lg font-semibold text-ink-2">{unit}</span>}

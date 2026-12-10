@@ -27,7 +27,7 @@ export function WeekCard({ week, last }: { week: WeekStats; last: WeekStats }) {
         This week
       </CardTitle>
       <div className="flex items-end gap-3">
-        <p className="tabular text-5xl font-bold tracking-tight">{now ?? 0}%</p>
+        <p className="figure text-5xl font-bold">{now ?? 0}%</p>
         <p className="tabular pb-1.5 text-ink-2">
           habits · {week.habitsDone} of {week.habitsPossible}
         </p>
