@@ -50,7 +50,7 @@ export function CheckinCard({
                   }}
                   className={`flex min-h-[68px] flex-col items-center justify-center gap-0.5 rounded-2xl press ${
                     on ? "bg-accent-soft ring-2 ring-accent" : "bg-sunken"
-                  } ${mood != null && !on ? "opacity-55" : ""}`}
+                  }`}
                 >
                   <span className={`text-3xl ${on ? "animate-pop" : ""}`} aria-hidden>
                     {m.emoji}

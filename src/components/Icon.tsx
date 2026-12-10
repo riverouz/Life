@@ -19,7 +19,7 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name, className = "size-5" }: { name: IconName; className?: string }) {
+export function Icon({ name, className = "size-5", draw = false }: { name: IconName; className?: string; draw?: boolean }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -31,7 +31,7 @@ export function Icon({ name, className = "size-5" }: { name: IconName; className
       className={className}
       aria-hidden
     >
-      <path d={PATHS[name]} />
+      <path d={PATHS[name]} pathLength={draw ? 1 : undefined} className={draw ? "check-draw" : undefined} />
     </svg>
   );
 }

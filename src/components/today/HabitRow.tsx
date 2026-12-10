@@ -48,12 +48,11 @@ export function HabitRow({
           </span>
         </span>
         <span
-          key={String(done)}
           className={`grid size-10 shrink-0 place-items-center rounded-full border-2 ${
-            done ? "animate-pop border-accent bg-accent text-accent-ink" : "border-line text-transparent"
+            done ? "border-accent bg-accent text-accent-ink" : "border-line text-transparent"
           }`}
         >
-          <Icon name="check" className="size-6" />
+          <Icon name="check" draw={done} className="size-6" />
         </span>
       </button>
     </li>

@@ -46,11 +46,9 @@ export function MealsCard({ today, meals }: { today: Day; meals: Partial<Record<
                       vibrate();
                       void setMeal(today, slot, on ? null : o.q);
                     }}
-                    className={`flex min-h-12 flex-col items-center justify-center rounded-xl press ${
-                      on ? o.on : "bg-sunken"
-                    } ${meals[slot] && !on ? "opacity-50" : ""}`}
+                    className={`flex min-h-12 flex-col items-center justify-center rounded-xl press ${on ? o.on : "bg-sunken"}`}
                   >
-                    <span className="text-xl leading-none" aria-hidden>
+                    <span className={`text-xl leading-none ${on ? "animate-pop" : ""}`} aria-hidden>
                       {o.emoji}
                     </span>
                     <span className="mt-0.5 text-[11px] font-medium text-ink-2">{o.label}</span>

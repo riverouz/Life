@@ -132,6 +132,29 @@ button {
   transition: transform var(--motion-confirm) var(--ease-settle);
 }
 
+/* The check draws on. Resting state is the finished mark, so Reduce Motion still shows it. */
+.check-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: check-draw var(--motion-confirm) var(--ease-settle);
+}
+@keyframes check-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+.water-ring {
+  transition: stroke-dashoffset var(--motion-confirm) var(--ease-settle);
+}
+.water-pulse {
+  animation: water-pulse var(--motion-confirm) var(--ease-settle);
+}
+@keyframes water-pulse {
+  0% { stroke-width: 8; }
+  45% { stroke-width: 11; }
+  100% { stroke-width: 8; }
+}
+
 @keyframes pop {
   0% { transform: scale(1); }
   40% { transform: scale(1.12); }
@@ -173,6 +196,9 @@ button {
     transform: none;
   }
   .knob,
+  .check-draw,
+  .water-ring,
+  .water-pulse,
   .animate-pulse,
   .animate-rise,
   .animate-toast,

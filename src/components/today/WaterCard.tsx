@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { addWater } from "@/lib/actions";
 import type { Settings } from "@/lib/db";
 import type { Day } from "@/lib/dates";
@@ -19,9 +20,21 @@ export function WaterCard({ today, settings }: { today: Day; settings: Settings 
   const goalLiters = (goal * settings.waterUnitMl) / 1000;
   const unit = settings.waterUnit;
   const hit = count >= goal;
+  const [pulse, setPulse] = useState(false);
+  const ready = useRef(false);
+
+  useEffect(() => {
+    if (!ready.current) {
+      ready.current = true;
+      return;
+    }
+    setPulse(false);
+    const frame = requestAnimationFrame(() => setPulse(true));
+    return () => cancelAnimationFrame(frame);
+  }, [count]);
 
   const add = (d: number) => {
-    vibrate();
+    vibrate(d < 0 ? "tick" : "tap");
     void addWater(today, d);
   };
 
@@ -40,7 +53,7 @@ export function WaterCard({ today, settings }: { today: Day; settings: Settings 
             strokeLinecap="round"
             strokeDasharray={C}
             strokeDashoffset={C * (1 - frac)}
-            className="transition-[stroke-dashoffset] duration-300"
+            className={`water-ring${pulse ? " water-pulse" : ""}`}
           />
         </svg>
         <div className="min-w-0 flex-1">

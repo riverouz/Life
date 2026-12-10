@@ -218,7 +218,7 @@ export function HistoryScreen() {
                           done ? "border-accent bg-accent text-accent-ink" : "border-line text-transparent"
                         }`}
                       >
-                        <Icon name="check" className="size-5" />
+                        <Icon name="check" draw={done} className="size-5" />
                       </span>
                     </button>
                   </li>

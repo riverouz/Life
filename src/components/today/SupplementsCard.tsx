@@ -32,7 +32,7 @@ export function SupplementsCard({
                   {s.emoji}
                 </span>
                 <span className="min-w-0 flex-1 truncate">{s.name}</span>
-                {done && <Icon name="check" className="size-5 text-accent" />}
+                {done && <Icon name="check" draw className="size-5 text-accent" />}
               </button>
             </li>
           );
