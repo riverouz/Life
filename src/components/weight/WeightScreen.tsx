@@ -51,16 +51,23 @@ export function WeightScreen() {
 
   return (
     <div className="stage space-y-4">
-      <PageHeader title={t("wt.title")} sub={t("wt.sub")} />
+      <PageHeader
+        title={t("wt.title")}
+        sub={t("wt.sub")}
+        right={
+          latest ? (
+            <p className="figure text-end text-4xl leading-none font-bold">
+              {latest.kg.toFixed(1)}
+              <span className="text-lg font-semibold opacity-80"> kg</span>
+            </p>
+          ) : undefined
+        }
+      />
 
       <Card>
         {latest ? (
           <>
-            <p className="figure text-5xl font-bold">
-              {latest.kg.toFixed(1)}
-              <span className="text-2xl text-ink-2"> kg</span>
-            </p>
-            <div className="tabular mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[15px] text-ink-2">
+            <div className="tabular flex flex-wrap gap-x-4 gap-y-1 text-[15px] text-ink-2">
               <span className={change < 0 ? "font-semibold text-accent" : ""}>
                 {t("wt.since", { sign: change <= 0 ? "−" : "+", n: Math.abs(change).toFixed(1) })}
               </span>

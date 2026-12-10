@@ -21,12 +21,14 @@ export function CardTitle({ children, right }: { children: ReactNode; right?: Re
 
 export function PageHeader({ title, sub, right }: { title: string; sub?: ReactNode; right?: ReactNode }) {
   return (
-    <header className="flex items-end justify-between gap-3 pt-6 pb-4">
-      <div>
-        {sub && <p className="text-sm text-ink-2">{sub}</p>}
-        <h1 className="text-[2rem] leading-none font-bold tracking-tight">{title}</h1>
+    <header className="page-hero">
+      <div className="hero-in flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          {sub && <p className="banner-kicker">{sub}</p>}
+          <h1 className="mt-1 text-[2rem] leading-none font-bold tracking-tight">{title}</h1>
+        </div>
+        {right}
       </div>
-      {right}
     </header>
   );
 }

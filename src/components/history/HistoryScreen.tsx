@@ -138,7 +138,16 @@ export function HistoryScreen() {
 
   return (
     <div className="stage space-y-4">
-      <PageHeader title={t("hist.title")} sub={t("hist.sub")} />
+      <PageHeader
+        title={t("hist.title")}
+        sub={t("hist.sub")}
+        right={
+          <p className="figure text-end text-4xl leading-none font-bold">
+            {week.habitsPossible ? Math.round((week.habitsDone / week.habitsPossible) * 100) : 0}
+            <span className="text-lg font-semibold opacity-80">%</span>
+          </p>
+        }
+      />
 
       <WeekCard week={week} last={lastWeek} />
 
