@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it } from "vitest";
-import { ensureSeed, setMeal, setMood, setSleep, toggleHabit, updateSettings, SEED_IDS } from "./actions";
+import { addMachine, addSet, ensureSeed, setMeal, setMood, setSleep, toggleHabit, updateSettings, SEED_IDS } from "./actions";
 import { db } from "./db";
 import { pendingCount, syncOnce } from "./sync";
 
@@ -107,5 +107,23 @@ describe("sync", () => {
     expect((await db.sleep.get(T))?.hours).toBe(6.5);
     expect((await db.meals.get(`${T}|dinner`))?.quality).toBe("bad");
     expect((await db.settings.get("me"))?.showMeals).toBe(false);
+  });
+
+  it("pushes machines before their sets and syncs workouts to a second device", async () => {
+    const { tables, sb } = fakeServer();
+    await ensureSeed(T);
+    const m = await addMachine({ name: "Chest press", emoji: "💪", kind: "strength" });
+    await addSet(T, m.id, { reps: 10, weightKg: 30 });
+    await syncOnce(sb);
+    expect(tables.machines).toHaveLength(1);
+    expect(tables.workout_sets[0]).toMatchObject({ machine_id: m.id, reps: 10, weight_kg: 30 });
+    // Parent row must reach the server first (FK on workout_sets).
+    expect(String(tables.machines[0].server_updated_at) < String(tables.workout_sets[0].server_updated_at)).toBe(true);
+
+    await wipeLocal();
+    await ensureSeed(T);
+    await syncOnce(sb);
+    expect((await db.machines.get(m.id))?.name).toBe("Chest press");
+    expect(await db.sets.where("machineId").equals(m.id).toArray()).toEqual([expect.objectContaining({ weightKg: 30, dirty: 0 })]);
   });
 });

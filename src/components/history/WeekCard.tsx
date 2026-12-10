@@ -41,9 +41,19 @@ export function WeekCard({ week, last }: { week: WeekStats; last: WeekStats }) {
         />
         <Tile label="Average sleep" value={week.sleepAvg == null ? "—" : `${week.sleepAvg.toFixed(1)} h`} />
         <Tile label="Healthy meals" value={week.mealsLogged ? `${week.healthyMeals} of ${week.mealsLogged}` : "—"} />
+        <Tile label="Workouts" value={week.workouts ? `${week.workouts} day${week.workouts === 1 ? "" : "s"}` : "—"} />
+        <Tile label={weightDelta(week, last) ? "Weight vs last week" : "Average weight"} value={weightDelta(week, last) ?? (week.weightAvg ? `${week.weightAvg.toFixed(1)} kg` : "—")} />
       </dl>
     </Card>
   );
+}
+
+/** Week-average vs week-average: kinder (and truer) than comparing two random mornings. */
+function weightDelta(week: WeekStats, last: WeekStats): string | null {
+  if (week.weightAvg == null || last.weightAvg == null) return null;
+  const d = week.weightAvg - last.weightAvg;
+  if (Math.abs(d) < 0.05) return "± 0.0 kg";
+  return `${d < 0 ? "\u2212" : "+"}${Math.abs(d).toFixed(1)} kg`;
 }
 
 function Tile({ label, value }: { label: string; value: string }) {

@@ -4,7 +4,9 @@ import { useState } from "react";
 import { toggleHabit } from "@/lib/actions";
 import { DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
 import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useSettings, useToday, useWeights } from "@/lib/hooks";
+import { celebrationFor } from "@/lib/celebrate";
 import { habitStats } from "@/lib/streaks";
+import { toast } from "@/lib/toast";
 import { Card, CardTitle, PageHeader, Skeleton, vibrate } from "../ui";
 import { WeightSheet } from "../WeightSheet";
 import { CheckinCard } from "./CheckinCard";
@@ -59,7 +61,13 @@ export function TodayScreen() {
 
   const toggle = async (id: string, day: Day) => {
     vibrate();
+    const wasDone = daysFor(id).has(day);
     await toggleHabit(id, day);
+    const habit = lists.habits.find((h) => h.id === id);
+    if (wasDone || day !== today || !habit) return; // only cheer fresh ticks of real habits
+    const after = new Set(daysFor(id)).add(day);
+    const c = celebrationFor(habit, habitStats(after, habit.startDay, today).current, doneCount + 1 === total, total);
+    if (c) toast(c.emoji, c.text);
   };
 
   return (

@@ -1,0 +1,39 @@
+/** Streak lengths worth a little party. Spaced out so they stay special. */
+export const MILESTONES = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 365] as const;
+
+const STREAK_LINES: Record<number, string> = {
+  3: "3 days in a row. That's how habits start.",
+  7: "A whole week! 🔥",
+  14: "Two weeks straight. This is becoming you.",
+  21: "21 days. Officially a thing you do.",
+  30: "30 days. A month of showing up. 🏆",
+  50: "50 days. Half a hundred. Wow.",
+  75: "75 days. Quietly impressive.",
+  100: "100 days. Triple digits! 💯",
+  150: "150 days. Legend behaviour.",
+  200: "200 days. Who even are you? (Someone great.)",
+  365: "A full year. 🎉🎉🎉",
+};
+
+export interface Celebration {
+  emoji: string;
+  text: string;
+}
+
+/**
+ * What to say right after a habit was ticked for today. `streak` is the
+ * current run including today; `allDone` is true when this tick finished the list.
+ * A milestone beats "all done": it's rarer.
+ */
+export function celebrationFor(
+  habit: { emoji: string; name: string },
+  streak: number,
+  allDone: boolean,
+  total: number,
+): Celebration | null {
+  if ((MILESTONES as readonly number[]).includes(streak)) {
+    return { emoji: habit.emoji, text: `${habit.name}: ${STREAK_LINES[streak]}` };
+  }
+  if (allDone && total > 1) return { emoji: "🎉", text: "Every habit done today. Look at you go." };
+  return null;
+}

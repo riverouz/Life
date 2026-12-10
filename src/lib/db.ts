@@ -96,6 +96,34 @@ export interface SleepLog {
   dirty: Dirty;
 }
 
+export type MachineKind = "strength" | "cardio";
+
+/** A machine (or dumbbells, or bodyweight move) in the home gym. */
+export interface Machine {
+  id: string;
+  name: string;
+  emoji: string;
+  kind: MachineKind;
+  sortOrder: number;
+  archived: boolean;
+  updatedAt: string;
+  dirty: Dirty;
+}
+
+/** One set. A "workout" is simply every set logged on a day. */
+export interface WorkoutSet {
+  id: string;
+  day: Day;
+  machineId: string;
+  at: string; // when it was logged, for ordering
+  reps: number | null; // strength
+  weightKg: number | null; // strength; 0 = bodyweight
+  minutes: number | null; // cardio
+  deleted: boolean;
+  updatedAt: string;
+  dirty: Dirty;
+}
+
 export interface Meta {
   key: string;
   value: string;
@@ -110,6 +138,8 @@ export type LifeDB = Dexie & {
   moods: Table<MoodLog, string>;
   meals: Table<MealLog, string>;
   sleep: Table<SleepLog, string>;
+  machines: Table<Machine, string>;
+  sets: Table<WorkoutSet, string>;
   meta: Table<Meta, string>;
 };
 
@@ -140,6 +170,11 @@ export function createDB(name = "life"): LifeDB {
           s.showMeals ??= true;
         }),
     );
+  // v3: workout log.
+  db.version(3).stores({
+    machines: "id, dirty",
+    sets: "id, day, machineId, dirty",
+  });
   return db;
 }
 

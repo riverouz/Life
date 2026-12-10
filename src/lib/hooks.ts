@@ -3,6 +3,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useSyncExternalStore } from "react";
 import { liveQuery } from "dexie";
+import { listSets } from "./actions";
 import { db, type Habit, type MealQuality, type MealSlot, type Settings } from "./db";
 import { DEFAULT_TZ, todayIn, type Day } from "./dates";
 
@@ -115,4 +116,14 @@ export function useDayCheckin(day: Day | null) {
       meals: Object.fromEntries(meals.map((m) => [m.slot, m.quality])) as Partial<Record<MealSlot, MealQuality | null>>,
     };
   }, [day]);
+}
+
+/** Gym machines in display order (archived ones last, flagged). */
+export function useMachines() {
+  return useLiveQuery(async () => (await db.machines.toArray()).sort((a, b) => a.sortOrder - b.sortOrder), []);
+}
+
+/** Every live workout set, oldest first. Even years of sets are small. */
+export function useSets() {
+  return useLiveQuery(listSets, []);
 }

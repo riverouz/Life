@@ -3,7 +3,7 @@ import Dexie from "dexie";
 import { describe, expect, it } from "vitest";
 import { createDB } from "./db";
 
-describe("IndexedDB v1 → v2 upgrade", () => {
+describe("IndexedDB v1 → latest upgrade", () => {
   it("keeps existing data and adds check-in tables + toggles", async () => {
     const name = "upgrade-test";
     // A phone that installed v1: exactly the v1 schema, with real data in it.
@@ -28,6 +28,8 @@ describe("IndexedDB v1 → v2 upgrade", () => {
     expect((await v2.weights.get("2026-12-08"))?.weightKg).toBe(104.2);
     await v2.moods.put({ day: "2026-12-09", mood: 4, updatedAt: "x", dirty: 1 });
     expect(await v2.moods.count()).toBe(1);
+    expect(await v2.sets.count()).toBe(0); // v3 tables exist too
+    expect(v2.verno).toBe(3);
     v2.close();
   });
 });

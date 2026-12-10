@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Boot } from "@/components/Boot";
 import { BottomNav } from "@/components/BottomNav";
+import { Toaster } from "@/components/Toaster";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Boot />
         <main className="pt-safe mx-auto w-full max-w-md px-4 pb-28">{children}</main>
         <BottomNav />
+        <Toaster />
       </body>
     </html>
   );

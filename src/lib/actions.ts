@@ -1,4 +1,17 @@
-import { db, logKey, mealKey, type Habit, type HabitKind, type MealQuality, type MealSlot, type Mood, type Settings } from "./db";
+import {
+  db,
+  logKey,
+  mealKey,
+  type Habit,
+  type HabitKind,
+  type Machine,
+  type MachineKind,
+  type MealQuality,
+  type MealSlot,
+  type Mood,
+  type Settings,
+  type WorkoutSet,
+} from "./db";
 import { DEFAULT_TZ, todayIn, type Day } from "./dates";
 
 // Every write: local first, mark dirty, poke the sync loop. Never awaits the network.
@@ -177,5 +190,86 @@ export async function setSleep(day: Day, hours: number | null) {
 
 export async function setMeal(day: Day, slot: MealSlot, quality: MealQuality | null) {
   await db.meals.put({ key: mealKey(day, slot), day, slot, quality, updatedAt: now(), dirty: 1 });
+  poke();
+}
+
+// Workouts -------------------------------------------------------------------
+
+/** Common home-gym kit, offered as one-tap adds. */
+export const MACHINE_SUGGESTIONS: { name: string; emoji: string; kind: MachineKind }[] = [
+  { name: "Treadmill", emoji: "🏃", kind: "cardio" },
+  { name: "Exercise bike", emoji: "🚴", kind: "cardio" },
+  { name: "Elliptical", emoji: "⛷️", kind: "cardio" },
+  { name: "Rowing machine", emoji: "🚣", kind: "cardio" },
+  { name: "Chest press", emoji: "💪", kind: "strength" },
+  { name: "Lat pulldown", emoji: "⬇️", kind: "strength" },
+  { name: "Seated row", emoji: "↔️", kind: "strength" },
+  { name: "Shoulder press", emoji: "⬆️", kind: "strength" },
+  { name: "Leg press", emoji: "🦵", kind: "strength" },
+  { name: "Leg extension", emoji: "🦿", kind: "strength" },
+  { name: "Leg curl", emoji: "🔁", kind: "strength" },
+  { name: "Cable machine", emoji: "🪢", kind: "strength" },
+  { name: "Dumbbells", emoji: "🏋️", kind: "strength" },
+  { name: "Smith machine", emoji: "🏗️", kind: "strength" },
+];
+
+export async function addMachine(input: { name: string; emoji: string; kind: MachineKind }) {
+  const all = await db.machines.toArray();
+  const m: Machine = {
+    id: crypto.randomUUID(),
+    name: input.name.trim().slice(0, 60),
+    emoji: input.emoji.trim() || "🏋️",
+    kind: input.kind,
+    sortOrder: all.reduce((mx, x) => Math.max(mx, x.sortOrder + 1), 0),
+    archived: false,
+    updatedAt: now(),
+    dirty: 1,
+  };
+  await db.machines.put(m);
+  poke();
+  return m;
+}
+
+export async function updateMachine(id: string, patch: Partial<Pick<Machine, "name" | "emoji" | "kind" | "archived" | "sortOrder">>) {
+  const m = await db.machines.get(id);
+  if (!m) return;
+  await db.machines.put({ ...m, ...patch, updatedAt: now(), dirty: 1 });
+  poke();
+}
+
+export async function addSet(
+  day: Day,
+  machineId: string,
+  v: { reps?: number | null; weightKg?: number | null; minutes?: number | null },
+) {
+  const clamp = (x: number | null | undefined, lo: number, hi: number) =>
+    x == null || !Number.isFinite(x) ? null : Math.min(hi, Math.max(lo, Math.round(x * 100) / 100));
+  const set: WorkoutSet = {
+    id: crypto.randomUUID(),
+    day,
+    machineId,
+    at: now(),
+    reps: clamp(v.reps, 0, 500),
+    weightKg: clamp(v.weightKg, 0, 500),
+    minutes: clamp(v.minutes, 0, 600),
+    deleted: false,
+    updatedAt: now(),
+    dirty: 1,
+  };
+  await db.sets.put(set);
+  poke();
+  return set;
+}
+
+/** Every live set, oldest first. Sorted in memory: `at` isn't indexed, and years of sets are still small. */
+export async function listSets(): Promise<WorkoutSet[]> {
+  const all = await db.sets.toArray();
+  return all.filter((s) => !s.deleted).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+}
+
+export async function deleteSet(id: string) {
+  const s = await db.sets.get(id);
+  if (!s) return;
+  await db.sets.put({ ...s, deleted: true, updatedAt: now(), dirty: 1 });
   poke();
 }

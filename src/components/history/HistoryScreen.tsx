@@ -2,16 +2,37 @@
 
 import { useState } from "react";
 import { toggleHabit } from "@/lib/actions";
-import type { Habit } from "@/lib/db";
+import type { Habit, Machine, WorkoutSet } from "@/lib/db";
 import { addDays, addMonths, formatDay, monthStart, type Day } from "@/lib/dates";
-import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useSettings, useToday } from "@/lib/hooks";
+import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useMachines, useSets, useSettings, useToday, useWeights } from "@/lib/hooks";
 import { moodByHabit, moodLabel, weekStartOf, weekStats } from "@/lib/insights";
 import { habitStats } from "@/lib/streaks";
+import { summarize, workoutDays } from "@/lib/workouts";
 import { Icon } from "../Icon";
 import { Card, CardTitle, PageHeader, Skeleton, vibrate } from "../ui";
 import { Heatmap, type HeatLevel } from "./Heatmap";
 import { MoodHabitsCard } from "./MoodHabitsCard";
 import { WeekCard } from "./WeekCard";
+
+/** Workouts aren't a daily habit, but "did I move today?" still belongs in the mood comparison. */
+const WORKOUT_ID = "__workout";
+
+function workoutHabit(firstDay: Day): Habit {
+  return { id: WORKOUT_ID, name: "Workout", emoji: "🏋️", kind: "habit", sortOrder: 0, startDay: firstDay, archived: false, updatedAt: "", dirty: 0 };
+}
+
+function workoutLine(day: Day, sets: WorkoutSet[], byId: ReadonlyMap<string, Machine>): string | null {
+  const daySets = sets.filter((s) => s.day === day);
+  if (!daySets.length) return null;
+  const ids = [...new Set(daySets.map((s) => s.machineId))];
+  return ids
+    .map((id) => {
+      const m = byId.get(id);
+      return m ? `${m.emoji} ${m.name} ${summarize(daySets.filter((s) => s.machineId === id), m.kind)}` : null;
+    })
+    .filter(Boolean)
+    .join(" · ");
+}
 
 function level(frac: number): HeatLevel {
   if (frac <= 0) return 0;
@@ -27,11 +48,14 @@ export function HistoryScreen() {
   const lists = useHabits();
   const doneDays = useDoneDays();
   const checkins = useCheckins();
+  const sets = useSets();
+  const machines = useMachines();
+  const weightLogs = useWeights();
   const [month, setMonth] = useState<Day | null>(null);
   const [filter, setFilter] = useState<string>("all");
   const [selected, setSelected] = useState<Day | null>(null);
 
-  if (!today || !settings || !lists || !doneDays || !checkins) {
+  if (!today || !settings || !lists || !doneDays || !checkins || !sets || !machines || !weightLogs) {
     return (
       <div className="space-y-4 pt-6" aria-busy>
         <Skeleton className="h-12 w-1/2" />
@@ -70,7 +94,8 @@ export function HistoryScreen() {
     const { eligible, done } = allInfo(day);
     return eligible ? level(done / eligible) : null;
   };
-  const describeDay = (day: Day, withHabits = true) => {
+  const wDays = workoutDays(sets);
+  const describeDay = (day: Day, { withHabits = true, withWorkout = true } = {}) => {
     const parts: string[] = [];
     const m = checkins.moods.get(day);
     if (m != null) parts.push(`Mood ${moodLabel(m)}`);
@@ -80,15 +105,27 @@ export function HistoryScreen() {
     if (sl != null) parts.push(`Slept ${sl}h`);
     const meals = checkins.meals.filter((x) => x.day === day);
     if (meals.length) parts.push(`${meals.filter((x) => x.quality === "healthy").length}/${meals.length} healthy meals`);
+    if (withWorkout && wDays.has(day)) parts.push("Worked out");
     return parts.join(" · ") || "Nothing logged";
   };
 
-  const insightInput = { habits: lists.habits, done: doneDays, ...checkins };
+  const machineById = new Map(machines.map((m) => [m.id, m]));
+  const selWorkout = workoutLine(sel, sets, machineById);
+  const insightInput = {
+    habits: lists.habits,
+    done: doneDays,
+    ...checkins,
+    workoutDays: wDays,
+    weights: new Map(weightLogs.map((w) => [w.day, w.weightKg])),
+  };
   const ws = weekStartOf(today);
   const week = weekStats(ws, addDays(ws, 6), today, insightInput);
   const lastWeek = weekStats(addDays(ws, -7), addDays(ws, -1), today, insightInput);
   const chartFrom = [addDays(today, -29), settings.journeyStart].sort()[1];
-  const lifts = moodByHabit(lists.habits, doneDays, checkins.moods, today);
+  const firstWorkout = [...wDays].sort()[0];
+  const lifts = firstWorkout
+    ? moodByHabit([...lists.habits, workoutHabit(firstWorkout)], new Map([...doneDays, [WORKOUT_ID, wDays]]), checkins.moods, today)
+    : moodByHabit(lists.habits, doneDays, checkins.moods, today);
 
   return (
     <div className="space-y-4">
@@ -153,8 +190,9 @@ export function HistoryScreen() {
           <>
             {sel !== today && <p className="mb-2 text-sm text-ink-3">Forgot to log? Tap to fix it.</p>}
             {(checkins.moods.has(sel) || checkins.sleep.has(sel) || checkins.meals.some((m) => m.day === sel)) && (
-              <p className="mb-2 text-sm text-ink-2">{describeDay(sel, false)}</p>
+              <p className="mb-2 text-sm text-ink-2">{describeDay(sel, { withHabits: false, withWorkout: false })}</p>
             )}
+            {selWorkout && <p className="tabular mb-2 text-sm text-ink-2">{selWorkout}</p>}
             <ul className="divide-y divide-line">
               {selHabits.map((h) => {
                 const done = daysFor(h.id).has(sel);

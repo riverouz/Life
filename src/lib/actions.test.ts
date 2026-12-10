@@ -1,6 +1,22 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
-import { addHabit, addWater, deleteWeight, ensureSeed, logWeight, moveHabit, SEED_IDS, setMeal, setMood, setSleep, toggleHabit } from "./actions";
+import {
+  addHabit,
+  addMachine,
+  addSet,
+  addWater,
+  deleteSet,
+  deleteWeight,
+  ensureSeed,
+  listSets,
+  logWeight,
+  moveHabit,
+  SEED_IDS,
+  setMeal,
+  setMood,
+  setSleep,
+  toggleHabit,
+} from "./actions";
 import { db } from "./db";
 
 const T = "2026-12-08";
@@ -63,5 +79,22 @@ describe("local actions", () => {
     expect(await db.moods.get(T)).toMatchObject({ mood: null, dirty: 1 });
     expect((await db.sleep.get(T))?.hours).toBe(7);
     expect(await db.meals.where("day").equals(T).toArray()).toEqual([expect.objectContaining({ slot: "lunch", quality: "ok" })]);
+  });
+
+  it("logs workout sets per machine, clamped and soft-deletable", async () => {
+    const press = await addMachine({ name: " Leg press ", emoji: "🦵", kind: "strength" });
+    const bike = await addMachine({ name: "Bike", emoji: "", kind: "cardio" });
+    expect(press).toMatchObject({ name: "Leg press", sortOrder: 0 });
+    expect(bike).toMatchObject({ emoji: "🏋️", sortOrder: 1 });
+    const a = await addSet(T, press.id, { reps: 10, weightKg: 42.5 });
+    await addSet(T, bike.id, { minutes: 20 });
+    expect(await addSet(T, press.id, { reps: 9999, weightKg: -3 })).toMatchObject({ reps: 500, weightKg: 0 });
+    await deleteSet(a.id);
+    expect(await db.sets.get(a.id)).toMatchObject({ deleted: true, dirty: 1 });
+    expect(await db.sets.where("day").equals(T).count()).toBe(3);
+    // What the Workout screen reads: live sets only, oldest first.
+    const live = await listSets();
+    expect(live.map((x) => x.minutes ?? x.reps).sort((x, y) => x! - y!)).toEqual([20, 500]);
+    expect(live.every((x, i) => i === 0 || live[i - 1].at <= x.at)).toBe(true);
   });
 });

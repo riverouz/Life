@@ -123,7 +123,25 @@ button {
   animation: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+@keyframes toast-in {
+  from { transform: translateY(-120%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.animate-toast {
+  animation: toast-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes rise {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.animate-rise {
+  animation: rise 240ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .animate-rise,
+  .animate-toast,
   .animate-pop,
   .animate-sheet {
     animation: none;

@@ -4,9 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "./Icon";
 
-const TABS: { href: "/" | "/history" | "/weight" | "/settings"; label: string; icon: IconName }[] = [
+const TABS: { href: "/" | "/history" | "/workout" | "/weight" | "/settings"; label: string; icon: IconName }[] = [
   { href: "/", label: "Today", icon: "sun" },
   { href: "/history", label: "History", icon: "calendar" },
+  { href: "/workout", label: "Workout", icon: "dumbbell" },
   { href: "/weight", label: "Weight", icon: "scale" },
   { href: "/settings", label: "Settings", icon: "gear" },
 ];

@@ -4,7 +4,18 @@ import { db } from "./db";
 // A backup is one JSON file with every table. Restoring merges row by row and
 // keeps whichever copy is newer, so an old backup can't clobber recent taps.
 
-const TABLES = ["settings", "habits", "habitLogs", "water", "weights", "moods", "meals", "sleep"] as const;
+const TABLES = [
+  "settings",
+  "habits",
+  "habitLogs",
+  "water",
+  "weights",
+  "moods",
+  "meals",
+  "sleep",
+  "machines",
+  "sets",
+] as const;
 type TableName = (typeof TABLES)[number];
 
 export interface Backup {

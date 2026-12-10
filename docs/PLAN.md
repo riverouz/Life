@@ -19,7 +19,7 @@ wedding in March 2027.
 
 ## 2. Screens
 
-Bottom tab bar, 4 tabs, thumb-reachable. Everything else is a bottom sheet.
+Bottom tab bar, 5 tabs (Workout joined in v2), thumb-reachable. Everything else is a bottom sheet.
 
 1. **Today** (`/`)
    - Wedding countdown card (days left, % of the journey done, kg lost so far).
@@ -114,6 +114,25 @@ habits key is `(user_id, id)`: fixed ids are only unique per person.)
   strips on one time axis, plus "mood on days you did X vs didn't").
 - **Backup**: export/restore a JSON file; restore keeps the newer copy of every row.
 - Schema: `supabase/migrations/20261209000000_checkins.sql`.
+- **Workout log** (`/workout`): one-tap machine setup from suggestions, then
+  tap a machine → sheet prefilled with last time's weight × reps (or minutes
+  for cardio) → "Add set". Rest timer (90 s, +30 s, skip, vibrates), a gentle
+  "try +2.5 kg?" once every set of the last session hit 12+ reps, a per-machine
+  progress sparkline, and a "new best" banner. A day with any set is a
+  workout day: no start/stop ceremony. Schema:
+  `supabase/migrations/20261210000000_workouts.sql`.
+
+  ```
+  machines      (user_id, id) PK, name, emoji, kind ('strength'|'cardio'), sort_order, archived
+  workout_sets  (user_id, id) PK, day, machine_id → machines, at, reps, weight_kg (0 = bodyweight), minutes, deleted
+  ```
+
+  There is deliberately no `workouts` table: grouping sets by day *is* the
+  session, so there's nothing to forget to "finish".
+- **Further upgrades**: streak milestone + "all done" toasts; a wedding-day
+  weight estimate from the last 4 weeks of 7-day averages (shown only when the
+  trend is genuinely down, capped at the goal weight); workouts and week-vs-week
+  weight in the weekly summary; workouts in the mood comparison and day detail.
 
 ### v2: still to build
 
@@ -122,18 +141,10 @@ Every v2 log is also keyed by `(user_id, day)` or a client UUID, uses the same
 adding one entry to the table registry. No schema changes to v1 needed.
 
 ```
-machines            id, name, kind ('strength'|'cardio'), archived
-workouts            id, day, started_at, note
-workout_sets        id, workout_id, machine_id, set_no, reps, weight_kg, duration_s
-meal_logs           id, day, slot ('breakfast'|'lunch'|'dinner'|'snack'), quality ('healthy'|'ok'|'bad')
-sleep_logs          (user_id, day) PK, bed_at, wake_at, quality 1-5
-mood_logs           (user_id, day) PK, mood 1-5, note
 reminders           id, habit_id null, time_local 'HH:MM', days_of_week int[], enabled
 push_subscriptions  id, endpoint, p256dh, auth, user_agent
 ```
 
-- **Mood vs habits chart:** join `mood_logs` with the per-day habit completion
-  that History already computes. No new tables needed for the chart.
 - **Reminders:** a Vercel Cron (or Supabase scheduled function) every 15 min
   reads `reminders`, converts `time_local` with `settings.timezone`, and sends
   Web Push to `push_subscriptions`. iOS needs the PWA installed (16.4+).

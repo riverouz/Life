@@ -1,27 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { WeightLog } from "@/lib/db";
 import { daysBetween, formatDay, type Day } from "@/lib/dates";
-
-export interface Point {
-  day: Day;
-  kg: number;
-  avg: number; // trailing 7-calendar-day mean
-}
-
-/** Trailing 7-day average: daily scale noise (water, salt) hides the real trend. */
-export function withAverage(logs: WeightLog[]): Point[] {
-  return logs.map((w, i) => {
-    let sum = 0;
-    let n = 0;
-    for (let j = i; j >= 0 && daysBetween(logs[j].day, w.day) < 7; j--) {
-      sum += logs[j].weightKg;
-      n++;
-    }
-    return { day: w.day, kg: w.weightKg, avg: sum / n };
-  });
-}
+import type { Point } from "@/lib/weightTrend";
 
 const H = 220;
 const PAD = { top: 16, right: 64, bottom: 28, left: 40 };

@@ -1,0 +1,214 @@
+"use client";
+
+import { useState } from "react";
+import type { Machine } from "@/lib/db";
+import { addDays, formatDay } from "@/lib/dates";
+import { useMachines, useSets, useToday } from "@/lib/hooks";
+import { weekStartOf } from "@/lib/insights";
+import { mmss, stopRest, useRestLeft } from "@/lib/restTimer";
+import { sessionsFor, summarize, workoutDays } from "@/lib/workouts";
+import { Icon } from "../Icon";
+import { Button, Card, CardTitle, PageHeader, Skeleton } from "../ui";
+import { MachineSheet, MachineSuggestions, type MachineSheetState } from "./MachineSheet";
+import { SetSheet } from "./SetSheet";
+
+const DAY_LETTERS = ["S", "S", "M", "T", "W", "T", "F"]; // Sat-first
+
+export function WorkoutScreen() {
+  const today = useToday();
+  const machines = useMachines();
+  const sets = useSets();
+  const rest = useRestLeft();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [machineSheet, setMachineSheet] = useState<MachineSheetState>(null);
+  // First-time setup stays open while you tap every machine you own.
+  const [settingUp, setSettingUp] = useState(false);
+
+  if (!today || !machines || !sets) {
+    return (
+      <div className="space-y-4 pt-6" aria-busy>
+        <Skeleton className="h-12 w-1/2" />
+        <Skeleton className="h-28" />
+        <Skeleton className="h-64" />
+      </div>
+    );
+  }
+
+  const active = machines.filter((m) => !m.archived);
+  const byId = new Map(machines.map((m) => [m.id, m]));
+  const days = workoutDays(sets);
+  const ws = weekStartOf(today);
+  const week = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
+  const thisWeek = week.filter((d) => days.has(d)).length;
+  const todaySets = sets.filter((s) => s.day === today);
+  const todayMachines = [...new Set(todaySets.map((s) => s.machineId))];
+  const recentDays = [...days].filter((d) => d < today).sort().reverse().slice(0, 6);
+  const open = openId ? (byId.get(openId) ?? null) : null;
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Workout" sub="Even one set counts." />
+
+      <Card>
+        <CardTitle>This week</CardTitle>
+        <div className="flex items-center justify-between gap-1">
+          {week.map((d, i) => {
+            const did = days.has(d);
+            return (
+              <div key={d} className="flex flex-col items-center gap-1">
+                <span
+                  className={`grid size-10 place-items-center rounded-full text-sm font-bold ${
+                    did ? "bg-accent text-accent-ink" : d === today ? "ring-2 ring-accent text-ink" : "bg-sunken text-ink-3"
+                  }`}
+                  aria-label={`${formatDay(d, { weekday: "long" })}: ${did ? "worked out" : "no workout"}`}
+                >
+                  {did ? <Icon name="check" className="size-5" /> : DAY_LETTERS[i]}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <p className="mt-3 text-[15px] text-ink-2">
+          {thisWeek === 0
+            ? "No workouts yet this week. One machine, one set, and it counts."
+            : thisWeek === 1
+              ? "1 workout this week. That's a start that counts."
+              : `${thisWeek} workouts this week. 💪`}
+        </p>
+      </Card>
+
+      {todayMachines.length > 0 && (
+        <Card>
+          <CardTitle right={<span className="tabular text-sm font-semibold text-ink-2">{todaySets.length} sets</span>}>
+            Today&apos;s workout
+          </CardTitle>
+          <ul className="space-y-1.5">
+            {todayMachines.map((id) => {
+              const m = byId.get(id);
+              if (!m) return null;
+              return (
+                <li key={id} className="tabular flex justify-between gap-3">
+                  <span>
+                    {m.emoji} {m.name}
+                  </span>
+                  <span className="font-semibold">{summarize(todaySets.filter((s) => s.machineId === id), m.kind)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
+
+      <Card>
+        <CardTitle>My gym</CardTitle>
+        {active.length === 0 || settingUp ? (
+          <div>
+            <p className="mb-3 text-ink-2">
+              {active.length === 0 ? "Which machines do you have at home? Tap each one you own." : `${active.length} added. Anything else?`}
+            </p>
+            <MachineSuggestions existing={machines} onAdded={() => setSettingUp(true)} />
+            <div className="mt-3 flex items-center justify-between">
+              <button onClick={() => setMachineSheet({ mode: "add" })} className="min-h-11 font-semibold text-accent">
+                + Something else
+              </button>
+              {active.length > 0 && (
+                <Button onClick={() => setSettingUp(false)} className="min-h-11">
+                  Done
+                </Button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <ul className="grid grid-cols-2 gap-2">
+            {active.map((m) => (
+              <MachineTile key={m.id} machine={m} sets={sets} today={today} onOpen={() => setOpenId(m.id)} />
+            ))}
+            <li>
+              <button
+                onClick={() => setMachineSheet({ mode: "add" })}
+                className="flex min-h-24 w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-line font-semibold text-ink-2 active:scale-[0.97]"
+              >
+                <Icon name="plus" /> Add machine
+              </button>
+            </li>
+          </ul>
+        )}
+      </Card>
+
+      {recentDays.length > 0 && (
+        <Card>
+          <CardTitle>Recent workouts</CardTitle>
+          <ul className="divide-y divide-line">
+            {recentDays.map((d) => {
+              const daySets = sets.filter((s) => s.day === d);
+              const ids = [...new Set(daySets.map((s) => s.machineId))];
+              return (
+                <li key={d} className="py-2.5">
+                  <p className="font-semibold">{formatDay(d, { weekday: "long", day: "numeric", month: "short" })}</p>
+                  {ids.map((id) => {
+                    const m = byId.get(id);
+                    return m ? (
+                      <p key={id} className="tabular text-[15px] text-ink-2">
+                        {m.emoji} {m.name}: {summarize(daySets.filter((s) => s.machineId === id), m.kind)}
+                      </p>
+                    ) : null;
+                  })}
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
+
+      {rest != null && !open && (
+        <div className="fixed inset-x-0 bottom-20 z-20 mx-auto flex w-fit items-center gap-3 rounded-full bg-ink py-2 pr-2 pl-4 text-bg shadow-lg pb-safe">
+          <Icon name="timer" className="size-5" />
+          <span className="tabular font-bold">Rest {mmss(rest)}</span>
+          <button onClick={stopRest} className="min-h-10 rounded-full bg-bg/15 px-3 text-sm font-semibold">
+            Skip
+          </button>
+        </div>
+      )}
+
+      <SetSheet
+        machine={open}
+        sets={sets}
+        today={today}
+        onClose={() => setOpenId(null)}
+        onEdit={(m: Machine) => {
+          setOpenId(null);
+          setMachineSheet({ mode: "edit", machine: m });
+        }}
+      />
+      <MachineSheet state={machineSheet} onClose={() => setMachineSheet(null)} existing={machines} />
+    </div>
+  );
+}
+
+function MachineTile({ machine, sets, today, onOpen }: { machine: Machine; sets: ReturnType<typeof useSets> & object; today: string; onOpen: () => void }) {
+  const sessions = sessionsFor(sets, machine.id);
+  const todays = sessions.find((s) => s.day === today);
+  const last = sessions.find((s) => s.day < today);
+  return (
+    <li>
+      <button
+        onClick={onOpen}
+        className={`flex min-h-24 w-full flex-col items-start justify-between gap-1 rounded-2xl border p-3 text-left transition active:scale-[0.97] ${
+          todays ? "border-transparent bg-accent-soft" : "border-line bg-card"
+        }`}
+      >
+        <span className="text-2xl" aria-hidden>
+          {machine.emoji}
+        </span>
+        <span className="leading-tight font-semibold">{machine.name}</span>
+        <span className="tabular text-xs text-ink-2">
+          {todays
+            ? `✓ ${todays.sets.length} ${machine.kind === "cardio" ? "today" : `set${todays.sets.length === 1 ? "" : "s"} today`}`
+            : last
+              ? `${formatDay(last.day, { weekday: "short" })} · ${summarize(last.sets, machine.kind)}`
+              : "Not yet"}
+        </span>
+      </button>
+    </li>
+  );
+}

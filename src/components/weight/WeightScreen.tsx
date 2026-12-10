@@ -6,7 +6,8 @@ import { useSettings, useToday, useWeights } from "@/lib/hooks";
 import { Icon } from "../Icon";
 import { Button, Card, CardTitle, PageHeader, Skeleton } from "../ui";
 import { WeightSheet } from "../WeightSheet";
-import { WeightChart, withAverage } from "./WeightChart";
+import { projectWeight, withAverage } from "@/lib/weightTrend";
+import { WeightChart } from "./WeightChart";
 
 const RANGES = [
   { id: "1m", label: "1 month", days: 30 },
@@ -41,6 +42,9 @@ export function WeightScreen() {
   const toGoal = latest && settings.goalWeightKg != null ? latest.kg - settings.goalWeightKg : null;
   const bmi = latest ? latest.kg / (settings.heightCm / 100) ** 2 : null;
   const todayLog = weights.find((w) => w.day === today);
+  // Floor: the goal, or a healthy BMI of 22 if no goal is set.
+  const floorKg = settings.goalWeightKg ?? 22 * (settings.heightCm / 100) ** 2;
+  const projection = projectWeight(all, today, settings.weddingDate, floorKg);
 
   return (
     <div className="space-y-4">
@@ -61,6 +65,24 @@ export function WeightScreen() {
               {toGoal != null && <span>{toGoal > 0 ? `${toGoal.toFixed(1)} kg to goal` : "Goal reached 🎉"}</span>}
               {bmi && <span>BMI {bmi.toFixed(1)}</span>}
             </div>
+            {projection && (
+              <p className="tabular mt-3 rounded-2xl bg-accent-soft px-3 py-2.5 text-[15px]">
+                💍 At your recent pace ({"\u2212"}
+                {Math.abs(projection.perWeek).toFixed(1)} kg/week),{" "}
+                {projection.reachesFloorOn ? (
+                  <>
+                    you&apos;d reach <span className="font-bold">{projection.projected.toFixed(0)} kg</span> around{" "}
+                    {formatDay(projection.reachesFloorOn, { month: "long", year: "numeric" })}, before the wedding.
+                  </>
+                ) : (
+                  <>
+                    about <span className="font-bold">{projection.projected.toFixed(0)} kg</span> by the wedding on{" "}
+                    {formatDay(settings.weddingDate, { day: "numeric", month: "long" })}.
+                  </>
+                )}{" "}
+                A guess, not a promise.
+              </p>
+            )}
           </>
         ) : (
           <p className="text-ink-2">No weigh-ins yet. Step on the scale whenever. Once a week is plenty.</p>
@@ -75,7 +97,7 @@ export function WeightScreen() {
 
       {all.length > 0 && (
         <Card>
-<CardTitle>Trend</CardTitle>
+          <CardTitle>Trend</CardTitle>
           <div className="mb-3 flex gap-2" role="tablist" aria-label="Time range">
             {RANGES.map((r) => (
               <button

@@ -6,12 +6,14 @@ import {
   mealKey,
   type Habit,
   type HabitLog,
+  type Machine,
   type MealLog,
   type MoodLog,
   type Settings,
   type SleepLog,
   type WaterLog,
   type WeightLog,
+  type WorkoutSet,
 } from "./db";
 
 // Pull, then push. Newest `updatedAt` wins. Tables are pushed in FK order.
@@ -165,7 +167,59 @@ const sleepSpec: Spec<SleepLog> = {
   fromRemote: (r) => ({ day: r.day as string, hours: num(r.hours), updatedAt: r.updated_at as string }),
 };
 
-// Order matters: habits before habit_logs (foreign key).
+const machinesSpec: Spec<Machine> = {
+  remote: "machines",
+  local: db.machines,
+  onConflict: "user_id,id",
+  toRemote: (m) => ({
+    id: m.id,
+    name: m.name,
+    emoji: m.emoji,
+    kind: m.kind,
+    sort_order: m.sortOrder,
+    archived: m.archived,
+    updated_at: m.updatedAt,
+  }),
+  fromRemote: (r) => ({
+    id: r.id as string,
+    name: r.name as string,
+    emoji: r.emoji as string,
+    kind: r.kind as Machine["kind"],
+    sortOrder: Number(r.sort_order),
+    archived: Boolean(r.archived),
+    updatedAt: r.updated_at as string,
+  }),
+};
+
+const setsSpec: Spec<WorkoutSet> = {
+  remote: "workout_sets",
+  local: db.sets,
+  onConflict: "user_id,id",
+  toRemote: (s) => ({
+    id: s.id,
+    day: s.day,
+    machine_id: s.machineId,
+    at: s.at,
+    reps: s.reps,
+    weight_kg: s.weightKg,
+    minutes: s.minutes,
+    deleted: s.deleted,
+    updated_at: s.updatedAt,
+  }),
+  fromRemote: (r) => ({
+    id: r.id as string,
+    day: r.day as string,
+    machineId: r.machine_id as string,
+    at: r.at as string,
+    reps: num(r.reps),
+    weightKg: num(r.weight_kg),
+    minutes: num(r.minutes),
+    deleted: Boolean(r.deleted),
+    updatedAt: r.updated_at as string,
+  }),
+};
+
+// Order matters: parents before children (habits → habit_logs, machines → workout_sets).
 export const SPECS = [
   settingsSpec,
   habitsSpec,
@@ -175,6 +229,8 @@ export const SPECS = [
   moodsSpec,
   mealsSpec,
   sleepSpec,
+  machinesSpec,
+  setsSpec,
 ] as unknown as Spec<Local>[];
 
 const PAGE = 1000;

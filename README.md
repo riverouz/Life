@@ -45,7 +45,7 @@ Supabase adds backup and multi-device sync.
 
 ```
 src/
-  app/                  routes: / (Today), /history, /weight, /settings, manifest
+  app/                  routes: / (Today), /history, /weight, /workout, /settings, manifest
   components/           screens + UI (bottom sheets, heatmap, weight chart)
   lib/
     db.ts               Dexie schema: the local source of truth
@@ -55,5 +55,9 @@ src/
     sync.ts             pull-then-push sync with Supabase, newest edit wins
     insights.ts         weekly summary + mood-vs-habits (pure, tested)
     backup.ts           export / restore JSON, newest row wins
+    workouts.ts         set summaries, prefill + "try +2.5 kg" hint (pure, tested)
+    weightTrend.ts      7-day average + wedding-day estimate (pure, tested)
+    celebrate.ts        streak milestones (pure, tested); toast.ts shows them
+    restTimer.ts        rest timer that survives closing the sheet
 public/sw.js            service worker: app opens and logs with no signal
 ```
