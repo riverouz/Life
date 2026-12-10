@@ -13,7 +13,25 @@ Each proposal has to pass four tests:
 1. **One tap.** Logging gets shorter or stays the same. No new confirm dialog, no extra sheet on the common path.
 2. **No shame.** A miss is a shrug. Two misses are a quiet sentence. Never a red X, a broken-chain badge, or a score that looks like a grade.
 3. **The phone is the book.** Dexie stays the source of truth. No `UPDATE`/`DELETE` of historical weights, waists, sets, or habit logs. Sync stays newest-`updatedAt`-wins (`src/lib/sync.ts`).
-4. **Arabic is the same app.** If a screen only feels finished in English, it is not finished.
+4. **Arabic is the same app.** If a screen only feels finished in English, it is not finished. Every Arabic string is Modern Standard Arabic (الفصحى): warm, short, and free of dialect. Digits stay Western (`0-9`). Phase 1 does not rewrite the dictionary. Phases 3–8 rewrite any Arabic they touch, including keys that are still colloquial today.
+
+### Approved adjustments
+
+These override the sentences they replace.
+
+| Moment | English | Arabic |
+| --- | --- | --- |
+| Week just started | The week just started. | بدأ الأسبوع للتو. |
+| Welcome back | Welcome back. Today counts again. | أهلاً بعودتك. اليوم يُحسب. |
+| Missed once | Yesterday slipped. Today is new. | فات الأمس. اليوم بداية جديدة. |
+| Missed twice | A couple of days off. One tap starts again. | فاتت بضعة أيام. ضغطة واحدة تعيدك. |
+| Any set counts | Any set counts as a gym day. | أي جولة تُحسب كيوم تمرين. |
+
+**NextBar (Phase 3).** Hide it completely when every item for the day is done. While it is visible, `TodoList` adds bottom padding equal to the bar’s height so the last row never sits behind it. When the bar is hidden, that padding goes away.
+
+**Workout tiles (Phase 5).** The corner control calls `stopPropagation()` so it opens the sheet and never also calls `addSet`. Every one-tap set uses the existing 6-second undo toast.
+
+**Dark band (Phase 1).** `.band` gets a subtle bottom and edge hairline in dark mode so `#0c221e` does not blend into the paper `#0e1211`.
 
 ---
 
@@ -308,6 +326,8 @@ Files: `src/components/today/TodayScreen.tsx`, `TodoList.tsx`, `CountdownCard.ts
 
 The row is removed from the scrolling list so it is not on screen twice. The list keeps the other open rows and the done pile. Parts of the day (morning / day / evening) stay. The “Now” pill stays on the group that matches `partNow`.
 
+When every item is done, `NextBar` unmounts. It does not show an “all done” strip. While the bar is on screen, `TodoList` adds bottom padding equal to the bar’s height so the last row clears it. That padding is removed with the bar.
+
 Why a bar and not a bigger row: a bigger row still scrolls away. The thumb does not.
 
 **Optional modules.**  
@@ -329,7 +349,7 @@ No illustration swap. No “you should sleep” lecture. The late copy that alre
 `SaturdayCard` stays a single sentence about the week that just ended (`src/lib/saturday.ts`). It appears only when `weekday === 6`. It sits under the band and above the list. It does not become a report.
 
 **Away.**  
-The away card stays one sentence plus “I’m back”. Returning (clearing `awayFrom` / `awayUntil`) gets a toast, not a sheet: English “Welcome back. Today counts again.” Arabic “رجعت. اليوم يتحسب.” One line, 3 seconds, the existing toaster.
+The away card stays one sentence plus “I’m back”. Returning (clearing `awayFrom` / `awayUntil`) gets a toast, not a sheet: English “Welcome back. Today counts again.” Arabic “أهلاً بعودتك. اليوم يُحسب.” One line, 3 seconds, the existing toaster.
 
 **Empty.**  
 No habits: the line `habits.empty` stays, and the next bar says the same sentence as a button that routes to Settings. One tap, no coach.
@@ -345,7 +365,7 @@ Replace the giant `0%` hero with two lines and one bar:
 - “Last week was 6 of 9” or “Last week was the same”, from the existing `week.up` / `week.same` / `week.fresh` keys.
 - One cedar bar for this week’s share. Last week is the sentence, not a second scoreboard.
 
-On Saturday before anything is logged, the line is “The week just started.” Arabic: “الأسبوع باجر بدي.” Do not print 0%.
+On Saturday before anything is logged, the line is “The week just started.” Arabic: “بدأ الأسبوع للتو.” Do not print 0%.
 
 The six tiles (water, mood, sleep, meals, workouts, weight) stay. A dash is an empty tile, not a failure. Weight keeps week-average versus week-average (`weightDelta`). Move the `"± 0.0 kg"` string into `i18n.ts`.
 
@@ -362,8 +382,8 @@ Habit rows are already cards. Keep them. The English paragraph from `describeDay
 
 | Status | English | Arabic |
 | --- | --- | --- |
-| missed-once | “Yesterday slipped. Today is new.” | “أمس فات. اليوم جديد.” |
-| missed-twice | “A couple of days off. One tap starts again.” | “كم يوم فات. ضغطة وحدة ترجعك.” |
+| missed-once | “Yesterday slipped. Today is new.” | “فات الأمس. اليوم بداية جديدة.” |
+| missed-twice | “A couple of days off. One tap starts again.” | “فاتت بضعة أيام. ضغطة واحدة تعيدك.” |
 
 `streak.zero` is removed. No flame, no badge, no “broken”. The row’s subtext uses `--clay` for two misses and `--clay-soft` ink for one. The streak number in History’s three tiles can still show 0, because that screen is a record, not a nudge. The nudge lives on Today, and it does not say “0”.
 
@@ -381,13 +401,13 @@ Files: `WorkoutScreen.tsx`, `SetSheet.tsx`, `MachineSheet.tsx`, `RestRing.tsx`, 
 `prefill()` already returns the last weight, reps, or minutes.
 
 - First session on a machine: the tile opens the sheet, as now. You have to choose a weight once.
-- After that: the tile’s main target calls `addSet` with the prefill and starts the rest timer. The row on the tile updates to “✓ 3 sets today” without a sheet. A small “change” affordance (the existing edit path) opens `SetSheet` when the number should move. That control is a 44px target on the corner, not the whole card.
+- After that: the tile’s main target calls `addSet` with the prefill and starts the rest timer. The row on the tile updates to “✓ 3 sets today” without a sheet. A small “change” affordance (the existing edit path) opens `SetSheet` when the number should move. That control is a 44px target on the corner, not the whole card. It calls `stopPropagation()` so the corner tap never also logs a set.
 - The progress hint (“try 22.5 kg?”) stays a chip on the tile, one tap to accept. The hint strings move from `workouts.ts` into `i18n.ts`. The step math (1 kg under 10, 2.5 kg otherwise, `REPS_TO_PROGRESS`) does not change.
 
 This removes a tap on the path that happens every set, and keeps the sheet for the path that needs a decision.
 
 **Any set counts, said once.**  
-Under the week dots, one quiet line: “Any set counts as a gym day.” Arabic: “أي جولة تحسب يوم تمرين.” Not a badge on the day.
+Under the week dots, one quiet line: “Any set counts as a gym day.” Arabic: “أي جولة تُحسب كيوم تمرين.” Not a badge on the day.
 
 **Week dots.**  
 Keep the Sat-first row and the dim rest days. Today is a cedar ring, not a filled disc, unless a set was logged. A logged day is a filled disc. Do not fill today just because it is today. That mix-up is how the Today week strip currently paints “today” and “done” with the same green.
@@ -563,6 +583,7 @@ Each phase is shippable on its own and leaves the app calmer than it found it. D
 - Light and dark both keep 4.5:1 on `--ink-3` over paper and card.
 - Reduced motion still kills the sheen and the page slide.
 - English and Arabic: titles do not overflow the header on a 390px screen. Arabic titles are not uppercase.
+- In dark mode, `.band` has a bottom and edge hairline so `#0c221e` does not blend into `#0e1211`.
 - Existing tests pass. No new schema.
 
 ### Phase 2 — Motion and haptics vocabulary
@@ -608,6 +629,8 @@ Each phase is shippable on its own and leaves the app calmer than it found it. D
 - The first open action of the current part of day sits above the dock and is reachable without scrolling, on a 390×844 screen, with the band expanded.
 - Tapping it performs the same action as the old row (toggle, +1 water, open the same sheet).
 - The action is not duplicated in the list.
+- When the day is finished, `NextBar` is gone and the list’s extra bottom padding is gone with it.
+- While the bar is visible, the last row is not hidden behind it.
 - A one-miss row does not say “0”. A two-miss row does not say “0” and is not red.
 - Undo still restores a tick, a glass, and a stand.
 - Arabic: the bar is on the same edge, the fill grows from inline-start, the new sentences fit on two lines.
@@ -652,7 +675,8 @@ Each phase is shippable on its own and leaves the app calmer than it found it. D
 - Rest timer still starts and still skips.
 - A day with one set still counts toward `weekGym`.
 - Arabic: setup copy, rest pill, and hints are translated.
-- Undo for a repeated session still deletes the new set ids (`TodayScreen` already does this for “Log it again”). A single added set gets the same undo treatment.
+- Undo for a repeated session still deletes the new set ids (`TodayScreen` already does this for “Log it again”). Every one-tap `addSet` offers that same 6-second undo toast.
+- The corner control calls `stopPropagation()`. A tap there opens the sheet and does not log a set.
 
 ### Phase 6 — History without a grade
 
