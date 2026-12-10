@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { dayRange, formatDay, type Day } from "@/lib/dates";
 import { MOODS, moodLabel, type MoodLift } from "@/lib/insights";
+import { displayName } from "@/lib/i18n";
+import { useI18n } from "@/lib/useI18n";
 import { Card, CardTitle } from "../ui";
 import type { HeatLevel } from "./Heatmap";
 
@@ -33,6 +35,7 @@ export function MoodHabitsCard({
   lifts: MoodLift[];
 }) {
   const wrap = useRef<HTMLDivElement>(null);
+  const { lang, t } = useI18n();
   const [width, setWidth] = useState(320);
   const [hover, setHover] = useState<Day | null>(null);
 
@@ -67,11 +70,9 @@ export function MoodHabitsCard({
 
   return (
     <Card>
-      <CardTitle>Mood &amp; habits</CardTitle>
+      <CardTitle>{t("hist.moodTitle")}</CardTitle>
       {logged < 2 ? (
-        <p className="text-ink-2">
-          Tap how you feel on Today for a few days and this fills in. Then you can see which habits go with your better days.
-        </p>
+        <p className="text-ink-2">{t("hist.moodEmpty")}</p>
       ) : (
         <>
           <p className="tabular mb-2 min-h-5 text-xs text-ink-2" aria-live="polite">
@@ -138,7 +139,7 @@ export function MoodHabitsCard({
               })}
             </svg>
           </div>
-          <p className="mt-1 text-xs text-ink-3">Line: mood. Strip below: share of habits done that day.</p>
+          <p className="mt-1 text-xs text-ink-3">{t("hist.moodLine")}</p>
         </>
       )}
 
@@ -149,15 +150,15 @@ export function MoodHabitsCard({
             return (
               <li key={l.habit.id} className="rounded-2xl bg-sunken p-3 text-[15px]">
                 <p className="font-semibold">
-                  <span aria-hidden>{l.habit.emoji}</span> {l.habit.name}
+                  <span aria-hidden>{l.habit.emoji}</span> {displayName(l.habit.name, lang)}
                 </p>
                 <p className="tabular text-ink-2">
                   {Math.abs(diff) < 0.3 ? (
-                    <>No clear difference in mood yet ({l.withAvg.toFixed(1)} vs {l.withoutAvg.toFixed(1)}).</>
+                    t("hist.moodFlat", { a: l.withAvg.toFixed(1), b: l.withoutAvg.toFixed(1) })
                   ) : (
                     <>
-                      Mood on days you did it: <b className="text-ink">{l.withAvg.toFixed(1)}</b> ({moodLabel(l.withAvg)}) vs{" "}
-                      <b className="text-ink">{l.withoutAvg.toFixed(1)}</b> on days you didn&apos;t.
+                      {t("hist.moodDid")} <b className="text-ink">{l.withAvg.toFixed(1)}</b> ({moodLabel(l.withAvg, lang)}) {t("hist.vs")}{" "}
+                      <b className="text-ink">{l.withoutAvg.toFixed(1)}</b> {t("hist.moodDidnt")}.
                     </>
                   )}
                 </p>
@@ -165,13 +166,13 @@ export function MoodHabitsCard({
             );
           })}
           <li className="px-1 text-xs text-ink-3">
-            This shows what tends to go together, not proof of cause. Still worth noticing.
+            {t("hist.moodCause")}
           </li>
         </ul>
       ) : (
         logged >= 2 && (
           <p className="mt-3 text-sm text-ink-3">
-            After about a week of mood check-ins (with some days on and off each habit), you&apos;ll see which habits go with your better days.
+            {t("hist.moodWait")}
           </p>
         )
       )}
