@@ -565,6 +565,28 @@ button {
   transform: translateY(100%);
   transition: transform var(--motion-travel) var(--ease-settle);
 }
+.sheet-hero {
+  color: #f4faf7;
+  background:
+    radial-gradient(80% 140% at 100% 0%, rgb(255 255 255 / 0.18), transparent 55%),
+    linear-gradient(165deg, #1e7a64 0%, #123f36 78%);
+}
+[dir="rtl"] .sheet-hero {
+  background:
+    radial-gradient(80% 140% at 0% 0%, rgb(255 255 255 / 0.18), transparent 55%),
+    linear-gradient(195deg, #1e7a64 0%, #123f36 78%);
+}
+[data-theme="dark"] .sheet-hero {
+  background:
+    radial-gradient(80% 140% at 100% 0%, rgb(255 255 255 / 0.12), transparent 55%),
+    linear-gradient(165deg, #187a62, #0c2822);
+}
+.sheet-grab {
+  width: 2.5rem;
+  height: 0.25rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.45);
+}
 .sheet.sheet-in .sheet-panel {
   transform: translateY(0);
 }
