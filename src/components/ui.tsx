@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "./Icon";
 
 export { vibrate } from "@/lib/haptics";
@@ -59,11 +59,28 @@ export function Sheet({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [present, setPresent] = useState(false);
+  const [inView, setInView] = useState(false);
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
+    if (open) {
+      setPresent(true);
+      if (!d.open) d.showModal();
+      const frame = requestAnimationFrame(() => setInView(true));
+      return () => cancelAnimationFrame(frame);
+    }
+    setInView(false);
+    if (!d.open) {
+      setPresent(false);
+      return;
+    }
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const id = window.setTimeout(() => {
+      d.close();
+      setPresent(false);
+    }, reduce ? 0 : 320);
+    return () => window.clearTimeout(id);
   }, [open]);
 
   return (
@@ -71,16 +88,16 @@ export function Sheet({
       ref={ref}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-0 mt-auto w-full max-w-none bg-transparent p-0 backdrop:bg-black/40 open:flex sm:mx-auto sm:max-w-md"
+      className={`sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 open:flex sm:mx-auto sm:max-w-md${inView ? " sheet-in" : ""}`}
     >
-      <div className="animate-sheet pb-safe w-full rounded-t-3xl bg-card text-ink">
+      <div className="sheet-panel pb-safe w-full rounded-t-3xl bg-card text-ink">
         <div className="flex items-center justify-between px-5 pt-4 pb-2">
           <h2 className="text-lg font-bold">{title}</h2>
           <button onClick={onClose} aria-label="Close" className="press -mr-2 grid size-11 place-items-center rounded-full text-ink-2">
             <Icon name="close" />
           </button>
         </div>
-        <div className="px-5 pb-6">{open && children}</div>
+        <div className="px-5 pb-6">{present && children}</div>
       </div>
     </dialog>
   );

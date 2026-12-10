@@ -33,6 +33,7 @@ export function BottomNav() {
               >
                 <Icon name={t.icon} className="size-6" />
                 {t.label}
+                <span className={`tab-mark${active ? " tab-mark-on" : ""}`} />
               </Link>
             </li>
           );

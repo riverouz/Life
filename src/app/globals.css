@@ -196,6 +196,42 @@ button {
   animation: rise var(--motion-confirm) var(--ease-settle);
 }
 
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.page-enter {
+  animation: page-enter var(--motion-travel) var(--ease-settle);
+}
+
+.tab-mark {
+  height: 4px;
+  width: 16px;
+  border-radius: 999px;
+  background: transparent;
+  transition: background-color var(--motion-confirm) var(--ease-settle);
+}
+.tab-mark-on {
+  background: var(--accent);
+}
+
+/* The dim and the sheet share one travel, in and out. */
+.sheet::backdrop {
+  background: rgb(0 0 0 / 0.4);
+  opacity: 0;
+  transition: opacity var(--motion-travel) var(--ease-settle);
+}
+.sheet.sheet-in::backdrop {
+  opacity: 1;
+}
+.sheet-panel {
+  transform: translateY(100%);
+  transition: transform var(--motion-travel) var(--ease-settle);
+}
+.sheet.sheet-in .sheet-panel {
+  transform: translateY(0);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .press {
     transition: none;
@@ -211,8 +247,13 @@ button {
   .animate-rise,
   .animate-toast,
   .animate-pop,
-  .animate-sheet {
+  .animate-sheet,
+  .page-enter {
     animation: none;
+  }
+  .sheet::backdrop,
+  .sheet-panel,
+  .tab-mark {
     transition: none;
   }
 }

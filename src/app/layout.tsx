@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Boot } from "@/components/Boot";
 import { Reminders } from "@/components/Reminders";
 import { BottomNav } from "@/components/BottomNav";
+import { PageEnter } from "@/components/PageEnter";
 import { Toaster } from "@/components/Toaster";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
@@ -26,8 +27,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f5f1" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e1211" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f2ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#121615" },
   ],
 };
 
@@ -40,7 +41,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full">
         <Boot />
         <Reminders />
-        <main className="pt-safe mx-auto w-full max-w-md px-4 pb-28">{children}</main>
+        <main className="pt-safe mx-auto w-full max-w-md px-4 pb-28">
+          <PageEnter>{children}</PageEnter>
+        </main>
         <BottomNav />
         <Toaster />
       </body>
