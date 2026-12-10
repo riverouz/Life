@@ -27,7 +27,7 @@ const settingsListeners = new Set<() => void>();
 function subscribeSettings(cb: () => void) {
   settingsSub ??= liveQuery(() => db.settings.get("me")).subscribe({
     next: (s) => {
-      settingsNow = s;
+      settingsNow = s ? { ...s, remindersEnabled: s.remindersEnabled !== false } : s;
       settingsListeners.forEach((l) => l());
     },
   });

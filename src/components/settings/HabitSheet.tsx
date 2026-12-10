@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { addHabit, HABIT_SUGGESTIONS, updateHabit } from "@/lib/actions";
 import type { Habit, HabitKind } from "@/lib/db";
+import { scheduleOf } from "@/lib/schedule";
 import { Button, Sheet } from "../ui";
 
 export type HabitSheetState = { mode: "add"; kind: HabitKind } | { mode: "edit"; habit: Habit } | null;
@@ -21,14 +22,28 @@ function HabitForm({ state, onDone, existing }: { state: NonNullable<HabitSheetS
   const kind = editing?.kind ?? (state.mode === "add" ? state.kind : "habit");
   const [name, setName] = useState(editing?.name ?? "");
   const [emoji, setEmoji] = useState(editing?.emoji ?? (kind === "supplement" ? "💊" : "✅"));
+  const saved = editing ? scheduleOf(editing) : null;
+  const [remindAt, setRemindAt] = useState(saved?.remindAt ?? "");
+  const [frequency, setFrequency] = useState<Habit["frequency"]>(saved?.frequency ?? "daily");
+  const [everyN, setEveryN] = useState(saved?.frequency === "interval" ? saved.everyN : 2);
+  const [days, setDays] = useState(saved?.frequency === "days" ? saved.days : "135");
   const taken = new Set(existing.map((h) => h.name.toLowerCase()));
   const suggestions = kind === "habit" ? HABIT_SUGGESTIONS.filter((s) => !taken.has(s.name.toLowerCase())) : [];
 
   const save = async () => {
     const n = name.trim();
     if (!n) return;
-    if (editing) await updateHabit(editing.id, { name: n, emoji: emoji.trim() || "✅" });
-    else await addHabit({ name: n, emoji: emoji.trim(), kind });
+    if (frequency === "days" && days.length === 0) return;
+    const schedule = {
+      name: n,
+      emoji: emoji.trim() || "✅",
+      remindAt: remindAt || null,
+      frequency,
+      everyN: frequency === "interval" ? everyN : 1,
+      days: frequency === "days" ? days : "0123456",
+    };
+    if (editing) await updateHabit(editing.id, schedule);
+    else await addHabit({ ...schedule, kind });
     onDone();
   };
 
@@ -82,7 +97,69 @@ function HabitForm({ state, onDone, existing }: { state: NonNullable<HabitSheetS
             />
           </label>
         </div>
-        <Button type="submit" disabled={!name.trim()} className="w-full">
+        <label className="block">
+          <span className="mb-1 block text-sm text-ink-2">Time</span>
+          <input
+            type="time"
+            value={remindAt}
+            onChange={(e) => setRemindAt(e.target.value)}
+            className="min-h-12 w-full rounded-2xl border border-line bg-sunken px-4"
+          />
+          <span className="mt-1 block text-sm text-ink-3">Empty means no ping.</span>
+        </label>
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              ["daily", "Every day"],
+              ["interval", "Every few days"],
+              ["days", "Certain days"],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={frequency === value}
+              onClick={() => setFrequency(value)}
+              className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${frequency === value ? "border-transparent bg-ink text-bg" : "border-line"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {frequency === "interval" && (
+          <div className="flex items-center gap-2">
+            <button type="button" aria-label="Fewer days" onClick={() => setEveryN((n) => Math.max(2, n - 1))} className="grid size-11 place-items-center rounded-xl bg-sunken">
+              −
+            </button>
+            <span className="tabular w-8 text-center text-lg font-bold">{everyN}</span>
+            <button type="button" aria-label="More days" onClick={() => setEveryN((n) => Math.min(14, n + 1))} className="grid size-11 place-items-center rounded-xl bg-sunken">
+              +
+            </button>
+            <span className="text-sm text-ink-2">days</span>
+          </div>
+        )}
+        {frequency === "days" && (
+          <div className="flex gap-1" role="group" aria-label="Days">
+            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((label, index) => {
+              const digit = String(index);
+              const on = days.includes(digit);
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() =>
+                    setDays((current) => [...new Set(current.includes(digit) ? current.replace(digit, "") : current + digit)].sort().join(""))
+                  }
+                  className={`grid h-11 flex-1 place-items-center rounded-xl text-xs font-semibold ${on ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2"}`}
+                >
+                  {label.slice(0, 1)}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <Button type="submit" disabled={!name.trim() || (frequency === "days" && days.length === 0)} className="w-full">
           {editing ? "Save" : "Add"}
         </Button>
         {editing && (

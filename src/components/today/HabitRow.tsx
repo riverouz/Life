@@ -1,6 +1,7 @@
 "use client";
 
 import type { Habit } from "@/lib/db";
+import { formatSchedule } from "@/lib/schedule";
 import { statusLine, type HabitStats } from "@/lib/streaks";
 import { Icon } from "../Icon";
 
@@ -10,6 +11,7 @@ const TONE: Record<HabitStats["status"], string> = {
   "on-track": "text-ink-2",
   "missed-once": "text-warm",
   "missed-twice": "text-rose",
+  rest: "text-ink-3",
 };
 
 export function HabitRow({
@@ -37,6 +39,7 @@ export function HabitRow({
         </span>
         <span className="min-w-0 flex-1">
           <span className={`block text-[17px] leading-snug font-semibold ${done ? "text-ink" : ""}`}>{habit.name}</span>
+          {formatSchedule(habit) && <span className="block text-sm text-ink-3">{formatSchedule(habit)}</span>}
           <span className={`flex items-center gap-1.5 text-sm ${TONE[stats.status]}`}>
             {stats.status === "missed-once" && <span aria-hidden>↺</span>}
             {stats.status === "missed-twice" && <span aria-hidden>♡</span>}

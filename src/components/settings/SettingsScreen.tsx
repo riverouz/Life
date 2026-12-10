@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { moveHabit, updateHabit, updateSettings } from "@/lib/actions";
 import type { Habit } from "@/lib/db";
 import { useHabits, useSettings } from "@/lib/hooks";
+import { formatSchedule } from "@/lib/schedule";
 import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
 import { Icon } from "../Icon";
 import { Card, CardTitle, PageHeader, Skeleton } from "../ui";
@@ -72,6 +73,22 @@ export function SettingsScreen() {
           <Toggle label="Meals" checked={settings.showMeals} onChange={(v) => updateSettings({ showMeals: v })} />
         </Row>
         <p className="mt-2 text-sm text-ink-3">Feeling like too much? Switch things off. Your history stays.</p>
+      </Card>
+
+      <Card>
+        <CardTitle
+          right={
+            <Toggle
+              label="Reminders"
+              checked={settings.remindersEnabled}
+              onChange={(v) => updateSettings({ remindersEnabled: v })}
+            />
+          }
+        >
+          Reminders
+        </CardTitle>
+        <p className="mb-3 text-sm text-ink-2">Pings at the time you set, only on days that habit is due.</p>
+        {settings.remindersEnabled && <ReminderPermission />}
       </Card>
 
       <Card>
@@ -156,7 +173,10 @@ function HabitList({ items, onEdit }: { items: Habit[]; onEdit: (h: Habit) => vo
             <span aria-hidden className="text-xl">
               {h.emoji}
             </span>
-            <span className="font-medium">{h.name}</span>
+            <span className="min-w-0">
+              <span className="block font-medium">{h.name}</span>
+              {formatSchedule(h) && <span className="block text-sm text-ink-3">{formatSchedule(h)}</span>}
+            </span>
           </button>
           <button
             onClick={() => moveHabit(h.id, -1)}
@@ -208,6 +228,24 @@ function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
       className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line font-semibold text-ink-2 active:scale-[0.98]"
     >
       <Icon name="plus" /> {label}
+    </button>
+  );
+}
+
+function ReminderPermission() {
+  const [perm, setPerm] = useState<NotificationPermission | "unsupported">("default");
+  useEffect(() => {
+    setPerm(typeof Notification === "undefined" ? "unsupported" : Notification.permission);
+  }, []);
+  if (perm === "unsupported") return <p className="text-sm text-ink-2">This phone can&apos;t ping. Today still shows what&apos;s due.</p>;
+  if (perm === "granted") return <p className="text-sm text-ink-2">Pings are allowed. Set a time on a habit.</p>;
+  if (perm === "denied") return <p className="text-sm text-ink-2">Pings are blocked in the phone&apos;s settings.</p>;
+  return (
+    <button
+      onClick={() => void Notification.requestPermission().then(setPerm)}
+      className="min-h-12 rounded-2xl bg-accent px-5 font-semibold text-accent-ink"
+    >
+      Allow reminders
     </button>
   );
 }

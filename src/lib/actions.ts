@@ -44,6 +44,7 @@ export const DEFAULT_SETTINGS: Omit<Settings, "journeyStart" | "updatedAt" | "di
   showMood: true,
   showSleep: true,
   showMeals: true,
+  remindersEnabled: true,
   timezone: DEFAULT_TZ,
 };
 
@@ -103,7 +104,18 @@ export async function toggleHabit(habitId: string, day: Day): Promise<boolean> {
   return done;
 }
 
-export async function addHabit(input: { name: string; emoji: string; kind: HabitKind }, today: Day = todayIn()) {
+export async function addHabit(
+  input: {
+    name: string;
+    emoji: string;
+    kind: HabitKind;
+    remindAt?: string | null;
+    frequency?: Habit["frequency"];
+    everyN?: number;
+    days?: string;
+  },
+  today: Day = todayIn(),
+) {
   const siblings = await db.habits.where("kind").equals(input.kind).toArray();
   const habit: Habit = {
     id: crypto.randomUUID(),
@@ -113,6 +125,10 @@ export async function addHabit(input: { name: string; emoji: string; kind: Habit
     sortOrder: siblings.reduce((m, h) => Math.max(m, h.sortOrder + 1), 0),
     startDay: today,
     archived: false,
+    remindAt: input.remindAt ?? null,
+    frequency: input.frequency ?? "daily",
+    everyN: input.everyN ?? 1,
+    days: input.days ?? "0123456",
     updatedAt: now(),
     dirty: 1,
   };
@@ -121,7 +137,10 @@ export async function addHabit(input: { name: string; emoji: string; kind: Habit
   return habit;
 }
 
-export async function updateHabit(id: string, patch: Partial<Pick<Habit, "name" | "emoji" | "archived" | "sortOrder">>) {
+export async function updateHabit(
+  id: string,
+  patch: Partial<Pick<Habit, "name" | "emoji" | "archived" | "sortOrder" | "remindAt" | "frequency" | "everyN" | "days">>,
+) {
   const h = await db.habits.get(id);
   if (!h) return;
   await db.habits.put({ ...h, ...patch, updatedAt: now(), dirty: 1 });

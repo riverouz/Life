@@ -1,11 +1,13 @@
 import { addDays, daysBetween, type Day } from "./dates";
+import { isDue, previousDue, type Schedule } from "./schedule";
 
 export type HabitStatus =
   | "done-today" // checked today
   | "new" // started today, nothing to judge yet
   | "on-track" // yesterday was done
   | "missed-once" // yesterday missed: totally fine, comeback day
-  | "missed-twice"; // two or more in a row: gentle nudge
+  | "missed-twice" // two or more in a row: gentle nudge
+  | "rest"; // not scheduled today
 
 export interface HabitStats {
   status: HabitStatus;
@@ -26,7 +28,15 @@ export interface HabitStats {
  * @param start  first day the habit existed (earlier days are never misses)
  * @param today  today's local day
  */
-export function habitStats(done: ReadonlySet<Day>, start: Day, today: Day): HabitStats {
+export function habitStats(
+  done: ReadonlySet<Day>,
+  start: Day,
+  today: Day,
+  plan?: Pick<Schedule, "frequency" | "everyN" | "days">,
+): HabitStats {
+  if (plan && (plan.frequency === "days" || (plan.frequency === "interval" && plan.everyN > 1))) {
+    return scheduledStats(done, start, today, plan);
+  }
   if (start > today) start = today;
   const has = (d: Day) => done.has(d);
   const doneToday = has(today);
@@ -101,5 +111,81 @@ export function statusLine(s: HabitStats): string {
       return "Missed yesterday · today's the comeback";
     case "missed-twice":
       return "A couple of days off · one tap gets you back";
+    case "rest":
+      return s.current > 0 ? `${s.current}-day streak · not today` : "Not today";
   }
+}
+
+function scheduledStats(
+  done: ReadonlySet<Day>,
+  start: Day,
+  today: Day,
+  plan: Pick<Schedule, "frequency" | "everyN" | "days">,
+): HabitStats {
+  if (start > today) start = today;
+  const schedule: Schedule = { ...plan, startDay: start, remindAt: null };
+  const has = (d: Day) => done.has(d);
+  const dueToday = isDue(schedule, today);
+  const doneToday = dueToday && has(today);
+  const end = doneToday ? today : previousDue(schedule, today);
+
+  let current = 0;
+  for (let d = end; d && has(d); d = previousDue(schedule, d)) current++;
+
+  let missedInARow = 0;
+  if (!doneToday) {
+    for (let d = previousDue(schedule, today); d && !has(d); d = previousDue(schedule, d)) missedInARow++;
+  }
+
+  let earliestDone: Day | null = null;
+  let misses = 0;
+  for (let d = end; d; d = previousDue(schedule, d)) {
+    if (has(d)) {
+      misses = 0;
+      earliestDone = d;
+    } else if (++misses === 2) {
+      break;
+    }
+  }
+  const chain = earliestDone && end ? daysBetween(earliestDone, end) + 1 : 0;
+
+  let best = 0;
+  let run = 0;
+  for (let d = start; d <= today; d = addDays(d, 1)) {
+    if (!isDue(schedule, d)) continue;
+    if (has(d)) {
+      run++;
+      best = Math.max(best, run);
+    } else if (d < today) {
+      run = 0;
+    }
+  }
+
+  const windowStart = [addDays(today, -29), start].sort()[1];
+  let eligible = 0;
+  let hits = 0;
+  const last = end ?? today;
+  for (let d = windowStart; d <= last; d = addDays(d, 1)) {
+    if (!isDue(schedule, d)) continue;
+    if (d === today && !doneToday) continue;
+    eligible++;
+    if (has(d)) hits++;
+  }
+
+  let status: HabitStatus;
+  if (doneToday) status = "done-today";
+  else if (!dueToday && missedInARow === 0) status = "rest";
+  else if (start === today) status = "new";
+  else if (missedInARow === 0) status = "on-track";
+  else if (missedInARow === 1) status = "missed-once";
+  else status = "missed-twice";
+
+  return {
+    status,
+    current,
+    best,
+    chain: missedInARow >= 2 ? 0 : chain,
+    missedInARow,
+    last30: eligible ? hits / eligible : 0,
+  };
 }

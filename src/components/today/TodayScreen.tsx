@@ -5,6 +5,7 @@ import { toggleHabit } from "@/lib/actions";
 import { DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
 import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useSettings, useToday, useWeights } from "@/lib/hooks";
 import { celebrationFor } from "@/lib/celebrate";
+import { isDue, scheduleOf } from "@/lib/schedule";
 import { habitStats } from "@/lib/streaks";
 import { toast } from "@/lib/toast";
 import { Card, CardTitle, PageHeader, Skeleton, vibrate } from "../ui";
@@ -52,9 +53,10 @@ export function TodayScreen() {
   }
 
   const daysFor = (id: string) => doneDays.get(id) ?? EMPTY_DAYS;
-  const doneCount = lists.habits.filter((h) => daysFor(h.id).has(today)).length;
-  const total = lists.habits.length;
-  const next = lists.habits.find((h) => !daysFor(h.id).has(today));
+  const dueHabits = lists.habits.filter((h) => isDue(scheduleOf(h), today));
+  const doneCount = dueHabits.filter((h) => daysFor(h.id).has(today)).length;
+  const total = dueHabits.length;
+  const next = dueHabits.find((h) => !daysFor(h.id).has(today));
   const line = LINES[Number(today.replaceAll("-", "")) % LINES.length];
   const todayWeight = weights.find((w) => w.day === today);
   const latest = weights.at(-1);
@@ -66,7 +68,8 @@ export function TodayScreen() {
     const habit = lists.habits.find((h) => h.id === id);
     if (wasDone || day !== today || !habit) return; // only cheer fresh ticks of real habits
     const after = new Set(daysFor(id)).add(day);
-    const c = celebrationFor(habit, habitStats(after, habit.startDay, today).current, doneCount + 1 === total, total);
+    const plan = scheduleOf(habit);
+    const c = celebrationFor(habit, habitStats(after, habit.startDay, today, plan).current, doneCount + 1 === total, total);
     if (c) toast(c.emoji, c.text);
   };
 
@@ -90,13 +93,15 @@ export function TodayScreen() {
           Today&apos;s habits
         </CardTitle>
         <p className="mb-3 text-[15px] text-ink-2">
-          {total === 0
+          {lists.habits.length === 0
             ? "Add a habit in Settings to get started."
-            : doneCount === total
-              ? "All done today. That's a real win. 🎉"
-              : doneCount === 0
-                ? `Start tiny: ${next!.emoji} ${next!.name}. Just that one.`
-                : `Nice. Next tiny thing: ${next!.emoji} ${next!.name}.`}
+            : total === 0
+              ? "Nothing due today."
+              : doneCount === total
+                ? "All done today. That's a real win. 🎉"
+                : doneCount === 0
+                  ? `Start tiny: ${next!.emoji} ${next!.name}. Just that one.`
+                  : `Nice. Next tiny thing: ${next!.emoji} ${next!.name}.`}
         </p>
         <ul className="space-y-2">
           {lists.habits.map((h) => (
@@ -104,7 +109,7 @@ export function TodayScreen() {
               key={h.id}
               habit={h}
               done={daysFor(h.id).has(today)}
-              stats={habitStats(daysFor(h.id), h.startDay, today)}
+              stats={habitStats(daysFor(h.id), h.startDay, today, scheduleOf(h))}
               onToggle={() => toggle(h.id, today)}
             />
           ))}

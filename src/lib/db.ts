@@ -25,6 +25,8 @@ export interface Settings {
   showMood: boolean;
   showSleep: boolean;
   showMeals: boolean;
+  /** Phone pings at each habit's time. Today still shows what's due when this is off. */
+  remindersEnabled: boolean;
   timezone: string;
   updatedAt: string;
   dirty: Dirty;
@@ -38,6 +40,12 @@ export interface Habit {
   sortOrder: number;
   startDay: Day;
   archived: boolean;
+  /** "HH:MM", or missing when this habit has no ping. */
+  remindAt?: string | null;
+  frequency?: "daily" | "interval" | "days";
+  everyN?: number;
+  /** Digits 0–6, Sunday = 0. Used when frequency is "days". */
+  days?: string;
   updatedAt: string;
   dirty: Dirty;
 }

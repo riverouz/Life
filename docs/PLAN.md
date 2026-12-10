@@ -134,6 +134,13 @@ habits key is `(user_id, id)`: fixed ids are only unique per person.)
   trend is genuinely down, capped at the goal weight); workouts and week-vs-week
   weight in the weekly summary; workouts in the mood comparison and day detail.
 
+### Schedules and reminders (built locally)
+
+Each habit can have a time and a schedule: every day, every N days, or certain
+weekdays. Off days are not misses. The phone pings at that time while Life is
+open and notifications are allowed. A server push (Vercel Cron + Web Push) is
+still the piece that rings the phone when the app is fully closed.
+
 ### v2: still to build
 
 Every v2 log is also keyed by `(user_id, day)` or a client UUID, uses the same
@@ -145,12 +152,9 @@ reminders           id, habit_id null, time_local 'HH:MM', days_of_week int[], e
 push_subscriptions  id, endpoint, p256dh, auth, user_agent
 ```
 
-- **Reminders:** a Vercel Cron (or Supabase scheduled function) every 15 min
-  reads `reminders`, converts `time_local` with `settings.timezone`, and sends
-  Web Push to `push_subscriptions`. iOS needs the PWA installed (16.4+).
-- **Habit schedules** (e.g. workout Mon/Wed/Fri) would add
-  `habits.days_of_week int[]`; the streak functions already take "which days
-  count" as an input, so they only need the scheduled days passed in.
+- **Web Push while the app is closed:** a Vercel Cron (or Supabase scheduled
+  function) every 15 min sends to `push_subscriptions`. iOS needs the PWA
+  installed (16.4+). Times and which days already live on each habit.
 
 ## 4. Offline + sync
 

@@ -6,6 +6,7 @@ import type { Habit, Machine, WorkoutSet } from "@/lib/db";
 import { addDays, addMonths, formatDay, monthStart, type Day } from "@/lib/dates";
 import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useMachines, useSets, useSettings, useToday, useWeights } from "@/lib/hooks";
 import { moodByHabit, moodLabel, weekStartOf, weekStats } from "@/lib/insights";
+import { isDue, scheduleOf } from "@/lib/schedule";
 import { habitStats } from "@/lib/streaks";
 import { summarize, workoutDays } from "@/lib/workouts";
 import { Icon } from "../Icon";
@@ -71,7 +72,7 @@ export function HistoryScreen() {
   const firstMonth = monthStart(settings.journeyStart < today ? settings.journeyStart : today);
 
   const dayInfo = (day: Day) => {
-    const eligible = visible.filter((h) => h.startDay <= day);
+    const eligible = visible.filter((h) => isDue(scheduleOf(h), day));
     const done = eligible.filter((h) => daysFor(h.id).has(day)).length;
     return { eligible: eligible.length, done };
   };
@@ -83,11 +84,11 @@ export function HistoryScreen() {
   };
 
   const sel = selected ?? today;
-  const selHabits = tracked.filter((h) => h.startDay <= sel);
+  const selHabits = tracked.filter((h) => isDue(scheduleOf(h), sel) || daysFor(h.id).has(sel));
 
   // Insights always look at all habits, whatever the calendar filter says.
   const allInfo = (day: Day) => {
-    const eligible = lists.habits.filter((h) => h.startDay <= day);
+    const eligible = lists.habits.filter((h) => isDue(scheduleOf(h), day));
     return { eligible: eligible.length, done: eligible.filter((h) => daysFor(h.id).has(day)).length };
   };
   const allLevelOf = (day: Day): HeatLevel | null => {
@@ -241,7 +242,7 @@ export function HistoryScreen() {
         <CardTitle>Streaks</CardTitle>
         <ul className="space-y-3">
           {tracked.map((h) => {
-            const s = habitStats(daysFor(h.id), h.startDay, today);
+            const s = habitStats(daysFor(h.id), h.startDay, today, scheduleOf(h));
             return (
               <li key={h.id} className="rounded-2xl bg-sunken p-3">
                 <p className="mb-2 font-semibold">

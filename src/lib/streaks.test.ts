@@ -65,4 +65,11 @@ describe("habitStats", () => {
     const s = habitStats(new Set(dayRange(ago(29), ago(1))), start, T);
     expect(s.last30).toBe(1);
   });
+
+  it("does not treat an off day as a miss", () => {
+    const plan = { frequency: "interval" as const, everyN: 2, days: "" };
+    const s = habitStats(new Set([ago(4), ago(2)]), ago(4), T, plan);
+    expect(s.status).toBe("on-track");
+    expect(s.current).toBe(2);
+  });
 });
