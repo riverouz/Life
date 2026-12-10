@@ -56,7 +56,7 @@ const COPY = {
   "up.prefix": { en: "Up next · ", ar: "الجاي · " },
 
   "habits.title": { en: "Today's habits", ar: "عادات اليوم" },
-  "habits.empty": { en: "Add a habit in Settings to get started.", ar: "ضيف عادة من الإعدادات حتى تبدي." },
+  "habits.empty": { en: "Add a habit in Settings to get started.", ar: "أضف عادة من الإعدادات لتبدأ." },
   "habits.none": { en: "Nothing due today.", ar: "ماكو شي مطلوب اليوم." },
   "habits.all": { en: "All done today. That's a real win.", ar: "خلّصتهم اليوم. هاي فرحة حقيقية." },
   "habits.next": { en: "The outlined one is the next tap.", ar: "المحدد هو الضغطة الجاية." },
@@ -136,7 +136,8 @@ const COPY = {
   "streak.dayOne": { en: "Day one starts with one tap", ar: "اليوم الأول يبدي بضغطة" },
   "streak.keep": { en: "{n}-day streak · keep it going", ar: "سلسلة {n} يوم · كمّل" },
   "streak.ready": { en: "Ready when you are", ar: "جاهز لمن تكون جاهز" },
-  "streak.zero": { en: "Streak: 0", ar: "السلسلة: 0" },
+  "streak.once": { en: "Yesterday slipped. Today is new.", ar: "فات الأمس. اليوم بداية جديدة." },
+  "streak.twice": { en: "A couple of days off. One tap starts again.", ar: "فاتت بضعة أيام. ضغطة واحدة تعيدك." },
   "streak.rest": { en: "{n}-day streak · not today", ar: "سلسلة {n} يوم · مو اليوم" },
   "streak.off": { en: "Not today", ar: "مو اليوم" },
 
