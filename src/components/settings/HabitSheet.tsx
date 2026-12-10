@@ -4,12 +4,15 @@ import { useState } from "react";
 import { addHabit, HABIT_SUGGESTIONS, updateHabit } from "@/lib/actions";
 import type { Habit, HabitKind } from "@/lib/db";
 import { scheduleOf } from "@/lib/schedule";
+import { DAY_KEYS, displayName } from "@/lib/i18n";
+import { useI18n } from "@/lib/useI18n";
 import { Button, Sheet } from "../ui";
 
 export type HabitSheetState = { mode: "add"; kind: HabitKind } | { mode: "edit"; habit: Habit } | null;
 
 export function HabitSheet({ state, onClose, existing }: { state: HabitSheetState; onClose: () => void; existing: Habit[] }) {
-  const title = !state ? "" : state.mode === "edit" ? "Edit" : state.kind === "supplement" ? "Add supplement" : "Add a habit";
+  const { t } = useI18n();
+  const title = !state ? "" : state.mode === "edit" ? t("set.edit") : state.kind === "supplement" ? t("set.addSupp") : t("set.addHabit");
   return (
     <Sheet open={!!state} onClose={onClose} title={title}>
       {state && <HabitForm key={state.mode === "edit" ? state.habit.id : state.kind} state={state} onDone={onClose} existing={existing} />}
@@ -18,6 +21,7 @@ export function HabitSheet({ state, onClose, existing }: { state: HabitSheetStat
 }
 
 function HabitForm({ state, onDone, existing }: { state: NonNullable<HabitSheetState>; onDone: () => void; existing: Habit[] }) {
+  const { lang, t } = useI18n();
   const editing = state.mode === "edit" ? state.habit : null;
   const kind = editing?.kind ?? (state.mode === "add" ? state.kind : "habit");
   const [name, setName] = useState(editing?.name ?? "");
@@ -51,7 +55,7 @@ function HabitForm({ state, onDone, existing }: { state: NonNullable<HabitSheetS
     <div className="space-y-5">
       {suggestions.length > 0 && (
         <div>
-          <p className="mb-2 text-sm text-ink-2">One tap to add:</p>
+          <p className="mb-2 text-sm text-ink-2">{t("set.tapAdd")}</p>
           <div className="flex flex-wrap gap-2">
             {suggestions.map((s) => (
               <button
@@ -62,11 +66,11 @@ function HabitForm({ state, onDone, existing }: { state: NonNullable<HabitSheetS
                 }}
                 className="min-h-11 rounded-full border border-line px-4 font-medium press"
               >
-                {s.emoji} {s.name}
+                {s.emoji} {displayName(s.name, lang)}
               </button>
             ))}
           </div>
-          <p className="mt-4 mb-1 text-sm text-ink-2">Or make your own. Keep it tiny: “2 push-ups” beats “workout”.</p>
+          <p className="mt-4 mb-1 text-sm text-ink-2">{t("set.orOwn")}</p>
         </div>
       )}
       <form
@@ -78,7 +82,7 @@ function HabitForm({ state, onDone, existing }: { state: NonNullable<HabitSheetS
       >
         <div className="flex gap-2">
           <label className="w-20">
-            <span className="sr-only">Emoji</span>
+            <span className="sr-only">{t("set.emoji")}</span>
             <input
               value={emoji}
               onChange={(e) => setEmoji(e.target.value)}
@@ -87,32 +91,32 @@ function HabitForm({ state, onDone, existing }: { state: NonNullable<HabitSheetS
             />
           </label>
           <label className="flex-1">
-            <span className="sr-only">Name</span>
+            <span className="sr-only">{t("set.name")}</span>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder={kind === "supplement" ? "e.g. Vitamin D" : "e.g. Stretch for 2 minutes"}
+              placeholder={kind === "supplement" ? t("set.suppPh") : t("set.namePh")}
               maxLength={80}
               className="min-h-14 w-full rounded-2xl border border-line bg-sunken px-4"
             />
           </label>
         </div>
         <label className="block">
-          <span className="mb-1 block text-sm text-ink-2">Time</span>
+          <span className="mb-1 block text-sm text-ink-2">{t("set.time")}</span>
           <input
             type="time"
             value={remindAt}
             onChange={(e) => setRemindAt(e.target.value)}
             className="min-h-12 w-full rounded-2xl border border-line bg-sunken px-4"
           />
-          <span className="mt-1 block text-sm text-ink-3">Empty means no ping.</span>
+          <span className="mt-1 block text-sm text-ink-3">{t("set.noPing")}</span>
         </label>
         <div className="flex flex-wrap gap-2">
           {(
             [
-              ["daily", "Every day"],
-              ["interval", "Every few days"],
-              ["days", "Certain days"],
+              ["daily", t("set.everyDay")],
+              ["interval", t("set.everyFew")],
+              ["days", t("set.certain")],
             ] as const
           ).map(([value, label]) => (
             <button
@@ -128,39 +132,41 @@ function HabitForm({ state, onDone, existing }: { state: NonNullable<HabitSheetS
         </div>
         {frequency === "interval" && (
           <div className="flex items-center gap-2">
-            <button type="button" aria-label="Fewer days" onClick={() => setEveryN((n) => Math.max(2, n - 1))} className="press grid size-11 place-items-center rounded-xl bg-sunken">
+            <button type="button" aria-label={t("set.fewerDays")} onClick={() => setEveryN((n) => Math.max(2, n - 1))} className="press grid size-11 place-items-center rounded-xl bg-sunken">
               −
             </button>
             <span className="tabular w-8 text-center text-lg font-bold">{everyN}</span>
-            <button type="button" aria-label="More days" onClick={() => setEveryN((n) => Math.min(14, n + 1))} className="press grid size-11 place-items-center rounded-xl bg-sunken">
+            <button type="button" aria-label={t("set.moreDays")} onClick={() => setEveryN((n) => Math.min(14, n + 1))} className="press grid size-11 place-items-center rounded-xl bg-sunken">
               +
             </button>
-            <span className="text-sm text-ink-2">days</span>
+            <span className="text-sm text-ink-2">{t("set.daysWord")}</span>
           </div>
         )}
         {frequency === "days" && (
-          <div className="flex gap-1" role="group" aria-label="Days">
-            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((label, index) => {
+          <div className="flex gap-1" role="group" aria-label={t("set.daysLabel")}>
+            {[6, 0, 1, 2, 3, 4, 5].map((index) => {
               const digit = String(index);
               const on = days.includes(digit);
+              const label = t(DAY_KEYS[index]);
               return (
                 <button
-                  key={label}
+                  key={digit}
                   type="button"
                   aria-pressed={on}
+                  aria-label={label}
                   onClick={() =>
                     setDays((current) => [...new Set(current.includes(digit) ? current.replace(digit, "") : current + digit)].sort().join(""))
                   }
-                  className={`press grid h-11 flex-1 place-items-center rounded-xl text-xs font-semibold ${on ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2"}`}
+                  className={`press grid h-11 flex-1 place-items-center rounded-xl text-[10px] font-semibold leading-none ${on ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2"}`}
                 >
-                  {label.slice(0, 1)}
+                  {label}
                 </button>
               );
             })}
           </div>
         )}
         <Button type="submit" disabled={!name.trim() || (frequency === "days" && days.length === 0)} className="w-full">
-          {editing ? "Save" : "Add"}
+          {editing ? t("set.save") : t("set.add")}
         </Button>
         {editing && (
           <Button
@@ -172,7 +178,7 @@ function HabitForm({ state, onDone, existing }: { state: NonNullable<HabitSheetS
               onDone();
             }}
           >
-            Archive (keeps its history)
+            {t("set.archive")}
           </Button>
         )}
       </form>

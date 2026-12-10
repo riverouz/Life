@@ -10,6 +10,7 @@ import { mmss, startRest, stopRest, useRest } from "@/lib/restTimer";
 import { isRecordToday, kg, lastSessionBefore, prefill, sessionsFor, summarize, topWeight, volumeKg, weekGym, workoutDays, type Prefill } from "@/lib/workouts";
 import { GymDays } from "../GymDays";
 import { Icon } from "../Icon";
+import { displayName } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, PageHeader, Skeleton } from "../ui";
 import { MachineSheet, MachineSuggestions, type MachineSheetState } from "./MachineSheet";
@@ -19,7 +20,7 @@ import { SetSheet } from "./SetSheet";
 const DAY_LETTERS = ["S", "S", "M", "T", "W", "T", "F"]; // Sat-first
 
 export function WorkoutScreen() {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const today = useToday();
   const settings = useSettings();
   const machines = useMachines();
@@ -125,7 +126,7 @@ export function WorkoutScreen() {
             {formatDay(previous.day, { weekday: "long", day: "numeric", month: "short" })}
             {[...new Set(previousSets.map((s) => s.machineId))].map((id) => {
               const m = byId.get(id);
-              return m ? ` · ${m.emoji} ${m.name}` : "";
+              return m ? ` · ${m.emoji} ${displayName(m.name, lang)}` : "";
             })}
           </p>
           <Button
@@ -157,7 +158,7 @@ export function WorkoutScreen() {
                   <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sunken text-xl" aria-hidden>
                     {m.emoji}
                   </span>
-                  <span className="min-w-0 flex-1 font-semibold">{m.name}</span>
+                  <span className="min-w-0 flex-1 font-semibold">{displayName(m.name, lang)}</span>
                   <span className="tabular text-end text-sm font-semibold">{summarize(todaySets.filter((s) => s.machineId === id), m.kind)}</span>
                 </li>
               );
@@ -216,7 +217,7 @@ export function WorkoutScreen() {
                     const m = byId.get(id);
                     return m ? (
                       <p key={id} className="tabular text-[15px] text-ink-2">
-                        {m.emoji} {m.name}: {summarize(daySets.filter((s) => s.machineId === id), m.kind)}
+                        {m.emoji} {displayName(m.name, lang)}: {summarize(daySets.filter((s) => s.machineId === id), m.kind)}
                       </p>
                     ) : null;
                   })}
@@ -280,7 +281,7 @@ function MachineTile({ machine, sets, today, onOpen }: { machine: Machine; sets:
   const sessions = sessionsFor(sets, machine.id);
   const todays = sessions.find((s) => s.day === today);
   const last = sessions.find((s) => s.day < today);
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const best = machine.kind === "strength" ? sessions.reduce((m, s) => Math.max(m, topWeight(s.sets)), 0) : 0;
   const record = machine.kind === "strength" && isRecordToday(sessions, today);
   const canQuick = Boolean(last || todays);
@@ -321,7 +322,7 @@ function MachineTile({ machine, sets, today, onOpen }: { machine: Machine; sets:
           </span>
           {record && <span className="rounded-full bg-accent px-2 py-1 text-xs font-bold text-accent-ink">{t("gym.pr")}</span>}
         </span>
-        <span className="leading-tight font-semibold">{machine.name}</span>
+        <span className="leading-tight font-semibold">{displayName(machine.name, lang)}</span>
         <span className="tabular text-xs text-ink-2">{line}</span>
       </button>
       {canQuick && start.hint && (start.hint.weightKg != null || start.hint.minutes != null) && (
