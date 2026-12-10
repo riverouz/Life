@@ -7,7 +7,22 @@ import type { Key } from "@/lib/i18n";
 import { groupByPart, isLate, partNow, splitTodos, type DayPart, type TodoBase } from "@/lib/todo";
 import { useI18n } from "@/lib/useI18n";
 import { Icon } from "../Icon";
-import { Card, CardTitle } from "../ui";
+import { Card, CardTitle, TONE_FILL, TONE_TILE, type Tone as AreaTone } from "../ui";
+import type { TodoKind } from "@/lib/todo";
+
+/** Each kind of row wears its area's color. */
+const KIND_TONE: Record<TodoKind, AreaTone> = {
+  sleep: "sleep",
+  weight: "body",
+  habit: "accent",
+  supp: "gold",
+  workout: "move",
+  water: "water",
+  stand: "move",
+  meals: "food",
+  mood: "mood",
+  note: "mind",
+};
 
 export type Tone = "accent" | "muted" | "warm" | "rose";
 const TONE: Record<Tone, string> = { accent: "text-accent", muted: "text-ink-3", warm: "text-warm", rose: "text-rose" };
@@ -119,7 +134,7 @@ export function TodoList({
           return (
           <section key={g.part} aria-label={t(PART_KEY[g.part])} className={current ? "now-panel" : undefined}>
             {groups.length > 1 && (
-              <h3 className="mt-2 mb-0.5 flex items-center gap-1.5 px-2 text-xs font-semibold tracking-wide text-ink-3 uppercase">
+              <h3 className="mt-2.5 mb-1 flex items-center gap-1.5 px-2 text-[13px] font-bold text-ink-2">
                 {t(PART_KEY[g.part])}
                 {current && <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold text-accent-ink normal-case">{t("todo.now")}</span>}
               </h3>
@@ -147,7 +162,7 @@ export function TodoList({
             type="button"
             onClick={toggleDone}
             aria-expanded={showDone}
-            className="press mt-2 flex min-h-10 w-full items-center gap-1 px-1 text-xs font-semibold tracking-wide text-ink-3 uppercase"
+            className="press mt-2 flex min-h-10 w-full items-center gap-1 px-1 text-[13px] font-bold text-ink-3"
           >
             {t("todo.doneN", { n: done.length })}
             <Icon name={showDone ? "up" : "down"} className="size-4" />
@@ -211,7 +226,7 @@ function Row({
   );
 
   const emoji = (
-    <span className={`grid shrink-0 place-items-center rounded-xl bg-sunken ${featured ? "size-12 text-2xl" : "size-10 text-xl"} ${shownDone ? "opacity-60" : ""}`} aria-hidden>
+    <span className={`grid shrink-0 place-items-center rounded-xl ${TONE_TILE[KIND_TONE[item.kind]]} ${featured ? "size-12 text-2xl" : "size-10 text-xl"} ${shownDone ? "opacity-60 saturate-50" : ""}`} aria-hidden>
       {item.emoji}
     </span>
   );
@@ -238,7 +253,7 @@ function Row({
           type="button"
           onClick={onTap}
           aria-label={c.plusLabel}
-          className="press grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-accent-ink"
+          className={`press grid size-10 shrink-0 place-items-center rounded-xl on-fill ${TONE_FILL[KIND_TONE[item.kind]]}`}
         >
           <Icon name="plus" className="size-4" />
         </button>
@@ -281,7 +296,7 @@ function WeekStrip({ week, today }: { week: { day: Day; score: number | null; gy
   const pct = Math.round((past.reduce((sum, w) => sum + (w.score ?? 0), 0) / past.length) * 100);
   return (
     <div className="mt-4 border-t border-line pt-3">
-      <p className="mb-2 px-1 text-xs font-semibold tracking-wide text-ink-3 uppercase">{t("todo.week", { p: pct })}</p>
+      <p className="mb-2 px-1 text-[13px] font-bold text-ink-2">{t("todo.week", { p: pct })}</p>
       <ol className="grid grid-cols-7 gap-1">
         {week.map((w) => {
           const isToday = w.day === today;

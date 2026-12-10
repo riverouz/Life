@@ -6,14 +6,77 @@ import { Icon } from "./Icon";
 
 export { vibrate } from "@/lib/haptics";
 
+/** The parts of life, each with its own color, so cards read at a glance. */
+export type Tone = "accent" | "gold" | "water" | "sleep" | "food" | "mood" | "body" | "move" | "mind" | "rose" | "warm";
+
+export const TONE_TEXT: Record<Tone, string> = {
+  accent: "text-accent",
+  gold: "text-gold",
+  water: "text-water",
+  sleep: "text-sleep",
+  food: "text-food",
+  mood: "text-mood",
+  body: "text-body",
+  move: "text-move",
+  mind: "text-mind",
+  rose: "text-rose",
+  warm: "text-warm",
+};
+export const TONE_TILE: Record<Tone, string> = {
+  accent: "bg-accent-soft text-accent",
+  gold: "bg-gold-soft text-gold",
+  water: "bg-water-soft text-water",
+  sleep: "bg-sleep-soft text-sleep",
+  food: "bg-food-soft text-food",
+  mood: "bg-mood-soft text-mood",
+  body: "bg-body-soft text-body",
+  move: "bg-move-soft text-move",
+  mind: "bg-mind-soft text-mind",
+  rose: "bg-rose-soft text-rose",
+  warm: "bg-warm-soft text-warm",
+};
+export const TONE_FILL: Record<Tone, string> = {
+  accent: "bg-accent",
+  gold: "bg-gold",
+  water: "bg-water",
+  sleep: "bg-sleep",
+  food: "bg-food",
+  mood: "bg-mood",
+  body: "bg-body",
+  move: "bg-move",
+  mind: "bg-mind",
+  rose: "bg-rose",
+  warm: "bg-warm",
+};
+
 export function Card({ children, className = "", id }: { children: ReactNode; className?: string; id?: string }) {
-  return <section id={id} className={`lift rounded-3xl border border-line bg-card p-4 ${className}`}>{children}</section>;
+  return <section id={id} className={`lift card rounded-[var(--radius-card)] border border-line bg-card p-4 ${className}`}>{children}</section>;
 }
 
-export function CardTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
+/** An emoji or glyph on a soft tile in its area's color. */
+export function IconTile({ tone = "accent", children, size = "md" }: { tone?: Tone; children: ReactNode; size?: "sm" | "md" | "lg" }) {
+  const box = size === "sm" ? "size-8 rounded-[10px] text-base" : size === "lg" ? "size-12 rounded-[var(--radius-tile)] text-2xl" : "size-10 rounded-xl text-xl";
+  return (
+    <span className={`grid shrink-0 place-items-center ${box} ${TONE_TILE[tone]}`} aria-hidden>
+      {children}
+    </span>
+  );
+}
+
+export function CardTitle({ children, right, icon, tone = "accent", sub }: { children: ReactNode; right?: ReactNode; icon?: ReactNode; tone?: Tone; sub?: ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-2">
-      <h2 className="text-sm font-semibold tracking-wide text-ink-2 uppercase">{children}</h2>
+      <div className="flex min-w-0 items-center gap-2.5">
+        {icon && (
+          <IconTile tone={tone} size="sm">
+            {icon}
+          </IconTile>
+        )}
+        <div className="min-w-0">
+          <h2 className="text-[15px] leading-tight font-bold tracking-[-0.01em] text-ink">{children}</h2>
+          {sub && <p className="text-[13px] leading-snug text-ink-3">{sub}</p>}
+        </div>
+      </div>
       {right}
     </div>
   );

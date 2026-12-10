@@ -8,6 +8,8 @@ import { Toaster } from "@/components/Toaster";
 import { UndoBar } from "@/components/UndoBar";
 import { LOCALE_SCRIPT } from "@/lib/i18n";
 import { THEME_SCRIPT } from "@/lib/theme";
+import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource-variable/readex-pro";
 import "./globals.css";
 
 export const metadata: Metadata = {

@@ -5,52 +5,96 @@
 
 :root {
   color-scheme: light;
-  /* Paper sits just under the white cards. Small gray text clears 4.5:1 on both. */
-  --bg: #f4f2ec;
-  --card: #ffffff;
-  --sunken: #e7e3da;
-  --line: #d9d4ca;
-  --ink: #1c2421;
-  --ink-2: #5a6560;
-  --ink-3: #686e6a;
-  --accent: #247661;
+  /* Ivory paper, warm white cards, a deep emerald brand and wedding gold. */
+  --bg: #f5f1e8;
+  --card: #fffdf8;
+  --sunken: #eee8dc;
+  --line: #e2dacb;
+  --ink: #13201b;
+  --ink-2: #4c5a54;
+  --ink-3: #66706b;
+  --accent: #0e6a53;
   --accent-ink: #ffffff;
-  --accent-soft: #e2f2ec;
+  --accent-soft: #dcefe6;
+  --gold: #a87a1e;
+  --gold-soft: #f6ebd2;
   --warm: #9c6116; /* missed day: still amber, readable on paper */
   --warm-soft: #fbf0df;
   --rose: #b04a6c; /* two misses: warm rose, not alarm-red */
   --rose-soft: #f9e6ec;
+  /* One color per part of life, so a glance tells which card is which. */
+  --c-water: #1f74c7;
+  --c-water-soft: #e1eefb;
+  --c-sleep: #5550cf;
+  --c-sleep-soft: #e8e7fb;
+  --c-food: #3a8a35;
+  --c-food-soft: #e3f2df;
+  --c-mood: #c47d0e;
+  --c-mood-soft: #fcefd6;
+  --c-body: #bf5530;
+  --c-body-soft: #fae5dc;
+  --c-move: #0e6a53;
+  --c-move-soft: #dcefe6;
+  --c-mind: #9a3f92;
+  --c-mind-soft: #f5e2f2;
   /* History heatmap: one hue, same green as the buttons. */
-  --heat-0: #ebe8e1;
+  --heat-0: #ebe6dc;
   --heat-1: #72c2ab;
   --heat-2: #3d9d82;
-  --heat-3: #247661;
-  --heat-4: #1a5e4e;
+  --heat-3: #1d7a62;
+  --heat-4: #0e5644;
   --heat-ink-strong: #ffffff;
+  /* The hero: emerald night with a gold edge. */
+  --hero-a: #13775e;
+  --hero-b: #0a2e26;
+  --hero-glow: rgb(232 196 112 / 0.28);
+  --radius-card: 22px;
+  --radius-tile: 16px;
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.8) inset, 0 1px 2px rgb(19 32 27 / 0.05), 0 8px 24px rgb(19 32 27 / 0.06);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0c100f;
-  --card: #171d1b;
-  --sunken: #222a27;
-  --line: #313b37;
-  --ink: #eef2f0;
-  --ink-2: #a3ada8;
-  --ink-3: #909a94;
-  --accent: #4cc0a2;
-  --accent-ink: #08211b;
-  --accent-soft: #1a4036;
+  --bg: #0a0f0d;
+  --card: #141b18;
+  --sunken: #1f2824;
+  --line: #2c3833;
+  --ink: #eef3f0;
+  --ink-2: #a6b1ab;
+  --ink-3: #8f9a94;
+  --accent: #46c09f;
+  --accent-ink: #062019;
+  --accent-soft: #163b31;
+  --gold: #e3bd6a;
+  --gold-soft: #3a2f16;
   --warm: #e5ac58;
   --warm-soft: #33270f;
   --rose: #ec93b0;
   --rose-soft: #3a1d27;
-  --heat-0: #222a28;
+  --c-water: #6eb3f2;
+  --c-water-soft: #14283d;
+  --c-sleep: #a19dfa;
+  --c-sleep-soft: #222140;
+  --c-food: #85cf7d;
+  --c-food-soft: #19301a;
+  --c-mood: #f0b54e;
+  --c-mood-soft: #352712;
+  --c-body: #f29a77;
+  --c-body-soft: #3a2018;
+  --c-move: #46c09f;
+  --c-move-soft: #163b31;
+  --c-mind: #e08fd7;
+  --c-mind-soft: #351c33;
+  --heat-0: #1f2825;
   --heat-1: #1f5a4c;
   --heat-2: #2a7f6a;
   --heat-3: #3daa8c;
   --heat-4: #6fd6b8;
   --heat-ink-strong: #08211b;
+  --hero-a: #0f6b55;
+  --hero-b: #06191a;
+  --hero-glow: rgb(227 189 106 / 0.2);
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 10px 28px rgb(0 0 0 / 0.35);
 }
 
 @theme inline {
@@ -64,11 +108,28 @@
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
   --color-warm: var(--warm);
   --color-warm-soft: var(--warm-soft);
   --color-rose: var(--rose);
   --color-rose-soft: var(--rose-soft);
-  --font-sans: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-water: var(--c-water);
+  --color-water-soft: var(--c-water-soft);
+  --color-sleep: var(--c-sleep);
+  --color-sleep-soft: var(--c-sleep-soft);
+  --color-food: var(--c-food);
+  --color-food-soft: var(--c-food-soft);
+  --color-mood: var(--c-mood);
+  --color-mood-soft: var(--c-mood-soft);
+  --color-body: var(--c-body);
+  --color-body-soft: var(--c-body-soft);
+  --color-move: var(--c-move);
+  --color-move-soft: var(--c-move-soft);
+  --color-mind: var(--c-mind);
+  --color-mind-soft: var(--c-mind-soft);
+  /* Jakarta for Latin; Arabic glyphs fall through to Readex Pro, drawn for Arabic UI. */
+  --font-sans: "Plus Jakarta Sans Variable", "Readex Pro Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 html {
@@ -84,8 +145,15 @@ body {
   font-family: var(--font-sans);
   overscroll-behavior-y: none;
 }
+/* Arabic reads best from its own face first (Readex Pro also has Latin, so numbers match). */
 [dir="rtl"] body {
-  font-family: "SF Arabic", "Geeza Pro", "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif;
+  font-family: "Readex Pro Variable", "Plus Jakarta Sans Variable", "SF Arabic", "Noto Kufi Arabic", Tahoma, sans-serif;
+  line-height: 1.6;
+}
+body {
+  font-feature-settings: "ss01", "cv11";
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
 }
 [dir="rtl"] .uppercase {
   letter-spacing: 0;
@@ -110,7 +178,8 @@ button {
 
 /* Big counts use the phone's plain face so the figures read sharper than the rounded labels. */
 .figure {
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.035em;
 }
@@ -147,12 +216,7 @@ button {
 
 /* Cards sit a little off the paper, so the stack reads as layers. */
 .lift {
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.7) inset,
-    0 10px 28px rgb(28 36 33 / 0.06);
-}
-[data-theme="dark"] .lift {
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.32);
+  box-shadow: var(--shadow-card);
 }
 
 .hero {
@@ -166,19 +230,16 @@ button {
 .banner {
   border-color: transparent;
   background:
-    radial-gradient(90% 140% at 100% 0%, rgb(255 255 255 / 0.2), transparent 48%),
-    linear-gradient(165deg, #1e7a64 0%, #123f36 72%);
+    radial-gradient(70% 120% at 100% 0%, var(--hero-glow), transparent 60%),
+    radial-gradient(60% 90% at 0% 100%, rgb(255 255 255 / 0.06), transparent 70%),
+    linear-gradient(160deg, var(--hero-a) 0%, var(--hero-b) 85%);
   color: #f4faf7;
 }
 [dir="rtl"] .banner {
   background:
-    radial-gradient(90% 140% at 0% 0%, rgb(255 255 255 / 0.2), transparent 48%),
-    linear-gradient(195deg, #1e7a64 0%, #123f36 72%);
-}
-[data-theme="dark"] .banner {
-  background:
-    radial-gradient(90% 140% at 100% 0%, rgb(255 255 255 / 0.14), transparent 50%),
-    linear-gradient(165deg, #187a62, #0c2822);
+    radial-gradient(70% 120% at 0% 0%, var(--hero-glow), transparent 60%),
+    radial-gradient(60% 90% at 100% 100%, rgb(255 255 255 / 0.06), transparent 70%),
+    linear-gradient(200deg, var(--hero-a) 0%, var(--hero-b) 85%);
 }
 .banner-kicker {
   color: rgb(244 250 247 / 0.74);
@@ -221,19 +282,16 @@ button {
   padding: 1.55rem 1.25rem 1.2rem;
   color: #f4faf7;
   background:
-    radial-gradient(90% 140% at 100% 0%, rgb(255 255 255 / 0.2), transparent 48%),
-    linear-gradient(165deg, #1e7a64 0%, #123f36 72%);
+    radial-gradient(70% 120% at 100% 0%, var(--hero-glow), transparent 60%),
+    radial-gradient(60% 90% at 0% 100%, rgb(255 255 255 / 0.06), transparent 70%),
+    linear-gradient(160deg, var(--hero-a) 0%, var(--hero-b) 85%);
   box-shadow: 0 18px 36px rgb(18 63 54 / 0.24);
 }
 [dir="rtl"] .page-hero {
   background:
-    radial-gradient(90% 140% at 0% 0%, rgb(255 255 255 / 0.2), transparent 48%),
-    linear-gradient(195deg, #1e7a64 0%, #123f36 72%);
-}
-[data-theme="dark"] .page-hero {
-  background:
-    radial-gradient(90% 140% at 100% 0%, rgb(255 255 255 / 0.14), transparent 50%),
-    linear-gradient(165deg, #187a62, #0c2822);
+    radial-gradient(70% 120% at 0% 0%, var(--hero-glow), transparent 60%),
+    radial-gradient(60% 90% at 100% 100%, rgb(255 255 255 / 0.06), transparent 70%),
+    linear-gradient(200deg, var(--hero-a) 0%, var(--hero-b) 85%);
 }
 .hero-in {
   animation: hero-in 560ms var(--ease-settle) both;
@@ -603,18 +661,15 @@ button {
 .sheet-hero {
   color: #f4faf7;
   background:
-    radial-gradient(80% 140% at 100% 0%, rgb(255 255 255 / 0.18), transparent 55%),
-    linear-gradient(165deg, #1e7a64 0%, #123f36 78%);
+    radial-gradient(70% 120% at 100% 0%, var(--hero-glow), transparent 60%),
+    radial-gradient(60% 90% at 0% 100%, rgb(255 255 255 / 0.06), transparent 70%),
+    linear-gradient(160deg, var(--hero-a) 0%, var(--hero-b) 85%);
 }
 [dir="rtl"] .sheet-hero {
   background:
-    radial-gradient(80% 140% at 0% 0%, rgb(255 255 255 / 0.18), transparent 55%),
-    linear-gradient(195deg, #1e7a64 0%, #123f36 78%);
-}
-[data-theme="dark"] .sheet-hero {
-  background:
-    radial-gradient(80% 140% at 100% 0%, rgb(255 255 255 / 0.12), transparent 55%),
-    linear-gradient(165deg, #187a62, #0c2822);
+    radial-gradient(70% 120% at 0% 0%, var(--hero-glow), transparent 60%),
+    radial-gradient(60% 90% at 100% 100%, rgb(255 255 255 / 0.06), transparent 70%),
+    linear-gradient(200deg, var(--hero-a) 0%, var(--hero-b) 85%);
 }
 .sheet-grab {
   width: 2.5rem;
@@ -672,4 +727,12 @@ button {
   .heat-on {
     transform: none;
   }
+}
+
+/* Text on a solid area color: white on paper, near-black on the lighter dark-mode tones. */
+.on-fill {
+  color: #fff;
+}
+[data-theme="dark"] .on-fill {
+  color: #06120e;
 }
