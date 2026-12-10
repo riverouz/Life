@@ -62,6 +62,7 @@ export interface WeekInput {
   meals: MealLog[];
   workoutDays?: ReadonlySet<Day>;
   weights?: ReadonlyMap<Day, number>;
+  waists?: ReadonlyMap<Day, number>;
   /** Days that should not count as missed habits, such as time away. */
   away?: (day: Day) => boolean;
 }
@@ -81,6 +82,7 @@ export interface WeekStats {
   mealsLogged: number;
   workouts: number; // days with at least one set
   weightAvg: number | null; // mean of this week's weigh-ins
+  waistAvg: number | null;
 }
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
@@ -93,6 +95,7 @@ export function weekStats(from: Day, to: Day, today: Day, input: WeekInput): Wee
   const moods: number[] = [];
   const sleeps: number[] = [];
   const weights: number[] = [];
+  const waists: number[] = [];
   let workouts = 0;
 
   for (let d = from; d <= to && d <= today; d = addDays(d, 1)) {
@@ -114,6 +117,8 @@ export function weekStats(from: Day, to: Day, today: Day, input: WeekInput): Wee
     if (input.workoutDays?.has(d)) workouts++;
     const kg = input.weights?.get(d);
     if (kg != null) weights.push(kg);
+    const cm = input.waists?.get(d);
+    if (cm != null) waists.push(cm);
   }
 
   const meals = input.meals.filter((m) => m.quality && m.day >= from && m.day <= to);
@@ -130,6 +135,7 @@ export function weekStats(from: Day, to: Day, today: Day, input: WeekInput): Wee
     mealsLogged: meals.length,
     workouts,
     weightAvg: avg(weights),
+    waistAvg: avg(waists),
   };
 }
 

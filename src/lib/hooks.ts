@@ -102,6 +102,11 @@ export function useWeights() {
   return useLiveQuery(async () => (await db.weights.orderBy("day").toArray()).filter((w) => !w.deleted), []);
 }
 
+/** All non-deleted waist measurements, oldest first. */
+export function useWaists() {
+  return useLiveQuery(async () => (await db.waists.orderBy("day").toArray()).filter((w) => !w.deleted), []);
+}
+
 /** Everything the insights need, as day-keyed maps. Small data: load it all. */
 export function useCheckins() {
   return useLiveQuery(async () => {

@@ -98,6 +98,15 @@ export interface WeightLog {
   dirty: Dirty;
 }
 
+/** One tape measurement per day. Soft-deleted so a removal still syncs. */
+export interface WaistLog {
+  day: Day;
+  cm: number;
+  deleted: boolean;
+  updatedAt: string;
+  dirty: Dirty;
+}
+
 export type Mood = 1 | 2 | 3 | 4 | 5;
 
 export interface MoodLog {
@@ -174,6 +183,7 @@ export type LifeDB = Dexie & {
   habitLogs: Table<HabitLog, string>;
   water: Table<WaterLog, string>;
   weights: Table<WeightLog, string>;
+  waists: Table<WaistLog, string>;
   moods: Table<MoodLog, string>;
   meals: Table<MealLog, string>;
   sleep: Table<SleepLog, string>;
@@ -229,6 +239,8 @@ export function createDB(name = "life"): LifeDB {
         }),
     );
   db.version(5).stores({ stands: "day, dirty" });
+  // v6: waist tape. One number a day, same shape as a weigh-in.
+  db.version(6).stores({ waists: "day, dirty" });
   return db;
 }
 

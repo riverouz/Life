@@ -7,6 +7,11 @@ export interface Point {
   avg: number; // trailing 7-calendar-day mean
 }
 
+/** One number a day, drawn with the same 7-day average as the scale. */
+export function pointsFromValues(rows: { day: Day; value: number }[]): Point[] {
+  return withAverage(rows.map((r) => ({ day: r.day, weightKg: r.value, deleted: false, updatedAt: "", dirty: 0 })));
+}
+
 /** Trailing 7-day average: daily scale noise (water, salt) hides the real trend. */
 export function withAverage(logs: WeightLog[]): Point[] {
   return logs.map((w, i) => {

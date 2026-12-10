@@ -112,7 +112,7 @@ src/
     insights.ts         weekly summary + mood-vs-habits (pure, tested)
     backup.ts           export / restore JSON, newest row wins
     workouts.ts         set summaries, prefill + "try +2.5 kg" hint (pure, tested)
-    weightTrend.ts      7-day average + wedding-day estimate (pure, tested)
+    weightTrend.ts      7-day average, waist tape, wedding-day estimate (pure, tested)
     celebrate.ts        streak milestones (pure, tested); toast.ts shows them
     restTimer.ts        rest timer that survives closing the sheet
     health.ts           Health Connect records → sleep, sets, walk tick (pure, tested)

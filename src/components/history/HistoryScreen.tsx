@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toggleHabit } from "@/lib/actions";
 import type { Habit, Machine, WorkoutSet } from "@/lib/db";
 import { addDays, addMonths, formatDay, monthStart, type Day } from "@/lib/dates";
-import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useMachines, useNotes, useSets, useSettings, useToday, useWeights } from "@/lib/hooks";
+import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useMachines, useNotes, useSets, useSettings, useToday, useWaists, useWeights } from "@/lib/hooks";
 import { moodByHabit, moodLabel, weekStartOf, weekStats } from "@/lib/insights";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { displayName } from "@/lib/i18n";
@@ -55,12 +55,13 @@ export function HistoryScreen() {
   const sets = useSets();
   const machines = useMachines();
   const weightLogs = useWeights();
+  const waistLogs = useWaists();
   const notes = useNotes();
   const [month, setMonth] = useState<Day | null>(null);
   const [filter, setFilter] = useState<string>("all");
   const [selected, setSelected] = useState<Day | null>(null);
 
-  if (!today || !settings || !lists || !doneDays || !checkins || !sets || !machines || !weightLogs) {
+  if (!today || !settings || !lists || !doneDays || !checkins || !sets || !machines || !weightLogs || !waistLogs) {
     return (
       <div className="space-y-4 pt-6" aria-busy>
         <Skeleton className="h-12 w-1/2" />
@@ -103,18 +104,21 @@ export function HistoryScreen() {
     return eligible ? level(done / eligible) : null;
   };
   const wDays = workoutDays(sets);
+  const waistByDay = new Map(waistLogs.map((w) => [w.day, w.cm]));
   const describeDay = (day: Day, { withHabits = true, withWorkout = true } = {}) => {
     const parts: string[] = [];
     const m = checkins.moods.get(day);
-    if (m != null) parts.push(`Mood ${moodLabel(m)}`);
+    if (m != null) parts.push(t("hist.mood", { name: moodLabel(m, lang) }));
     const { eligible, done } = allInfo(day);
-    if (eligible && withHabits) parts.push(`Habits ${done}/${eligible}`);
+    if (eligible && withHabits) parts.push(t("hist.habits", { done, n: eligible }));
     const sl = checkins.sleep.get(day);
-    if (sl != null) parts.push(`Slept ${sl}h`);
+    if (sl != null) parts.push(t("hist.slept", { n: sl }));
     const meals = checkins.meals.filter((x) => x.day === day);
-    if (meals.length) parts.push(`${meals.filter((x) => x.quality === "healthy").length}/${meals.length} healthy meals`);
-    if (withWorkout && wDays.has(day)) parts.push("Worked out");
-    return parts.join(" · ") || "Nothing logged";
+    if (meals.length) parts.push(t("hist.meals", { h: meals.filter((x) => x.quality === "healthy").length, n: meals.length }));
+    if (withWorkout && wDays.has(day)) parts.push(t("hist.worked"));
+    const cm = waistByDay.get(day);
+    if (cm != null) parts.push(t("hist.waist", { n: cm.toFixed(1) }));
+    return parts.join(" · ") || t("hist.nothingLogged");
   };
 
   const machineById = new Map(machines.map((m) => [m.id, m]));
@@ -125,6 +129,7 @@ export function HistoryScreen() {
     ...checkins,
     workoutDays: wDays,
     weights: new Map(weightLogs.map((w) => [w.day, w.weightKg])),
+    waists: waistByDay,
     away,
   };
   const ws = weekStartOf(today);
@@ -142,7 +147,7 @@ export function HistoryScreen() {
 
       <WeekCard week={week} last={lastWeek} />
 
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label="Filter by habit">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label={t("hist.filter")}>
         {[{ id: "all", emoji: "✨", name: t("hist.all") } as const, ...tracked.map((h) => ({ ...h, name: displayName(h.name, lang) }))].map((h) => (
           <button
             key={h.id}
@@ -163,7 +168,7 @@ export function HistoryScreen() {
           <button
             onClick={() => setMonth(addMonths(shown, -1))}
             disabled={shown <= firstMonth}
-            aria-label="Previous month"
+            aria-label={t("hist.prev")}
             className="press grid size-11 place-items-center rounded-full bg-sunken disabled:opacity-30"
           >
             <Icon name="chevronLeft" />
@@ -172,7 +177,7 @@ export function HistoryScreen() {
           <button
             onClick={() => setMonth(addMonths(shown, 1))}
             disabled={shown >= monthStart(today)}
-            aria-label="Next month"
+            aria-label={t("hist.next")}
             className="press grid size-11 place-items-center rounded-full bg-sunken disabled:opacity-30"
           >
             <Icon name="chevronRight" />
@@ -185,20 +190,21 @@ export function HistoryScreen() {
           levelOf={levelOf}
           describe={(d) => {
             const { eligible, done } = dayInfo(d);
-            return eligible ? `${done} of ${eligible} done` : "not tracked";
+            return eligible ? t("hist.doneOf", { done, n: eligible }) : t("hist.notTracked");
           }}
           onSelect={setSelected}
         />
       </Card>
 
       <Card>
-        <CardTitle>{sel === today ? "Today" : formatDay(sel, { weekday: "long", day: "numeric", month: "long" })}</CardTitle>
+        <CardTitle>{sel === today ? t("nav.today") : formatDay(sel, { weekday: "long", day: "numeric", month: "long" })}</CardTitle>
         {notes?.get(sel) && <p className="mb-2 text-[15px]">{notes.get(sel)}</p>}
+        {waistByDay.has(sel) && <p className="tabular mb-2 text-[15px]">{t("hist.waist", { n: waistByDay.get(sel)!.toFixed(1) })}</p>}
         {selHabits.length === 0 ? (
-          notes?.get(sel) ? null : <p className="text-ink-2">Nothing tracked yet on this day.</p>
+          notes?.get(sel) || waistByDay.has(sel) ? null : <p className="text-ink-2">{t("hist.nothing")}</p>
         ) : (
           <>
-            {sel !== today && <p className="mb-2 text-sm text-ink-3">Forgot to log? Tap to fix it.</p>}
+            {sel !== today && <p className="mb-2 text-sm text-ink-3">{t("hist.fix")}</p>}
             {(checkins.moods.has(sel) || checkins.sleep.has(sel) || checkins.meals.some((m) => m.day === sel)) && (
               <p className="mb-2 text-sm text-ink-2">{describeDay(sel, { withHabits: false, withWorkout: false })}</p>
             )}
@@ -214,12 +220,12 @@ export function HistoryScreen() {
                         void toggleHabit(h.id, sel);
                       }}
                       aria-pressed={done}
-                      className="press flex min-h-14 w-full items-center gap-3 text-left"
+                      className="press flex min-h-14 w-full items-center gap-3 text-start"
                     >
                       <span aria-hidden className="text-xl">
                         {h.emoji}
                       </span>
-                      <span className="flex-1 font-medium">{h.name}</span>
+                      <span className="flex-1 font-medium">{displayName(h.name, lang)}</span>
                       <span
                         className={`grid size-8 place-items-center rounded-full border-2 ${
                           done ? "border-accent bg-accent text-accent-ink" : "border-line text-transparent"

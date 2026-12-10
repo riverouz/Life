@@ -49,24 +49,35 @@ export function WeekCard({ week, last }: { week: WeekStats; last: WeekStats }) {
         <Tile label={t("week.sleep")} value={week.sleepAvg == null ? t("week.dash") : t("week.sleepVal", { n: week.sleepAvg.toFixed(1) })} />
         <Tile label={t("week.meals")} value={week.mealsLogged ? t("week.mealsVal", { h: week.healthyMeals, n: week.mealsLogged }) : t("week.dash")} />
         <Tile label={t("week.workouts")} value={week.workouts ? t(week.workouts === 1 ? "week.workoutVal" : "week.workoutVals", { n: week.workouts }) : t("week.dash")} />
-        <Tile label={t(weightDelta(week, last) ? "week.weightVs" : "week.weight")} value={weightDelta(week, last) ?? (week.weightAvg ? `${week.weightAvg.toFixed(1)} kg` : t("week.dash"))} />
+        <Tile
+          label={t(measureDelta(week.weightAvg, last.weightAvg) ? "week.weightVs" : "week.weight")}
+          value={measureDelta(week.weightAvg, last.weightAvg, t("unit.kg")) ?? (week.weightAvg ? `${week.weightAvg.toFixed(1)} ${t("unit.kg")}` : t("week.dash"))}
+        />
+        {(week.waistAvg != null || last.waistAvg != null) && (
+          <Tile
+            label={t(measureDelta(week.waistAvg, last.waistAvg) ? "week.waistVs" : "week.waist")}
+            value={measureDelta(week.waistAvg, last.waistAvg, t("unit.cm")) ?? (week.waistAvg != null ? `${week.waistAvg.toFixed(1)} ${t("unit.cm")}` : t("week.dash"))}
+          />
+        )}
       </dl>
     </Card>
   );
 }
 
 /** Week-average vs week-average: kinder (and truer) than comparing two random mornings. */
-function weightDelta(week: WeekStats, last: WeekStats): string | null {
-  if (week.weightAvg == null || last.weightAvg == null) return null;
-  const d = week.weightAvg - last.weightAvg;
-  if (Math.abs(d) < 0.05) return "± 0.0 kg";
-  return `${d < 0 ? "\u2212" : "+"}${Math.abs(d).toFixed(1)} kg`;
+function measureDelta(now: number | null, before: number | null, unit?: string): string | null {
+  if (now == null || before == null) return null;
+  const d = now - before;
+  const body = Math.abs(d) < 0.05 ? "± 0.0" : `${d < 0 ? "\u2212" : "+"}${Math.abs(d).toFixed(1)}`;
+  return unit ? `${body} ${unit}` : body;
 }
 
 function Tile({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl bg-sunken px-3 py-2.5">
-      <dd className={`text-lg font-bold ${value === "—" ? "text-ink-3" : ""}`}>{value}</dd>
+      <dd dir={/^[±+\u2212]/.test(value) ? "ltr" : undefined} className={`text-lg font-bold ${value === "—" ? "text-ink-3" : ""}`}>
+        {value}
+      </dd>
       <dt className="text-xs text-ink-2">{label}</dt>
     </div>
   );
