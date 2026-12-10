@@ -404,6 +404,8 @@ const COPY = {
   "sync.sent": { en: "Code sent to {email}. It can take a minute.", ar: "انبعت الرمز إلى {email}. يمكن يتأخر دقيقة." },
   "sync.in": { en: "Sign in", ar: "ادخل" },
   "sync.checking": { en: "Checking…", ar: "يتم التحقق…" },
+  "pull.release": { en: "Release to refresh", ar: "اترك حتى يتحدّث" },
+  "pull.refreshing": { en: "Refreshing…", ar: "يتحدّث…" },
   "sync.tooMany": {
     en: "Too many sign-in emails this hour. Use the link from an earlier email (below), or try again in an hour.",
     ar: "انبعتت إيميلات هواية هالساعة. استخدم الرابط من إيميل قبل (تحت)، أو جرّب بعد ساعة.",

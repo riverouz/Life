@@ -35,3 +35,10 @@ export function setSyncRunner(fn: (() => void) | null) {
 export function requestSync() {
   runner?.();
 }
+
+/** Resolves once the sync loop is idle again (or after `maxMs`): for pull-to-refresh. */
+export async function syncSettled(maxMs = 6000) {
+  const end = Date.now() + maxMs;
+  await new Promise((r) => setTimeout(r, 150));
+  while (state.phase === "syncing" && Date.now() < end) await new Promise((r) => setTimeout(r, 100));
+}

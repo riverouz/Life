@@ -3,6 +3,7 @@ import { Boot } from "@/components/Boot";
 import { Reminders } from "@/components/Reminders";
 import { BottomNav } from "@/components/BottomNav";
 import { PageEnter } from "@/components/PageEnter";
+import { PullToRefresh } from "@/components/PullToRefresh";
 import { Toaster } from "@/components/Toaster";
 import { UndoBar } from "@/components/UndoBar";
 import { LOCALE_SCRIPT } from "@/lib/i18n";
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full">
         <Boot />
         <Reminders />
+        <PullToRefresh />
         <main className="pt-safe pb-dock mx-auto w-full max-w-md px-4">
           <PageEnter>{children}</PageEnter>
         </main>
