@@ -41,6 +41,8 @@ export interface Settings {
   /** How many times standing up counts as enough for a desk day. */
   standGoal: number;
   timezone: string;
+  /** "en" or "ar". Arabic turns the whole app right to left. */
+  language: "en" | "ar";
   updatedAt: string;
   dirty: Dirty;
 }

@@ -5,6 +5,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { PageEnter } from "@/components/PageEnter";
 import { Toaster } from "@/components/Toaster";
 import { UndoBar } from "@/components/UndoBar";
+import { LOCALE_SCRIPT } from "@/lib/i18n";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" data-theme="light" suppressHydrationWarning className="h-full antialiased">
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: LOCALE_SCRIPT }} />
       </head>
       <body className="min-h-full">
         <Boot />

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { addDays, formatDay, type Day } from "@/lib/dates";
 import { useSettings, useToday, useWeights } from "@/lib/hooks";
 import { Icon } from "../Icon";
+import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, PageHeader, Skeleton } from "../ui";
 import { WeightSheet } from "../WeightSheet";
 import { projectWeight, withAverage } from "@/lib/weightTrend";
@@ -16,6 +17,7 @@ const RANGES = [
 ] as const;
 
 export function WeightScreen() {
+  const { t } = useI18n();
   const today = useToday();
   const settings = useSettings();
   const weights = useWeights();
@@ -48,7 +50,7 @@ export function WeightScreen() {
 
   return (
     <div className="stage space-y-4">
-      <PageHeader title="Weight" sub="The trend matters more than any single day." />
+      <PageHeader title={t("wt.title")} sub={t("wt.sub")} />
 
       <Card>
         {latest ? (
@@ -59,8 +61,7 @@ export function WeightScreen() {
             </p>
             <div className="tabular mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[15px] text-ink-2">
               <span className={change < 0 ? "font-semibold text-accent" : ""}>
-                {change <= 0 ? "−" : "+"}
-                {Math.abs(change).toFixed(1)} kg since start
+                {t("wt.since", { sign: change <= 0 ? "−" : "+", n: Math.abs(change).toFixed(1) })}
               </span>
               {toGoal != null && <span>{toGoal > 0 ? `${toGoal.toFixed(1)} kg to goal` : "Goal reached 🎉"}</span>}
               {bmi && <span>BMI {bmi.toFixed(1)}</span>}

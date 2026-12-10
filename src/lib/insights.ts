@@ -1,4 +1,5 @@
 import { addDays, weekday, type Day } from "./dates";
+import { t } from "./i18n";
 import type { Habit, MealLog } from "./db";
 
 // Weeks start on Saturday, like calendars in Iraq.
@@ -140,6 +141,9 @@ export const MOODS = [
   { value: 5, emoji: "😄", label: "Great" },
 ] as const;
 
-export function moodLabel(v: number): string {
-  return MOODS[Math.min(4, Math.max(0, Math.round(v) - 1))].label;
+export function moodLabel(v: number, lang: "en" | "ar" = "en"): string {
+  const label = MOODS[Math.min(4, Math.max(0, Math.round(v) - 1))].label;
+  if (lang === "en") return label;
+  const key = { Rough: "mood.rough", Low: "mood.low", Okay: "mood.ok", Good: "mood.good", Great: "mood.great" } as const;
+  return t(lang, key[label]);
 }

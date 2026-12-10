@@ -5,6 +5,7 @@ import type { Mood } from "@/lib/db";
 import type { Day } from "@/lib/dates";
 import { MOODS } from "@/lib/insights";
 import { offerUndo } from "@/lib/undo";
+import { useI18n } from "@/lib/useI18n";
 import { Card, CardTitle, vibrate } from "../ui";
 
 const SLEEP = [
@@ -29,14 +30,15 @@ export function CheckinCard({
   showMood: boolean;
   showSleep: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <Card id="checkin">
-      <CardTitle>Check-in</CardTitle>
+      <CardTitle>{t("check.title")}</CardTitle>
 
       {showMood && (
         <div>
           <p id="mood-q" className="mb-2 text-[15px] text-ink-2">
-            How are you feeling?
+            {t("check.mood")}
           </p>
           <div className="grid grid-cols-5 gap-1.5" role="group" aria-labelledby="mood-q">
             {MOODS.map((m) => {
@@ -49,7 +51,7 @@ export function CheckinCard({
                     vibrate();
                     const next = on ? null : m.value;
                     void setMood(today, next);
-                    offerUndo(next == null ? "Cleared mood" : "Saved mood", async () => {
+                    offerUndo(next == null ? t("undo.moodClear") : t("undo.mood"), async () => {
                       await setMood(today, mood);
                     });
                   }}
@@ -57,10 +59,12 @@ export function CheckinCard({
                     on ? "bg-accent-soft ring-2 ring-accent" : "bg-sunken"
                   }`}
                 >
-                  <span className={`text-3xl ${on ? "animate-pop" : ""}`} aria-hidden>
+                  <span className={`text-3xl ${on ? "animate-pop scale-110" : ""}`} aria-hidden>
                     {m.emoji}
                   </span>
-                  <span className="text-xs font-medium text-ink-2">{m.label}</span>
+                  <span className="text-xs font-medium text-ink-2">
+                    {t(({ 1: "mood.rough", 2: "mood.low", 3: "mood.ok", 4: "mood.good", 5: "mood.great" } as const)[m.value])}
+                  </span>
                 </button>
               );
             })}
@@ -68,10 +72,10 @@ export function CheckinCard({
           {mood != null && (
             <p className={`mt-3 rounded-2xl px-3 py-2.5 text-[15px] ${mood <= 2 ? "bg-warm-soft text-ink" : "text-ink-2"}`} aria-live="polite">
               {mood <= 2
-                ? "Rough days happen, and logging it still counts. You don't have to fix today: one glass of water or a 5-minute walk is plenty. If low days keep piling up, talking to someone you trust or a doctor genuinely helps."
+                ? t("check.rough")
                 : mood === 3
-                  ? "Okay is okay. One tiny habit can nudge it up."
-                  : "Nice. Worth noticing what helped today."}
+                  ? t("check.ok")
+                  : t("check.good")}
             </p>
           )}
         </div>
@@ -80,7 +84,7 @@ export function CheckinCard({
       {showSleep && (
         <div className={showMood ? "mt-4" : ""}>
           <p id="sleep-q" className="mb-2 text-[15px] text-ink-2">
-            Last night I slept <span className="text-ink-3">(hours)</span>
+            {t("check.sleep")} <span className="text-ink-3">{t("check.hours")}</span>
           </p>
           <div className="grid grid-cols-6 gap-1.5" role="group" aria-labelledby="sleep-q">
             {SLEEP.map((s) => {
@@ -89,12 +93,12 @@ export function CheckinCard({
                 <button
                   key={s.hours}
                   aria-pressed={on}
-                  aria-label={`${s.label === "<5" ? "Less than 5" : s.label === "9+" ? "9 or more" : s.label} hours`}
+                  aria-label={s.label === "<5" ? t("sleep.under") : s.label === "9+" ? t("sleep.over") : t("sleep.n", { n: s.label })}
                   onClick={() => {
                     vibrate();
                     const next = on ? null : s.hours;
                     void setSleep(today, next);
-                    offerUndo(next == null ? "Cleared sleep" : "Saved sleep", async () => {
+                    offerUndo(next == null ? t("undo.sleepClear") : t("undo.sleep"), async () => {
                       await setSleep(today, sleep);
                     });
                   }}

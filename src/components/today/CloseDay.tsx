@@ -11,7 +11,7 @@ export interface CloseItem {
 }
 
 /** The short list of what still makes today count. */
-export function CloseDay({ evening, items }: { evening: boolean; items: CloseItem[] }) {
+export function CloseDay({ items, title, ofLabel }: { items: CloseItem[]; title: string; ofLabel: string }) {
   const closed = items.filter((item) => item.done).length;
   const pct = items.length ? (closed / items.length) * 100 : 0;
   return (
@@ -23,12 +23,12 @@ export function CloseDay({ evening, items }: { evening: boolean; items: CloseIte
           </span>
         }
       >
-        {evening ? "Close the day" : "Today so far"}
+        {title}
       </CardTitle>
       <div
         className="mb-3 h-1.5 overflow-hidden rounded-full bg-sunken"
         role="progressbar"
-        aria-label={evening ? "Day closed" : "Today so far"}
+        aria-label={title}
         aria-valuenow={closed}
         aria-valuemin={0}
         aria-valuemax={items.length}
@@ -37,12 +37,12 @@ export function CloseDay({ evening, items }: { evening: boolean; items: CloseIte
       </div>
       <p className="figure text-4xl font-bold">
         {closed}
-        <span className="text-xl text-ink-2"> of {items.length}</span>
+        <span className="text-xl text-ink-2"> {ofLabel}</span>
       </p>
       <ul className="mt-3 divide-y divide-line">
         {items.map((item) => (
           <li key={item.id}>
-            <button onClick={item.onOpen} className="press flex min-h-12 w-full items-center gap-3 text-left" disabled={item.done && item.id !== "water"}>
+            <button onClick={item.onOpen} className="press flex min-h-12 w-full items-center gap-3 text-start" disabled={item.done && item.id !== "water"}>
               <span
                 aria-hidden
                 className={`grid size-7 place-items-center rounded-full border-2 text-sm ${

@@ -53,6 +53,7 @@ export const DEFAULT_SETTINGS: Omit<Settings, "journeyStart" | "updatedAt" | "di
   showStands: true,
   standGoal: 8,
   timezone: DEFAULT_TZ,
+  language: "en",
 };
 
 /** One-tap suggestions in "Add habit". */

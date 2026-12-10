@@ -1,12 +1,13 @@
 "use client";
 
 import { dayRange, formatDay, monthEnd, weekday, type Day } from "@/lib/dates";
+import { useI18n } from "@/lib/useI18n";
 
 export type HeatLevel = 0 | 1 | 2 | 3 | 4;
 
 // Weeks start on Saturday, like calendars in Iraq.
 const WEEK_START = 6;
-const LABELS = ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"];
+const LABELS = ["day.sat", "day.sun", "day.mon", "day.tue", "day.wed", "day.thu", "day.fri"] as const;
 
 export function Heatmap({
   month,
@@ -23,6 +24,7 @@ export function Heatmap({
   describe: (d: Day) => string;
   onSelect: (d: Day) => void;
 }) {
+  const { t } = useI18n();
   const lead = (weekday(month) - WEEK_START + 7) % 7;
   const days = dayRange(month, monthEnd(month));
 
@@ -30,7 +32,7 @@ export function Heatmap({
     <div>
       <div className="mb-1 grid grid-cols-7 gap-1.5 text-center text-xs font-medium text-ink-3" aria-hidden>
         {LABELS.map((l) => (
-          <span key={l}>{l}</span>
+          <span key={l}>{t(l)}</span>
         ))}
       </div>
       <div className="grid grid-cols-7 gap-1.5" role="grid" aria-label={formatDay(month, { month: "long", year: "numeric" })}>
@@ -50,8 +52,8 @@ export function Heatmap({
               aria-label={`${formatDay(d, { weekday: "long", day: "numeric", month: "long" })}: ${future ? "upcoming" : describe(d)}`}
               aria-pressed={isSel}
               title={future ? undefined : describe(d)}
-              className={`press tabular relative grid aspect-square place-items-center rounded-lg text-sm font-semibold ${
-                isSel ? "ring-2 ring-ink ring-offset-2 ring-offset-card" : isToday ? "ring-2 ring-accent" : ""
+              className={`heat-cell press tabular relative grid aspect-square place-items-center rounded-full text-sm font-semibold ${
+                isSel ? "heat-on ring-2 ring-ink ring-offset-2 ring-offset-card" : isToday ? "ring-2 ring-accent" : ""
               } ${future ? "text-ink-3/50" : ""}`}
               style={
                 lvl == null
@@ -65,11 +67,11 @@ export function Heatmap({
         })}
       </div>
       <div className="mt-3 flex items-center justify-end gap-1.5 text-xs text-ink-2" aria-hidden>
-        <span>None</span>
+        <span>{t("heat.none")}</span>
         {[0, 1, 2, 3, 4].map((l) => (
           <span key={l} className="size-4 rounded" style={{ background: `var(--heat-${l})` }} />
         ))}
-        <span>All done</span>
+        <span>{t("heat.all")}</span>
       </div>
     </div>
   );

@@ -60,6 +60,7 @@ const settingsSpec: Spec<Settings> = {
     show_stands: s.showStands !== false,
     stand_goal: s.standGoal >= 1 && s.standGoal <= 30 ? s.standGoal : 8,
     timezone: s.timezone,
+    language: s.language === "ar" ? "ar" : "en",
     updated_at: s.updatedAt,
   }),
   fromRemote: (r) => ({
@@ -85,6 +86,7 @@ const settingsSpec: Spec<Settings> = {
     showStands: r.show_stands !== false,
     standGoal: Number(r.stand_goal) >= 1 && Number(r.stand_goal) <= 30 ? Number(r.stand_goal) : 8,
     timezone: r.timezone as string,
+    language: r.language === "ar" ? "ar" : "en",
     updatedAt: r.updated_at as string,
   }),
 };

@@ -41,8 +41,15 @@ export function weekday(day: Day): number {
   return parseDay(day).getUTCDay();
 }
 
+let dateLocale = "en-GB";
+
+/** Arabic dates keep Western digits (10, not ١٠) so they match the kg and water numbers. */
+export function setDateLocale(lang: "en" | "ar") {
+  dateLocale = lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB";
+}
+
 export function formatDay(day: Day, opts: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat("en-GB", { ...opts, timeZone: "UTC" }).format(parseDay(day));
+  return new Intl.DateTimeFormat(dateLocale, { ...opts, timeZone: "UTC" }).format(parseDay(day));
 }
 
 /** Inclusive list of days from `from` to `to`. */

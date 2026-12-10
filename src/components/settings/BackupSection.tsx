@@ -5,9 +5,11 @@ import { useRef, useState } from "react";
 import { backupFileName, BackupError, exportBackup, importBackup, lastBackupAt } from "@/lib/backup";
 import { daysBetween, formatDay, todayIn } from "@/lib/dates";
 import { useSyncState } from "@/lib/syncStatus";
+import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle } from "../ui";
 
 export function BackupSection() {
+  const { t } = useI18n();
   const last = useLiveQuery(lastBackupAt, []);
   const sync = useSyncState();
   const file = useRef<HTMLInputElement>(null);
@@ -27,7 +29,7 @@ export function BackupSection() {
       const f = new File([blob], name, { type: "application/json" });
       // Phones: the share sheet (save to Files, iCloud, send to yourself). Desktop: a download.
       if (navigator.canShare?.({ files: [f] })) {
-        await navigator.share({ files: [f], title: "Life backup" }).catch((e: unknown) => {
+        await navigator.share({ files: [f], title: t("data.share") }).catch((e: unknown) => {
           if (e instanceof DOMException && e.name === "AbortError") return;
           throw e;
         });
@@ -37,9 +39,9 @@ export function BackupSection() {
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
-      setMsg({ ok: true, text: "Backup ready. Keep it somewhere that isn't just this phone." });
+      setMsg({ ok: true, text: t("data.ready") });
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof Error ? e.message : "Couldn't create the backup." });
+      setMsg({ ok: false, text: e instanceof Error ? e.message : t("data.fail") });
     } finally {
       setBusy(false);
     }
@@ -55,11 +57,11 @@ export function BackupSection() {
       setMsg({
         ok: true,
         text: changed
-          ? `Restored ${changed} entr${changed === 1 ? "y" : "ies"}. Anything newer on this phone was kept.`
-          : "Nothing new in that backup. This phone already has it all.",
+          ? t(changed === 1 ? "data.restored1" : "data.restored", { n: changed })
+          : t("data.same"),
       });
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof BackupError ? e.message : "Couldn't read that file. Is it a Life backup?" });
+      setMsg({ ok: false, text: e instanceof BackupError ? e.message : t("data.bad") });
     } finally {
       setBusy(false);
       if (file.current) file.current.value = "";
@@ -68,26 +70,26 @@ export function BackupSection() {
 
   return (
     <Card>
-      <CardTitle>Your data</CardTitle>
+      <CardTitle>{t("data.title")}</CardTitle>
       <p className="text-ink-2">
         {last ? (
           <>
-            Last backup:{" "}
+            {t("data.last")}{" "}
             <span className={`font-semibold ${age != null && age > 14 && onlyCopy ? "text-warm" : "text-ink"}`}>
-              {age === 0 ? "today" : age === 1 ? "yesterday" : formatDay(todayIn(undefined, new Date(last)), { day: "numeric", month: "short" })}
+              {age === 0 ? t("data.today") : age === 1 ? t("data.yesterday") : formatDay(todayIn(undefined, new Date(last)), { day: "numeric", month: "short" })}
             </span>
           </>
         ) : (
-          "No backup yet."
+          t("data.none")
         )}
-        {onlyCopy && " This phone holds the only copy, so export one now and then."}
+        {onlyCopy && t("data.only")}
       </p>
       <div className="mt-3 flex gap-2">
         <Button className="flex-1" onClick={doExport} disabled={busy}>
-          Export backup
+          {t("data.export")}
         </Button>
         <Button variant="soft" className="flex-1" onClick={() => file.current?.click()} disabled={busy}>
-          Restore…
+          {t("data.restore")}
         </Button>
         <input
           ref={file}

@@ -1,4 +1,5 @@
 import { addDays, type Day } from "./dates";
+import { t, type Lang } from "./i18n";
 import { isDue, previousDue, type Schedule } from "./schedule";
 
 export type HabitStatus =
@@ -152,19 +153,19 @@ export function reachedMilestones(
 }
 
 /** Short line under a habit. A miss is a zero, said plainly. */
-export function statusLine(s: HabitStats): string {
+export function statusLine(s: HabitStats, lang: Lang = "en"): string {
   switch (s.status) {
     case "done-today":
-      return s.current > 1 ? `${s.current}-day streak` : "Done today";
+      return s.current > 1 ? t(lang, "streak.n", { n: s.current }) : t(lang, "streak.done");
     case "new":
-      return "Day one starts with one tap";
+      return t(lang, "streak.dayOne");
     case "on-track":
-      return s.current > 0 ? `${s.current}-day streak · keep it going` : "Ready when you are";
+      return s.current > 0 ? t(lang, "streak.keep", { n: s.current }) : t(lang, "streak.ready");
     case "missed-once":
     case "missed-twice":
-      return "Streak: 0";
+      return t(lang, "streak.zero");
     case "rest":
-      return s.current > 0 ? `${s.current}-day streak · not today` : "Not today";
+      return s.current > 0 ? t(lang, "streak.rest", { n: s.current }) : t(lang, "streak.off");
   }
 }
 

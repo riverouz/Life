@@ -27,7 +27,8 @@ export function PageEnter({ children }: { children: ReactNode }) {
       el.style.animation = "none";
       return;
     }
-    const name = b > a ? "page-forward" : "page-back";
+    const rtl = document.documentElement.dir === "rtl";
+    const name = b > a !== rtl ? "page-forward" : "page-back";
     el.style.animation = "none";
     void el.offsetWidth;
     el.style.animation = `${name} var(--motion-travel) var(--ease-settle)`;

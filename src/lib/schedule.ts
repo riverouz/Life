@@ -1,5 +1,6 @@
 import type { Habit } from "./db";
 import { addDays, daysBetween, weekday, type Day } from "./dates";
+import { DAY_KEYS, t, type Lang } from "./i18n";
 
 export interface Schedule {
   startDay: Day;
@@ -9,7 +10,6 @@ export interface Schedule {
   remindAt: string | null;
 }
 
-const NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** Old habits have no schedule. They are every day, with no ping. */
@@ -57,16 +57,16 @@ export function agenda(habits: Habit[], today: Day, isDone: (id: string) => bool
 }
 
 /** Null when it is just every day with no time. The row stays quiet. */
-export function formatSchedule(h: Habit): string | null {
+export function formatSchedule(h: Habit, lang: Lang = "en"): string | null {
   const s = scheduleOf(h);
   const special = s.frequency === "days" || (s.frequency === "interval" && s.everyN > 1);
   if (!special && !s.remindAt) return null;
   let when: string;
   if (s.frequency === "days") {
-    const picked = NAMES.filter((_, i) => s.days.includes(String(i)));
-    when = picked.length ? picked.join(", ") : "No days picked";
-  } else if (s.frequency === "interval" && s.everyN === 2) when = "Every other day";
-  else if (s.frequency === "interval" && s.everyN > 1) when = `Every ${s.everyN} days`;
-  else when = "Every day";
+    const picked = DAY_KEYS.filter((_, i) => s.days.includes(String(i))).map((key) => t(lang, key));
+    when = picked.length ? picked.join(lang === "ar" ? "، " : ", ") : t(lang, "sched.none");
+  } else if (s.frequency === "interval" && s.everyN === 2) when = t(lang, "sched.other");
+  else if (s.frequency === "interval" && s.everyN > 1) when = t(lang, "sched.everyN", { n: s.everyN });
+  else when = t(lang, "sched.every");
   return s.remindAt ? `${when} · ${s.remindAt}` : when;
 }

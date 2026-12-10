@@ -1,3 +1,5 @@
+import { displayName, t, type Key, type Lang } from "./i18n";
+
 /** Streak lengths worth a little party. Spaced out so they stay special. */
 export const MILESTONES = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 365] as const;
 
@@ -30,10 +32,12 @@ export function celebrationFor(
   streak: number,
   allDone: boolean,
   total: number,
+  lang: Lang = "en",
 ): Celebration | null {
   if ((MILESTONES as readonly number[]).includes(streak)) {
-    return { emoji: habit.emoji, text: `${habit.name}: ${STREAK_LINES[streak]}` };
+    const line = lang === "en" ? STREAK_LINES[streak] : t(lang, `cheer.${streak}` as Key);
+    return { emoji: habit.emoji, text: `${displayName(habit.name, lang)}: ${line}` };
   }
-  if (allDone && total > 1) return { emoji: "🎉", text: "Every habit done today. Look at you go." };
+  if (allDone && total > 1) return { emoji: "🎉", text: t(lang, "cheer.all") };
   return null;
 }
