@@ -54,7 +54,7 @@ export function HabitRow({
         aria-pressed={done}
         className={`habit-row press flex min-h-[76px] w-full items-center gap-3 rounded-2xl px-3 py-2 text-start ${
           done ? "habit-done" : lead ? "habit-lead" : ""
-        }`}
+        }${burst ? " habit-sweep" : ""}`}
       >
         <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-sunken text-2xl" aria-hidden>
           {habit.emoji}

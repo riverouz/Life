@@ -9,7 +9,7 @@ import { useI18n } from "@/lib/useI18n";
 import { Card, CardTitle, vibrate } from "../ui";
 
 /** One tap each time you get up from the desk. */
-export function StandsCard({ today, goal }: { today: Day; goal: number }) {
+export function StandsCard({ today, goal, compact = false }: { today: Day; goal: number; compact?: boolean }) {
   const { t } = useI18n();
   const log = useStand(today);
   const count = log?.count ?? 0;
@@ -37,6 +37,32 @@ export function StandsCard({ today, goal }: { today: Day; goal: number }) {
       });
     })();
   };
+
+  if (compact) {
+    return (
+      <div className="lift flex min-h-28 flex-col justify-between rounded-3xl border border-line bg-card p-4">
+        <span className="text-sm font-semibold tracking-wide text-ink-2 uppercase">{t("stand.title")}</span>
+        <p className={`figure text-3xl font-bold${tick ? " figure-tick" : ""}`} aria-live="polite">
+          {count}
+          <span className="text-base font-semibold text-ink-3">/{goal}</span>
+        </p>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => add(-1)}
+            disabled={count === 0}
+            aria-label={t("stand.remove")}
+            className="press grid size-10 place-items-center rounded-xl bg-sunken font-bold disabled:opacity-40"
+          >
+            −
+          </button>
+          <button type="button" onClick={() => add(1)} className="press min-h-10 flex-1 rounded-xl bg-accent text-sm font-semibold text-accent-ink">
+            {t("stand.add")}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <Card>
