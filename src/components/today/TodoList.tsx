@@ -19,6 +19,8 @@ export interface TodoItem extends TodoBase {
   tone?: Tone;
   /** Tick it (or, for a count, add one). */
   onTap: () => void;
+  /** A second tap, such as copying the last workout onto today. */
+  side?: { label: string; onTap: () => void };
   /** Running counts (water, stands) get − and + instead of a single tick. */
   counter?: { onMinus: () => void; canMinus: boolean; minusLabel: string; plusLabel: string };
 }
@@ -42,7 +44,7 @@ export function TodoList({
   hour: number;
   notToday: string | null;
   /** This week's days with the share of their list done (null = still ahead). */
-  week: { day: Day; score: number | null }[];
+  week: { day: Day; score: number | null; gym?: boolean }[];
   today: Day;
 }) {
   const { t } = useI18n();
@@ -229,12 +231,12 @@ function Row({ item, shownDone, late, onTap }: { item: TodoItem; shownDone: bool
   }
 
   return (
-    <li>
+    <li className={`flex items-center gap-1 rounded-2xl px-2${pop ? " habit-sweep" : ""}`}>
       <button
         type="button"
         onClick={onTap}
         aria-pressed={shownDone}
-        className={`press flex min-h-16 w-full items-center gap-3 rounded-2xl px-2 text-start${pop ? " habit-sweep" : ""}`}
+        className="press flex min-h-16 min-w-0 flex-1 items-center gap-3 text-start"
       >
         {box}
         {emoji}
@@ -243,6 +245,11 @@ function Row({ item, shownDone, late, onTap }: { item: TodoItem; shownDone: bool
           <span className={`tabular shrink-0 text-sm font-semibold ${shownDone ? "text-ink-3" : late ? "text-warm" : "text-ink-2"}`}>{item.time}</span>
         )}
       </button>
+      {item.side && !shownDone && (
+        <button type="button" onClick={item.side.onTap} className="press min-h-10 shrink-0 rounded-xl bg-accent px-3 text-sm font-semibold text-accent-ink">
+          {item.side.label}
+        </button>
+      )}
     </li>
   );
 }
@@ -251,7 +258,7 @@ const RING_R = 13;
 const RING_C = 2 * Math.PI * RING_R;
 
 /** This week at a glance: one ring per day, filled by how much of that day's list got done. */
-function WeekStrip({ week, today }: { week: { day: Day; score: number | null }[]; today: Day }) {
+function WeekStrip({ week, today }: { week: { day: Day; score: number | null; gym?: boolean }[]; today: Day }) {
   const { t } = useI18n();
   const past = week.filter((w) => w.score != null);
   if (!past.length) return null;
@@ -287,7 +294,10 @@ function WeekStrip({ week, today }: { week: { day: Day; score: number | null }[]
                 )}
                 {w.score === 1 && <circle cx="16" cy="16" r="6" fill="var(--accent)" />}
               </svg>
-              <span className={`text-[11px] ${isToday ? "font-bold text-accent" : "text-ink-3"}`}>{formatDay(w.day, { weekday: "narrow" })}</span>
+              <span className={`text-[11px] ${w.gym === false ? "text-ink-3/50" : isToday ? "font-bold text-accent" : "text-ink-3"}`}>
+                {formatDay(w.day, { weekday: "narrow" })}
+              </span>
+              <span className={`h-1 w-3 rounded-full ${w.gym === false ? "bg-transparent" : "bg-accent"}`} aria-hidden />
             </li>
           );
         })}
