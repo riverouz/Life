@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./dates";
 import type { WorkoutSet } from "./db";
-import { isRecordToday, lastSessionBefore, prefill, sessionsFor, summarize, topWeight, weekGym, workoutDays } from "./workouts";
+import { isRecordToday, lastSessionBefore, prefill, sessionsFor, summarize, topWeight, volumeKg, weekGym, workoutDays } from "./workouts";
 
 const T = "2026-12-10";
 let n = 0;
@@ -22,6 +22,7 @@ describe("summarize", () => {
   it("ignores deleted sets", () => {
     expect(summarize([set(T, { reps: 10, weightKg: 30, deleted: true })], "strength")).toBe("");
     expect(topWeight([set(T, { weightKg: 50, deleted: true }), set(T, { weightKg: 40 })])).toBe(40);
+    expect(volumeKg([set(T, { weightKg: 40, reps: 10 }), set(T, { weightKg: 0, reps: 12 }), set(T, { weightKg: 20, reps: 8, deleted: true })])).toBe(400);
   });
 });
 

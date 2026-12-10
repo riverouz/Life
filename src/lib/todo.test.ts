@@ -87,6 +87,8 @@ describe("a day's checklist", () => {
     });
     expect(rows.map((r) => r.key)).toEqual(["weight", "water", "mood", "note"]);
     expect(checklist({ ...base, trained: true, trainedWeekSoFar: 3 }).find((r) => r.key === "workout")?.done).toBe(true);
+    expect(checklist({ ...base, restDay: true }).some((r) => r.key === "workout")).toBe(false);
+    expect(checklist({ ...base, restDay: true, trained: true }).find((r) => r.key === "workout")?.done).toBe(true);
     expect(dayScore([])).toBe(0);
   });
 });

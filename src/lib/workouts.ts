@@ -62,6 +62,11 @@ export function topWeight(sets: WorkoutSet[]): number {
   return live(sets).reduce((m, s) => Math.max(m, s.weightKg ?? 0), 0);
 }
 
+/** Kilos moved: each strength set is weight times reps. Bodyweight sets add nothing. */
+export function volumeKg(sets: WorkoutSet[]): number {
+  return live(sets).reduce((sum, s) => sum + (s.weightKg && s.reps ? s.weightKg * s.reps : 0), 0);
+}
+
 export function cleanGymDays(raw: string | null | undefined): string {
   if (!raw) return "";
   return [...new Set(raw)].filter((d) => d >= "0" && d <= "6").sort().join("");

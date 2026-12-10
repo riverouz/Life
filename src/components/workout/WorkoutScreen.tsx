@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import type { Machine } from "@/lib/db";
+import type { Machine, WorkoutSet } from "@/lib/db";
 import { formatDay, weekday } from "@/lib/dates";
 import { repeatSession, updateSettings } from "@/lib/actions";
 import { useMachines, useSets, useSettings, useToday } from "@/lib/hooks";
 import { mmss, stopRest, useRest } from "@/lib/restTimer";
-import { isRecordToday, kg, lastSessionBefore, sessionsFor, summarize, topWeight, weekGym, workoutDays } from "@/lib/workouts";
+import { isRecordToday, kg, lastSessionBefore, sessionsFor, summarize, topWeight, volumeKg, weekGym, workoutDays } from "@/lib/workouts";
 import { GymDays } from "../GymDays";
 import { Icon } from "../Icon";
 import { useI18n } from "@/lib/useI18n";
@@ -132,9 +132,10 @@ export function WorkoutScreen() {
 
       {todayMachines.length > 0 && (
         <Card>
-          <CardTitle right={<span className="tabular text-sm font-semibold text-ink-2">{todaySets.length} set{todaySets.length === 1 ? "" : "s"}</span>}>
-            Today&apos;s workout
+          <CardTitle right={<span className="tabular text-sm font-semibold text-ink-2">{todaySets.length === 1 ? t("work.set", { n: todaySets.length }) : t("work.sets", { n: todaySets.length })}</span>}>
+            {t("work.today")}
           </CardTitle>
+          <VolumeLine todaySets={todaySets} previousSets={previousSets} />
           <ul className="space-y-1.5">
             {todayMachines.map((id) => {
               const m = byId.get(id);
@@ -235,6 +236,23 @@ export function WorkoutScreen() {
       />
       <MachineSheet state={machineSheet} onClose={() => setMachineSheet(null)} existing={machines} />
     </div>
+  );
+}
+
+function VolumeLine({ todaySets, previousSets }: { todaySets: WorkoutSet[]; previousSets: WorkoutSet[] }) {
+  const { t } = useI18n();
+  const now = Math.round(volumeKg(todaySets));
+  if (now <= 0) return null;
+  const prev = Math.round(volumeKg(previousSets));
+  const delta = prev > 0 ? now - prev : null;
+  return (
+    <p className="tabular mb-2 text-[15px] text-ink-2">
+      <span className="font-semibold text-ink">{t("work.volume", { n: now.toLocaleString("en") })}</span>
+      {delta != null && delta !== 0 && (
+        <span> · {t(delta > 0 ? "work.volumeUp" : "work.volumeDown", { n: Math.abs(delta).toLocaleString("en") })}</span>
+      )}
+      {delta === 0 && <span> · {t("work.volumeSame")}</span>}
+    </p>
   );
 }
 

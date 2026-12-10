@@ -3,10 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { addStand, addWater, toggleHabit, updateSettings } from "@/lib/actions";
-import { addDays, DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
+import { addDays, daysBetween, DEFAULT_TZ, formatDay, weekday, type Day } from "@/lib/dates";
 import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useDayFacts, useImported, useNotes, useSets, useSettings, useStand, useToday, useWater, useWaists, useWeights } from "@/lib/hooks";
 import { MOODS, weekStartOf } from "@/lib/insights";
-import { workoutDays } from "@/lib/workouts";
+import { weekGym, workoutDays } from "@/lib/workouts";
 import { MEAL_SLOTS } from "@/lib/db";
 import { celebrationFor } from "@/lib/celebrate";
 import { isDue, scheduleOf } from "@/lib/schedule";
@@ -146,13 +146,10 @@ export function TodayScreen() {
     workoutGoal: settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3,
   };
   const trained = workoutDays(sets);
-  const trainedWeekSoFar = (d: Day) => {
-    let n = 0;
-    for (let x = weekStartOf(d); x <= d; x = addDays(x, 1)) if (trained.has(x)) n++;
-    return n;
-  };
-  const rowsFor = (d: Day, facts: DayFacts) =>
-    checklist({
+  const gymFor = (d: Day) => weekGym(d, trained, settings.gymDays || "", cfg.workoutGoal);
+  const rowsFor = (d: Day, facts: DayFacts) => {
+    const gym = gymFor(d);
+    return checklist({
       cfg,
       facts,
       habits: away(d)
@@ -163,8 +160,10 @@ export function TodayScreen() {
       supplements: settings.supplementsEnabled ? lists.supplements.map((s, i) => ({ id: s.id, done: daysFor(s.id).has(d), order: i })) : [],
       away: away(d),
       trained: trained.has(d),
-      trainedWeekSoFar: trainedWeekSoFar(d),
+      trainedWeekSoFar: gym.done,
+      restDay: gym.plan != null && !gym.plan.has(weekday(d)),
     });
+  };
 
   const mealsLogged = MEAL_SLOTS.filter((slot) => checkin.meals[slot]).length;
   const todayRows = rowsFor(today, {
@@ -194,18 +193,32 @@ export function TodayScreen() {
                 : t("todo.hours", { n: checkin.sleep }),
           onTap: () => setSheet("sleep"),
         };
-      case "weight":
+      case "weight": {
+        const todayWaist = waists?.find((w) => w.day === today);
+        const lastWaist = waists?.at(-1);
+        const waistDue = settings.showWaist !== false && !todayWaist && (!lastWaist || daysBetween(lastWaist.day, today) >= 6);
+        const kgLine = todayWeight
+          ? todayWeight.weightKg.toFixed(1)
+          : latest
+            ? latest.weightKg.toFixed(1)
+            : null;
         return {
           ...row,
           emoji: "⚖️",
           title: t("todo.weight"),
-          sub: todayWeight
-            ? t("today.weightNow", { n: todayWeight.weightKg.toFixed(1) })
-            : latest
-              ? t("today.weightLast", { n: latest.weightKg.toFixed(1) })
-              : null,
+          sub: todayWaist && kgLine
+            ? t("waist.logged", { kg: kgLine, cm: todayWaist.cm })
+            : waistDue
+              ? t("waist.due")
+              : todayWeight
+                ? t("today.weightNow", { n: todayWeight.weightKg.toFixed(1) })
+                : latest
+                  ? t("today.weightLast", { n: latest.weightKg.toFixed(1) })
+                  : null,
+          tone: waistDue ? "warm" : undefined,
           onTap: () => setWeightOpen(true),
         };
+      }
       case "habit": {
         const h = habitById.get(row.key)!;
         const stats = habitStats(daysFor(h.id), h.startDay, today, scheduleOf(h), away);
@@ -227,7 +240,7 @@ export function TodayScreen() {
           ...row,
           emoji: "🏋️",
           title: t("todo.workout"),
-          sub: t("todo.workoutSub", { n: trainedWeekSoFar(today), goal: cfg.workoutGoal }),
+          sub: t("todo.workoutSub", { n: gymFor(today).done, goal: gymFor(today).goal }),
           tone: "accent",
           onTap: () => router.push("/workout"),
         };
