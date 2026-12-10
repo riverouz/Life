@@ -5,7 +5,9 @@ import { moveHabit, updateHabit, updateSettings } from "@/lib/actions";
 import type { Habit } from "@/lib/db";
 import { useHabits, useSettings, useToday } from "@/lib/hooks";
 import { formatSchedule } from "@/lib/schedule";
+import { applyLocale, displayName } from "@/lib/i18n";
 import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
+import { useI18n } from "@/lib/useI18n";
 import { Icon } from "../Icon";
 import { Card, CardTitle, PageHeader, Skeleton } from "../ui";
 import { AccountSection } from "./AccountSection";
@@ -13,6 +15,7 @@ import { BackupSection } from "./BackupSection";
 import { HabitSheet, type HabitSheetState } from "./HabitSheet";
 
 export function SettingsScreen() {
+  const { lang, t } = useI18n();
   const settings = useSettings();
   const today = useToday();
   const lists = useHabits({ includeArchived: true });
@@ -31,75 +34,94 @@ export function SettingsScreen() {
 
   return (
     <div className="stage space-y-4">
-      <PageHeader title="Settings" sub="Set it once, then forget it." />
+      <PageHeader title={t("set.title")} sub={t("set.sub")} />
 
       <Card>
-        <CardTitle>Habits</CardTitle>
+        <CardTitle>{t("set.lang")}</CardTitle>
+        <div className="grid grid-cols-2 gap-2">
+          {(["en", "ar"] as const).map((code) => (
+            <button
+              key={code}
+              type="button"
+              aria-pressed={lang === code}
+              onClick={() => {
+                applyLocale(code);
+                void updateSettings({ language: code });
+              }}
+              className={`press min-h-14 rounded-2xl text-lg font-bold ${lang === code ? "bg-accent text-accent-ink" : "bg-sunken"}`}
+            >
+              {code === "en" ? "English" : "العربية"}
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-sm text-ink-3">{t("set.langHint")}</p>
+      </Card>
+
+      <Card>
+        <CardTitle>{t("set.habits")}</CardTitle>
         <HabitList items={lists.habits} onEdit={(h) => setSheet({ mode: "edit", habit: h })} />
-        <AddButton label="Add a habit" onClick={() => setSheet({ mode: "add", kind: "habit" })} />
-        <p className="mt-3 text-sm text-ink-3">Fewer is better. Add one only when the others feel automatic.</p>
+        <AddButton label={t("set.addHabit")} onClick={() => setSheet({ mode: "add", kind: "habit" })} />
+        <p className="mt-3 text-sm text-ink-3">{t("set.fewer")}</p>
       </Card>
 
       <Card>
         <CardTitle
           right={
             <Toggle
-              label="Show supplements"
+              label={t("set.showSupp")}
               checked={settings.supplementsEnabled}
               onChange={(v) => updateSettings({ supplementsEnabled: v })}
             />
           }
         >
-          Supplements
+          {t("set.supp")}
         </CardTitle>
         {settings.supplementsEnabled ? (
           <>
             <HabitList items={lists.supplements} onEdit={(h) => setSheet({ mode: "edit", habit: h })} />
-            <AddButton label="Add supplement" onClick={() => setSheet({ mode: "add", kind: "supplement" })} />
+            <AddButton label={t("set.addSupp")} onClick={() => setSheet({ mode: "add", kind: "supplement" })} />
           </>
         ) : (
-          <p className="text-ink-2">Off for now. Switch on when you start whey or creatine; a checklist appears on Today.</p>
+          <p className="text-ink-2">{t("set.suppOff")}</p>
         )}
       </Card>
 
       <Card>
-        <CardTitle>Today shows</CardTitle>
-        <Row label="😊 Mood check-in">
-          <Toggle label="Mood check-in" checked={settings.showMood} onChange={(v) => updateSettings({ showMood: v })} />
+        <CardTitle>{t("set.shows")}</CardTitle>
+        <Row label={`😊 ${t("set.mood")}`}>
+          <Toggle label={t("set.mood")} checked={settings.showMood} onChange={(v) => updateSettings({ showMood: v })} />
         </Row>
-        <Row label="😴 Sleep">
-          <Toggle label="Sleep" checked={settings.showSleep} onChange={(v) => updateSettings({ showSleep: v })} />
+        <Row label={`😴 ${t("set.sleep")}`}>
+          <Toggle label={t("set.sleep")} checked={settings.showSleep} onChange={(v) => updateSettings({ showSleep: v })} />
         </Row>
-        <Row label="🥗 Meals">
-          <Toggle label="Meals" checked={settings.showMeals} onChange={(v) => updateSettings({ showMeals: v })} />
+        <Row label={`🥗 ${t("set.meals")}`}>
+          <Toggle label={t("set.meals")} checked={settings.showMeals} onChange={(v) => updateSettings({ showMeals: v })} />
         </Row>
-        <Row label="📝 A line for the day">
-          <Toggle label="A line for the day" checked={settings.showNotes} onChange={(v) => updateSettings({ showNotes: v })} />
+        <Row label={`📝 ${t("set.note")}`}>
+          <Toggle label={t("set.note")} checked={settings.showNotes} onChange={(v) => updateSettings({ showNotes: v })} />
         </Row>
-        <p className="mt-2 text-sm text-ink-3">Feeling like too much? Switch things off. Your history stays.</p>
+        <p className="mt-2 text-sm text-ink-3">{t("set.showsHint")}</p>
       </Card>
 
       <Card>
         <CardTitle
           right={
             <Toggle
-              label="Reminders"
+              label={t("set.reminders")}
               checked={settings.remindersEnabled}
               onChange={(v) => updateSettings({ remindersEnabled: v })}
             />
           }
         >
-          Reminders
+          {t("set.reminders")}
         </CardTitle>
-        <p className="mb-3 text-sm text-ink-2">
-          Pings at the time you set, only on days that habit is due. Install Life and sign in so it can still ping when the app is closed.
-        </p>
+        <p className="mb-3 text-sm text-ink-2">{t("set.remindBody")}</p>
         {settings.remindersEnabled && <ReminderPermission />}
-        <Row label="Stand up">
+        <Row label={t("set.stand")}>
           <Segmented
             value={String(settings.standEveryMin === 45 || settings.standEveryMin === 60 || settings.standEveryMin === 90 ? settings.standEveryMin : 0)}
             options={[
-              { value: "0", label: "Off" },
+              { value: "0", label: t("set.off") },
               { value: "45", label: "45m" },
               { value: "60", label: "60m" },
               { value: "90", label: "90m" },
@@ -107,15 +129,15 @@ export function SettingsScreen() {
             onChange={(v) => updateSettings({ standEveryMin: Number(v) })}
           />
         </Row>
-        <p className="mt-2 text-sm text-ink-3">For the long desk days. It pings while Life is open.</p>
+        <p className="mt-2 text-sm text-ink-3">{t("set.standHint")}</p>
       </Card>
 
       <Card>
-        <CardTitle>Time away</CardTitle>
-        <Row label="Back on">
+        <CardTitle>{t("set.away")}</CardTitle>
+        <Row label={t("set.backOn")}>
           <input
             type="date"
-            aria-label="Back on"
+            aria-label={t("set.backOn")}
             value={settings.awayUntil ?? ""}
             min={today ?? undefined}
             onChange={(e) => {
@@ -126,23 +148,23 @@ export function SettingsScreen() {
             className="min-h-11 rounded-xl bg-sunken px-3"
           />
         </Row>
-        <p className="mt-2 text-sm text-ink-3">Days before you are back do not break a streak. Clear the date when you are home, or tap I&apos;m back on Today.</p>
+        <p className="mt-2 text-sm text-ink-3">{t("set.awayHint")}</p>
       </Card>
 
       <Card>
-        <CardTitle>Stood up</CardTitle>
-        <Row label="Show on Today">
-          <Toggle label="Stood up" checked={settings.showStands !== false} onChange={(v) => updateSettings({ showStands: v })} />
+        <CardTitle>{t("set.stood")}</CardTitle>
+        <Row label={t("set.showToday")}>
+          <Toggle label={t("set.stood")} checked={settings.showStands !== false} onChange={(v) => updateSettings({ showStands: v })} />
         </Row>
-        <Row label="Enough breaks">
+        <Row label={t("set.enough")}>
           <Stepper value={settings.standGoal || 8} min={1} max={30} onChange={(v) => updateSettings({ standGoal: v })} />
         </Row>
-        <p className="mt-2 text-sm text-ink-3">Tap each time you leave the chair. Eight is a fair day at a desk.</p>
+        <p className="mt-2 text-sm text-ink-3">{t("set.stoodHint")}</p>
       </Card>
 
       <Card>
-        <CardTitle>Gym</CardTitle>
-        <Row label="Days a week">
+        <CardTitle>{t("set.gym")}</CardTitle>
+        <Row label={t("set.daysWeek")}>
           <Stepper
             value={settings.workoutGoalDays}
             min={1}
@@ -150,25 +172,25 @@ export function SettingsScreen() {
             onChange={(v) => updateSettings({ workoutGoalDays: v })}
           />
         </Row>
-        <p className="mt-2 text-sm text-ink-3">The workout week shows how many of these you hit.</p>
+        <p className="mt-2 text-sm text-ink-3">{t("set.gymHint")}</p>
       </Card>
 
       <Card>
-        <CardTitle>Water</CardTitle>
-        <Row label="Counting in">
+        <CardTitle>{t("set.water")}</CardTitle>
+        <Row label={t("set.counting")}>
           <Segmented
             value={settings.waterUnit}
             options={[
-              { value: "glass", label: "Glasses" },
-              { value: "bottle", label: "Bottles" },
+              { value: "glass", label: t("set.glasses") },
+              { value: "bottle", label: t("set.bottles") },
             ]}
             onChange={(v) => updateSettings({ waterUnit: v, waterUnitMl: v === "glass" ? 250 : 750 })}
           />
         </Row>
-        <Row label={`One ${settings.waterUnit} is`}>
+        <Row label={t("set.oneUnit", { unit: settings.waterUnit === "glass" ? t("unit.glass") : t("unit.bottle") })}>
           <NumberField value={settings.waterUnitMl} suffix="ml" min={50} max={5000} step={50} onSave={(v) => v != null && updateSettings({ waterUnitMl: v })} />
         </Row>
-        <Row label="Daily goal">
+        <Row label={t("set.daily")}>
           <Stepper
             value={settings.waterGoal}
             min={1}
@@ -180,8 +202,8 @@ export function SettingsScreen() {
       </Card>
 
       <Card>
-        <CardTitle>Goals</CardTitle>
-        <Row label="Wedding day 💍">
+        <CardTitle>{t("set.goals")}</CardTitle>
+        <Row label={t("set.wedding")}>
           <input
             type="date"
             value={settings.weddingDate}
@@ -189,30 +211,30 @@ export function SettingsScreen() {
             className="min-h-12 rounded-xl border border-line bg-sunken px-3"
           />
         </Row>
-        <Row label="Start weight">
+        <Row label={t("set.startW")}>
           <NumberField value={settings.startWeightKg} suffix="kg" min={20} max={400} step={0.1} onSave={(v) => v != null && updateSettings({ startWeightKg: v })} />
         </Row>
-        <Row label="Goal weight">
+        <Row label={t("set.goalW")}>
           <NumberField
             value={settings.goalWeightKg}
             suffix="kg"
             min={20}
             max={400}
             step={0.1}
-            placeholder="optional"
+            placeholder={t("set.optional")}
             onSave={(v) => updateSettings({ goalWeightKg: v })}
           />
         </Row>
-        <Row label="Height">
+        <Row label={t("set.height")}>
           <NumberField value={settings.heightCm} suffix="cm" min={100} max={250} step={1} onSave={(v) => v != null && updateSettings({ heightCm: v })} />
         </Row>
-        <p className="mt-2 text-sm text-ink-3">A steady 0.5 to 1 kg a week is the pace that sticks. Ask your doctor what&apos;s right for you.</p>
+        <p className="mt-2 text-sm text-ink-3">{t("set.paceHint")}</p>
       </Card>
 
       <Card>
-        <CardTitle>Appearance</CardTitle>
+        <CardTitle>{t("set.look")}</CardTitle>
         <ThemePicker />
-        <p className="mt-2 text-sm text-ink-3">Auto follows the phone. Light and Dark stay until you change them.</p>
+        <p className="mt-2 text-sm text-ink-3">{t("set.lookHint")}</p>
       </Card>
 
       <BackupSection />
@@ -227,6 +249,7 @@ export function SettingsScreen() {
 }
 
 function HabitList({ items, onEdit }: { items: Habit[]; onEdit: (h: Habit) => void }) {
+  const { lang, t } = useI18n();
   const active = items.filter((h) => !h.archived);
   return (
     <ul className="divide-y divide-line">
@@ -237,14 +260,14 @@ function HabitList({ items, onEdit }: { items: Habit[]; onEdit: (h: Habit) => vo
               {h.emoji}
             </span>
             <span className="min-w-0">
-              <span className="block font-medium">{h.name}</span>
-              {formatSchedule(h) && <span className="block text-sm text-ink-3">{formatSchedule(h)}</span>}
+              <span className="block font-medium">{displayName(h.name, lang)}</span>
+              {formatSchedule(h, lang) && <span className="block text-sm text-ink-3">{formatSchedule(h, lang)}</span>}
             </span>
           </button>
           <button
             onClick={() => moveHabit(h.id, -1)}
             disabled={i === 0}
-            aria-label={`Move ${h.name} up`}
+            aria-label={t("set.up")}
             className="grid size-11 place-items-center rounded-full text-ink-2 disabled:opacity-25"
           >
             <Icon name="up" />
@@ -252,7 +275,7 @@ function HabitList({ items, onEdit }: { items: Habit[]; onEdit: (h: Habit) => vo
           <button
             onClick={() => moveHabit(h.id, 1)}
             disabled={i === active.length - 1}
-            aria-label={`Move ${h.name} down`}
+            aria-label={t("set.down")}
             className="grid size-11 place-items-center rounded-full text-ink-2 disabled:opacity-25"
           >
             <Icon name="down" />
@@ -264,18 +287,19 @@ function HabitList({ items, onEdit }: { items: Habit[]; onEdit: (h: Habit) => vo
 }
 
 function ArchivedHabits({ items }: { items: Habit[] }) {
+  const { lang, t } = useI18n();
   if (!items.length) return null;
   return (
     <Card>
-      <CardTitle>Archived</CardTitle>
+      <CardTitle>{t("set.archived")}</CardTitle>
       <ul className="divide-y divide-line">
         {items.map((h) => (
           <li key={h.id} className="flex min-h-14 items-center justify-between gap-3">
             <span className="text-ink-2">
-              {h.emoji} {h.name}
+              {h.emoji} {displayName(h.name, lang)}
             </span>
             <button onClick={() => updateHabit(h.id, { archived: false })} className="min-h-11 rounded-xl px-3 font-semibold text-accent">
-              Restore
+              {t("set.restore")}
             </button>
           </li>
         ))}
@@ -331,7 +355,7 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
       onClick={() => onChange(!checked)}
       className={`press relative h-8 w-14 rounded-full ${checked ? "bg-accent" : "bg-line"}`}
     >
-      <span className={`knob absolute top-1 left-1 size-6 rounded-full bg-white shadow ${checked ? "translate-x-6" : ""}`} />
+      <span className={`knob absolute top-1 start-1 size-6 rounded-full bg-white shadow ${checked ? "knob-on" : ""}`} />
     </button>
   );
 }
@@ -426,6 +450,7 @@ function NumberInput({
 const noop = () => () => {};
 
 function ThemePicker() {
+  const { t } = useI18n();
   const initial = useSyncExternalStore(noop, getThemePref, () => "system" as ThemePref);
   const [pref, setPref] = useState<ThemePref | null>(null);
   const value = pref ?? initial;
@@ -433,9 +458,9 @@ function ThemePicker() {
     <Segmented<ThemePref>
       value={value}
       options={[
-        { value: "system", label: "Auto" },
-        { value: "light", label: "Light" },
-        { value: "dark", label: "Dark" },
+        { value: "system", label: t("set.auto") },
+        { value: "light", label: t("set.light") },
+        { value: "dark", label: t("set.dark") },
       ]}
       onChange={(v) => {
         setPref(v);

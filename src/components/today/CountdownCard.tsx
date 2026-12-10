@@ -1,8 +1,12 @@
+"use client";
+
 import type { Settings } from "@/lib/db";
 import { daysBetween, formatDay, type Day } from "@/lib/dates";
+import { useI18n } from "@/lib/useI18n";
 import { Card } from "../ui";
 
 export function CountdownCard({ settings, today, latestKg }: { settings: Settings; today: Day; latestKg?: number }) {
+  const { t } = useI18n();
   const left = daysBetween(today, settings.weddingDate);
   const span = Math.max(1, daysBetween(settings.journeyStart, settings.weddingDate));
   const pct = Math.min(100, Math.max(0, (daysBetween(settings.journeyStart, today) / span) * 100));
@@ -10,45 +14,47 @@ export function CountdownCard({ settings, today, latestKg }: { settings: Setting
   const lost = latestKg != null ? settings.startWeightKg - latestKg : null;
 
   let headline: string;
-  if (left > 1) headline = `${left} days`;
-  else if (left === 1) headline = "Tomorrow!";
-  else if (left === 0) headline = "Today's the day 💍";
-  else headline = "Married 💍";
+  if (left > 1) headline = t("wedding.days", { n: left });
+  else if (left === 1) headline = t("wedding.tomorrow");
+  else if (left === 0) headline = t("wedding.today");
+  else headline = t("wedding.married");
 
   return (
-    <Card className="hero relative overflow-hidden">
+    <Card className="banner relative overflow-hidden">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold tracking-wide text-ink-2 uppercase">Until the wedding</p>
-          <p className="figure mt-1 text-5xl font-bold">{headline}</p>
+          <p className="banner-kicker">{t("wedding.kicker")}</p>
+          <p className="figure mt-1 text-5xl font-bold tracking-tight">{headline}</p>
           {left > 1 && (
-            <p className="tabular mt-1 text-[15px] text-ink-2">
-              {Math.floor(left / 7)} weeks, {left % 7} days · {formatDay(settings.weddingDate, { day: "numeric", month: "short", year: "numeric" })}
+            <p className="banner-sub tabular mt-1 text-[15px]">
+              {t("wedding.when", {
+                weeks: Math.floor(left / 7),
+                days: left % 7,
+                date: formatDay(settings.weddingDate, { day: "numeric", month: "short", year: "numeric" }),
+              })}
             </p>
           )}
         </div>
-        <span className="text-4xl" aria-hidden>
+        <span className="text-5xl" aria-hidden>
           💍
         </span>
       </div>
 
       <div className="mt-4">
         <div
-          className="h-2.5 overflow-hidden rounded-full bg-sunken"
+          className="banner-track"
           role="progressbar"
-          aria-label="Journey to the wedding"
+          aria-label={t("wedding.aria")}
           aria-valuenow={Math.round(pct)}
           aria-valuemin={0}
           aria-valuemax={100}
         >
-          <div className="journey-fill h-full rounded-full" style={{ width: `${Math.max(pct, 2)}%` }} />
+          <div className="banner-fill" style={{ width: `${Math.max(pct, 2)}%` }} />
         </div>
-        <div className="tabular mt-2 flex justify-between text-sm text-ink-2">
-          <span>{pct < 1 ? `Day ${dayNo} of the journey` : `${Math.round(pct)}% of the journey`}</span>
+        <div className="banner-meta tabular mt-2 flex justify-between gap-3 text-sm">
+          <span>{pct < 1 ? t("wedding.dayOne", { n: dayNo }) : t("wedding.pct", { n: Math.round(pct) })}</span>
           {lost != null && Math.abs(lost) >= 0.1 && (
-            <span className={lost > 0 ? "font-semibold text-accent" : ""}>
-              {lost > 0 ? `−${lost.toFixed(1)} kg so far` : `+${(-lost).toFixed(1)} kg · it's okay, keep going`}
-            </span>
+            <span className="font-semibold">{lost > 0 ? t("wedding.lost", { n: lost.toFixed(1) }) : t("wedding.gained", { n: (-lost).toFixed(1) })}</span>
           )}
         </div>
       </div>

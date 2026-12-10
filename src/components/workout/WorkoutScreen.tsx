@@ -9,6 +9,7 @@ import { weekStartOf } from "@/lib/insights";
 import { mmss, stopRest, useRest } from "@/lib/restTimer";
 import { kg, lastSessionBefore, sessionsFor, summarize, topWeight, workoutDays } from "@/lib/workouts";
 import { Icon } from "../Icon";
+import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, PageHeader, Skeleton } from "../ui";
 import { MachineSheet, MachineSuggestions, type MachineSheetState } from "./MachineSheet";
 import { RestRing } from "./RestRing";
@@ -17,6 +18,7 @@ import { SetSheet } from "./SetSheet";
 const DAY_LETTERS = ["S", "S", "M", "T", "W", "T", "F"]; // Sat-first
 
 export function WorkoutScreen() {
+  const { t } = useI18n();
   const today = useToday();
   const settings = useSettings();
   const machines = useMachines();
@@ -54,13 +56,13 @@ export function WorkoutScreen() {
 
   return (
     <div className="stage space-y-4">
-      <PageHeader title="Workout" sub="Even one set counts." />
+      <PageHeader title={t("work.title")} sub={t("work.sub")} />
 
       <Card>
-        <CardTitle>This week</CardTitle>
+        <CardTitle>{t("work.week")}</CardTitle>
         <div className="flex items-end gap-2">
           <p className="figure text-5xl font-bold">{thisWeek}</p>
-          <p className="tabular pb-1.5 text-lg text-ink-2">of {goal}</p>
+          <p className="tabular pb-1.5 text-lg text-ink-2">{t("work.of", { n: goal })}</p>
         </div>
         <p className="mt-1 text-[15px] text-ink-2">
           {thisWeek === 0 ? "One machine, one set, and it counts." : thisWeek >= goal ? "Week's aim is done." : `${goal - thisWeek} to go.`}

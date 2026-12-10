@@ -21,7 +21,7 @@ Deno.serve(async (req: Request) => {
 
   const since = new Date(Date.now() - WINDOW_DAYS * 86_400_000).toISOString().slice(0, 10);
   const [settingsRes, habitsRes, subsRes, logsRes, sentRes] = await Promise.all([
-    sb.from("settings").select("user_id,timezone,reminders_enabled,supplements_enabled"),
+    sb.from("settings").select("user_id,timezone,reminders_enabled,supplements_enabled,language"),
     sb.from("habits").select("user_id,id,name,emoji,kind,start_day,remind_at,frequency,every_n,days,archived"),
     sb.from("push_subscriptions").select("user_id,endpoint,p256dh,auth"),
     sb.from("habit_logs").select("user_id,habit_id,day,done").gte("day", since),
@@ -31,12 +31,13 @@ Deno.serve(async (req: Request) => {
     return json({ sent: 0 }, 500);
   }
 
-  const byUser = new Map<string, { timezone: string; reminders: boolean; supplements: boolean }>();
+  const byUser = new Map<string, { timezone: string; reminders: boolean; supplements: boolean; language: string }>();
   for (const s of settingsRes.data ?? []) {
     byUser.set(s.user_id, {
       timezone: s.timezone || "Asia/Baghdad",
       reminders: s.reminders_enabled !== false,
       supplements: Boolean(s.supplements_enabled),
+      language: s.language === "ar" ? "ar" : "en",
     });
   }
 
@@ -47,7 +48,7 @@ Deno.serve(async (req: Request) => {
   ]);
 
   for (const userId of users) {
-    const prefs = byUser.get(userId) ?? { timezone: "Asia/Baghdad", reminders: true, supplements: false };
+    const prefs = byUser.get(userId) ?? { timezone: "Asia/Baghdad", reminders: true, supplements: false, language: "en" };
     const habits: DueHabit[] = (habitsRes.data ?? [])
       .filter((h) => h.user_id === userId)
       .map((h) => ({
@@ -93,7 +94,7 @@ Deno.serve(async (req: Request) => {
         try {
           await webpush.sendNotification(
             { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-            JSON.stringify({ title: ping.title, body: "Due now.", tag: ping.tag }),
+            JSON.stringify({ title: ping.title, body: prefs.language === "ar" ? "وقتها هسه." : "Due now.", tag: ping.tag }),
             { TTL: 60 * 60 },
           );
           delivered = true;

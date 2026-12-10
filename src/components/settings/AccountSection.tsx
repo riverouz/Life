@@ -5,66 +5,66 @@ import { useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { pendingCount } from "@/lib/sync";
 import { requestSync, useSyncState } from "@/lib/syncStatus";
+import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle } from "../ui";
 
-function ago(iso: string) {
+function ago(iso: string, tr: (key: "ago.now" | "ago.min" | "ago.h", vars?: { n: number }) => string) {
   const s = Math.round((Date.now() - Date.parse(iso)) / 1000);
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
-  return `${Math.round(s / 3600)} h ago`;
+  if (s < 60) return tr("ago.now");
+  if (s < 3600) return tr("ago.min", { n: Math.round(s / 60) });
+  return tr("ago.h", { n: Math.round(s / 3600) });
 }
 
 export function AccountSection() {
+  const { t } = useI18n();
   const sync = useSyncState();
   const pending = useLiveQuery(pendingCount, []) ?? 0;
 
   if (!sync.configured) {
     return (
       <Card>
-        <CardTitle>Backup &amp; sync</CardTitle>
-        <p className="text-ink-2">
-          Everything is saved on this phone and works offline. Sync isn&apos;t set up yet: add your Supabase keys (see the
-          README) to back up and use another device.
-        </p>
+        <CardTitle>{t("sync.title")}</CardTitle>
+        <p className="text-ink-2">{t("sync.unconfigured")}</p>
       </Card>
     );
   }
 
   return (
     <Card>
-      <CardTitle>Backup &amp; sync</CardTitle>
+      <CardTitle>{t("sync.title")}</CardTitle>
       {sync.email ? <SignedIn email={sync.email} pending={pending} /> : <SignIn pending={pending} />}
     </Card>
   );
 }
 
 function SignedIn({ email, pending }: { email: string; pending: number }) {
+  const { t } = useI18n();
   const sync = useSyncState();
   const status =
     sync.phase === "syncing"
-      ? "Syncing…"
+      ? t("sync.syncing")
       : sync.phase === "offline"
-        ? "Offline. Saved on your phone, will sync later."
+        ? t("sync.offline")
         : sync.phase === "error"
-          ? `Couldn't sync: ${sync.error}`
+          ? t("sync.error", { error: sync.error ?? "" })
           : sync.lastSyncedAt
-            ? `Synced ${ago(sync.lastSyncedAt)}`
-            : "Ready";
+            ? t("sync.synced", { when: ago(sync.lastSyncedAt, t) })
+            : t("sync.ready");
   return (
     <div className="space-y-3">
       <p className="text-ink-2">
-        Signed in as <span className="font-semibold text-ink">{email}</span>
+        {t("sync.as")} <span className="font-semibold text-ink" dir="ltr">{email}</span>
       </p>
       <p className={`text-sm ${sync.phase === "error" ? "text-rose" : "text-ink-2"}`} aria-live="polite">
         {status}
-        {pending > 0 && sync.phase !== "syncing" && ` · ${pending} change${pending === 1 ? "" : "s"} waiting`}
+        {pending > 0 && sync.phase !== "syncing" && t(pending === 1 ? "sync.waiting" : "sync.waitings", { n: pending })}
       </p>
       <div className="flex gap-2">
         <Button variant="soft" className="flex-1" onClick={requestSync} disabled={sync.phase === "syncing"}>
-          Sync now
+          {t("sync.now")}
         </Button>
         <Button variant="ghost" onClick={() => getSupabase()?.auth.signOut()}>
-          Sign out
+          {t("sync.out")}
         </Button>
       </div>
     </div>
@@ -72,6 +72,7 @@ function SignedIn({ email, pending }: { email: string; pending: number }) {
 }
 
 function SignIn({ pending }: { pending: number }) {
+  const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
@@ -102,7 +103,7 @@ function SignIn({ pending }: { pending: number }) {
   return (
     <div className="space-y-3">
       <p className="text-ink-2">
-        Everything works offline on this phone. Sign in to back it up{pending > 0 ? ` (${pending} changes ready)` : ""}.
+        {t("sync.offlineBlurb", { extra: pending > 0 ? t("sync.pending", { n: pending }) : "" })}
       </p>
       {step === "email" ? (
         <form
@@ -122,7 +123,7 @@ function SignIn({ pending }: { pending: number }) {
             className="min-h-14 w-full rounded-2xl border border-line bg-sunken px-4"
           />
           <Button type="submit" className="w-full" disabled={busy || !email.includes("@")}>
-            {busy ? "Sending…" : "Email me a 6-digit code"}
+            {busy ? t("sync.sending") : t("sync.send")}
           </Button>
         </form>
       ) : (
@@ -133,7 +134,7 @@ function SignIn({ pending }: { pending: number }) {
           }}
           className="space-y-2"
         >
-          <p className="text-sm text-ink-2">Code sent to {email}. It can take a minute.</p>
+          <p className="text-sm text-ink-2">{t("sync.sent", { email })}</p>
           <input
             inputMode="numeric"
             autoComplete="one-time-code"
@@ -145,10 +146,10 @@ function SignIn({ pending }: { pending: number }) {
             className="tabular min-h-14 w-full rounded-2xl border border-line bg-sunken px-4 text-center text-2xl tracking-[0.4em]"
           />
           <Button type="submit" className="w-full" disabled={busy || code.length < 6}>
-            {busy ? "Checking…" : "Sign in"}
+            {busy ? t("sync.checking") : t("sync.in")}
           </Button>
           <Button type="button" variant="ghost" className="w-full" onClick={() => setStep("email")}>
-            Use a different email
+            {t("sync.otherEmail")}
           </Button>
         </form>
       )}

@@ -7,12 +7,14 @@ import { useDoneDays, useHabits, useSettings, useToday } from "@/lib/hooks";
 import { savePushSubscription } from "@/lib/push";
 import { standDue } from "@/lib/stand";
 import { isDue, scheduleOf } from "@/lib/schedule";
+import { useI18n } from "@/lib/useI18n";
 
 const CATCH_UP_MS = 20 * 60 * 1000;
 const AHEAD_DAYS = 7;
 
 /** Pings at each habit's time, on the days it is due. Also arms a closed-app ping where the phone allows it. */
 export function Reminders() {
+  const { t } = useI18n();
   const today = useToday();
   const settings = useSettings();
   const lists = useHabits();
@@ -64,10 +66,10 @@ export function Reminders() {
       } catch {
         return;
       }
-      void notify("Stand up", "You've been at the desk.");
+      void notify(t("standPing.title"), t("standPing.body"));
     }, 30_000);
     return () => window.clearInterval(id);
-  }, [settings?.standEveryMin]);
+  }, [settings?.standEveryMin, t]);
 
   return null;
 }

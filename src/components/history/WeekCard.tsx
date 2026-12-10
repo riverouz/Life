@@ -1,18 +1,22 @@
+"use client";
+
 import { addDays, formatDay } from "@/lib/dates";
 import { MOODS, moodLabel, type WeekStats } from "@/lib/insights";
+import { useI18n } from "@/lib/useI18n";
 import { Card, CardTitle } from "../ui";
 
 const pct = (s: WeekStats) => (s.habitsPossible ? Math.round((s.habitsDone / s.habitsPossible) * 100) : null);
 
 export function WeekCard({ week, last }: { week: WeekStats; last: WeekStats }) {
+  const { lang, t } = useI18n();
   const now = pct(week);
   const before = pct(last);
 
   let compare: string | null = null;
   if (now != null && before != null && last.habitsPossible > 0) {
-    if (now > before) compare = `Up from ${before}% last week. Momentum. 📈`;
-    else if (now === before) compare = `Same as last week (${before}%). Steady counts.`;
-    else compare = `Last week was ${before}%. Fresh week, fresh start.`;
+    if (now > before) compare = t("week.up", { n: before });
+    else if (now === before) compare = t("week.same", { n: before });
+    else compare = t("week.fresh", { n: before });
   }
 
   return (
@@ -24,25 +28,25 @@ export function WeekCard({ week, last }: { week: WeekStats; last: WeekStats }) {
           </span>
         }
       >
-        This week
+        {t("week.title")}
       </CardTitle>
       <div className="flex items-end gap-3">
         <p className="figure text-5xl font-bold">{now ?? 0}%</p>
         <p className="tabular pb-1.5 text-ink-2">
-          habits · {week.habitsDone} of {week.habitsPossible}
+          {t("week.habits", { done: week.habitsDone, n: week.habitsPossible })}
         </p>
       </div>
       {compare && <p className="mt-1 text-[15px] text-ink-2">{compare}</p>}
       <dl className="tabular mt-4 grid grid-cols-2 gap-2">
-        <Tile label="Water goal hit" value={week.waterDays ? `${week.waterGoalDays} of ${week.waterDays} days` : "—"} />
+        <Tile label={t("week.water")} value={week.waterDays ? t("week.waterVal", { hit: week.waterGoalDays, n: week.waterDays }) : t("week.dash")} />
         <Tile
-          label="Average mood"
-          value={week.moodAvg == null ? "—" : `${MOODS[Math.round(week.moodAvg) - 1].emoji} ${moodLabel(week.moodAvg)}`}
+          label={t("week.mood")}
+          value={week.moodAvg == null ? t("week.dash") : `${MOODS[Math.round(week.moodAvg) - 1].emoji} ${moodLabel(week.moodAvg, lang)}`}
         />
-        <Tile label="Average sleep" value={week.sleepAvg == null ? "—" : `${week.sleepAvg.toFixed(1)} h`} />
-        <Tile label="Healthy meals" value={week.mealsLogged ? `${week.healthyMeals} of ${week.mealsLogged}` : "—"} />
-        <Tile label="Workouts" value={week.workouts ? `${week.workouts} day${week.workouts === 1 ? "" : "s"}` : "—"} />
-        <Tile label={weightDelta(week, last) ? "Weight vs last week" : "Average weight"} value={weightDelta(week, last) ?? (week.weightAvg ? `${week.weightAvg.toFixed(1)} kg` : "—")} />
+        <Tile label={t("week.sleep")} value={week.sleepAvg == null ? t("week.dash") : t("week.sleepVal", { n: week.sleepAvg.toFixed(1) })} />
+        <Tile label={t("week.meals")} value={week.mealsLogged ? t("week.mealsVal", { h: week.healthyMeals, n: week.mealsLogged }) : t("week.dash")} />
+        <Tile label={t("week.workouts")} value={week.workouts ? t(week.workouts === 1 ? "week.workoutVal" : "week.workoutVals", { n: week.workouts }) : t("week.dash")} />
+        <Tile label={t(weightDelta(week, last) ? "week.weightVs" : "week.weight")} value={weightDelta(week, last) ?? (week.weightAvg ? `${week.weightAvg.toFixed(1)} kg` : t("week.dash"))} />
       </dl>
     </Card>
   );

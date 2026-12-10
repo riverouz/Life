@@ -38,6 +38,7 @@ function subscribeSettings(cb: () => void) {
             awayUntil: s.awayUntil || null,
             showStands: s.showStands !== false,
             standGoal: s.standGoal >= 1 && s.standGoal <= 30 ? s.standGoal : 8,
+            language: s.language === "ar" ? "ar" : "en",
           }
         : s;
       settingsListeners.forEach((l) => l());

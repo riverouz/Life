@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useI18n } from "@/lib/useI18n";
 import { Icon } from "./Icon";
 
 export { vibrate } from "@/lib/haptics";
@@ -58,6 +59,7 @@ export function Sheet({
   title: string;
   children: ReactNode;
 }) {
+  const { t } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
   const [present, setPresent] = useState(false);
   const [inView, setInView] = useState(false);
@@ -93,7 +95,7 @@ export function Sheet({
       <div className="sheet-panel pb-safe w-full rounded-t-3xl bg-card text-ink">
         <div className="flex items-center justify-between px-5 pt-4 pb-2">
           <h2 className="text-lg font-bold">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="press -mr-2 grid size-11 place-items-center rounded-full text-ink-2">
+          <button onClick={onClose} aria-label={t("close.aria")} className="press -me-2 grid size-11 place-items-center rounded-full text-ink-2">
             <Icon name="close" />
           </button>
         </div>

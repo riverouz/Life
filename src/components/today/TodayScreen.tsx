@@ -7,39 +7,33 @@ import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useNotes, useSetting
 import { celebrationFor } from "@/lib/celebrate";
 import { agenda, isDue, scheduleOf } from "@/lib/schedule";
 import { dayIsAway, habitStats } from "@/lib/streaks";
+import { displayName, greetingKey, type Key } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { offerUndo } from "@/lib/undo";
+import { useI18n } from "@/lib/useI18n";
 import { Card, CardTitle, PageHeader, Skeleton, vibrate } from "../ui";
 import { WeightSheet } from "../WeightSheet";
 import { CheckinCard } from "./CheckinCard";
 import { CloseDay } from "./CloseDay";
 import { StandsCard } from "./StandsCard";
 import { CountdownCard } from "./CountdownCard";
+import { DayRing } from "./DayRing";
 import { HabitRow } from "./HabitRow";
 import { MealsCard } from "./MealsCard";
 import { SupplementsCard } from "./SupplementsCard";
 import { WaterCard } from "./WaterCard";
 
-const LINES = [
-  "Small steps still move you forward.",
-  "You don't have to feel like it. Just tap one.",
-  "Progress, not perfection.",
-  "One tiny thing is enough to count today.",
-  "Showing up beats being perfect.",
-  "Future you says thanks.",
-  "Easy wins first. Momentum does the rest.",
-];
-
 function DayLine({ day, saved }: { day: Day; saved: string }) {
+  const { t } = useI18n();
   const [text, setText] = useState(saved);
   useEffect(() => setText(saved), [saved, day]);
   return (
     <label className="block px-1">
-      <span className="text-sm font-semibold tracking-wide text-ink-2 uppercase">A line for today</span>
+      <span className="text-sm font-semibold tracking-wide text-ink-2 uppercase">{t("note.label")}</span>
       <input
         value={text}
         maxLength={280}
-        placeholder="One sentence. How the day went."
+        placeholder={t("note.placeholder")}
         onChange={(e) => setText(e.target.value)}
         onBlur={() => {
           if (text.trim() !== saved) void setDayNote(day, text);
@@ -58,18 +52,19 @@ function UpNext({
   items: { id: string; emoji: string; name: string; time: string; done: boolean }[];
   onToggle: (id: string) => void;
 }) {
+  const { lang, t } = useI18n();
   const next = items.find((item) => !item.done);
   if (!next) return null;
   return (
     <button
       type="button"
       onClick={() => onToggle(next.id)}
-      className="press flex min-h-12 w-full items-center gap-3 rounded-2xl border border-line bg-card px-3 text-left"
+      className="press lift flex min-h-14 w-full items-center gap-3 rounded-2xl border border-line bg-card px-3 text-start"
     >
       <span className="tabular w-12 font-semibold text-accent">{next.time}</span>
       <span className="min-w-0 flex-1 font-medium">
-        <span className="text-ink-3">Up next · </span>
-        {next.emoji} {next.name}
+        <span className="text-ink-3">{t("up.prefix")}</span>
+        {next.emoji} {displayName(next.name, lang)}
       </span>
     </button>
   );
@@ -81,6 +76,7 @@ function isEvening(tz: string) {
 }
 
 function closeItems(input: {
+  tr: (key: Key, vars?: Record<string, string | number>) => string;
   habitsDone: number;
   habitsTotal: number;
   waterCount: number;
@@ -99,51 +95,51 @@ function closeItems(input: {
   const items = [
     {
       id: "habits",
-      label: "Habits",
+      label: input.tr("close.habits"),
       done: input.habitsTotal === 0 || habitsLeft === 0,
-      detail: input.habitsTotal === 0 ? "None due" : habitsLeft === 0 ? "Done" : `${habitsLeft} left`,
+      detail: input.habitsTotal === 0 ? input.tr("close.noneDue") : habitsLeft === 0 ? input.tr("close.done") : input.tr("close.left", { n: habitsLeft }),
       onOpen: input.onHabits,
     },
     {
       id: "water",
-      label: "Water",
+      label: input.tr("close.water"),
       done: input.waterCount >= input.waterGoal,
       detail: `${input.waterCount}/${input.waterGoal}`,
       onOpen: input.onWater,
     },
     {
       id: "weight",
-      label: "Weight",
+      label: input.tr("close.weight"),
       done: input.weightKg != null,
-      detail: input.weightKg != null ? `${input.weightKg.toFixed(1)} kg` : "Log",
+      detail: input.weightKg != null ? `${input.weightKg.toFixed(1)} kg` : input.tr("close.log"),
       onOpen: input.onWeight,
     },
     {
       id: "line",
-      label: "A line",
+      label: input.tr("close.note"),
       done: input.hasNote,
-      detail: input.hasNote ? "Written" : "Empty",
+      detail: input.hasNote ? input.tr("close.done") : input.tr("close.empty"),
       onOpen: input.onNote,
     },
   ];
   if (input.sleepHours !== undefined) {
     items.push({
       id: "sleep",
-      label: "Sleep",
+      label: input.tr("close.sleep"),
       done: input.sleepHours != null,
-      detail: input.sleepHours != null ? `${input.sleepHours} h` : "Log",
+      detail: input.sleepHours != null ? `${input.sleepHours} h` : input.tr("close.log"),
       onOpen: input.onSleep,
     });
   }
   return items;
 }
 
-function greeting(tz: string) {
-  const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: tz }).format(new Date()));
-  return h < 5 ? "Still up?" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+function hourIn(tz: string) {
+  return Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: tz }).format(new Date()));
 }
 
 export function TodayScreen() {
+  const { lang, t } = useI18n();
   const today = useToday();
   const settings = useSettings();
   const lists = useHabits();
@@ -171,7 +167,7 @@ export function TodayScreen() {
   const doneCount = dueHabits.filter((h) => daysFor(h.id).has(today)).length;
   const total = dueHabits.length;
   const next = dueHabits.find((h) => !daysFor(h.id).has(today));
-  const line = LINES[Number(today.replaceAll("-", "")) % LINES.length];
+  const line = t(`line.${Number(today.replaceAll("-", "")) % 7}` as Key);
   const todayWeight = weights.find((w) => w.day === today);
   const latest = weights.at(-1);
 
@@ -180,62 +176,68 @@ export function TodayScreen() {
     const wasDone = daysFor(id).has(day);
     const nowDone = await toggleHabit(id, day);
     const habit = lists.habits.find((h) => h.id === id);
-    offerUndo(nowDone ? `Ticked ${habit?.name ?? "That habit"}` : `Cleared ${habit?.name ?? "That habit"}`, async () => {
+    const label = displayName(habit?.name ?? "", lang) || t("undo.that");
+    offerUndo(nowDone ? t("undo.tick", { name: label }) : t("undo.clear", { name: label }), async () => {
       await toggleHabit(id, day);
     });
     if (wasDone || day !== today || !habit) return; // only cheer fresh ticks of real habits
     const after = new Set(daysFor(id)).add(day);
     const plan = scheduleOf(habit);
-    const c = celebrationFor(habit, habitStats(after, habit.startDay, today, plan, away).current, doneCount + 1 === total, total);
+    const c = celebrationFor(habit, habitStats(after, habit.startDay, today, plan, away).current, doneCount + 1 === total, total, lang);
     if (c) toast(c.emoji, c.text);
   };
+
+  const evening = isEvening(settings.timezone || DEFAULT_TZ);
+  const items = closeItems({
+    tr: t,
+    habitsDone: doneCount,
+    habitsTotal: total,
+    waterCount: water?.count ?? 0,
+    waterGoal: settings.waterGoal,
+    waterUnit: settings.waterUnit,
+    weightKg: todayWeight?.weightKg ?? null,
+    hasNote: Boolean(notes?.get(today)),
+    sleepHours: settings.showSleep ? checkin.sleep : undefined,
+    onHabits: () => document.getElementById("habits")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    onWater: async () => {
+      const before = water?.count ?? 0;
+      const after = await addWater(today, 1);
+      if (after !== before) offerUndo(t("undo.glass"), async () => { await addWater(today, before - after); });
+    },
+    onWeight: () => setWeightOpen(true),
+    onNote: () => document.getElementById("day-line")?.focus(),
+    onSleep: () => document.getElementById("checkin")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+  });
+  const closed = items.filter((item) => item.done).length;
 
   return (
     <div className="stage space-y-4">
       <PageHeader
         sub={formatDay(today, { weekday: "long", day: "numeric", month: "long" })}
-        title={greeting(settings.timezone || DEFAULT_TZ)}
+        title={t(greetingKey(hourIn(settings.timezone || DEFAULT_TZ)))}
+        right={
+          <DayRing done={closed} total={items.length} label={t(evening ? "close.evening" : "close.now")} />
+        }
       />
 
       <CountdownCard settings={settings} today={today} latestKg={latest?.weightKg} />
 
       {away(today) && settings.awayUntil && (
         <Card>
-          <CardTitle>Away</CardTitle>
+          <CardTitle>{t("away.title")}</CardTitle>
           <p className="text-[15px] text-ink-2">
-            Back on {formatDay(settings.awayUntil, { weekday: "long", day: "numeric", month: "long" })}. These days do not break a streak.
+            {t("away.body", { date: formatDay(settings.awayUntil, { weekday: "long", day: "numeric", month: "long" }) })}
           </p>
           <button
             onClick={() => updateSettings({ awayFrom: null, awayUntil: null })}
             className="press mt-3 min-h-12 rounded-2xl bg-sunken px-5 font-semibold"
           >
-            I&apos;m back
+            {t("away.back")}
           </button>
         </Card>
       )}
 
-      <CloseDay
-        evening={isEvening(settings.timezone || DEFAULT_TZ)}
-        items={closeItems({
-          habitsDone: doneCount,
-          habitsTotal: total,
-          waterCount: water?.count ?? 0,
-          waterGoal: settings.waterGoal,
-          waterUnit: settings.waterUnit,
-          weightKg: todayWeight?.weightKg ?? null,
-          hasNote: Boolean(notes?.get(today)),
-          sleepHours: settings.showSleep ? checkin.sleep : undefined,
-          onHabits: () => document.getElementById("habits")?.scrollIntoView({ behavior: "smooth", block: "start" }),
-          onWater: async () => {
-            const before = water?.count ?? 0;
-            const after = await addWater(today, 1);
-            if (after !== before) offerUndo("Added a glass", async () => { await addWater(today, before - after); });
-          },
-          onWeight: () => setWeightOpen(true),
-          onNote: () => document.getElementById("day-line")?.focus(),
-          onSleep: () => document.getElementById("checkin")?.scrollIntoView({ behavior: "smooth", block: "start" }),
-        })}
-      />
+      <CloseDay items={items} title={t(evening ? "close.evening" : "close.now")} ofLabel={t("close.of", { n: items.length })} />
 
       <UpNext
         items={agenda(lists.habits, today, (id) => daysFor(id).has(today)).filter((item) => item.id !== next?.id)}
@@ -250,16 +252,16 @@ export function TodayScreen() {
             </span>
           }
         >
-          Today&apos;s habits
+          {t("habits.title")}
         </CardTitle>
         <p className="mb-3 text-[15px] text-ink-2">
           {lists.habits.length === 0
-            ? "Add a habit in Settings to get started."
+            ? t("habits.empty")
             : total === 0
-              ? "Nothing due today."
+              ? t("habits.none")
               : doneCount === total
-                ? "All done today. That's a real win."
-                : "The outlined one is the next tap."}
+                ? t("habits.all")
+                : t("habits.next")}
         </p>
         <ul className="space-y-2">
           {lists.habits.map((h) => {
@@ -303,16 +305,16 @@ export function TodayScreen() {
 
       <Card className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold tracking-wide text-ink-2 uppercase">Weight</h2>
+          <h2 className="text-sm font-semibold tracking-wide text-ink-2 uppercase">{t("today.weight")}</h2>
           <p className="tabular text-lg font-semibold">
-            {todayWeight ? `${todayWeight.weightKg.toFixed(1)} kg today ✓` : latest ? `Last: ${latest.weightKg.toFixed(1)} kg` : "Not logged yet"}
+            {todayWeight ? t("today.weightNow", { n: todayWeight.weightKg.toFixed(1) }) : latest ? t("today.weightLast", { n: latest.weightKg.toFixed(1) }) : t("today.weightNone")}
           </p>
         </div>
         <button
           onClick={() => setWeightOpen(true)}
           className="min-h-12 rounded-2xl bg-sunken px-5 font-semibold press"
         >
-          {todayWeight ? "Edit" : "Log"}
+          {todayWeight ? t("today.edit") : t("today.log")}
         </button>
       </Card>
 

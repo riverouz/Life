@@ -7,7 +7,9 @@ import { addDays, addMonths, formatDay, monthStart, type Day } from "@/lib/dates
 import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useMachines, useNotes, useSets, useSettings, useToday, useWeights } from "@/lib/hooks";
 import { moodByHabit, moodLabel, weekStartOf, weekStats } from "@/lib/insights";
 import { isDue, scheduleOf } from "@/lib/schedule";
+import { displayName } from "@/lib/i18n";
 import { dayIsAway, habitStats, reachedMilestones } from "@/lib/streaks";
+import { useI18n } from "@/lib/useI18n";
 import { summarize, workoutDays } from "@/lib/workouts";
 import { Icon } from "../Icon";
 import { Card, CardTitle, PageHeader, Skeleton, vibrate } from "../ui";
@@ -44,6 +46,7 @@ function level(frac: number): HeatLevel {
 }
 
 export function HistoryScreen() {
+  const { lang, t } = useI18n();
   const today = useToday();
   const settings = useSettings();
   const lists = useHabits();
@@ -135,12 +138,12 @@ export function HistoryScreen() {
 
   return (
     <div className="stage space-y-4">
-      <PageHeader title="History" sub="Every square is a day you showed up for." />
+      <PageHeader title={t("hist.title")} sub={t("hist.sub")} />
 
       <WeekCard week={week} last={lastWeek} />
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label="Filter by habit">
-        {[{ id: "all", emoji: "✨", name: "All habits" } as const, ...tracked].map((h) => (
+        {[{ id: "all", emoji: "✨", name: t("hist.all") } as const, ...tracked.map((h) => ({ ...h, name: displayName(h.name, lang) }))].map((h) => (
           <button
             key={h.id}
             role="tab"
@@ -245,25 +248,25 @@ export function HistoryScreen() {
       )}
 
       <Card>
-        <CardTitle>Streaks</CardTitle>
+        <CardTitle>{t("hist.streaks")}</CardTitle>
         <ul className="space-y-3">
           {tracked.map((h) => {
             const s = habitStats(daysFor(h.id), h.startDay, today, scheduleOf(h), away);
             return (
               <li key={h.id} className="rounded-2xl bg-sunken p-3">
                 <p className="mb-2 font-semibold">
-                  <span aria-hidden>{h.emoji}</span> {h.name}
+                  <span aria-hidden>{h.emoji}</span> {displayName(h.name, lang)}
                 </p>
                 <dl className="tabular grid grid-cols-3 gap-1 text-center">
-                  <Stat label="Current" value={`${s.current}d`} />
-                  <Stat label="Best" value={`${s.best}d`} />
-                  <Stat label="30 days" value={`${Math.round(s.last30 * 100)}%`} />
+                  <Stat label={t("hist.current")} value={t("hist.days", { n: s.current })} />
+                  <Stat label={t("hist.best")} value={t("hist.days", { n: s.best })} />
+                  <Stat label={t("hist.d30")} value={`${Math.round(s.last30 * 100)}%`} />
                 </dl>
               </li>
             );
           })}
         </ul>
-        <p className="mt-3 text-sm text-ink-3">A missed day ends the streak. A day that is not on the schedule, or a day you are away, does not.</p>
+        <p className="mt-3 text-sm text-ink-3">{t("hist.streakNote")}</p>
       </Card>
 
       <Moments
@@ -287,6 +290,7 @@ function Moments({
   today: Day;
   away: (day: Day) => boolean;
 }) {
+  const { lang, t } = useI18n();
   const rows = habits
     .flatMap((h) => reachedMilestones(daysFor(h.id), h.startDay, today, away).map((m) => ({ ...m, emoji: h.emoji, name: h.name })))
     .sort((a, b) => (a.day < b.day ? 1 : -1))
@@ -294,13 +298,13 @@ function Moments({
   if (rows.length === 0) return null;
   return (
     <Card>
-      <CardTitle>Milestones</CardTitle>
+      <CardTitle>{t("hist.milestones")}</CardTitle>
       <ul className="divide-y divide-line">
         {rows.map((row) => (
           <li key={`${row.name}-${row.day}-${row.streak}`} className="flex min-h-12 items-center gap-3">
             <span aria-hidden>{row.emoji}</span>
             <span className="flex-1 font-medium">
-              {row.name} · {row.streak} days
+              {t("hist.milestone", { name: displayName(row.name, lang), n: row.streak })}
             </span>
             <span className="text-sm text-ink-3">{formatDay(row.day, { day: "numeric", month: "short" })}</span>
           </li>
