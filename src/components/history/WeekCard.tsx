@@ -7,7 +7,7 @@ import { Card, CardTitle } from "../ui";
 
 const pct = (s: WeekStats) => (s.habitsPossible ? Math.round((s.habitsDone / s.habitsPossible) * 100) : null);
 
-export function WeekCard({ week, last }: { week: WeekStats; last: WeekStats }) {
+export function WeekCard({ week, last, fresh = false }: { week: WeekStats; last: WeekStats; fresh?: boolean }) {
   const { lang, t } = useI18n();
   const now = pct(week);
   const before = pct(last);
@@ -30,16 +30,17 @@ export function WeekCard({ week, last }: { week: WeekStats; last: WeekStats }) {
       >
         {t("week.title")}
       </CardTitle>
-      <div className="flex items-end gap-3">
-        <p className="figure text-5xl font-bold">{now ?? 0}%</p>
-        <p className="tabular pb-1.5 text-ink-2">
-          {t("week.habits", { done: week.habitsDone, n: week.habitsPossible })}
-        </p>
-      </div>
-      <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-sunken" aria-hidden>
-        <div className="journey-fill h-full rounded-full" style={{ width: `${now ?? 0}%` }} />
-      </div>
-      {compare && <p className="mt-1 text-[15px] text-ink-2">{compare}</p>}
+      {fresh ? (
+        <p className="text-[17px] font-semibold">{t("week.started")}</p>
+      ) : (
+        <>
+          <p className="text-[17px] font-semibold">{t("week.habits", { done: week.habitsDone, n: week.habitsPossible })}</p>
+          <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-sunken" aria-hidden>
+            <div className="journey-fill h-full rounded-full" style={{ width: `${now ?? 0}%` }} />
+          </div>
+          {compare && <p className="mt-1 text-[15px] text-ink-2">{compare}</p>}
+        </>
+      )}
       <dl className="tabular mt-4 grid grid-cols-2 gap-2">
         <Tile label={t("week.water")} value={week.waterDays ? t("week.waterVal", { hit: week.waterGoalDays, n: week.waterDays }) : t("week.dash")} />
         <Tile
@@ -49,18 +50,23 @@ export function WeekCard({ week, last }: { week: WeekStats; last: WeekStats }) {
         <Tile label={t("week.sleep")} value={week.sleepAvg == null ? t("week.dash") : t("week.sleepVal", { n: week.sleepAvg.toFixed(1) })} />
         <Tile label={t("week.meals")} value={week.mealsLogged ? t("week.mealsVal", { h: week.healthyMeals, n: week.mealsLogged }) : t("week.dash")} />
         <Tile label={t("week.workouts")} value={week.workouts ? t(week.workouts === 1 ? "week.workoutVal" : "week.workoutVals", { n: week.workouts }) : t("week.dash")} />
-        <Tile label={t(weightDelta(week, last) ? "week.weightVs" : "week.weight")} value={weightDelta(week, last) ?? (week.weightAvg ? `${week.weightAvg.toFixed(1)} kg` : t("week.dash"))} />
+        <Tile label={t(weightDelta(week, last) != null ? "week.weightVs" : "week.weight")} value={weightText(week, last, t)} />
       </dl>
     </Card>
   );
 }
 
-/** Week-average vs week-average: kinder (and truer) than comparing two random mornings. */
-function weightDelta(week: WeekStats, last: WeekStats): string | null {
+/** Week-average vs week-average. Null when there is no pair to compare. */
+function weightDelta(week: WeekStats, last: WeekStats): number | null {
   if (week.weightAvg == null || last.weightAvg == null) return null;
-  const d = week.weightAvg - last.weightAvg;
-  if (Math.abs(d) < 0.05) return "± 0.0 kg";
-  return `${d < 0 ? "\u2212" : "+"}${Math.abs(d).toFixed(1)} kg`;
+  return week.weightAvg - last.weightAvg;
+}
+
+function weightText(week: WeekStats, last: WeekStats, tr: (key: "week.sameKg" | "week.delta" | "week.dash" | "week.kg", vars?: { sign?: string; n?: string }) => string): string {
+  const d = weightDelta(week, last);
+  if (d == null) return week.weightAvg != null ? tr("week.kg", { n: week.weightAvg.toFixed(1) }) : tr("week.dash");
+  if (Math.abs(d) < 0.05) return tr("week.sameKg");
+  return tr("week.delta", { sign: d < 0 ? "−" : "+", n: Math.abs(d).toFixed(1) });
 }
 
 function Tile({ label, value }: { label: string; value: string }) {
