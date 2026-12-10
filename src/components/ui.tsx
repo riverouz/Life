@@ -94,14 +94,17 @@ export function Sheet({
       onClick={(e) => e.target === ref.current && onClose()}
       className={`sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 open:flex sm:mx-auto sm:max-w-md${inView ? " sheet-in" : ""}`}
     >
-      <div className="sheet-panel pb-safe w-full rounded-t-3xl bg-card text-ink">
-        <div className="flex items-center justify-between px-5 pt-4 pb-2">
-          <h2 className="text-lg font-bold">{title}</h2>
-          <button onClick={onClose} aria-label={t("close.aria")} className="press -me-2 grid size-11 place-items-center rounded-full text-ink-2">
-            <Icon name="close" />
-          </button>
+      <div className="sheet-panel pb-safe w-full overflow-hidden rounded-t-3xl bg-card text-ink">
+        <div className="sheet-hero px-5 pt-2 pb-4">
+          <div className="sheet-grab mx-auto mb-3" aria-hidden />
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="min-w-0 text-xl font-bold">{title}</h2>
+            <button onClick={onClose} aria-label={t("close.aria")} className="press grid size-11 shrink-0 place-items-center rounded-full bg-white/15 text-white">
+              <Icon name="close" />
+            </button>
+          </div>
         </div>
-        <div className="px-5 pb-6">{present && children}</div>
+        <div className="px-5 pt-4 pb-6">{present && children}</div>
       </div>
     </dialog>
   );
