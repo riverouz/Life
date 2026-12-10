@@ -207,7 +207,7 @@ export function HistoryScreen() {
                         void toggleHabit(h.id, sel);
                       }}
                       aria-pressed={done}
-                      className="flex min-h-14 w-full items-center gap-3 text-left"
+                      className="press flex min-h-14 w-full items-center gap-3 text-left"
                     >
                       <span aria-hidden className="text-xl">
                         {h.emoji}

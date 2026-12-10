@@ -33,7 +33,7 @@ function WeightForm({ day, initialKg, onDone, canDelete }: { day: Day; initialKg
   const valid = Number.isFinite(kg) && kg >= 20 && kg <= 400;
 
   const nudge = (d: number) => {
-    vibrate(8);
+    vibrate("tick");
     const base = Number.isFinite(kg) ? kg : initialKg;
     setText((Math.round((base + d) * 10) / 10).toFixed(1));
   };
@@ -41,7 +41,7 @@ function WeightForm({ day, initialKg, onDone, canDelete }: { day: Day; initialKg
   const save = async () => {
     if (!valid) return;
     await logWeight(day, kg);
-    vibrate(20);
+    vibrate("confirm");
     onDone();
   };
 
@@ -54,7 +54,7 @@ function WeightForm({ day, initialKg, onDone, canDelete }: { day: Day; initialKg
       className="space-y-5"
     >
       <div className="flex items-center gap-3">
-        <button type="button" onClick={() => nudge(-0.1)} aria-label="Minus 0.1 kg" className="grid size-16 shrink-0 place-items-center rounded-2xl bg-sunken active:scale-95">
+        <button type="button" onClick={() => nudge(-0.1)} aria-label="Minus 0.1 kg" className="grid size-16 shrink-0 place-items-center rounded-2xl bg-sunken press">
           <Icon name="minus" className="size-6" />
         </button>
         <label className="flex flex-1 items-baseline justify-center gap-1">
@@ -69,7 +69,7 @@ function WeightForm({ day, initialKg, onDone, canDelete }: { day: Day; initialKg
           />
           <span className="text-xl font-semibold text-ink-2">kg</span>
         </label>
-        <button type="button" onClick={() => nudge(0.1)} aria-label="Plus 0.1 kg" className="grid size-16 shrink-0 place-items-center rounded-2xl bg-sunken active:scale-95">
+        <button type="button" onClick={() => nudge(0.1)} aria-label="Plus 0.1 kg" className="grid size-16 shrink-0 place-items-center rounded-2xl bg-sunken press">
           <Icon name="plus" className="size-6" />
         </button>
       </div>

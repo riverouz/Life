@@ -59,13 +59,13 @@ export function WaterCard({ today, settings }: { today: Day; settings: Settings 
           onClick={() => add(-1)}
           disabled={count === 0}
           aria-label={`Remove one ${unit}`}
-          className="grid min-h-14 w-14 place-items-center rounded-2xl bg-sunken text-ink-2 active:scale-[0.95] disabled:opacity-40"
+          className="grid min-h-14 w-14 place-items-center rounded-2xl bg-sunken text-ink-2 press disabled:opacity-40"
         >
           <Icon name="minus" />
         </button>
         <button
           onClick={() => add(1)}
-          className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-accent text-lg font-semibold text-accent-ink active:scale-[0.97]"
+          className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-accent text-lg font-semibold text-accent-ink press"
         >
           <Icon name="plus" /> 1 {unit}
         </button>

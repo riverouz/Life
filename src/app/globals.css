@@ -106,13 +106,39 @@ button {
   padding-top: env(safe-area-inset-top);
 }
 
+:root {
+  --motion-press: 90ms;
+  --motion-confirm: 220ms;
+  --motion-travel: 320ms;
+  --motion-celebrate: 480ms;
+  --ease-press: cubic-bezier(0.3, 0, 0.7, 1);
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* One press for every control. Color still changes when motion is reduced. */
+.press {
+  transition:
+    transform var(--motion-press) var(--ease-press),
+    background-color var(--motion-confirm) var(--ease-settle),
+    border-color var(--motion-confirm) var(--ease-settle),
+    color var(--motion-confirm) var(--ease-settle),
+    opacity var(--motion-confirm) var(--ease-settle);
+}
+.press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.knob {
+  transition: transform var(--motion-confirm) var(--ease-settle);
+}
+
 @keyframes pop {
   0% { transform: scale(1); }
-  40% { transform: scale(1.18); }
+  40% { transform: scale(1.12); }
   100% { transform: scale(1); }
 }
 .animate-pop {
-  animation: pop 260ms ease-out;
+  animation: pop var(--motion-confirm) var(--ease-settle);
 }
 
 @keyframes sheet-up {
@@ -120,7 +146,7 @@ button {
   to { transform: translateY(0); }
 }
 .animate-sheet {
-  animation: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: sheet-up var(--motion-travel) var(--ease-settle);
 }
 
 @keyframes toast-in {
@@ -128,7 +154,7 @@ button {
   to { transform: translateY(0); opacity: 1; }
 }
 .animate-toast {
-  animation: toast-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: toast-in var(--motion-travel) var(--ease-settle);
 }
 
 @keyframes rise {
@@ -136,14 +162,23 @@ button {
   to { transform: translateY(0); opacity: 1; }
 }
 .animate-rise {
-  animation: rise 240ms ease-out;
+  animation: rise var(--motion-confirm) var(--ease-settle);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .press {
+    transition: none;
+  }
+  .press:active:not(:disabled) {
+    transform: none;
+  }
+  .knob,
+  .animate-pulse,
   .animate-rise,
   .animate-toast,
   .animate-pop,
   .animate-sheet {
     animation: none;
+    transition: none;
   }
 }

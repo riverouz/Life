@@ -83,7 +83,7 @@ export function WorkoutScreen() {
           <button
             aria-label="Fewer gym days"
             onClick={() => updateSettings({ workoutGoalDays: Math.max(1, goal - 1) })}
-            className="grid size-11 place-items-center rounded-xl bg-sunken text-lg font-bold"
+            className="press grid size-11 place-items-center rounded-xl bg-sunken text-lg font-bold"
           >
             −
           </button>
@@ -91,7 +91,7 @@ export function WorkoutScreen() {
           <button
             aria-label="More gym days"
             onClick={() => updateSettings({ workoutGoalDays: Math.min(7, goal + 1) })}
-            className="grid size-11 place-items-center rounded-xl bg-sunken text-lg font-bold"
+            className="press grid size-11 place-items-center rounded-xl bg-sunken text-lg font-bold"
           >
             +
           </button>
@@ -166,7 +166,7 @@ export function WorkoutScreen() {
             <li>
               <button
                 onClick={() => setMachineSheet({ mode: "add" })}
-                className="flex min-h-24 w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-line font-semibold text-ink-2 active:scale-[0.97]"
+                className="flex min-h-24 w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-line font-semibold text-ink-2 press"
               >
                 <Icon name="plus" /> Add machine
               </button>
@@ -234,7 +234,7 @@ function MachineTile({ machine, sets, today, onOpen }: { machine: Machine; sets:
     <li>
       <button
         onClick={onOpen}
-        className={`flex min-h-24 w-full flex-col items-start justify-between gap-1 rounded-2xl border p-3 text-left transition active:scale-[0.97] ${
+        className={`flex min-h-24 w-full flex-col items-start justify-between gap-1 rounded-2xl border p-3 text-left press ${
           todays ? "border-transparent bg-accent-soft" : "border-line bg-card"
         }`}
       >

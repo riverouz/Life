@@ -30,7 +30,7 @@ export function HabitRow({
       <button
         onClick={onToggle}
         aria-pressed={done}
-        className={`flex min-h-[72px] w-full items-center gap-3 rounded-2xl border px-3 py-2 text-left transition active:scale-[0.98] ${
+        className={`flex min-h-[72px] w-full items-center gap-3 rounded-2xl border px-3 py-2 text-left press ${
           done ? "border-transparent bg-accent-soft" : "border-line bg-card"
         }`}
       >

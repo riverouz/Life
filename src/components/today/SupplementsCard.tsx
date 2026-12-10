@@ -24,7 +24,7 @@ export function SupplementsCard({
               <button
                 onClick={() => onToggle(s.id)}
                 aria-pressed={done}
-                className={`flex min-h-14 w-full items-center gap-2 rounded-2xl border px-3 text-left font-semibold transition active:scale-[0.97] ${
+                className={`flex min-h-14 w-full items-center gap-2 rounded-2xl border px-3 text-left font-semibold press ${
                   done ? "border-transparent bg-accent-soft" : "border-line"
                 }`}
               >

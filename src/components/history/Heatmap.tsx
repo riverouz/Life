@@ -50,7 +50,7 @@ export function Heatmap({
               aria-label={`${formatDay(d, { weekday: "long", day: "numeric", month: "long" })}: ${future ? "upcoming" : describe(d)}`}
               aria-pressed={isSel}
               title={future ? undefined : describe(d)}
-              className={`tabular relative grid aspect-square place-items-center rounded-lg text-sm font-semibold transition ${
+              className={`press tabular relative grid aspect-square place-items-center rounded-lg text-sm font-semibold ${
                 isSel ? "ring-2 ring-ink ring-offset-2 ring-offset-card" : isToday ? "ring-2 ring-accent" : ""
               } ${future ? "text-ink-3/50" : ""}`}
               style={

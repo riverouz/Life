@@ -31,7 +31,7 @@ export function MachineSuggestions({ existing, onAdded }: { existing: Machine[];
             await addMachine(s);
             onAdded?.();
           }}
-          className="min-h-11 rounded-full border border-line bg-card px-4 font-medium active:scale-95"
+          className="min-h-11 rounded-full border border-line bg-card px-4 font-medium press"
         >
           {s.emoji} {s.name}
         </button>

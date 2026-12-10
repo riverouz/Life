@@ -27,7 +27,7 @@ export function BottomNav() {
               <Link
                 href={t.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors ${
+                className={`press flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-medium ${
                   active ? "text-accent" : "text-ink-3"
                 }`}
               >

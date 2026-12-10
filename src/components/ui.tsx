@@ -3,6 +3,8 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Icon } from "./Icon";
 
+export { vibrate } from "@/lib/haptics";
+
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <section className={`rounded-3xl border border-line bg-card p-4 ${className}`}>{children}</section>;
 }
@@ -39,7 +41,7 @@ export function Button({ variant = "primary", className = "", ...props }: BtnPro
   return (
     <button
       {...props}
-      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 font-semibold transition active:scale-[0.97] disabled:opacity-40 ${styles} ${className}`}
+      className={`press inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 font-semibold disabled:opacity-40 ${styles} ${className}`}
     />
   );
 }
@@ -74,7 +76,7 @@ export function Sheet({
       <div className="animate-sheet pb-safe w-full rounded-t-3xl bg-card text-ink">
         <div className="flex items-center justify-between px-5 pt-4 pb-2">
           <h2 className="text-lg font-bold">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="-mr-2 grid size-11 place-items-center rounded-full text-ink-2">
+          <button onClick={onClose} aria-label="Close" className="press -mr-2 grid size-11 place-items-center rounded-full text-ink-2">
             <Icon name="close" />
           </button>
         </div>
@@ -86,10 +88,4 @@ export function Sheet({
 
 export function Skeleton({ className = "" }: { className?: string }) {
   return <div className={`animate-pulse rounded-3xl bg-sunken ${className}`} />;
-}
-
-export function vibrate(ms = 12) {
-  try {
-    navigator.vibrate?.(ms);
-  } catch {}
 }

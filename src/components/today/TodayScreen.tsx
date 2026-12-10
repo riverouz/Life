@@ -67,7 +67,7 @@ function UpNext({
               type="button"
               onClick={() => onToggle(item.id)}
               aria-pressed={item.done}
-              className="flex min-h-12 w-full items-center gap-3 text-left"
+              className="press flex min-h-12 w-full items-center gap-3 text-left"
             >
               <span className={`tabular w-12 font-semibold ${item.done ? "text-ink-3 line-through" : ""}`}>{item.time}</span>
               <span className={item.done ? "text-ink-3" : "font-medium"}>
@@ -205,7 +205,7 @@ export function TodayScreen() {
         </div>
         <button
           onClick={() => setWeightOpen(true)}
-          className="min-h-12 rounded-2xl bg-sunken px-5 font-semibold active:scale-[0.97]"
+          className="min-h-12 rounded-2xl bg-sunken px-5 font-semibold press"
         >
           {todayWeight ? "Edit" : "Log"}
         </button>

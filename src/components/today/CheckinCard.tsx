@@ -48,7 +48,7 @@ export function CheckinCard({
                     vibrate();
                     void setMood(today, on ? null : m.value);
                   }}
-                  className={`flex min-h-[68px] flex-col items-center justify-center gap-0.5 rounded-2xl transition active:scale-95 ${
+                  className={`flex min-h-[68px] flex-col items-center justify-center gap-0.5 rounded-2xl press ${
                     on ? "bg-accent-soft ring-2 ring-accent" : "bg-sunken"
                   } ${mood != null && !on ? "opacity-55" : ""}`}
                 >
@@ -89,7 +89,7 @@ export function CheckinCard({
                     vibrate();
                     void setSleep(today, on ? null : s.hours);
                   }}
-                  className={`tabular min-h-12 rounded-xl text-[17px] font-semibold transition active:scale-95 ${
+                  className={`tabular min-h-12 rounded-xl text-[17px] font-semibold press ${
                     on ? "bg-accent text-accent-ink" : "bg-sunken text-ink"
                   }`}
                 >

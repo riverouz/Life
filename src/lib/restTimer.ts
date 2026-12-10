@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { vibrate } from "./haptics";
 
 // Rest timer between sets. Lives outside React so it survives closing the sheet,
 // switching tabs, and pages Next keeps alive in the background.
@@ -15,9 +16,7 @@ const emit = () => listeners.forEach((l) => l());
 function tick() {
   if (endsAt != null && Date.now() >= endsAt) {
     endsAt = null;
-    try {
-      navigator.vibrate?.([200, 100, 200]);
-    } catch {}
+    vibrate("done");
   }
   if (endsAt == null && ticker) {
     clearInterval(ticker);

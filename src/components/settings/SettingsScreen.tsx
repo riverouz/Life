@@ -243,7 +243,7 @@ function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
-      className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line font-semibold text-ink-2 active:scale-[0.98]"
+      className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line font-semibold text-ink-2 press"
     >
       <Icon name="plus" /> {label}
     </button>
@@ -284,9 +284,9 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`relative h-8 w-14 rounded-full transition-colors ${checked ? "bg-accent" : "bg-line"}`}
+      className={`press relative h-8 w-14 rounded-full ${checked ? "bg-accent" : "bg-line"}`}
     >
-      <span className={`absolute top-1 left-1 size-6 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-6" : ""}`} />
+      <span className={`knob absolute top-1 left-1 size-6 rounded-full bg-white shadow ${checked ? "translate-x-6" : ""}`} />
     </button>
   );
 }
@@ -300,7 +300,7 @@ function Segmented<T extends string>({ value, options, onChange }: { value: T; o
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`min-h-10 rounded-lg px-3 text-sm font-semibold ${value === o.value ? "bg-card text-ink shadow-sm" : "text-ink-2"}`}
+          className={`press min-h-10 rounded-lg px-3 text-sm font-semibold ${value === o.value ? "bg-card text-ink shadow-sm" : "text-ink-2"}`}
         >
           {o.label}
         </button>
@@ -312,11 +312,11 @@ function Segmented<T extends string>({ value, options, onChange }: { value: T; o
 function Stepper({ value, min, max, onChange, suffix }: { value: number; min: number; max: number; onChange: (v: number) => void; suffix?: string }) {
   return (
     <div className="flex items-center gap-2">
-      <button onClick={() => onChange(Math.max(min, value - 1))} aria-label="Decrease" className="grid size-11 place-items-center rounded-xl bg-sunken">
+      <button onClick={() => onChange(Math.max(min, value - 1))} aria-label="Decrease" className="press grid size-11 place-items-center rounded-xl bg-sunken">
         <Icon name="minus" />
       </button>
       <span className="tabular min-w-6 text-center text-lg font-bold">{value}</span>
-      <button onClick={() => onChange(Math.min(max, value + 1))} aria-label="Increase" className="grid size-11 place-items-center rounded-xl bg-sunken">
+      <button onClick={() => onChange(Math.min(max, value + 1))} aria-label="Increase" className="press grid size-11 place-items-center rounded-xl bg-sunken">
         <Icon name="plus" />
       </button>
       {suffix && <span className="tabular text-sm text-ink-2">{suffix}</span>}

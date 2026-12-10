@@ -60,7 +60,7 @@ function HabitForm({ state, onDone, existing }: { state: NonNullable<HabitSheetS
                   await addHabit(s);
                   onDone();
                 }}
-                className="min-h-11 rounded-full border border-line px-4 font-medium active:scale-95"
+                className="min-h-11 rounded-full border border-line px-4 font-medium press"
               >
                 {s.emoji} {s.name}
               </button>
@@ -128,11 +128,11 @@ function HabitForm({ state, onDone, existing }: { state: NonNullable<HabitSheetS
         </div>
         {frequency === "interval" && (
           <div className="flex items-center gap-2">
-            <button type="button" aria-label="Fewer days" onClick={() => setEveryN((n) => Math.max(2, n - 1))} className="grid size-11 place-items-center rounded-xl bg-sunken">
+            <button type="button" aria-label="Fewer days" onClick={() => setEveryN((n) => Math.max(2, n - 1))} className="press grid size-11 place-items-center rounded-xl bg-sunken">
               −
             </button>
             <span className="tabular w-8 text-center text-lg font-bold">{everyN}</span>
-            <button type="button" aria-label="More days" onClick={() => setEveryN((n) => Math.min(14, n + 1))} className="grid size-11 place-items-center rounded-xl bg-sunken">
+            <button type="button" aria-label="More days" onClick={() => setEveryN((n) => Math.min(14, n + 1))} className="press grid size-11 place-items-center rounded-xl bg-sunken">
               +
             </button>
             <span className="text-sm text-ink-2">days</span>
@@ -151,7 +151,7 @@ function HabitForm({ state, onDone, existing }: { state: NonNullable<HabitSheetS
                   onClick={() =>
                     setDays((current) => [...new Set(current.includes(digit) ? current.replace(digit, "") : current + digit)].sort().join(""))
                   }
-                  className={`grid h-11 flex-1 place-items-center rounded-xl text-xs font-semibold ${on ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2"}`}
+                  className={`press grid h-11 flex-1 place-items-center rounded-xl text-xs font-semibold ${on ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2"}`}
                 >
                   {label.slice(0, 1)}
                 </button>

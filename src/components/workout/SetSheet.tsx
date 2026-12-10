@@ -46,7 +46,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
   const best = sessions.reduce((m, s) => Math.max(m, topWeight(s.sets)), 0);
 
   const add = async () => {
-    vibrate(20);
+    vibrate("confirm");
     if (editingId) {
       if (cardio) await updateSet(editingId, { minutes });
       else await updateSet(editingId, { reps, weightKg: weight });
@@ -240,14 +240,14 @@ function Stepper({
   const [text, setText] = useState<string | null>(null); // non-null while typing
   const clamp = (v: number) => Math.min(max, Math.max(min, Number(v.toFixed(2))));
   const bump = (d: number) => {
-    vibrate(8);
+    vibrate("tick");
     setText(null);
     onChange(clamp(value + d));
   };
   return (
     <div className="flex items-center gap-3">
       <span className="w-16 shrink-0 font-medium text-ink-2">{label}</span>
-      <button onClick={() => bump(-step)} aria-label={`${label} minus ${step}`} className="grid size-14 shrink-0 place-items-center rounded-2xl bg-sunken active:scale-95">
+      <button onClick={() => bump(-step)} aria-label={`${label} minus ${step}`} className="grid size-14 shrink-0 place-items-center rounded-2xl bg-sunken press">
         <Icon name="minus" className="size-6" />
       </button>
       <label className="flex flex-1 items-baseline justify-center gap-1">
@@ -270,7 +270,7 @@ function Stepper({
         />
         {unit && <span className="text-lg font-semibold text-ink-2">{unit}</span>}
       </label>
-      <button onClick={() => bump(step)} aria-label={`${label} plus ${step}`} className="grid size-14 shrink-0 place-items-center rounded-2xl bg-sunken active:scale-95">
+      <button onClick={() => bump(step)} aria-label={`${label} plus ${step}`} className="grid size-14 shrink-0 place-items-center rounded-2xl bg-sunken press">
         <Icon name="plus" className="size-6" />
       </button>
     </div>
