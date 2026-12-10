@@ -166,24 +166,45 @@ button {
 
 /* The wedding card is the only dark surface. Other tabs stay on paper. */
 .band {
+  --band-glow: 0%;
+  --band-shade: 0;
+  position: relative;
   margin-inline: -1rem;
   border-radius: 0 0 32px 32px;
   padding: 1.35rem 1.25rem 1.4rem;
   border: 1px solid transparent;
   color: #f4faf7;
   background:
-    radial-gradient(90% 140% at 100% 0%, rgb(255 255 255 / 0.16), transparent 46%),
+    linear-gradient(rgb(0 0 0 / calc(var(--band-shade) * 1%)), rgb(0 0 0 / calc(var(--band-shade) * 1%))),
+    radial-gradient(90% 140% at 100% var(--band-glow), rgb(255 255 255 / 0.16), transparent 46%),
     linear-gradient(168deg, #1b5c4d 0%, #102e28 70%);
   box-shadow: 0 22px 40px rgb(16 46 40 / 0.28);
+  transition: --band-glow var(--motion-travel) var(--ease-settle), --band-shade var(--motion-travel) var(--ease-settle);
+}
+/* Afternoon: the light sits lower. Evening and late only get darker. The words do not move. */
+.band-afternoon { --band-glow: 40%; }
+.band-evening { --band-shade: 8; }
+.band-late { --band-shade: 16; }
+@property --band-glow {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+@property --band-shade {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
 }
 [dir="rtl"] .band {
   background:
-    radial-gradient(90% 140% at 0% 0%, rgb(255 255 255 / 0.16), transparent 46%),
+    linear-gradient(rgb(0 0 0 / calc(var(--band-shade) * 1%)), rgb(0 0 0 / calc(var(--band-shade) * 1%))),
+    radial-gradient(90% 140% at 0% var(--band-glow), rgb(255 255 255 / 0.16), transparent 46%),
     linear-gradient(192deg, #1b5c4d 0%, #102e28 70%);
 }
 [data-theme="dark"] .band {
   background:
-    radial-gradient(90% 140% at 100% 0%, rgb(255 255 255 / 0.1), transparent 48%),
+    linear-gradient(rgb(0 0 0 / calc(var(--band-shade) * 1%)), rgb(0 0 0 / calc(var(--band-shade) * 1%))),
+    radial-gradient(90% 140% at 100% var(--band-glow), rgb(255 255 255 / 0.1), transparent 48%),
     linear-gradient(168deg, #143f36 0%, #0c221e 70%);
   /* A hairline so the band does not melt into the night paper. */
   border-color: rgb(143 208 191 / 0.28);
@@ -193,7 +214,8 @@ button {
 }
 [data-theme="dark"][dir="rtl"] .band {
   background:
-    radial-gradient(90% 140% at 0% 0%, rgb(255 255 255 / 0.1), transparent 48%),
+    linear-gradient(rgb(0 0 0 / calc(var(--band-shade) * 1%)), rgb(0 0 0 / calc(var(--band-shade) * 1%))),
+    radial-gradient(90% 140% at 0% var(--band-glow), rgb(255 255 255 / 0.1), transparent 48%),
     linear-gradient(192deg, #143f36 0%, #0c221e 70%);
 }
 .banner-kicker {
@@ -736,7 +758,8 @@ button {
   .heat-cell,
   .banner-fill,
   .row-clip,
-  .water-well-fill {
+  .water-well-fill,
+  .band {
     transition: none;
   }
   .heat-on {

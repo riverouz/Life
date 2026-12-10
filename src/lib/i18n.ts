@@ -10,7 +10,7 @@ const COPY = {
   "nav.weight": { en: "Weight", ar: "الوزن" },
   "nav.settings": { en: "Settings", ar: "الإعدادات" },
 
-  "greet.late": { en: "Still up?", ar: "لسا صاحي؟" },
+  "greet.late": { en: "Still up?", ar: "هل ما زلت مستيقظاً؟" },
   "greet.morning": { en: "Good morning", ar: "صباح الخير" },
   "greet.afternoon": { en: "Good afternoon", ar: "نهارك سعيد" },
   "greet.evening": { en: "Good evening", ar: "مساء الخير" },
@@ -24,20 +24,28 @@ const COPY = {
   "line.6": { en: "Easy wins first. Momentum does the rest.", ar: "ابدأ بالسهل. الباقي يمشي وياه." },
 
   "wedding.kicker": { en: "Until the wedding", ar: "للزفاف" },
+  "wedding.month": { en: "A month to go.", ar: "بقي شهر." },
+  "wedding.week": { en: "This week.", ar: "هذا الأسبوع." },
   "wedding.days": { en: "{n} days", ar: "{n} يوم" },
-  "wedding.tomorrow": { en: "Tomorrow!", ar: "باجر!" },
-  "wedding.today": { en: "Today's the day 💍", ar: "اليوم اليوم 💍" },
-  "wedding.married": { en: "Married 💍", ar: "مبروك، متزوج 💍" },
+  "wedding.tomorrow": { en: "Tomorrow!", ar: "غداً!" },
+  "wedding.one": { en: "1 day", ar: "1 يوم" },
+  "wedding.today": { en: "Today's the day", ar: "هذا هو اليوم." },
+  "wedding.married": { en: "Married", ar: "تم الزواج." },
   "wedding.when": { en: "{weeks} weeks, {days} days · {date}", ar: "{weeks} أسابيع و {days} أيام · {date}" },
+  "wedding.weekOne": { en: "1 week", ar: "1 أسبوع" },
+  "wedding.weeks": { en: "{n} weeks", ar: "{n} أسابيع" },
+  "wedding.spanJoin": { en: ", ", ar: " و " },
+  "wedding.whenDate": { en: "{span} · {date}", ar: "{span} · {date}" },
   "wedding.dayOne": { en: "Day {n} of the journey", ar: "اليوم {n} من المشوار" },
   "wedding.pct": { en: "{n}% of the journey", ar: "{n}٪ من المشوار" },
   "wedding.lost": { en: "−{n} kg so far", ar: "−{n} كغم لحد هسه" },
   "wedding.gained": { en: "+{n} kg · it's okay, keep going", ar: "+{n} كغم · عادي، كمّل" },
   "wedding.aria": { en: "Journey to the wedding", ar: "المشوار للزفاف" },
 
-  "away.title": { en: "Away", ar: "بعيد" },
-  "away.body": { en: "Back on {date}. These days do not break a streak.", ar: "ترجع {date}. هالأيام ما تكسر السلسلة." },
+  "away.title": { en: "Away", ar: "غياب" },
+  "away.body": { en: "Back on {date}. These days do not break a streak.", ar: "تعود في {date}. هذه الأيام لا تُحسب غيابات." },
   "away.back": { en: "I'm back", ar: "عدت" },
+  "away.welcome": { en: "Welcome back. Today counts again.", ar: "أهلاً بعودتك. اليوم يُحسب." },
 
   "close.evening": { en: "Close the day", ar: "سكّر اليوم" },
   "close.now": { en: "Today so far", ar: "لحد هسه" },
@@ -672,10 +680,36 @@ export function subscribeLang(cb: () => void) {
 /** Runs before first paint so Arabic does not flash in from the left. */
 export const LOCALE_SCRIPT = `(function(){try{var l=localStorage.getItem("${LANG_KEY}");var ar=l==="ar";document.documentElement.lang=ar?"ar":"en";document.documentElement.dir=ar?"rtl":"ltr"}catch(e){}})()`;
 
+export type BandPart = "morning" | "afternoon" | "evening" | "late";
+
+/** 5–11 morning, 12–16 afternoon, 17–21 evening, 22–4 late. */
+export function bandPart(hour: number): BandPart {
+  if (hour >= 22 || hour < 5) return "late";
+  if (hour < 12) return "morning";
+  if (hour < 17) return "afternoon";
+  return "evening";
+}
+
+export function bandClass(hour: number): string {
+  const part = bandPart(hour);
+  return part === "morning" ? "band" : `band band-${part}`;
+}
+
+/** The small line above the day count. The count itself stays until the morning of the wedding. */
+export function weddingFace(left: number): { kicker: Key; headline: Key; n?: number } {
+  if (left > 30) return { kicker: "wedding.kicker", headline: "wedding.days", n: left };
+  if (left > 7) return { kicker: "wedding.month", headline: "wedding.days", n: left };
+  if (left > 1) return { kicker: "wedding.week", headline: "wedding.days", n: left };
+  if (left === 1) return { kicker: "wedding.tomorrow", headline: "wedding.one" };
+  if (left === 0) return { kicker: "wedding.today", headline: "wedding.today" };
+  return { kicker: "wedding.married", headline: "wedding.married" };
+}
+
 export function greetingKey(hour: number): Key {
-  if (hour < 5) return "greet.late";
-  if (hour < 12) return "greet.morning";
-  if (hour < 17) return "greet.afternoon";
+  const part = bandPart(hour);
+  if (part === "late") return "greet.late";
+  if (part === "morning") return "greet.morning";
+  if (part === "afternoon") return "greet.afternoon";
   return "greet.evening";
 }
 
