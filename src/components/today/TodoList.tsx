@@ -107,34 +107,38 @@ export function TodoList({
       >
         {t("todo.title")}
       </CardTitle>
-      <div className="mb-3 h-2 overflow-hidden rounded-full bg-sunken" aria-hidden>
-        <div className="water-ring h-full rounded-full bg-accent" style={{ width: `${total ? (finished / total) * 100 : 0}%` }} />
+      <div className="mb-3 h-2.5 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-valuenow={finished} aria-valuemin={0} aria-valuemax={total} aria-label={t("todo.title")}>
+        <div className="journey-fill h-full rounded-full" style={{ width: `${total ? (finished / total) * 100 : 0}%` }} />
       </div>
 
       {open.length === 0 ? (
         <p className="py-2 text-[15px] font-semibold text-accent">{t("todo.allDone")}</p>
       ) : (
-        groups.map((g) => (
-          <section key={g.part} aria-label={t(PART_KEY[g.part])}>
+        groups.map((g) => {
+          const current = g.part === now;
+          return (
+          <section key={g.part} aria-label={t(PART_KEY[g.part])} className={current ? "now-panel" : undefined}>
             {groups.length > 1 && (
-              <h3 className="mt-2 mb-0.5 flex items-center gap-1.5 px-1 text-xs font-semibold tracking-wide text-ink-3 uppercase">
+              <h3 className="mt-2 mb-0.5 flex items-center gap-1.5 px-2 text-xs font-semibold tracking-wide text-ink-3 uppercase">
                 {t(PART_KEY[g.part])}
-                {g.part === now && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] text-accent normal-case">{t("todo.now")}</span>}
+                {current && <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold text-accent-ink normal-case">{t("todo.now")}</span>}
               </h3>
             )}
-            <ul className="-mx-2">
-              {g.items.map((item) => (
+            <ul>
+              {g.items.map((item, index) => (
                 <Row
                   key={item.key}
                   item={item}
                   shownDone={(item as { shownDone?: boolean }).shownDone ?? item.done}
                   late={isLate(item, nowHHMM)}
+                  featured={current && index === 0}
                   onTap={() => tap(item)}
                 />
               ))}
             </ul>
           </section>
-        ))
+          );
+        })
       )}
 
       {done.length > 0 && (
@@ -165,7 +169,19 @@ export function TodoList({
   );
 }
 
-function Row({ item, shownDone, late, onTap }: { item: TodoItem; shownDone: boolean; late: boolean; onTap: () => void }) {
+function Row({
+  item,
+  shownDone,
+  late,
+  featured,
+  onTap,
+}: {
+  item: TodoItem;
+  shownDone: boolean;
+  late: boolean;
+  featured?: boolean;
+  onTap: () => void;
+}) {
   // Animate only ticks that happen while you watch, not rows that load already done.
   const [loadedDone] = useState(shownDone);
   const pop = shownDone && !loadedDone;
@@ -184,7 +200,7 @@ function Row({ item, shownDone, late, onTap }: { item: TodoItem; shownDone: bool
   const text = (
     <span className="min-w-0 flex-1">
       <span
-        className={`block text-[16px] leading-snug font-semibold transition-colors ${
+        className={`block leading-snug font-semibold transition-colors ${featured ? "text-[18px]" : "text-[16px]"} ${
           shownDone ? "text-ink-3 line-through decoration-2 decoration-accent/60" : ""
         }`}
       >
@@ -195,7 +211,7 @@ function Row({ item, shownDone, late, onTap }: { item: TodoItem; shownDone: bool
   );
 
   const emoji = (
-    <span className={`grid size-10 shrink-0 place-items-center rounded-xl bg-sunken text-xl ${shownDone ? "opacity-60" : ""}`} aria-hidden>
+    <span className={`grid shrink-0 place-items-center rounded-xl bg-sunken ${featured ? "size-12 text-2xl" : "size-10 text-xl"} ${shownDone ? "opacity-60" : ""}`} aria-hidden>
       {item.emoji}
     </span>
   );
@@ -203,8 +219,8 @@ function Row({ item, shownDone, late, onTap }: { item: TodoItem; shownDone: bool
   if (item.counter) {
     const c = item.counter;
     return (
-      <li className={`flex items-center gap-1 rounded-2xl px-2${pop ? " habit-sweep" : ""}`}>
-        <button type="button" onClick={onTap} aria-label={c.plusLabel} className="press flex min-h-16 min-w-0 flex-1 items-center gap-3 text-start">
+      <li className={`flex items-center gap-1 rounded-2xl px-2${featured ? " row-next" : ""}${late ? " row-late" : ""}${pop ? " habit-sweep" : ""}`}>
+        <button type="button" onClick={onTap} aria-label={c.plusLabel} className={`press flex min-w-0 flex-1 items-center gap-3 text-start ${featured ? "min-h-[4.5rem]" : "min-h-16"}`}>
           {box}
           {emoji}
           {text}
@@ -231,12 +247,12 @@ function Row({ item, shownDone, late, onTap }: { item: TodoItem; shownDone: bool
   }
 
   return (
-    <li className={`flex items-center gap-1 rounded-2xl px-2${pop ? " habit-sweep" : ""}`}>
+    <li className={`flex items-center gap-1 rounded-2xl px-2${featured ? " row-next" : ""}${late ? " row-late" : ""}${pop ? " habit-sweep" : ""}`}>
       <button
         type="button"
         onClick={onTap}
         aria-pressed={shownDone}
-        className="press flex min-h-16 min-w-0 flex-1 items-center gap-3 text-start"
+        className={`press flex min-w-0 flex-1 items-center gap-3 text-start ${featured ? "min-h-[4.5rem]" : "min-h-16"}`}
       >
         {box}
         {emoji}
