@@ -78,6 +78,23 @@ export async function ensureSeed(today: Day = todayIn()) {
   });
 }
 
+/** Drop every local row, then put back a blank book. Used when the signed-in person changes. */
+export async function clearLocalBook() {
+  await Promise.all(db.tables.map((table) => table.clear()));
+  await ensureSeed();
+}
+
+/**
+ * Remember who this phone's book belongs to.
+ * A different person gets a blank book before any sync, so the previous rows
+ * are never uploaded to the new account.
+ */
+export async function claimDevice(userId: string) {
+  const last = await db.meta.get("userId");
+  if (last?.value && last.value !== userId) await clearLocalBook();
+  await db.meta.put({ key: "userId", value: userId });
+}
+
 export async function getSettings(): Promise<Settings> {
   const s = await db.settings.get("me");
   if (s) return s;

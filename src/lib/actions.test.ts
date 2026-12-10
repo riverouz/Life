@@ -7,6 +7,8 @@ import {
   addWater,
   deleteSet,
   deleteWeight,
+  claimDevice,
+  clearLocalBook,
   ensureSeed,
   listSets,
   logWeight,
@@ -96,5 +98,25 @@ describe("local actions", () => {
     const live = await listSets();
     expect(live.map((x) => x.minutes ?? x.reps).sort((x, y) => x! - y!)).toEqual([20, 500]);
     expect(live.every((x, i) => i === 0 || live[i - 1].at <= x.at)).toBe(true);
+  });
+
+  it("keeps a first sign-in and wipes the book when a different person signs in", async () => {
+    await ensureSeed(T);
+    await logWeight(T, 105);
+    await claimDevice("person-a");
+    expect((await db.weights.get(T))?.weightKg).toBe(105);
+
+    await claimDevice("person-a");
+    expect((await db.weights.get(T))?.weightKg).toBe(105);
+
+    await claimDevice("person-b");
+    expect(await db.weights.get(T)).toBeUndefined();
+    expect((await db.meta.get("userId"))?.value).toBe("person-b");
+
+    await logWeight(T, 99);
+    await clearLocalBook();
+    expect(await db.weights.get(T)).toBeUndefined();
+    expect(await db.meta.get("userId")).toBeUndefined();
+    expect(await db.habits.count()).toBe(4);
   });
 });

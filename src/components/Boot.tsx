@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { DIRTY_EVENT, ensureSeed } from "@/lib/actions";
-import { db } from "@/lib/db";
+import { claimDevice, clearLocalBook, DIRTY_EVENT, ensureSeed } from "@/lib/actions";
 import { getSupabase } from "@/lib/supabase";
-import { resetCursors, syncOnce } from "@/lib/sync";
+import { syncOnce } from "@/lib/sync";
 import { setSyncRunner, setSyncState } from "@/lib/syncStatus";
 import { applyTheme } from "@/lib/theme";
 
@@ -28,33 +27,31 @@ export function Boot() {
     setSyncState({ configured: !!sb });
     if (!sb) return () => media.removeEventListener("change", onScheme);
 
-    let running = false;
-    let again = false;
-    const run = async () => {
-      if (running) {
-        again = true;
-        return;
-      }
-      running = true;
-      try {
+    // One queue so a sign-out wipe always finishes before the next upload.
+    let chain: Promise<void> = Promise.resolve();
+    const enqueue = (job: () => Promise<void>) => {
+      const run = chain.then(job, job);
+      chain = run.then(
+        () => undefined,
+        () => undefined,
+      );
+      return run;
+    };
+
+    const run = () =>
+      enqueue(async () => {
         const { data } = await sb.auth.getSession();
         const session = data.session;
         setSyncState({ email: session?.user.email ?? null });
         if (!session) return;
+        await claimDevice(session.user.id);
         if (!navigator.onLine) return setSyncState({ phase: "offline" });
         setSyncState({ phase: "syncing" });
         await syncOnce(sb);
         setSyncState({ phase: "idle", lastSyncedAt: new Date().toISOString(), error: null });
-      } catch (e) {
+      }).catch((e: unknown) => {
         setSyncState({ phase: navigator.onLine ? "error" : "offline", error: e instanceof Error ? e.message : String(e) });
-      } finally {
-        running = false;
-        if (again) {
-          again = false;
-          void run();
-        }
-      }
-    };
+      });
     setSyncRunner(run);
 
     let debounce: ReturnType<typeof setTimeout> | undefined;
@@ -70,16 +67,15 @@ export function Boot() {
 
     const { data: auth } = sb.auth.onAuthStateChange((event, session) => {
       // Supabase advises against awaiting its own calls inside this callback.
-      setTimeout(async () => {
-        if (event === "SIGNED_IN" && session) {
-          const last = await db.meta.get("userId");
-          if (last?.value !== session.user.id) {
-            await resetCursors(); // new account on this device: pull everything
-            await db.meta.put({ key: "userId", value: session.user.id });
-          }
-          void run();
+      setTimeout(() => {
+        if (event === "SIGNED_OUT") {
+          void enqueue(async () => {
+            await clearLocalBook();
+            setSyncState({ email: null, phase: "idle" });
+          });
+          return;
         }
-        if (event === "SIGNED_OUT") setSyncState({ email: null, phase: "idle" });
+        if (event === "SIGNED_IN" && session) void run();
       }, 0);
     });
 
