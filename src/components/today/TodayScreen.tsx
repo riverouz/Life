@@ -5,7 +5,7 @@ import { toggleHabit } from "@/lib/actions";
 import { DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
 import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useSettings, useToday, useWeights } from "@/lib/hooks";
 import { celebrationFor } from "@/lib/celebrate";
-import { isDue, scheduleOf } from "@/lib/schedule";
+import { agenda, isDue, scheduleOf } from "@/lib/schedule";
 import { habitStats } from "@/lib/streaks";
 import { toast } from "@/lib/toast";
 import { Card, CardTitle, PageHeader, Skeleton, vibrate } from "../ui";
@@ -26,6 +26,38 @@ const LINES = [
   "Future you says thanks.",
   "Easy wins first. Momentum does the rest.",
 ];
+
+function UpNext({
+  items,
+  onToggle,
+}: {
+  items: { id: string; emoji: string; name: string; time: string; done: boolean }[];
+  onToggle: (id: string) => void;
+}) {
+  if (items.length === 0) return null;
+  return (
+    <Card>
+      <CardTitle>Up next</CardTitle>
+      <ul className="space-y-1">
+        {items.map((item) => (
+          <li key={item.id}>
+            <button
+              type="button"
+              onClick={() => onToggle(item.id)}
+              aria-pressed={item.done}
+              className="flex min-h-12 w-full items-center gap-3 text-left"
+            >
+              <span className={`tabular w-12 font-semibold ${item.done ? "text-ink-3 line-through" : ""}`}>{item.time}</span>
+              <span className={item.done ? "text-ink-3" : "font-medium"}>
+                {item.emoji} {item.name}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
 
 function greeting(tz: string) {
   const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: tz }).format(new Date()));
@@ -81,6 +113,11 @@ export function TodayScreen() {
       />
 
       <CountdownCard settings={settings} today={today} latestKg={latest?.weightKg} />
+
+      <UpNext
+        items={agenda(lists.habits, today, (id) => daysFor(id).has(today))}
+        onToggle={(id) => toggle(id, today)}
+      />
 
       <Card>
         <CardTitle

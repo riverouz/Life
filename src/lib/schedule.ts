@@ -37,6 +37,25 @@ export function previousDue(s: Schedule, day: Day): Day | null {
   return null;
 }
 
+export interface AgendaItem {
+  id: string;
+  emoji: string;
+  name: string;
+  time: string;
+  done: boolean;
+}
+
+/** Due habits that have a time, earliest first. */
+export function agenda(habits: Habit[], today: Day, isDone: (id: string) => boolean): AgendaItem[] {
+  return habits
+    .flatMap((h) => {
+      const s = scheduleOf(h);
+      if (!s.remindAt || !isDue(s, today)) return [];
+      return [{ id: h.id, emoji: h.emoji, name: h.name, time: s.remindAt, done: isDone(h.id) }];
+    })
+    .sort((a, b) => a.time.localeCompare(b.time) || a.name.localeCompare(b.name));
+}
+
 /** Null when it is just every day with no time. The row stays quiet. */
 export function formatSchedule(h: Habit): string | null {
   const s = scheduleOf(h);

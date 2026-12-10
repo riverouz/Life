@@ -7,7 +7,7 @@ import { repeatSession } from "@/lib/actions";
 import { useMachines, useSets, useToday } from "@/lib/hooks";
 import { weekStartOf } from "@/lib/insights";
 import { mmss, stopRest, useRestLeft } from "@/lib/restTimer";
-import { lastSessionBefore, sessionsFor, summarize, workoutDays } from "@/lib/workouts";
+import { kg, lastSessionBefore, sessionsFor, summarize, topWeight, workoutDays } from "@/lib/workouts";
 import { Icon } from "../Icon";
 import { Button, Card, CardTitle, PageHeader, Skeleton } from "../ui";
 import { MachineSheet, MachineSuggestions, type MachineSheetState } from "./MachineSheet";
@@ -212,6 +212,7 @@ function MachineTile({ machine, sets, today, onOpen }: { machine: Machine; sets:
   const sessions = sessionsFor(sets, machine.id);
   const todays = sessions.find((s) => s.day === today);
   const last = sessions.find((s) => s.day < today);
+  const best = machine.kind === "strength" ? sessions.reduce((m, s) => Math.max(m, topWeight(s.sets)), 0) : 0;
   return (
     <li>
       <button
@@ -228,8 +229,10 @@ function MachineTile({ machine, sets, today, onOpen }: { machine: Machine; sets:
           {todays
             ? `✓ ${todays.sets.length} ${machine.kind === "cardio" ? "today" : `set${todays.sets.length === 1 ? "" : "s"} today`}`
             : last
-              ? `${formatDay(last.day, { weekday: "short" })} · ${summarize(last.sets, machine.kind)}`
-              : "Not yet"}
+              ? `${formatDay(last.day, { weekday: "short" })} · ${summarize(last.sets, machine.kind)}${best > 0 ? ` · best ${kg(best)} kg` : ""}`
+              : best > 0
+                ? `best ${kg(best)} kg`
+                : "Not yet"}
         </span>
       </button>
     </li>

@@ -65,12 +65,12 @@ export async function ensureSeed(today: Day = todayIn()) {
       await db.settings.put({ ...DEFAULT_SETTINGS, journeyStart: today, updatedAt: EPOCH, dirty: 1 });
     }
     if ((await db.habits.count()) === 0) {
-      const seed = (id: string, name: string, emoji: string, kind: HabitKind, sortOrder: number): Habit => ({
-        id, name, emoji, kind, sortOrder, startDay: today, archived: false, updatedAt: EPOCH, dirty: 1,
+      const seed = (id: string, name: string, emoji: string, kind: HabitKind, sortOrder: number, remindAt: string | null = null): Habit => ({
+        id, name, emoji, kind, sortOrder, startDay: today, archived: false, remindAt, updatedAt: EPOCH, dirty: 1,
       });
       await db.habits.bulkPut([
         seed(SEED_IDS.water, "Finished my water bottle", "💧", "habit", 0),
-        seed(SEED_IDS.walk, "5-min walk after my 12 PM pill", "🚶", "habit", 1),
+        seed(SEED_IDS.walk, "5-min walk after my 12 PM pill", "🚶", "habit", 1, "12:00"),
         seed(SEED_IDS.whey, "Whey protein", "🥤", "supplement", 0),
         seed(SEED_IDS.creatine, "Creatine", "💪", "supplement", 1),
       ]);

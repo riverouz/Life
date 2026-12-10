@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays, dayRange, daysBetween, monthEnd, todayIn } from "./dates";
+import { agenda } from "./schedule";
 import { habitStats } from "./streaks";
 
 const T = "2026-12-08";
@@ -64,6 +65,17 @@ describe("habitStats", () => {
   it("computes last-30 without punishing an unfinished today", () => {
     const s = habitStats(new Set(dayRange(ago(29), ago(1))), start, T);
     expect(s.last30).toBe(1);
+  });
+
+  it("lists timed habits that are due, earliest first", () => {
+    const habits = [
+      { id: "late", name: "Walk", emoji: "🚶", startDay: ago(3), remindAt: "18:00", frequency: "daily" as const, everyN: 1, days: "0123456" },
+      { id: "off", name: "Gym", emoji: "🏋️", startDay: ago(3), remindAt: "09:00", frequency: "days" as const, everyN: 1, days: "1" },
+      { id: "early", name: "Water", emoji: "💧", startDay: ago(3), remindAt: "10:00", frequency: "daily" as const, everyN: 1, days: "0123456" },
+    ];
+    const items = agenda(habits as never, T, (id) => id === "early");
+    expect(items.map((i) => i.id)).toEqual(["early", "late"]);
+    expect(items[0].done).toBe(true);
   });
 
   it("does not treat an off day as a miss", () => {
