@@ -1,0 +1,275 @@
+"use client";
+
+import { useState } from "react";
+import { toggleHabit } from "@/lib/actions";
+import type { Habit, Machine, WorkoutSet } from "@/lib/db";
+import { addDays, addMonths, formatDay, monthStart, type Day } from "@/lib/dates";
+import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useMachines, useNotes, useSets, useSettings, useToday, useWeights } from "@/lib/hooks";
+import { moodByHabit, moodLabel, weekStartOf, weekStats } from "@/lib/insights";
+import { isDue, scheduleOf } from "@/lib/schedule";
+import { habitStats } from "@/lib/streaks";
+import { summarize, workoutDays } from "@/lib/workouts";
+import { Icon } from "../Icon";
+import { Card, CardTitle, PageHeader, Skeleton, vibrate } from "../ui";
+import { Heatmap, type HeatLevel } from "./Heatmap";
+import { MoodHabitsCard } from "./MoodHabitsCard";
+import { WeekCard } from "./WeekCard";
+
+/** Workouts aren't a daily habit, but "did I move today?" still belongs in the mood comparison. */
+const WORKOUT_ID = "__workout";
+
+function workoutHabit(firstDay: Day): Habit {
+  return { id: WORKOUT_ID, name: "Workout", emoji: "🏋️", kind: "habit", sortOrder: 0, startDay: firstDay, archived: false, updatedAt: "", dirty: 0 };
+}
+
+function workoutLine(day: Day, sets: WorkoutSet[], byId: ReadonlyMap<string, Machine>): string | null {
+  const daySets = sets.filter((s) => s.day === day);
+  if (!daySets.length) return null;
+  const ids = [...new Set(daySets.map((s) => s.machineId))];
+  return ids
+    .map((id) => {
+      const m = byId.get(id);
+      return m ? `${m.emoji} ${m.name} ${summarize(daySets.filter((s) => s.machineId === id), m.kind)}` : null;
+    })
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function level(frac: number): HeatLevel {
+  if (frac <= 0) return 0;
+  if (frac < 0.34) return 1;
+  if (frac < 0.67) return 2;
+  if (frac < 1) return 3;
+  return 4;
+}
+
+export function HistoryScreen() {
+  const today = useToday();
+  const settings = useSettings();
+  const lists = useHabits();
+  const doneDays = useDoneDays();
+  const checkins = useCheckins();
+  const sets = useSets();
+  const machines = useMachines();
+  const weightLogs = useWeights();
+  const notes = useNotes();
+  const [month, setMonth] = useState<Day | null>(null);
+  const [filter, setFilter] = useState<string>("all");
+  const [selected, setSelected] = useState<Day | null>(null);
+
+  if (!today || !settings || !lists || !doneDays || !checkins || !sets || !machines || !weightLogs) {
+    return (
+      <div className="space-y-4 pt-6" aria-busy>
+        <Skeleton className="h-12 w-1/2" />
+        <Skeleton className="h-96" />
+      </div>
+    );
+  }
+
+  const shown = month ?? monthStart(today);
+  const tracked: Habit[] = [...lists.habits, ...(settings.supplementsEnabled ? lists.supplements : [])];
+  const visible = filter === "all" ? lists.habits : tracked.filter((h) => h.id === filter);
+  const daysFor = (id: string) => doneDays.get(id) ?? EMPTY_DAYS;
+  const firstMonth = monthStart(settings.journeyStart < today ? settings.journeyStart : today);
+
+  const dayInfo = (day: Day) => {
+    const eligible = visible.filter((h) => isDue(scheduleOf(h), day));
+    const done = eligible.filter((h) => daysFor(h.id).has(day)).length;
+    return { eligible: eligible.length, done };
+  };
+  const levelOf = (day: Day): HeatLevel | null => {
+    if (day > today) return null;
+    const { eligible, done } = dayInfo(day);
+    if (!eligible) return null;
+    return level(done / eligible);
+  };
+
+  const sel = selected ?? today;
+  const selHabits = tracked.filter((h) => isDue(scheduleOf(h), sel) || daysFor(h.id).has(sel));
+
+  // Insights always look at all habits, whatever the calendar filter says.
+  const allInfo = (day: Day) => {
+    const eligible = lists.habits.filter((h) => isDue(scheduleOf(h), day));
+    return { eligible: eligible.length, done: eligible.filter((h) => daysFor(h.id).has(day)).length };
+  };
+  const allLevelOf = (day: Day): HeatLevel | null => {
+    const { eligible, done } = allInfo(day);
+    return eligible ? level(done / eligible) : null;
+  };
+  const wDays = workoutDays(sets);
+  const describeDay = (day: Day, { withHabits = true, withWorkout = true } = {}) => {
+    const parts: string[] = [];
+    const m = checkins.moods.get(day);
+    if (m != null) parts.push(`Mood ${moodLabel(m)}`);
+    const { eligible, done } = allInfo(day);
+    if (eligible && withHabits) parts.push(`Habits ${done}/${eligible}`);
+    const sl = checkins.sleep.get(day);
+    if (sl != null) parts.push(`Slept ${sl}h`);
+    const meals = checkins.meals.filter((x) => x.day === day);
+    if (meals.length) parts.push(`${meals.filter((x) => x.quality === "healthy").length}/${meals.length} healthy meals`);
+    if (withWorkout && wDays.has(day)) parts.push("Worked out");
+    return parts.join(" · ") || "Nothing logged";
+  };
+
+  const machineById = new Map(machines.map((m) => [m.id, m]));
+  const selWorkout = workoutLine(sel, sets, machineById);
+  const insightInput = {
+    habits: lists.habits,
+    done: doneDays,
+    ...checkins,
+    workoutDays: wDays,
+    weights: new Map(weightLogs.map((w) => [w.day, w.weightKg])),
+  };
+  const ws = weekStartOf(today);
+  const week = weekStats(ws, addDays(ws, 6), today, insightInput);
+  const lastWeek = weekStats(addDays(ws, -7), addDays(ws, -1), today, insightInput);
+  const chartFrom = [addDays(today, -29), settings.journeyStart].sort()[1];
+  const firstWorkout = [...wDays].sort()[0];
+  const lifts = firstWorkout
+    ? moodByHabit([...lists.habits, workoutHabit(firstWorkout)], new Map([...doneDays, [WORKOUT_ID, wDays]]), checkins.moods, today)
+    : moodByHabit(lists.habits, doneDays, checkins.moods, today);
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="History" sub="Every square is a day you showed up for." />
+
+      <WeekCard week={week} last={lastWeek} />
+
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label="Filter by habit">
+        {[{ id: "all", emoji: "✨", name: "All habits" } as const, ...tracked].map((h) => (
+          <button
+            key={h.id}
+            role="tab"
+            aria-selected={filter === h.id}
+            onClick={() => setFilter(h.id)}
+            className={`press min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold whitespace-nowrap ${
+              filter === h.id ? "border-transparent bg-ink text-bg" : "border-line bg-card text-ink-2"
+            }`}
+          >
+            {h.emoji} {h.name}
+          </button>
+        ))}
+      </div>
+
+      <Card>
+        <div className="mb-3 flex items-center justify-between">
+          <button
+            onClick={() => setMonth(addMonths(shown, -1))}
+            disabled={shown <= firstMonth}
+            aria-label="Previous month"
+            className="press grid size-11 place-items-center rounded-full bg-sunken disabled:opacity-30"
+          >
+            <Icon name="chevronLeft" />
+          </button>
+          <h2 className="text-lg font-bold">{formatDay(shown, { month: "long", year: "numeric" })}</h2>
+          <button
+            onClick={() => setMonth(addMonths(shown, 1))}
+            disabled={shown >= monthStart(today)}
+            aria-label="Next month"
+            className="press grid size-11 place-items-center rounded-full bg-sunken disabled:opacity-30"
+          >
+            <Icon name="chevronRight" />
+          </button>
+        </div>
+        <Heatmap
+          month={shown}
+          today={today}
+          selected={sel}
+          levelOf={levelOf}
+          describe={(d) => {
+            const { eligible, done } = dayInfo(d);
+            return eligible ? `${done} of ${eligible} done` : "not tracked";
+          }}
+          onSelect={setSelected}
+        />
+      </Card>
+
+      <Card>
+        <CardTitle>{sel === today ? "Today" : formatDay(sel, { weekday: "long", day: "numeric", month: "long" })}</CardTitle>
+        {notes?.get(sel) && <p className="mb-2 text-[15px]">{notes.get(sel)}</p>}
+        {selHabits.length === 0 ? (
+          notes?.get(sel) ? null : <p className="text-ink-2">Nothing tracked yet on this day.</p>
+        ) : (
+          <>
+            {sel !== today && <p className="mb-2 text-sm text-ink-3">Forgot to log? Tap to fix it.</p>}
+            {(checkins.moods.has(sel) || checkins.sleep.has(sel) || checkins.meals.some((m) => m.day === sel)) && (
+              <p className="mb-2 text-sm text-ink-2">{describeDay(sel, { withHabits: false, withWorkout: false })}</p>
+            )}
+            {selWorkout && <p className="tabular mb-2 text-sm text-ink-2">{selWorkout}</p>}
+            <ul className="divide-y divide-line">
+              {selHabits.map((h) => {
+                const done = daysFor(h.id).has(sel);
+                return (
+                  <li key={h.id}>
+                    <button
+                      onClick={() => {
+                        vibrate();
+                        void toggleHabit(h.id, sel);
+                      }}
+                      aria-pressed={done}
+                      className="press flex min-h-14 w-full items-center gap-3 text-left"
+                    >
+                      <span aria-hidden className="text-xl">
+                        {h.emoji}
+                      </span>
+                      <span className="flex-1 font-medium">{h.name}</span>
+                      <span
+                        className={`grid size-8 place-items-center rounded-full border-2 ${
+                          done ? "border-accent bg-accent text-accent-ink" : "border-line text-transparent"
+                        }`}
+                      >
+                        <Icon name="check" draw={done} className="size-5" />
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+      </Card>
+
+      {settings.showMood && (
+        <MoodHabitsCard
+          from={chartFrom}
+          today={today}
+          moods={checkins.moods}
+          levelOf={allLevelOf}
+          describe={describeDay}
+          lifts={lifts}
+        />
+      )}
+
+      <Card>
+        <CardTitle>Streaks</CardTitle>
+        <ul className="space-y-3">
+          {tracked.map((h) => {
+            const s = habitStats(daysFor(h.id), h.startDay, today, scheduleOf(h));
+            return (
+              <li key={h.id} className="rounded-2xl bg-sunken p-3">
+                <p className="mb-2 font-semibold">
+                  <span aria-hidden>{h.emoji}</span> {h.name}
+                </p>
+                <dl className="tabular grid grid-cols-3 gap-1 text-center">
+                  <Stat label="Current" value={`${s.current}d`} />
+                  <Stat label="Best" value={`${s.best}d`} />
+                  <Stat label="30 days" value={`${Math.round(s.last30 * 100)}%`} />
+                </dl>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-3 text-sm text-ink-3">A missed day ends the streak. A day that is not on the schedule does not.</p>
+      </Card>
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dd className="text-lg font-bold">{value}</dd>
+      <dt className="text-xs text-ink-2">{label}</dt>
+    </div>
+  );
+}

@@ -1,0 +1,143 @@
+"use client";
+
+import { useLiveQuery } from "dexie-react-hooks";
+import { useSyncExternalStore } from "react";
+import { liveQuery } from "dexie";
+import { listSets } from "./actions";
+import { db, type Habit, type MealQuality, type MealSlot, type Settings } from "./db";
+import { DEFAULT_TZ, todayIn, type Day } from "./dates";
+
+function subscribeClock(cb: () => void) {
+  const id = setInterval(cb, 30_000);
+  document.addEventListener("visibilitychange", cb);
+  return () => {
+    clearInterval(id);
+    document.removeEventListener("visibilitychange", cb);
+  };
+}
+
+// Settings: one app-lifetime subscription instead of one per component. Next keeps
+// pages you left alive but hidden (React <Activity>), which pauses their effects;
+// with a per-component query, a page coming back would flash stale settings
+// (e.g. a card you just switched off) for a frame. This store never pauses.
+let settingsNow: Settings | undefined;
+let settingsSub: { unsubscribe(): void } | null = null;
+const settingsListeners = new Set<() => void>();
+
+function subscribeSettings(cb: () => void) {
+  settingsSub ??= liveQuery(() => db.settings.get("me")).subscribe({
+    next: (s) => {
+      settingsNow = s
+        ? {
+            ...s,
+            showNotes: s.showNotes !== false,
+            remindersEnabled: s.remindersEnabled !== false,
+            workoutGoalDays: s.workoutGoalDays >= 1 && s.workoutGoalDays <= 7 ? s.workoutGoalDays : 3,
+          }
+        : s;
+      settingsListeners.forEach((l) => l());
+    },
+  });
+  settingsListeners.add(cb);
+  return () => settingsListeners.delete(cb);
+}
+
+export function useSettings(): Settings | undefined {
+  return useSyncExternalStore(subscribeSettings, () => settingsNow, () => undefined);
+}
+
+/** Today in the user's timezone; null during server render. Rolls over at local midnight. */
+export function useToday(): Day | null {
+  const tz = useSettings()?.timezone ?? DEFAULT_TZ;
+  return useSyncExternalStore(subscribeClock, () => todayIn(tz), () => null);
+}
+
+const byOrder = (a: Habit, b: Habit) => a.sortOrder - b.sortOrder;
+
+/** Active habits (and supplements, when switched on), in display order. */
+export function useHabits(opts: { includeArchived?: boolean } = {}) {
+  return useLiveQuery(async () => {
+    const all = await db.habits.toArray();
+    const visible = all.filter((h) => opts.includeArchived || !h.archived);
+    return {
+      habits: visible.filter((h) => h.kind === "habit").sort(byOrder),
+      supplements: visible.filter((h) => h.kind === "supplement").sort(byOrder),
+    };
+  }, [opts.includeArchived]);
+}
+
+/** habitId -> set of days it was done. (A few habits × a year ≈ 2k rows: just load them.) */
+export function useDoneDays() {
+  return useLiveQuery(async () => {
+    const map = new Map<string, Set<Day>>();
+    await db.habitLogs.each((l) => {
+      if (!l.done) return;
+      if (!map.has(l.habitId)) map.set(l.habitId, new Set());
+      map.get(l.habitId)!.add(l.day);
+    });
+    return map;
+  }, []);
+}
+
+export const EMPTY_DAYS: ReadonlySet<Day> = new Set();
+
+export function useWater(day: Day | null) {
+  return useLiveQuery(async () => (day ? ((await db.water.get(day)) ?? null) : undefined), [day]);
+}
+
+/** All non-deleted weigh-ins, oldest first. */
+export function useWeights() {
+  return useLiveQuery(async () => (await db.weights.orderBy("day").toArray()).filter((w) => !w.deleted), []);
+}
+
+/** Everything the insights need, as day-keyed maps. Small data: load it all. */
+export function useCheckins() {
+  return useLiveQuery(async () => {
+    const [moods, sleep, meals, water] = await Promise.all([
+      db.moods.toArray(),
+      db.sleep.toArray(),
+      db.meals.toArray(),
+      db.water.toArray(),
+    ]);
+    return {
+      moods: new Map(moods.flatMap((m) => (m.mood != null ? [[m.day, m.mood] as const] : []))),
+      sleep: new Map(sleep.flatMap((s) => (s.hours != null ? [[s.day, s.hours] as const] : []))),
+      meals: meals.filter((m) => m.quality != null),
+      water: new Map(water.map((w) => [w.day, { count: w.count, goal: w.goal }] as const)),
+    };
+  }, []);
+}
+
+/** One day's check-ins, for the Today cards. */
+export function useDayCheckin(day: Day | null) {
+  return useLiveQuery(async () => {
+    if (!day) return undefined;
+    const [mood, sleep, meals] = await Promise.all([
+      db.moods.get(day),
+      db.sleep.get(day),
+      db.meals.where("day").equals(day).toArray(),
+    ]);
+    return {
+      mood: mood?.mood ?? null,
+      sleep: sleep?.hours ?? null,
+      meals: Object.fromEntries(meals.map((m) => [m.slot, m.quality])) as Partial<Record<MealSlot, MealQuality | null>>,
+    };
+  }, [day]);
+}
+
+/** Gym machines in display order (archived ones last, flagged). */
+export function useNotes() {
+  return useLiveQuery(async () => {
+    const rows = await db.notes.toArray();
+    return new Map(rows.flatMap((n) => (n.body ? [[n.day, n.body] as const] : [])));
+  }, []);
+}
+
+export function useMachines() {
+  return useLiveQuery(async () => (await db.machines.toArray()).sort((a, b) => a.sortOrder - b.sortOrder), []);
+}
+
+/** Every live workout set, oldest first. Even years of sets are small. */
+export function useSets() {
+  return useLiveQuery(listSets, []);
+}

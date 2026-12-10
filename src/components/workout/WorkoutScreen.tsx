@@ -1,0 +1,261 @@
+"use client";
+
+import { useState } from "react";
+import type { Machine } from "@/lib/db";
+import { addDays, formatDay } from "@/lib/dates";
+import { repeatSession, updateSettings } from "@/lib/actions";
+import { useMachines, useSets, useSettings, useToday } from "@/lib/hooks";
+import { weekStartOf } from "@/lib/insights";
+import { mmss, stopRest, useRest } from "@/lib/restTimer";
+import { kg, lastSessionBefore, sessionsFor, summarize, topWeight, workoutDays } from "@/lib/workouts";
+import { Icon } from "../Icon";
+import { Button, Card, CardTitle, PageHeader, Skeleton } from "../ui";
+import { MachineSheet, MachineSuggestions, type MachineSheetState } from "./MachineSheet";
+import { RestRing } from "./RestRing";
+import { SetSheet } from "./SetSheet";
+
+const DAY_LETTERS = ["S", "S", "M", "T", "W", "T", "F"]; // Sat-first
+
+export function WorkoutScreen() {
+  const today = useToday();
+  const settings = useSettings();
+  const machines = useMachines();
+  const sets = useSets();
+  const rest = useRest();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [machineSheet, setMachineSheet] = useState<MachineSheetState>(null);
+  // First-time setup stays open while you tap every machine you own.
+  const [settingUp, setSettingUp] = useState(false);
+
+  if (!today || !machines || !sets) {
+    return (
+      <div className="space-y-4 pt-6" aria-busy>
+        <Skeleton className="h-12 w-1/2" />
+        <Skeleton className="h-28" />
+        <Skeleton className="h-64" />
+      </div>
+    );
+  }
+
+  const active = machines.filter((m) => !m.archived);
+  const byId = new Map(machines.map((m) => [m.id, m]));
+  const days = workoutDays(sets);
+  const ws = weekStartOf(today);
+  const week = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
+  const thisWeek = week.filter((d) => days.has(d)).length;
+  const goal = settings && settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3;
+  const todaySets = sets.filter((s) => s.day === today);
+  const previous = lastSessionBefore(sets, today);
+  const liveIds = new Set(active.map((m) => m.id));
+  const previousSets = previous?.sets.filter((s) => liveIds.has(s.machineId)) ?? [];
+  const todayMachines = [...new Set(todaySets.map((s) => s.machineId))];
+  const recentDays = [...days].filter((d) => d < today).sort().reverse().slice(0, 6);
+  const open = openId ? (byId.get(openId) ?? null) : null;
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Workout" sub="Even one set counts." />
+
+      <Card>
+        <CardTitle>This week</CardTitle>
+        <div className="flex items-end gap-2">
+          <p className="figure text-5xl font-bold">{thisWeek}</p>
+          <p className="tabular pb-1.5 text-lg text-ink-2">of {goal}</p>
+        </div>
+        <p className="mt-1 text-[15px] text-ink-2">
+          {thisWeek === 0 ? "One machine, one set, and it counts." : thisWeek >= goal ? "Week's aim is done." : `${goal - thisWeek} to go.`}
+        </p>
+        <div className="mt-4 flex items-center justify-between gap-1">
+          {week.map((d, i) => {
+            const did = days.has(d);
+            return (
+              <div key={d} className="flex flex-col items-center gap-1">
+                <span
+                  className={`grid size-10 place-items-center rounded-full text-sm font-bold ${
+                    did ? "bg-accent text-accent-ink" : d === today ? "ring-2 ring-accent text-ink" : "bg-sunken text-ink-3"
+                  }`}
+                  aria-label={`${formatDay(d, { weekday: "long" })}: ${did ? "worked out" : "no workout"}`}
+                >
+                  {did ? <Icon name="check" className="size-5" /> : DAY_LETTERS[i]}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-4 flex items-center gap-2">
+          <span className="text-sm text-ink-2">Aim</span>
+          <button
+            aria-label="Fewer gym days"
+            onClick={() => updateSettings({ workoutGoalDays: Math.max(1, goal - 1) })}
+            className="press grid size-11 place-items-center rounded-xl bg-sunken text-lg font-bold"
+          >
+            −
+          </button>
+          <span className="tabular min-w-6 text-center text-lg font-bold">{goal}</span>
+          <button
+            aria-label="More gym days"
+            onClick={() => updateSettings({ workoutGoalDays: Math.min(7, goal + 1) })}
+            className="press grid size-11 place-items-center rounded-xl bg-sunken text-lg font-bold"
+          >
+            +
+          </button>
+        </div>
+      </Card>
+
+      {todaySets.length === 0 && previous && previousSets.length > 0 && (
+        <Card>
+          <CardTitle>Same as last time</CardTitle>
+          <p className="mb-3 text-[15px] text-ink-2">
+            {formatDay(previous.day, { weekday: "long", day: "numeric", month: "short" })}
+            {[...new Set(previousSets.map((s) => s.machineId))].map((id) => {
+              const m = byId.get(id);
+              return m ? ` · ${m.emoji} ${m.name}` : "";
+            })}
+          </p>
+          <Button
+            onClick={() => void repeatSession(today, previousSets, liveIds)}
+            className="w-full"
+          >
+            Log it again
+          </Button>
+        </Card>
+      )}
+
+      {todayMachines.length > 0 && (
+        <Card>
+          <CardTitle right={<span className="tabular text-sm font-semibold text-ink-2">{todaySets.length} set{todaySets.length === 1 ? "" : "s"}</span>}>
+            Today&apos;s workout
+          </CardTitle>
+          <ul className="space-y-1.5">
+            {todayMachines.map((id) => {
+              const m = byId.get(id);
+              if (!m) return null;
+              return (
+                <li key={id} className="tabular flex justify-between gap-3">
+                  <span>
+                    {m.emoji} {m.name}
+                  </span>
+                  <span className="font-semibold">{summarize(todaySets.filter((s) => s.machineId === id), m.kind)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
+
+      <Card>
+        <CardTitle>My gym</CardTitle>
+        {active.length === 0 || settingUp ? (
+          <div>
+            <p className="mb-3 text-ink-2">
+              {active.length === 0 ? "Which machines do you have at home? Tap each one you own." : `${active.length} added. Anything else?`}
+            </p>
+            <MachineSuggestions existing={machines} onAdded={() => setSettingUp(true)} />
+            <div className="mt-3 flex items-center justify-between">
+              <button onClick={() => setMachineSheet({ mode: "add" })} className="min-h-11 font-semibold text-accent">
+                + Something else
+              </button>
+              {active.length > 0 && (
+                <Button onClick={() => setSettingUp(false)} className="min-h-11">
+                  Done
+                </Button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <ul className="grid grid-cols-2 gap-2">
+            {active.map((m) => (
+              <MachineTile key={m.id} machine={m} sets={sets} today={today} onOpen={() => setOpenId(m.id)} />
+            ))}
+            <li>
+              <button
+                onClick={() => setMachineSheet({ mode: "add" })}
+                className="flex min-h-24 w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-line font-semibold text-ink-2 press"
+              >
+                <Icon name="plus" /> Add machine
+              </button>
+            </li>
+          </ul>
+        )}
+      </Card>
+
+      {recentDays.length > 0 && (
+        <Card>
+          <CardTitle>Recent workouts</CardTitle>
+          <ul className="divide-y divide-line">
+            {recentDays.map((d) => {
+              const daySets = sets.filter((s) => s.day === d);
+              const ids = [...new Set(daySets.map((s) => s.machineId))];
+              return (
+                <li key={d} className="py-2.5">
+                  <p className="font-semibold">{formatDay(d, { weekday: "long", day: "numeric", month: "short" })}</p>
+                  {ids.map((id) => {
+                    const m = byId.get(id);
+                    return m ? (
+                      <p key={id} className="tabular text-[15px] text-ink-2">
+                        {m.emoji} {m.name}: {summarize(daySets.filter((s) => s.machineId === id), m.kind)}
+                      </p>
+                    ) : null;
+                  })}
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
+
+      {rest != null && !open && (
+        <div className="above-dock fixed inset-x-0 z-20 mx-auto flex w-fit items-center gap-3 rounded-full bg-ink py-2 pr-2 pl-4 text-bg" role="timer">
+          <RestRing progress={rest.progress} />
+          <span className="tabular font-bold">{rest.left === 0 ? "Go" : `Rest ${mmss(rest.left)}`}</span>
+          <button onClick={stopRest} className="press min-h-10 rounded-full bg-bg/15 px-3 text-sm font-semibold">
+            Skip
+          </button>
+        </div>
+      )}
+
+      <SetSheet
+        machine={open}
+        sets={sets}
+        today={today}
+        onClose={() => setOpenId(null)}
+        onEdit={(m: Machine) => {
+          setOpenId(null);
+          setMachineSheet({ mode: "edit", machine: m });
+        }}
+      />
+      <MachineSheet state={machineSheet} onClose={() => setMachineSheet(null)} existing={machines} />
+    </div>
+  );
+}
+
+function MachineTile({ machine, sets, today, onOpen }: { machine: Machine; sets: ReturnType<typeof useSets> & object; today: string; onOpen: () => void }) {
+  const sessions = sessionsFor(sets, machine.id);
+  const todays = sessions.find((s) => s.day === today);
+  const last = sessions.find((s) => s.day < today);
+  const best = machine.kind === "strength" ? sessions.reduce((m, s) => Math.max(m, topWeight(s.sets)), 0) : 0;
+  return (
+    <li>
+      <button
+        onClick={onOpen}
+        className={`flex min-h-24 w-full flex-col items-start justify-between gap-1 rounded-2xl border p-3 text-left press ${
+          todays ? "border-transparent bg-accent-soft" : "border-line bg-card"
+        }`}
+      >
+        <span className="text-2xl" aria-hidden>
+          {machine.emoji}
+        </span>
+        <span className="leading-tight font-semibold">{machine.name}</span>
+        <span className="tabular text-xs text-ink-2">
+          {todays
+            ? `✓ ${todays.sets.length} ${machine.kind === "cardio" ? "today" : `set${todays.sets.length === 1 ? "" : "s"} today`}`
+            : last
+              ? `${formatDay(last.day, { weekday: "short" })} · ${summarize(last.sets, machine.kind)}${best > 0 ? ` · best ${kg(best)} kg` : ""}`
+              : best > 0
+                ? `best ${kg(best)} kg`
+                : "Not yet"}
+        </span>
+      </button>
+    </li>
+  );
+}

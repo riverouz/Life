@@ -1,0 +1,91 @@
+// Calendar days are plain "YYYY-MM-DD" strings in the user's timezone.
+// All arithmetic happens on UTC midnights so DST (or the lack of it) can't bite.
+
+export const DEFAULT_TZ = "Asia/Baghdad";
+const DAY_MS = 86_400_000;
+
+export type Day = string; // YYYY-MM-DD
+
+/** Today's calendar date in `tz` (default Baghdad). */
+export function todayIn(tz: string = DEFAULT_TZ, now: Date = new Date()): Day {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const get = (type: string) => parts.find((p) => p.type === type)!.value;
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+export function parseDay(day: Day): Date {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
+}
+
+export function toDay(date: Date): Day {
+  return date.toISOString().slice(0, 10);
+}
+
+export function addDays(day: Day, n: number): Day {
+  return toDay(new Date(parseDay(day).getTime() + n * DAY_MS));
+}
+
+/** Whole days from a to b (positive when b is later). */
+export function daysBetween(a: Day, b: Day): number {
+  return Math.round((parseDay(b).getTime() - parseDay(a).getTime()) / DAY_MS);
+}
+
+/** 0 = Sunday … 6 = Saturday */
+export function weekday(day: Day): number {
+  return parseDay(day).getUTCDay();
+}
+
+export function formatDay(day: Day, opts: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat("en-GB", { ...opts, timeZone: "UTC" }).format(parseDay(day));
+}
+
+/** Inclusive list of days from `from` to `to`. */
+export function dayRange(from: Day, to: Day): Day[] {
+  const out: Day[] = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) out.push(d);
+  return out;
+}
+
+export function monthStart(day: Day): Day {
+  return `${day.slice(0, 7)}-01`;
+}
+
+export function addMonths(day: Day, n: number): Day {
+  const d = parseDay(day);
+  return toDay(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1)));
+}
+
+export function monthEnd(day: Day): Day {
+  return addDays(addMonths(day, 1), -1);
+}
+
+/** The real instant of `hh:mm` on `day` in `tz`. */
+export function zonedTime(day: Day, hhmm: string, tz: string): Date {
+  const [y, m, d] = day.split("-").map(Number);
+  const [hh, mm] = hhmm.split(":").map(Number);
+  let utc = Date.UTC(y, m - 1, d, hh, mm);
+  const format = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  for (let i = 0; i < 3; i++) {
+    const parts = format.formatToParts(new Date(utc));
+    const get = (type: string) => Number(parts.find((p) => p.type === type)!.value);
+    const shown = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"));
+    const want = Date.UTC(y, m - 1, d, hh, mm);
+    if (shown === want) break;
+    utc += want - shown;
+  }
+  return new Date(utc);
+}

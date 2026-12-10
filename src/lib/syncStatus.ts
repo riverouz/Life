@@ -1,0 +1,37 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+
+export interface SyncState {
+  configured: boolean; // Supabase env vars present
+  email: string | null; // signed-in account
+  phase: "idle" | "syncing" | "error" | "offline";
+  lastSyncedAt: string | null;
+  error: string | null;
+}
+
+const INITIAL: SyncState = { configured: false, email: null, phase: "idle", lastSyncedAt: null, error: null };
+let state = INITIAL;
+const listeners = new Set<() => void>();
+
+export function setSyncState(patch: Partial<SyncState>) {
+  state = { ...state, ...patch };
+  listeners.forEach((l) => l());
+}
+
+export function useSyncState(): SyncState {
+  return useSyncExternalStore(
+    (cb) => (listeners.add(cb), () => listeners.delete(cb)),
+    () => state,
+    () => INITIAL,
+  );
+}
+
+let runner: (() => void) | null = null;
+export function setSyncRunner(fn: (() => void) | null) {
+  runner = fn;
+}
+/** Ask the sync loop to run now (no-op when signed out / not configured). */
+export function requestSync() {
+  runner?.();
+}

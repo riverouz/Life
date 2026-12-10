@@ -1,0 +1,327 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Table } from "dexie";
+import {
+  db,
+  logKey,
+  mealKey,
+  type Habit,
+  type HabitLog,
+  type Machine,
+  type MealLog,
+  type MoodLog,
+  type Settings,
+  type SleepLog,
+  type WaterLog,
+  type WeightLog,
+  type DayNote,
+  type WorkoutSet,
+} from "./db";
+
+// Pull, then push. Newest `updatedAt` wins. Tables are pushed in FK order.
+// v2 tables (workouts, meals, sleep, mood…) plug in by adding one entry here.
+
+type Row = Record<string, unknown>;
+type Local = { updatedAt: string; dirty: 0 | 1 };
+
+interface Spec<T extends Local> {
+  remote: string;
+  local: Table<T, string>;
+  onConflict: string;
+  toRemote: (l: T) => Row;
+  fromRemote: (r: Row) => Omit<T, "dirty">;
+}
+
+const num = (v: unknown) => (v == null ? null : Number(v));
+
+const settingsSpec: Spec<Settings> = {
+  remote: "settings",
+  local: db.settings,
+  onConflict: "user_id",
+  toRemote: (s) => ({
+    wedding_date: s.weddingDate,
+    journey_start: s.journeyStart,
+    height_cm: s.heightCm,
+    start_weight_kg: s.startWeightKg,
+    goal_weight_kg: s.goalWeightKg,
+    water_goal: s.waterGoal,
+    water_unit: s.waterUnit,
+    water_unit_ml: s.waterUnitMl,
+    supplements_enabled: s.supplementsEnabled,
+    show_mood: s.showMood,
+    show_sleep: s.showSleep,
+    show_meals: s.showMeals,
+    show_notes: s.showNotes !== false,
+    reminders_enabled: s.remindersEnabled !== false,
+    workout_goal_days: s.workoutGoalDays >= 1 && s.workoutGoalDays <= 7 ? s.workoutGoalDays : 3,
+    timezone: s.timezone,
+    updated_at: s.updatedAt,
+  }),
+  fromRemote: (r) => ({
+    id: "me",
+    weddingDate: r.wedding_date as string,
+    journeyStart: (r.journey_start as string) ?? (r.wedding_date as string),
+    heightCm: Number(r.height_cm),
+    startWeightKg: Number(r.start_weight_kg),
+    goalWeightKg: num(r.goal_weight_kg),
+    waterGoal: Number(r.water_goal),
+    waterUnit: r.water_unit as Settings["waterUnit"],
+    waterUnitMl: Number(r.water_unit_ml),
+    supplementsEnabled: Boolean(r.supplements_enabled),
+    showMood: r.show_mood !== false,
+    showSleep: r.show_sleep !== false,
+    showMeals: r.show_meals !== false,
+    showNotes: r.show_notes !== false,
+    remindersEnabled: r.reminders_enabled == null ? true : Boolean(r.reminders_enabled),
+    workoutGoalDays: Number(r.workout_goal_days) >= 1 && Number(r.workout_goal_days) <= 7 ? Number(r.workout_goal_days) : 3,
+    timezone: r.timezone as string,
+    updatedAt: r.updated_at as string,
+  }),
+};
+
+const habitsSpec: Spec<Habit> = {
+  remote: "habits",
+  local: db.habits,
+  onConflict: "user_id,id",
+  toRemote: (h) => ({
+    id: h.id,
+    name: h.name,
+    emoji: h.emoji,
+    kind: h.kind,
+    sort_order: h.sortOrder,
+    start_day: h.startDay,
+    archived: h.archived,
+    remind_at: h.remindAt ?? null,
+    frequency: h.frequency ?? "daily",
+    every_n: h.everyN ?? 1,
+    days: h.days ?? "0123456",
+    updated_at: h.updatedAt,
+  }),
+  fromRemote: (r) => ({
+    id: r.id as string,
+    name: r.name as string,
+    emoji: r.emoji as string,
+    kind: r.kind as Habit["kind"],
+    sortOrder: Number(r.sort_order),
+    startDay: r.start_day as string,
+    archived: Boolean(r.archived),
+    remindAt: typeof r.remind_at === "string" ? r.remind_at : null,
+    frequency: r.frequency === "interval" || r.frequency === "days" ? r.frequency : "daily",
+    everyN: Number(r.every_n) || 1,
+    days: typeof r.days === "string" ? r.days : "0123456",
+    updatedAt: r.updated_at as string,
+  }),
+};
+
+const habitLogsSpec: Spec<HabitLog> = {
+  remote: "habit_logs",
+  local: db.habitLogs,
+  onConflict: "user_id,habit_id,day",
+  toRemote: (l) => ({ habit_id: l.habitId, day: l.day, done: l.done, updated_at: l.updatedAt }),
+  fromRemote: (r) => ({
+    key: logKey(r.habit_id as string, r.day as string),
+    habitId: r.habit_id as string,
+    day: r.day as string,
+    done: Boolean(r.done),
+    updatedAt: r.updated_at as string,
+  }),
+};
+
+const waterSpec: Spec<WaterLog> = {
+  remote: "water_logs",
+  local: db.water,
+  onConflict: "user_id,day",
+  toRemote: (w) => ({ day: w.day, count: w.count, goal: w.goal, updated_at: w.updatedAt }),
+  fromRemote: (r) => ({
+    day: r.day as string,
+    count: Number(r.count),
+    goal: Number(r.goal),
+    updatedAt: r.updated_at as string,
+  }),
+};
+
+const weightsSpec: Spec<WeightLog> = {
+  remote: "weight_logs",
+  local: db.weights,
+  onConflict: "user_id,day",
+  toRemote: (w) => ({ day: w.day, weight_kg: w.weightKg, deleted: w.deleted, updated_at: w.updatedAt }),
+  fromRemote: (r) => ({
+    day: r.day as string,
+    weightKg: Number(r.weight_kg),
+    deleted: Boolean(r.deleted),
+    updatedAt: r.updated_at as string,
+  }),
+};
+
+const moodsSpec: Spec<MoodLog> = {
+  remote: "mood_logs",
+  local: db.moods,
+  onConflict: "user_id,day",
+  toRemote: (m) => ({ day: m.day, mood: m.mood, updated_at: m.updatedAt }),
+  fromRemote: (r) => ({ day: r.day as string, mood: num(r.mood) as MoodLog["mood"], updatedAt: r.updated_at as string }),
+};
+
+const mealsSpec: Spec<MealLog> = {
+  remote: "meal_logs",
+  local: db.meals,
+  onConflict: "user_id,day,slot",
+  toRemote: (m) => ({ day: m.day, slot: m.slot, quality: m.quality, updated_at: m.updatedAt }),
+  fromRemote: (r) => ({
+    key: mealKey(r.day as string, r.slot as MealLog["slot"]),
+    day: r.day as string,
+    slot: r.slot as MealLog["slot"],
+    quality: (r.quality as MealLog["quality"]) ?? null,
+    updatedAt: r.updated_at as string,
+  }),
+};
+
+const sleepSpec: Spec<SleepLog> = {
+  remote: "sleep_logs",
+  local: db.sleep,
+  onConflict: "user_id,day",
+  toRemote: (s) => ({ day: s.day, hours: s.hours, updated_at: s.updatedAt }),
+  fromRemote: (r) => ({ day: r.day as string, hours: num(r.hours), updatedAt: r.updated_at as string }),
+};
+
+const machinesSpec: Spec<Machine> = {
+  remote: "machines",
+  local: db.machines,
+  onConflict: "user_id,id",
+  toRemote: (m) => ({
+    id: m.id,
+    name: m.name,
+    emoji: m.emoji,
+    kind: m.kind,
+    sort_order: m.sortOrder,
+    archived: m.archived,
+    updated_at: m.updatedAt,
+  }),
+  fromRemote: (r) => ({
+    id: r.id as string,
+    name: r.name as string,
+    emoji: r.emoji as string,
+    kind: r.kind as Machine["kind"],
+    sortOrder: Number(r.sort_order),
+    archived: Boolean(r.archived),
+    updatedAt: r.updated_at as string,
+  }),
+};
+
+const setsSpec: Spec<WorkoutSet> = {
+  remote: "workout_sets",
+  local: db.sets,
+  onConflict: "user_id,id",
+  toRemote: (s) => ({
+    id: s.id,
+    day: s.day,
+    machine_id: s.machineId,
+    at: s.at,
+    reps: s.reps,
+    weight_kg: s.weightKg,
+    minutes: s.minutes,
+    deleted: s.deleted,
+    updated_at: s.updatedAt,
+  }),
+  fromRemote: (r) => ({
+    id: r.id as string,
+    day: r.day as string,
+    machineId: r.machine_id as string,
+    at: r.at as string,
+    reps: num(r.reps),
+    weightKg: num(r.weight_kg),
+    minutes: num(r.minutes),
+    deleted: Boolean(r.deleted),
+    updatedAt: r.updated_at as string,
+  }),
+};
+
+const notesSpec: Spec<DayNote> = {
+  remote: "day_notes",
+  local: db.notes,
+  onConflict: "user_id,day",
+  toRemote: (n) => ({ day: n.day, body: n.body, updated_at: n.updatedAt }),
+  fromRemote: (r) => ({
+    day: r.day as string,
+    body: String(r.body ?? "").slice(0, 280),
+    updatedAt: r.updated_at as string,
+  }),
+};
+
+// Order matters: parents before children (habits → habit_logs, machines → workout_sets).
+export const SPECS = [
+  settingsSpec,
+  habitsSpec,
+  habitLogsSpec,
+  waterSpec,
+  weightsSpec,
+  moodsSpec,
+  mealsSpec,
+  sleepSpec,
+  machinesSpec,
+  setsSpec,
+  notesSpec,
+] as unknown as Spec<Local>[];
+
+const PAGE = 1000;
+const cursorKey = (t: string) => `cursor:${t}`;
+
+async function pull<T extends Local>(sb: SupabaseClient, spec: Spec<T>) {
+  let cursor = (await db.meta.get(cursorKey(spec.remote)))?.value ?? "1970-01-01T00:00:00Z";
+  for (;;) {
+    const { data, error } = await sb
+      .from(spec.remote)
+      .select("*")
+      .gt("server_updated_at", cursor)
+      .order("server_updated_at", { ascending: true })
+      .limit(PAGE);
+    if (error) throw error;
+    if (!data.length) return;
+
+    await db.transaction("rw", spec.local, db.meta, async () => {
+      for (const row of data) {
+        const incoming = spec.fromRemote(row);
+        const key = spec.local.schema.primKey.keyPath as string;
+        const mine = await spec.local.get((incoming as Row)[key] as string);
+        // Remote wins unless this device has a newer unpushed edit.
+        if (!mine || !mine.dirty || Date.parse(mine.updatedAt) <= Date.parse(incoming.updatedAt)) {
+          await spec.local.put({ ...incoming, dirty: 0 } as T);
+        }
+      }
+      cursor = data[data.length - 1].server_updated_at as string;
+      await db.meta.put({ key: cursorKey(spec.remote), value: cursor });
+    });
+    if (data.length < PAGE) return;
+  }
+}
+
+async function push<T extends Local>(sb: SupabaseClient, spec: Spec<T>) {
+  const rows = await spec.local.where("dirty").equals(1).toArray();
+  for (let i = 0; i < rows.length; i += PAGE) {
+    const batch = rows.slice(i, i + PAGE);
+    const { error } = await sb.from(spec.remote).upsert(batch.map(spec.toRemote), { onConflict: spec.onConflict });
+    if (error) throw error;
+    const keyPath = spec.local.schema.primKey.keyPath as string;
+    await db.transaction("rw", spec.local, async () => {
+      for (const sent of batch) {
+        const k = (sent as unknown as Row)[keyPath] as string;
+        const now = await spec.local.get(k);
+        // Only clear the flag if nothing changed while we were uploading.
+        if (now && now.updatedAt === sent.updatedAt) await spec.local.update(k, { dirty: 0 } as never);
+      }
+    });
+  }
+}
+
+export async function syncOnce(sb: SupabaseClient) {
+  for (const spec of SPECS) await pull(sb, spec);
+  for (const spec of SPECS) await push(sb, spec);
+}
+
+/** Forget pull cursors (e.g. a different account signed in) so the next sync pulls everything. */
+export async function resetCursors() {
+  await db.meta.where("key").startsWith("cursor:").delete();
+}
+
+export async function pendingCount(): Promise<number> {
+  const counts = await Promise.all(SPECS.map((s) => s.local.where("dirty").equals(1).count()));
+  return counts.reduce((a, b) => a + b, 0);
+}

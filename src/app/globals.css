@@ -1,0 +1,324 @@
+@import "tailwindcss";
+
+/* Theme follows <html data-theme>, set before paint by the inline script in layout.tsx. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+  /* Paper sits just under the white cards. Small gray text clears 4.5:1 on both. */
+  --bg: #f4f2ec;
+  --card: #ffffff;
+  --sunken: #e7e3da;
+  --line: #d9d4ca;
+  --ink: #1c2421;
+  --ink-2: #5a6560;
+  --ink-3: #686e6a;
+  --accent: #247661;
+  --accent-ink: #ffffff;
+  --accent-soft: #e2f2ec;
+  --warm: #9c6116; /* missed day: still amber, readable on paper */
+  --warm-soft: #fbf0df;
+  --rose: #b04a6c; /* two misses: warm rose, not alarm-red */
+  --rose-soft: #f9e6ec;
+  /* History heatmap: one hue, same green as the buttons. */
+  --heat-0: #ebe8e1;
+  --heat-1: #72c2ab;
+  --heat-2: #3d9d82;
+  --heat-3: #247661;
+  --heat-4: #1a5e4e;
+  --heat-ink-strong: #ffffff;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0c100f;
+  --card: #171d1b;
+  --sunken: #222a27;
+  --line: #313b37;
+  --ink: #eef2f0;
+  --ink-2: #a3ada8;
+  --ink-3: #909a94;
+  --accent: #4cc0a2;
+  --accent-ink: #08211b;
+  --accent-soft: #1a4036;
+  --warm: #e5ac58;
+  --warm-soft: #33270f;
+  --rose: #ec93b0;
+  --rose-soft: #3a1d27;
+  --heat-0: #222a28;
+  --heat-1: #1f5a4c;
+  --heat-2: #2a7f6a;
+  --heat-3: #3daa8c;
+  --heat-4: #6fd6b8;
+  --heat-ink-strong: #08211b;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-warm: var(--warm);
+  --color-warm-soft: var(--warm-soft);
+  --color-rose: var(--rose);
+  --color-rose-soft: var(--rose-soft);
+  --font-sans: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html {
+  background: var(--bg);
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  overscroll-behavior-y: none;
+}
+
+/* 16px inputs: stops iOS from zooming in when you tap a field. */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Big counts use the phone's plain face so the figures read sharper than the rounded labels. */
+.figure {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+:root {
+  --motion-press: 90ms;
+  --motion-confirm: 220ms;
+  --motion-travel: 320ms;
+  --motion-celebrate: 480ms;
+  --ease-press: cubic-bezier(0.3, 0, 0.7, 1);
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* One press for every control. Color still changes when motion is reduced. */
+.press {
+  transition:
+    transform var(--motion-press) var(--ease-press),
+    background-color var(--motion-confirm) var(--ease-settle),
+    border-color var(--motion-confirm) var(--ease-settle),
+    color var(--motion-confirm) var(--ease-settle),
+    opacity var(--motion-confirm) var(--ease-settle);
+}
+.press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.knob {
+  transition: transform var(--motion-confirm) var(--ease-settle);
+}
+
+/* The check draws on. Resting state is the finished mark, so Reduce Motion still shows it. */
+.check-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: check-draw var(--motion-confirm) var(--ease-settle);
+}
+@keyframes check-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+.water-ring {
+  transition: stroke-dashoffset var(--motion-confirm) var(--ease-settle);
+}
+.water-pulse {
+  animation: water-pulse var(--motion-confirm) var(--ease-settle);
+}
+@keyframes water-pulse {
+  0% { stroke-width: 8; }
+  45% { stroke-width: 11; }
+  100% { stroke-width: 8; }
+}
+
+@keyframes pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+.animate-pop {
+  animation: pop var(--motion-confirm) var(--ease-settle);
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.animate-sheet {
+  animation: sheet-up var(--motion-travel) var(--ease-settle);
+}
+
+@keyframes toast-in {
+  from { transform: translateY(-120%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.animate-toast {
+  animation: toast-in var(--motion-travel) var(--ease-settle);
+}
+@keyframes toast-out {
+  to { transform: translateY(-120%); opacity: 0; }
+}
+.toast-out {
+  animation: toast-out var(--motion-travel) var(--ease-settle) forwards;
+}
+
+@keyframes rise {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.animate-rise {
+  animation: rise var(--motion-confirm) var(--ease-settle);
+}
+
+@keyframes page-forward {
+  from { opacity: 0.4; transform: translateX(28px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes page-back {
+  from { opacity: 0.4; transform: translateX(-28px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Floating tab bar. The pill slides to the tab you picked. */
+.dock {
+  position: fixed;
+  z-index: 30;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 0 12px calc(10px + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.dock-bar {
+  pointer-events: auto;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  max-width: 28rem;
+  height: 68px;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: 0 12px 32px rgb(28 36 33 / 0.12);
+}
+[data-theme="dark"] .dock-bar {
+  box-shadow: 0 16px 36px rgb(0 0 0 / 0.45);
+}
+.dock-pill {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  width: 20%;
+  transition: transform var(--motion-travel) var(--ease-settle);
+}
+.dock-pill::before {
+  content: "";
+  display: block;
+  height: 100%;
+  margin: 0 5px;
+  border-radius: 18px;
+  background: var(--accent-soft);
+}
+.dock-link {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 68px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-3);
+  transition: color var(--motion-confirm) var(--ease-settle);
+}
+.dock-link[aria-current="page"] {
+  color: var(--accent);
+}
+.pb-dock {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+.above-dock {
+  bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+/* The dim and the sheet share one travel, in and out. */
+.sheet::backdrop {
+  background: rgb(0 0 0 / 0.4);
+  opacity: 0;
+  transition: opacity var(--motion-travel) var(--ease-settle);
+}
+.sheet.sheet-in::backdrop {
+  opacity: 1;
+}
+.sheet-panel {
+  transform: translateY(100%);
+  transition: transform var(--motion-travel) var(--ease-settle);
+}
+.sheet.sheet-in .sheet-panel {
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .press {
+    transition: none;
+  }
+  .press:active:not(:disabled) {
+    transform: none;
+  }
+  .knob,
+  .check-draw,
+  .water-ring,
+  .water-pulse,
+  .animate-pulse,
+  .animate-rise,
+  .animate-toast,
+  .toast-out,
+  .animate-pop,
+  .animate-sheet {
+    animation: none;
+    transition: none;
+  }
+  .sheet::backdrop,
+  .sheet-panel,
+  .dock-pill,
+  .dock-link {
+    transition: none;
+  }
+}
