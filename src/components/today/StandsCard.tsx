@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { addStand } from "@/lib/actions";
 import type { Day } from "@/lib/dates";
 import { useStand } from "@/lib/hooks";
@@ -11,6 +12,17 @@ export function StandsCard({ today, goal }: { today: Day; goal: number }) {
   const log = useStand(today);
   const count = log?.count ?? 0;
   const hit = count >= goal;
+  const [tick, setTick] = useState(false);
+  const ready = useRef(false);
+  useEffect(() => {
+    if (!ready.current) {
+      ready.current = true;
+      return;
+    }
+    setTick(false);
+    const frame = requestAnimationFrame(() => setTick(true));
+    return () => cancelAnimationFrame(frame);
+  }, [count]);
 
   const add = (d: number) => {
     vibrate(d > 0 ? "tap" : "tick");
@@ -28,7 +40,7 @@ export function StandsCard({ today, goal }: { today: Day; goal: number }) {
     <Card>
       <CardTitle
         right={
-          <span className="tabular text-sm font-semibold text-ink-2">
+          <span className={`tabular text-sm font-semibold text-ink-2${tick ? " figure-tick" : ""}`}>
             {count}/{goal}
           </span>
         }

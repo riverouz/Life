@@ -191,7 +191,7 @@ export function TodayScreen() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="stage space-y-4">
       <PageHeader
         sub={formatDay(today, { weekday: "long", day: "numeric", month: "long" })}
         title={greeting(settings.timezone || DEFAULT_TZ)}

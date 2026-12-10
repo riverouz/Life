@@ -134,7 +134,7 @@ export function HistoryScreen() {
     : moodByHabit(lists.habits, doneDays, checkins.moods, today);
 
   return (
-    <div className="space-y-4">
+    <div className="stage space-y-4">
       <PageHeader title="History" sub="Every square is a day you showed up for." />
 
       <WeekCard week={week} last={lastWeek} />

@@ -30,7 +30,7 @@ export function SettingsScreen() {
   const all = [...lists.habits, ...lists.supplements];
 
   return (
-    <div className="space-y-4">
+    <div className="stage space-y-4">
       <PageHeader title="Settings" sub="Set it once, then forget it." />
 
       <Card>

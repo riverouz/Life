@@ -77,7 +77,9 @@ html {
 }
 
 body {
-  background: var(--bg);
+  background:
+    radial-gradient(90% 42% at 50% -12%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 68%),
+    var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
   overscroll-behavior-y: none;
@@ -134,6 +136,80 @@ button {
 }
 .press:active:not(:disabled) {
   transform: scale(0.97);
+}
+
+/* Cards sit a little off the paper, so the stack reads as layers. */
+.lift {
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.7) inset,
+    0 10px 28px rgb(28 36 33 / 0.06);
+}
+[data-theme="dark"] .lift {
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.32);
+}
+
+.hero {
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 58%),
+    var(--card);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+}
+
+.journey-fill {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 62%, white));
+  transition: width 640ms var(--ease-settle);
+}
+.journey-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent);
+  transform: translateX(-120%);
+  animation: sheen 1.6s var(--ease-settle) 280ms both;
+}
+@keyframes sheen {
+  to { transform: translateX(120%); }
+}
+
+/* Today’s cards arrive one after another, once, when the page opens. */
+.stage > * {
+  animation: rise 420ms var(--ease-settle) both;
+}
+.stage > *:nth-child(2) { animation-delay: 40ms; }
+.stage > *:nth-child(3) { animation-delay: 80ms; }
+.stage > *:nth-child(4) { animation-delay: 120ms; }
+.stage > *:nth-child(5) { animation-delay: 150ms; }
+.stage > *:nth-child(n + 6) { animation-delay: 180ms; }
+
+.figure-tick {
+  display: inline-block;
+  animation: figure-tick var(--motion-confirm) var(--ease-settle);
+}
+@keyframes figure-tick {
+  from { transform: translateY(8px); opacity: 0.35; }
+  to { transform: none; opacity: 1; }
+}
+
+.check-pop {
+  animation: pop var(--motion-celebrate) var(--ease-settle);
+}
+.check-burst {
+  position: relative;
+}
+.check-burst::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 999px;
+  border: 2px solid var(--accent);
+  animation: burst var(--motion-celebrate) var(--ease-settle);
+  pointer-events: none;
+}
+@keyframes burst {
+  from { transform: scale(0.55); opacity: 0.85; }
+  to { transform: scale(1.55); opacity: 0; }
 }
 
 .knob {
@@ -203,11 +279,11 @@ button {
 }
 
 @keyframes page-forward {
-  from { opacity: 0.4; transform: translateX(28px); }
+  from { opacity: 0.55; transform: translateX(16px); }
   to { opacity: 1; transform: none; }
 }
 @keyframes page-back {
-  from { opacity: 0.4; transform: translateX(-28px); }
+  from { opacity: 0.55; transform: translateX(-16px); }
   to { opacity: 1; transform: none; }
 }
 
@@ -230,12 +306,15 @@ button {
   height: 68px;
   margin: 0 auto;
   overflow: hidden;
-  border: 1px solid var(--line);
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
   border-radius: 24px;
-  background: var(--card);
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
   box-shadow: 0 12px 32px rgb(28 36 33 / 0.12);
 }
 [data-theme="dark"] .dock-bar {
+  background: color-mix(in srgb, var(--card) 78%, transparent);
   box-shadow: 0 16px 36px rgb(0 0 0 / 0.45);
 }
 .dock-pill {
@@ -244,7 +323,18 @@ button {
   bottom: 6px;
   left: 0;
   width: 20%;
-  transition: transform var(--motion-travel) var(--ease-settle);
+  transition: transform 460ms cubic-bezier(0.22, 1.15, 0.36, 1);
+}
+.dock-icon {
+  transition: transform var(--motion-confirm) var(--ease-settle);
+}
+.dock-icon-on {
+  animation: dock-hop var(--motion-confirm) var(--ease-settle);
+}
+@keyframes dock-hop {
+  0% { transform: translateY(3px) scale(0.86); }
+  55% { transform: translateY(-3px) scale(1.08); }
+  100% { transform: none; }
 }
 .dock-pill::before {
   content: "";
@@ -311,14 +401,25 @@ button {
   .animate-toast,
   .toast-out,
   .animate-pop,
-  .animate-sheet {
+  .animate-sheet,
+  .stage > *,
+  .figure-tick,
+  .check-pop,
+  .check-burst::after,
+  .journey-fill::after,
+  .dock-icon-on {
     animation: none;
-    transition: none;
+  }
+  .stage > * {
+    opacity: 1;
+    transform: none;
   }
   .sheet::backdrop,
   .sheet-panel,
   .dock-pill,
-  .dock-link {
+  .dock-link,
+  .journey-fill,
+  .dock-icon {
     transition: none;
   }
 }

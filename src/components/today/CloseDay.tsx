@@ -13,6 +13,7 @@ export interface CloseItem {
 /** The short list of what still makes today count. */
 export function CloseDay({ evening, items }: { evening: boolean; items: CloseItem[] }) {
   const closed = items.filter((item) => item.done).length;
+  const pct = items.length ? (closed / items.length) * 100 : 0;
   return (
     <Card>
       <CardTitle
@@ -24,6 +25,16 @@ export function CloseDay({ evening, items }: { evening: boolean; items: CloseIte
       >
         {evening ? "Close the day" : "Today so far"}
       </CardTitle>
+      <div
+        className="mb-3 h-1.5 overflow-hidden rounded-full bg-sunken"
+        role="progressbar"
+        aria-label={evening ? "Day closed" : "Today so far"}
+        aria-valuenow={closed}
+        aria-valuemin={0}
+        aria-valuemax={items.length}
+      >
+        <div className="journey-fill h-full rounded-full" style={{ width: `${pct}%` }} />
+      </div>
       <p className="figure text-4xl font-bold">
         {closed}
         <span className="text-xl text-ink-2"> of {items.length}</span>
