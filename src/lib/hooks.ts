@@ -33,6 +33,7 @@ function subscribeSettings(cb: () => void) {
             showNotes: s.showNotes !== false,
             remindersEnabled: s.remindersEnabled !== false,
             workoutGoalDays: s.workoutGoalDays >= 1 && s.workoutGoalDays <= 7 ? s.workoutGoalDays : 3,
+            standEveryMin: s.standEveryMin === 45 || s.standEveryMin === 60 || s.standEveryMin === 90 ? s.standEveryMin : 0,
           }
         : s;
       settingsListeners.forEach((l) => l());

@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { setDayNote, toggleHabit } from "@/lib/actions";
+import { addWater, setDayNote, toggleHabit } from "@/lib/actions";
 import { DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
-import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useNotes, useSettings, useToday, useWeights } from "@/lib/hooks";
+import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useNotes, useSettings, useToday, useWater, useWeights } from "@/lib/hooks";
 import { celebrationFor } from "@/lib/celebrate";
 import { agenda, isDue, scheduleOf } from "@/lib/schedule";
 import { habitStats } from "@/lib/streaks";
 import { toast } from "@/lib/toast";
+import { offerUndo } from "@/lib/undo";
 import { Card, CardTitle, PageHeader, Skeleton, vibrate } from "../ui";
 import { WeightSheet } from "../WeightSheet";
 import { CheckinCard } from "./CheckinCard";
+import { CloseDay } from "./CloseDay";
 import { CountdownCard } from "./CountdownCard";
 import { HabitRow } from "./HabitRow";
 import { MealsCard } from "./MealsCard";
@@ -41,6 +43,7 @@ function DayLine({ day, saved }: { day: Day; saved: string }) {
         onBlur={() => {
           if (text.trim() !== saved) void setDayNote(day, text);
         }}
+        id="day-line"
         className="mt-2 min-h-12 w-full rounded-2xl border border-line bg-card px-4 text-base outline-none"
       />
     </label>
@@ -71,6 +74,69 @@ function UpNext({
   );
 }
 
+function isEvening(tz: string) {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: tz }).format(new Date()));
+  return hour >= 17 || hour < 5;
+}
+
+function closeItems(input: {
+  habitsDone: number;
+  habitsTotal: number;
+  waterCount: number;
+  waterGoal: number;
+  waterUnit: string;
+  weightKg: number | null;
+  hasNote: boolean;
+  sleepHours: number | null | undefined;
+  onHabits: () => void;
+  onWater: () => void;
+  onWeight: () => void;
+  onNote: () => void;
+  onSleep: () => void;
+}) {
+  const habitsLeft = Math.max(0, input.habitsTotal - input.habitsDone);
+  const items = [
+    {
+      id: "habits",
+      label: "Habits",
+      done: input.habitsTotal === 0 || habitsLeft === 0,
+      detail: input.habitsTotal === 0 ? "None due" : habitsLeft === 0 ? "Done" : `${habitsLeft} left`,
+      onOpen: input.onHabits,
+    },
+    {
+      id: "water",
+      label: "Water",
+      done: input.waterCount >= input.waterGoal,
+      detail: `${input.waterCount}/${input.waterGoal}`,
+      onOpen: input.onWater,
+    },
+    {
+      id: "weight",
+      label: "Weight",
+      done: input.weightKg != null,
+      detail: input.weightKg != null ? `${input.weightKg.toFixed(1)} kg` : "Log",
+      onOpen: input.onWeight,
+    },
+    {
+      id: "line",
+      label: "A line",
+      done: input.hasNote,
+      detail: input.hasNote ? "Written" : "Empty",
+      onOpen: input.onNote,
+    },
+  ];
+  if (input.sleepHours !== undefined) {
+    items.push({
+      id: "sleep",
+      label: "Sleep",
+      done: input.sleepHours != null,
+      detail: input.sleepHours != null ? `${input.sleepHours} h` : "Log",
+      onOpen: input.onSleep,
+    });
+  }
+  return items;
+}
+
 function greeting(tz: string) {
   const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: tz }).format(new Date()));
   return h < 5 ? "Still up?" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
@@ -84,6 +150,7 @@ export function TodayScreen() {
   const weights = useWeights();
   const checkin = useDayCheckin(today);
   const notes = useNotes();
+  const water = useWater(today);
   const [weightOpen, setWeightOpen] = useState(false);
 
   if (!today || !settings || !lists || !doneDays || !weights || !checkin) {
@@ -109,8 +176,11 @@ export function TodayScreen() {
   const toggle = async (id: string, day: Day) => {
     vibrate();
     const wasDone = daysFor(id).has(day);
-    await toggleHabit(id, day);
+    const nowDone = await toggleHabit(id, day);
     const habit = lists.habits.find((h) => h.id === id);
+    offerUndo(nowDone ? `Ticked ${habit?.name ?? "That habit"}` : `Cleared ${habit?.name ?? "That habit"}`, async () => {
+      await toggleHabit(id, day);
+    });
     if (wasDone || day !== today || !habit) return; // only cheer fresh ticks of real habits
     const after = new Set(daysFor(id)).add(day);
     const plan = scheduleOf(habit);
@@ -127,12 +197,35 @@ export function TodayScreen() {
 
       <CountdownCard settings={settings} today={today} latestKg={latest?.weightKg} />
 
+      <CloseDay
+        evening={isEvening(settings.timezone || DEFAULT_TZ)}
+        items={closeItems({
+          habitsDone: doneCount,
+          habitsTotal: total,
+          waterCount: water?.count ?? 0,
+          waterGoal: settings.waterGoal,
+          waterUnit: settings.waterUnit,
+          weightKg: todayWeight?.weightKg ?? null,
+          hasNote: Boolean(notes?.get(today)),
+          sleepHours: settings.showSleep ? checkin.sleep : undefined,
+          onHabits: () => document.getElementById("habits")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+          onWater: async () => {
+            const before = water?.count ?? 0;
+            const after = await addWater(today, 1);
+            if (after !== before) offerUndo("Added a glass", async () => { await addWater(today, before - after); });
+          },
+          onWeight: () => setWeightOpen(true),
+          onNote: () => document.getElementById("day-line")?.focus(),
+          onSleep: () => document.getElementById("checkin")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+        })}
+      />
+
       <UpNext
         items={agenda(lists.habits, today, (id) => daysFor(id).has(today)).filter((item) => item.id !== next?.id)}
         onToggle={(id) => toggle(id, today)}
       />
 
-      <Card>
+      <Card id="habits">
         <CardTitle
           right={
             <span className="tabular text-sm font-semibold text-ink-2">

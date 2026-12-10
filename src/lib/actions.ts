@@ -47,6 +47,7 @@ export const DEFAULT_SETTINGS: Omit<Settings, "journeyStart" | "updatedAt" | "di
   showNotes: true,
   remindersEnabled: true,
   workoutGoalDays: 3,
+  standEveryMin: 0,
   timezone: DEFAULT_TZ,
 };
 

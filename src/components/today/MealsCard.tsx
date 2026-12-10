@@ -3,6 +3,7 @@
 import { setMeal } from "@/lib/actions";
 import { MEAL_SLOTS, type MealQuality, type MealSlot } from "@/lib/db";
 import type { Day } from "@/lib/dates";
+import { offerUndo } from "@/lib/undo";
 import { Card, CardTitle, vibrate } from "../ui";
 
 const OPTIONS: { q: MealQuality; emoji: string; label: string; on: string }[] = [
@@ -44,7 +45,11 @@ export function MealsCard({ today, meals }: { today: Day; meals: Partial<Record<
                     aria-label={`${SLOT_LABEL[slot]}: ${o.label}`}
                     onClick={() => {
                       vibrate();
-                      void setMeal(today, slot, on ? null : o.q);
+                      const next = on ? null : o.q;
+                      void setMeal(today, slot, next);
+                      offerUndo(next == null ? "Cleared meal" : "Saved meal", async () => {
+                        await setMeal(today, slot, meals[slot] ?? null);
+                      });
                     }}
                     className={`flex min-h-12 flex-col items-center justify-center rounded-xl press ${on ? o.on : "bg-sunken"}`}
                   >

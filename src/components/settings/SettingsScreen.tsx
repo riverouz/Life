@@ -94,6 +94,19 @@ export function SettingsScreen() {
           Pings at the time you set, only on days that habit is due. Install Life and sign in so it can still ping when the app is closed.
         </p>
         {settings.remindersEnabled && <ReminderPermission />}
+        <Row label="Stand up">
+          <Segmented
+            value={String(settings.standEveryMin === 45 || settings.standEveryMin === 60 || settings.standEveryMin === 90 ? settings.standEveryMin : 0)}
+            options={[
+              { value: "0", label: "Off" },
+              { value: "45", label: "45m" },
+              { value: "60", label: "60m" },
+              { value: "90", label: "90m" },
+            ]}
+            onChange={(v) => updateSettings({ standEveryMin: Number(v) })}
+          />
+        </Row>
+        <p className="mt-2 text-sm text-ink-3">For the long desk days. It pings while Life is open.</p>
       </Card>
 
       <Card>

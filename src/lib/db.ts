@@ -31,6 +31,8 @@ export interface Settings {
   remindersEnabled: boolean;
   /** How many workout days count as a full week. */
   workoutGoalDays: number;
+  /** Minutes between stand-up pings. 0 is off. */
+  standEveryMin: number;
   timezone: string;
   updatedAt: string;
   dirty: Dirty;

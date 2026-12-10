@@ -4,6 +4,7 @@ import { setMood, setSleep } from "@/lib/actions";
 import type { Mood } from "@/lib/db";
 import type { Day } from "@/lib/dates";
 import { MOODS } from "@/lib/insights";
+import { offerUndo } from "@/lib/undo";
 import { Card, CardTitle, vibrate } from "../ui";
 
 const SLEEP = [
@@ -29,7 +30,7 @@ export function CheckinCard({
   showSleep: boolean;
 }) {
   return (
-    <Card>
+    <Card id="checkin">
       <CardTitle>Check-in</CardTitle>
 
       {showMood && (
@@ -46,7 +47,11 @@ export function CheckinCard({
                   aria-pressed={on}
                   onClick={() => {
                     vibrate();
-                    void setMood(today, on ? null : m.value);
+                    const next = on ? null : m.value;
+                    void setMood(today, next);
+                    offerUndo(next == null ? "Cleared mood" : "Saved mood", async () => {
+                      await setMood(today, mood);
+                    });
                   }}
                   className={`flex min-h-[68px] flex-col items-center justify-center gap-0.5 rounded-2xl press ${
                     on ? "bg-accent-soft ring-2 ring-accent" : "bg-sunken"
@@ -87,7 +92,11 @@ export function CheckinCard({
                   aria-label={`${s.label === "<5" ? "Less than 5" : s.label === "9+" ? "9 or more" : s.label} hours`}
                   onClick={() => {
                     vibrate();
-                    void setSleep(today, on ? null : s.hours);
+                    const next = on ? null : s.hours;
+                    void setSleep(today, next);
+                    offerUndo(next == null ? "Cleared sleep" : "Saved sleep", async () => {
+                      await setSleep(today, sleep);
+                    });
                   }}
                   className={`tabular min-h-12 rounded-xl text-[17px] font-semibold press ${
                     on ? "bg-accent text-accent-ink" : "bg-sunken text-ink"

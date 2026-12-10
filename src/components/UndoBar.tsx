@@ -1,0 +1,19 @@
+"use client";
+
+import { runUndo, useUndo } from "@/lib/undo";
+
+/** Sits under the toast. One tap puts the last log back. */
+export function UndoBar() {
+  const item = useUndo();
+  if (!item) return null;
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center px-4 pt-safe">
+      <div className="pointer-events-auto flex min-h-12 max-w-md items-center gap-3 rounded-2xl border border-line bg-card px-4 text-ink shadow-none">
+        <span className="min-w-0 flex-1 text-sm font-semibold">{item.label}</span>
+        <button onClick={() => void runUndo()} className="press min-h-10 rounded-xl bg-accent px-3 text-sm font-semibold text-accent-ink">
+          Undo
+        </button>
+      </div>
+    </div>
+  );
+}

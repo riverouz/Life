@@ -5,6 +5,7 @@ import { addDays, DEFAULT_TZ, zonedTime, type Day } from "@/lib/dates";
 import type { Habit } from "@/lib/db";
 import { useDoneDays, useHabits, useSettings, useToday } from "@/lib/hooks";
 import { savePushSubscription } from "@/lib/push";
+import { standDue } from "@/lib/stand";
 import { isDue, scheduleOf } from "@/lib/schedule";
 
 const CATCH_UP_MS = 20 * 60 * 1000;
@@ -42,6 +43,32 @@ export function Reminders() {
     return () => window.clearTimeout(timer);
   }, [today, settings, lists, doneDays]);
 
+  useEffect(() => {
+    const every = settings?.standEveryMin ?? 0;
+    if (!every || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    try {
+      if (!sessionStorage.getItem("life-stand")) sessionStorage.setItem("life-stand", String(Date.now()));
+    } catch {
+      return;
+    }
+    const id = window.setInterval(() => {
+      let last = 0;
+      try {
+        last = Number(sessionStorage.getItem("life-stand") || 0);
+      } catch {
+        return;
+      }
+      if (!standDue(last, Date.now(), every)) return;
+      try {
+        sessionStorage.setItem("life-stand", String(Date.now()));
+      } catch {
+        return;
+      }
+      void notify("Stand up", "You've been at the desk.");
+    }, 30_000);
+    return () => window.clearInterval(id);
+  }, [settings?.standEveryMin]);
+
   return null;
 }
 
@@ -77,6 +104,23 @@ async function armAhead(
     } catch {
       return;
     }
+  }
+}
+
+async function notify(title: string, body: string) {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (reg) {
+      await reg.showNotification(title, { body, tag: "life-stand" });
+      return;
+    }
+  } catch {
+    // Fall through to the page notification.
+  }
+  try {
+    new Notification(title, { body, tag: "life-stand" });
+  } catch {
+    // Permission can change between the check and the call.
   }
 }
 
