@@ -3,9 +3,23 @@
 import type { Settings } from "@/lib/db";
 import { daysBetween, formatDay, type Day } from "@/lib/dates";
 import { useI18n } from "@/lib/useI18n";
-import { Card } from "../ui";
+import type { ReactNode } from "react";
 
-export function CountdownCard({ settings, today, latestKg }: { settings: Settings; today: Day; latestKg?: number }) {
+export function CountdownCard({
+  settings,
+  today,
+  latestKg,
+  greeting,
+  dateLabel,
+  ring,
+}: {
+  settings: Settings;
+  today: Day;
+  latestKg?: number;
+  greeting: string;
+  dateLabel: string;
+  ring: ReactNode;
+}) {
   const { t } = useI18n();
   const left = daysBetween(today, settings.weddingDate);
   const span = Math.max(1, daysBetween(settings.journeyStart, settings.weddingDate));
@@ -20,9 +34,17 @@ export function CountdownCard({ settings, today, latestKg }: { settings: Setting
   else headline = t("wedding.married");
 
   return (
-    <Card className="banner relative overflow-hidden">
+    <section className="banner banner-bleed relative overflow-hidden">
+      <div className="hero-in">
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
+          <p className="banner-kicker">{dateLabel}</p>
+          <p className="mt-1 text-[2rem] leading-none font-bold tracking-tight">{greeting}</p>
+        </div>
+        {ring}
+      </div>
+      <div className="mt-5 flex items-end justify-between gap-3">
+        <div className="min-w-0">
           <p className="banner-kicker">{t("wedding.kicker")}</p>
           <p className="figure mt-1 text-5xl font-bold tracking-tight">{headline}</p>
           {left > 1 && (
@@ -35,7 +57,7 @@ export function CountdownCard({ settings, today, latestKg }: { settings: Setting
             </p>
           )}
         </div>
-        <span className="text-5xl" aria-hidden>
+        <span className="pb-1 text-4xl" aria-hidden>
           💍
         </span>
       </div>
@@ -58,6 +80,7 @@ export function CountdownCard({ settings, today, latestKg }: { settings: Setting
           )}
         </div>
       </div>
-    </Card>
+      </div>
+    </section>
   );
 }

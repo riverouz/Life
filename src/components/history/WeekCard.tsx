@@ -36,6 +36,9 @@ export function WeekCard({ week, last }: { week: WeekStats; last: WeekStats }) {
           {t("week.habits", { done: week.habitsDone, n: week.habitsPossible })}
         </p>
       </div>
+      <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-sunken" aria-hidden>
+        <div className="journey-fill h-full rounded-full" style={{ width: `${now ?? 0}%` }} />
+      </div>
       {compare && <p className="mt-1 text-[15px] text-ink-2">{compare}</p>}
       <dl className="tabular mt-4 grid grid-cols-2 gap-2">
         <Tile label={t("week.water")} value={week.waterDays ? t("week.waterVal", { hit: week.waterGoalDays, n: week.waterDays }) : t("week.dash")} />

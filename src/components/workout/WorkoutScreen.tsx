@@ -240,11 +240,11 @@ function MachineTile({ machine, sets, today, onOpen }: { machine: Machine; sets:
     <li>
       <button
         onClick={onOpen}
-        className={`flex min-h-24 w-full flex-col items-start justify-between gap-1 rounded-2xl border p-3 text-left press ${
+        className={`lift flex min-h-32 w-full flex-col items-start justify-between gap-1 rounded-3xl border p-4 text-start press ${
           todays ? "border-transparent bg-accent-soft" : "border-line bg-card"
         }`}
       >
-        <span className="text-2xl" aria-hidden>
+        <span className="text-4xl" aria-hidden>
           {machine.emoji}
         </span>
         <span className="leading-tight font-semibold">{machine.name}</span>

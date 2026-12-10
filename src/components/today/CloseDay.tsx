@@ -1,7 +1,5 @@
 "use client";
 
-import { Card, CardTitle } from "../ui";
-
 export interface CloseItem {
   id: string;
   label: string;
@@ -10,53 +8,26 @@ export interface CloseItem {
   onOpen: () => void;
 }
 
-/** The short list of what still makes today count. */
-export function CloseDay({ items, title, ofLabel }: { items: CloseItem[]; title: string; ofLabel: string }) {
-  const closed = items.filter((item) => item.done).length;
-  const pct = items.length ? (closed / items.length) * 100 : 0;
+/** One chip per piece of the day. Tap a chip to do that thing. */
+export function CloseDay({ items, title }: { items: CloseItem[]; title: string; ofLabel?: string }) {
   return (
-    <Card>
-      <CardTitle
-        right={
-          <span className="tabular text-sm font-semibold text-ink-2">
-            {closed}/{items.length}
-          </span>
-        }
-      >
-        {title}
-      </CardTitle>
-      <div
-        className="mb-3 h-1.5 overflow-hidden rounded-full bg-sunken"
-        role="progressbar"
-        aria-label={title}
-        aria-valuenow={closed}
-        aria-valuemin={0}
-        aria-valuemax={items.length}
-      >
-        <div className="journey-fill h-full rounded-full" style={{ width: `${pct}%` }} />
-      </div>
-      <p className="figure text-4xl font-bold">
-        {closed}
-        <span className="text-xl text-ink-2"> {ofLabel}</span>
-      </p>
-      <ul className="mt-3 divide-y divide-line">
+    <div>
+      <h2 className="mb-2 px-1 text-sm font-semibold tracking-wide text-ink-2 uppercase">{title}</h2>
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="list" aria-label={title}>
         {items.map((item) => (
-          <li key={item.id}>
-            <button onClick={item.onOpen} className="press flex min-h-12 w-full items-center gap-3 text-start" disabled={item.done && item.id !== "water"}>
-              <span
-                aria-hidden
-                className={`grid size-7 place-items-center rounded-full border-2 text-sm ${
-                  item.done ? "border-accent bg-accent text-accent-ink" : "border-line text-transparent"
-                }`}
-              >
-                ✓
-              </span>
-              <span className="flex-1 font-medium">{item.label}</span>
-              <span className={`tabular text-sm ${item.done ? "text-ink-3" : "font-semibold text-accent"}`}>{item.detail}</span>
-            </button>
-          </li>
+          <button
+            key={item.id}
+            type="button"
+            role="listitem"
+            onClick={item.onOpen}
+            disabled={item.done && item.id !== "water"}
+            className={`chip press shrink-0 ${item.done ? "chip-on" : ""}`}
+          >
+            <span className="text-sm font-semibold">{item.label}</span>
+            <span className={`tabular text-sm ${item.done ? "opacity-80" : "font-semibold text-accent"}`}>{item.detail}</span>
+          </button>
         ))}
-      </ul>
-    </Card>
+      </div>
+    </div>
   );
 }

@@ -1,18 +1,20 @@
 /** A ring that fills as the day gets closed. The number in the middle is how many are done. */
-export function DayRing({ done, total, label }: { done: number; total: number; label: string }) {
+export function DayRing({ done, total, label, onDark = false }: { done: number; total: number; label: string; onDark?: boolean }) {
   const r = 26;
   const c = 2 * Math.PI * r;
   const frac = total ? Math.min(1, done / total) : 0;
+  const track = onDark ? "rgb(255 255 255 / 0.28)" : "var(--sunken)";
+  const ink = onDark ? "#f4faf7" : "var(--accent)";
   return (
-    <div className="relative grid size-[4.75rem] shrink-0 place-items-center" role="img" aria-label={label}>
+    <div className={`relative grid size-[4.75rem] shrink-0 place-items-center${onDark ? " ring-on-dark" : ""}`} role="img" aria-label={label}>
       <svg viewBox="0 0 68 68" className="size-full -rotate-90" aria-hidden>
-        <circle cx="34" cy="34" r={r} fill="none" stroke="var(--sunken)" strokeWidth="6" />
+        <circle cx="34" cy="34" r={r} fill="none" stroke={track} strokeWidth="6" />
         <circle
           cx="34"
           cy="34"
           r={r}
           fill="none"
-          stroke="var(--accent)"
+          stroke={ink}
           strokeWidth="6"
           strokeLinecap="round"
           strokeDasharray={c}
@@ -22,7 +24,7 @@ export function DayRing({ done, total, label }: { done: number; total: number; l
       </svg>
       <span className="figure absolute text-xl font-bold">
         {done}
-        <span className="text-xs font-semibold text-ink-3">/{total}</span>
+        <span className={`text-xs font-semibold ${onDark ? "text-white/70" : "text-ink-3"}`}>/{total}</span>
       </span>
     </div>
   );

@@ -11,7 +11,7 @@ import { displayName, greetingKey, type Key } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
-import { Card, CardTitle, PageHeader, Skeleton, vibrate } from "../ui";
+import { Card, CardTitle, Skeleton, vibrate } from "../ui";
 import { WeightSheet } from "../WeightSheet";
 import { CheckinCard } from "./CheckinCard";
 import { CloseDay } from "./CloseDay";
@@ -212,15 +212,14 @@ export function TodayScreen() {
 
   return (
     <div className="stage space-y-4">
-      <PageHeader
-        sub={formatDay(today, { weekday: "long", day: "numeric", month: "long" })}
-        title={t(greetingKey(hourIn(settings.timezone || DEFAULT_TZ)))}
-        right={
-          <DayRing done={closed} total={items.length} label={t(evening ? "close.evening" : "close.now")} />
-        }
+      <CountdownCard
+        settings={settings}
+        today={today}
+        latestKg={latest?.weightKg}
+        greeting={t(greetingKey(hourIn(settings.timezone || DEFAULT_TZ)))}
+        dateLabel={formatDay(today, { weekday: "long", day: "numeric", month: "long" })}
+        ring={<DayRing done={closed} total={items.length} label={t(evening ? "close.evening" : "close.now")} onDark />}
       />
-
-      <CountdownCard settings={settings} today={today} latestKg={latest?.weightKg} />
 
       {away(today) && settings.awayUntil && (
         <Card>
@@ -237,7 +236,7 @@ export function TodayScreen() {
         </Card>
       )}
 
-      <CloseDay items={items} title={t(evening ? "close.evening" : "close.now")} ofLabel={t("close.of", { n: items.length })} />
+      <CloseDay items={items} title={t(evening ? "close.evening" : "close.now")} />
 
       <UpNext
         items={agenda(lists.habits, today, (id) => daysFor(id).has(today)).filter((item) => item.id !== next?.id)}
@@ -281,6 +280,24 @@ export function TodayScreen() {
         </ul>
       </Card>
 
+      <div className="grid grid-cols-1 gap-3">
+        <WaterCard today={today} settings={settings} />
+        <div className={`grid gap-3 ${settings.showStands ? "grid-cols-2" : "grid-cols-1"}`}>
+          {settings.showStands && <StandsCard today={today} goal={settings.standGoal || 8} compact />}
+          <button
+            type="button"
+            onClick={() => setWeightOpen(true)}
+            className="press lift flex min-h-28 flex-col items-start justify-between rounded-3xl border border-line bg-card p-4 text-start"
+          >
+            <span className="text-sm font-semibold tracking-wide text-ink-2 uppercase">{t("today.weight")}</span>
+            <span className="tabular text-lg font-bold">
+              {todayWeight ? t("today.weightNow", { n: todayWeight.weightKg.toFixed(1) }) : latest ? t("today.weightLast", { n: latest.weightKg.toFixed(1) }) : t("today.weightNone")}
+            </span>
+            <span className="text-sm font-semibold text-accent">{todayWeight ? t("today.edit") : t("today.log")}</span>
+          </button>
+        </div>
+      </div>
+
       {settings.showNotes && <DayLine day={today} saved={notes?.get(today) ?? ""} />}
 
       {(settings.showMood || settings.showSleep) && (
@@ -293,30 +310,11 @@ export function TodayScreen() {
         />
       )}
 
-      <WaterCard today={today} settings={settings} />
-
-      {settings.showStands && <StandsCard today={today} goal={settings.standGoal || 8} />}
-
       {settings.showMeals && <MealsCard today={today} meals={checkin.meals} />}
 
       {settings.supplementsEnabled && lists.supplements.length > 0 && (
         <SupplementsCard items={lists.supplements} isDone={(id) => daysFor(id).has(today)} onToggle={(id) => toggle(id, today)} />
       )}
-
-      <Card className="flex items-center justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-semibold tracking-wide text-ink-2 uppercase">{t("today.weight")}</h2>
-          <p className="tabular text-lg font-semibold">
-            {todayWeight ? t("today.weightNow", { n: todayWeight.weightKg.toFixed(1) }) : latest ? t("today.weightLast", { n: latest.weightKg.toFixed(1) }) : t("today.weightNone")}
-          </p>
-        </div>
-        <button
-          onClick={() => setWeightOpen(true)}
-          className="min-h-12 rounded-2xl bg-sunken px-5 font-semibold press"
-        >
-          {todayWeight ? t("today.edit") : t("today.log")}
-        </button>
-      </Card>
 
       <p className="px-2 pt-2 text-center text-sm text-ink-3">{line}</p>
 
