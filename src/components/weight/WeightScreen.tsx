@@ -47,7 +47,7 @@ export function WeightScreen() {
   const projection = projectWeight(all, today, settings.weddingDate, floorKg);
 
   return (
-    <div className="space-y-4">
+    <div className="stage space-y-4">
       <PageHeader title="Weight" sub="The trend matters more than any single day." />
 
       <Card>

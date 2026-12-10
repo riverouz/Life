@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import type { Habit } from "@/lib/db";
 import { formatSchedule } from "@/lib/schedule";
 import { statusLine, type HabitStats } from "@/lib/streaks";
@@ -28,6 +29,19 @@ export function HabitRow({
   stats: HabitStats;
   onToggle: () => void;
 }) {
+  const [burst, setBurst] = useState(false);
+  const wasDone = useRef(done);
+  useEffect(() => {
+    if (done && !wasDone.current) {
+      setBurst(true);
+      const id = window.setTimeout(() => setBurst(false), 520);
+      wasDone.current = true;
+      return () => window.clearTimeout(id);
+    }
+    wasDone.current = done;
+    setBurst(false);
+  }, [done]);
+
   return (
     <li>
       <button
@@ -53,7 +67,7 @@ export function HabitRow({
         <span
           className={`grid size-10 shrink-0 place-items-center rounded-full border-2 ${
             done ? "border-accent bg-accent text-accent-ink" : "border-line text-transparent"
-          }`}
+          }${burst ? " check-pop check-burst" : ""}`}
         >
           <Icon name="check" draw={done} className="size-6" />
         </span>

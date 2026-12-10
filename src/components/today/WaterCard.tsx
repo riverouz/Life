@@ -67,7 +67,7 @@ export function WaterCard({ today, settings }: { today: Day; settings: Settings 
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold tracking-wide text-ink-2 uppercase">Water</h2>
           <p className="figure text-3xl font-bold" aria-live="polite">
-            {count}
+            <span className={pulse ? "figure-tick" : undefined}>{count}</span>
             <span className="text-lg font-semibold text-ink-2"> / {goal} {unit === "glass" ? "glasses" : "bottles"}</span>
           </p>
           <p className="tabular text-sm text-ink-2">

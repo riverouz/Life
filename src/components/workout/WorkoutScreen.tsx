@@ -53,7 +53,7 @@ export function WorkoutScreen() {
   const open = openId ? (byId.get(openId) ?? null) : null;
 
   return (
-    <div className="space-y-4">
+    <div className="stage space-y-4">
       <PageHeader title="Workout" sub="Even one set counts." />
 
       <Card>

@@ -16,7 +16,7 @@ export function CountdownCard({ settings, today, latestKg }: { settings: Setting
   else headline = "Married 💍";
 
   return (
-    <Card className="relative overflow-hidden">
+    <Card className="hero relative overflow-hidden">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm font-semibold tracking-wide text-ink-2 uppercase">Until the wedding</p>
@@ -41,7 +41,7 @@ export function CountdownCard({ settings, today, latestKg }: { settings: Setting
           aria-valuemin={0}
           aria-valuemax={100}
         >
-          <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${Math.max(pct, 2)}%` }} />
+          <div className="journey-fill h-full rounded-full" style={{ width: `${Math.max(pct, 2)}%` }} />
         </div>
         <div className="tabular mt-2 flex justify-between text-sm text-ink-2">
           <span>{pct < 1 ? `Day ${dayNo} of the journey` : `${Math.round(pct)}% of the journey`}</span>
