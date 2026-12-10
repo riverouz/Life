@@ -8,7 +8,7 @@ import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, PageHeader, Skeleton } from "../ui";
 import { WeightSheet } from "../WeightSheet";
 import { projectWeight, withAverage } from "@/lib/weightTrend";
-import { WeightChart } from "./WeightChart";
+import { WaistChart, WeightChart } from "./WeightChart";
 
 const RANGES = [
   { id: "1m", label: "1 month", days: 30 },
@@ -97,6 +97,28 @@ export function WeightScreen() {
           <Icon name="plus" /> {todayLog ? "Update today's weight" : "Log today's weight"}
         </Button>
       </Card>
+
+      {settings.showWaist !== false && waists.length > 0 && (
+        <Card>
+          <CardTitle>{t("waist.trend")}</CardTitle>
+          <p className="figure text-4xl font-bold">
+            {waists.at(-1)!.cm}
+            <span className="text-xl text-ink-2"> cm</span>
+          </p>
+          <p className="tabular mt-1 text-[15px] text-ink-2">
+            {(() => {
+              const first = waists[0];
+              const last = waists.at(-1)!;
+              const delta = last.cm - first.cm;
+              const date = formatDay(first.day, { day: "numeric", month: "short" });
+              if (waists.length < 2) return t("waist.one");
+              if (Math.abs(delta) < 0.1) return t("waist.sinceSame", { date });
+              return t(delta < 0 ? "waist.sinceDown" : "waist.sinceUp", { n: Math.abs(delta).toFixed(1), date });
+            })()}
+          </p>
+          <WaistChart points={waists.map((w) => ({ day: w.day, cm: w.cm }))} />
+        </Card>
+      )}
 
       {all.length > 0 && (
         <Card>

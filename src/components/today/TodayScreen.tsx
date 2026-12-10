@@ -2,11 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { addStand, addWater, toggleHabit, updateSettings } from "@/lib/actions";
+import { addStand, addWater, deleteSet, repeatSession, toggleHabit, updateSettings } from "@/lib/actions";
 import { addDays, daysBetween, DEFAULT_TZ, formatDay, weekday, type Day } from "@/lib/dates";
-import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useDayFacts, useImported, useNotes, useSets, useSettings, useStand, useToday, useWater, useWaists, useWeights } from "@/lib/hooks";
+import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useDayFacts, useImported, useMachines, useNotes, useSets, useSettings, useStand, useToday, useWater, useWaists, useWeights } from "@/lib/hooks";
 import { MOODS, weekStartOf } from "@/lib/insights";
-import { weekGym, workoutDays } from "@/lib/workouts";
+import { lastSessionBefore, weekGym, workoutDays } from "@/lib/workouts";
 import { MEAL_SLOTS } from "@/lib/db";
 import { celebrationFor } from "@/lib/celebrate";
 import { isDue, scheduleOf } from "@/lib/schedule";
@@ -65,6 +65,7 @@ export function TodayScreen() {
   const water = useWater(today);
   const stand = useStand(today);
   const sets = useSets();
+  const machines = useMachines();
   const router = useRouter();
   const [weightOpen, setWeightOpen] = useState(false);
   const [sheet, setSheet] = useState<TodaySheet>(null);
@@ -235,7 +236,10 @@ export function TodayScreen() {
         const s = habitById.get(row.key)!;
         return { ...row, emoji: s.emoji, title: displayName(s.name, lang), sub: t("supp.title"), onTap: () => toggle(s.id, today) };
       }
-      case "workout":
+      case "workout": {
+        const previous = lastSessionBefore(sets, today);
+        const liveIds = new Set((machines ?? []).filter((m) => !m.archived).map((m) => m.id));
+        const again = !trained.has(today) && previous && previous.sets.some((s) => liveIds.has(s.machineId));
         return {
           ...row,
           emoji: "🏋️",
@@ -243,7 +247,19 @@ export function TodayScreen() {
           sub: t("todo.workoutSub", { n: gymFor(today).done, goal: gymFor(today).goal }),
           tone: "accent",
           onTap: () => router.push("/workout"),
+          side: again
+            ? {
+                label: t("work.again"),
+                onTap: () => {
+                  void (async () => {
+                    const ids = await repeatSession(today, previous.sets, liveIds);
+                    if (ids.length) offerUndo(t("undo.workout"), async () => { for (const id of ids) await deleteSet(id); });
+                  })();
+                },
+              }
+            : undefined,
         };
+      }
       case "water":
         return {
           ...row,
@@ -288,10 +304,14 @@ export function TodayScreen() {
   };
   const todos = todayRows.map(decorate);
 
-  const week = (weekDays ?? []).map((d) => ({
-    day: d,
-    score: d > today ? null : d === today ? dayScore(todayRows) : dayScore(rowsFor(d, weekFacts?.get(d) ?? NO_FACTS)),
-  }));
+  const week = (weekDays ?? []).map((d) => {
+    const gym = gymFor(d);
+    return {
+      day: d,
+      score: d > today ? null : d === today ? dayScore(todayRows) : dayScore(rowsFor(d, weekFacts?.get(d) ?? NO_FACTS)),
+      gym: gym.plan == null ? true : gym.plan.has(weekday(d)),
+    };
+  });
 
   const resting = away(today) ? [] : lists.habits.filter((h) => !isDue(scheduleOf(h), today));
   const notToday = resting.length

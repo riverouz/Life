@@ -7,6 +7,40 @@ import type { Point } from "@/lib/weightTrend";
 const H = 220;
 const PAD = { top: 16, right: 64, bottom: 28, left: 40 };
 
+/** The waist on its own scale, so centimetres never share an axis with kilos. */
+export function WaistChart({ points }: { points: { day: Day; cm: number }[] }) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(340);
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setWidth(Math.round(e.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  if (points.length < 2) return null;
+  const lo = Math.min(...points.map((p) => p.cm)) - 1;
+  const hi = Math.max(...points.map((p) => p.cm)) + 1;
+  const span = Math.max(1, hi - lo);
+  const first = points[0].day;
+  const lastDay = points.at(-1)!.day;
+  const daySpan = Math.max(1, daysBetween(first, lastDay));
+  const x = (d: Day) => 8 + ((width - 16) * daysBetween(first, d)) / daySpan;
+  const y = (cm: number) => 8 + ((hi - cm) / span) * 56;
+  const path = points.map((p, i) => `${i ? "L" : "M"}${x(p.day).toFixed(1)},${y(p.cm).toFixed(1)}`).join("");
+  const last = points.at(-1)!;
+  return (
+    <div ref={wrap}>
+      <svg width={width} height={80} role="img" aria-label={`Waist, latest ${last.cm} cm`}>
+        <path d={path} fill="none" stroke="var(--warm)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+        {points.map((p) => (
+          <circle key={p.day} cx={x(p.day)} cy={y(p.cm)} r={3.5} fill="var(--warm)" stroke="var(--card)" strokeWidth={2} />
+        ))}
+      </svg>
+    </div>
+  );
+}
+
 export function WeightChart({ points, goalKg }: { points: Point[]; goalKg: number | null }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(340);
