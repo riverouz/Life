@@ -89,7 +89,7 @@ function SignIn({ pending }: { pending: number }) {
     setError(null);
     const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
     setBusy(false);
-    if (error) setError(error.message);
+    if (error) setError(/rate limit/i.test(error.message) ? t("sync.tooMany") : error.message);
     else setStep("code");
   };
 
@@ -168,8 +168,7 @@ function SignIn({ pending }: { pending: number }) {
           </Button>
         </form>
       )}
-      {step === "code" &&
-        (showLink ? (
+      {showLink ? (
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -196,7 +195,7 @@ function SignIn({ pending }: { pending: number }) {
           <Button type="button" variant="ghost" className="w-full" onClick={() => setShowLink(true)}>
             {t("sync.gotLink")}
           </Button>
-        ))}
+        )}
       {error && <p className="text-sm text-rose">{error}</p>}
     </div>
   );

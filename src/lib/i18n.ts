@@ -404,6 +404,10 @@ const COPY = {
   "sync.sent": { en: "Code sent to {email}. It can take a minute.", ar: "انبعت الرمز إلى {email}. يمكن يتأخر دقيقة." },
   "sync.in": { en: "Sign in", ar: "ادخل" },
   "sync.checking": { en: "Checking…", ar: "يتم التحقق…" },
+  "sync.tooMany": {
+    en: "Too many sign-in emails this hour. Use the link from an earlier email (below), or try again in an hour.",
+    ar: "انبعتت إيميلات هواية هالساعة. استخدم الرابط من إيميل قبل (تحت)، أو جرّب بعد ساعة.",
+  },
   "sync.gotLink": { en: "Got a link instead of a code?", ar: "وصلك رابط بدل الرمز؟" },
   "sync.linkHow": {
     en: "Don't tap it. Long-press it (or right-click on a computer), copy the link, and paste it here.",
