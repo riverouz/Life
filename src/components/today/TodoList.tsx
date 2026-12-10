@@ -9,6 +9,7 @@ import { groupByPart, isLate, partNow, splitTodos, type DayPart, type TodoBase }
 import { useI18n } from "@/lib/useI18n";
 import { Icon } from "../Icon";
 import { Card, CardTitle } from "../ui";
+import { WaterWell } from "./NextBar";
 
 export type Tone = "accent" | "muted" | "warm" | "rose";
 const TONE: Record<Tone, string> = { accent: "text-accent", muted: "text-ink-3", warm: "text-warm", rose: "text-rose" };
@@ -24,6 +25,8 @@ export interface TodoItem extends TodoBase {
   side?: { label: string; onTap: () => void };
   /** Running counts (water, stands) get − and + instead of a single tick. */
   counter?: { onMinus: () => void; canMinus: boolean; minusLabel: string; plusLabel: string };
+  /** 0 to 1. Draws the little glass beside a count. */
+  fill?: number;
 }
 
 const SHOW_DONE_KEY = "life-todo-show-done";
@@ -37,6 +40,8 @@ export function TodoList({
   notToday,
   week,
   today,
+  skipKey = null,
+  padBottom = 0,
 }: {
   items: TodoItem[];
   nowHHMM: string;
@@ -45,6 +50,10 @@ export function TodoList({
   /** This week's days with the share of their list done (null = still ahead). */
   week: { day: Day; score: number | null; gym?: boolean }[];
   today: Day;
+  /** The row parked in the thumb bar, so the list does not show it twice. */
+  skipKey?: string | null;
+  /** Space under the list equal to the thumb bar, so the last row stays visible. */
+  padBottom?: number;
 }) {
   const { t } = useI18n();
   const [lingering, setLingering] = useState<ReadonlySet<string>>(new Set());
@@ -144,7 +153,7 @@ export function TodoList({
   };
 
   const { open, done } = splitTodos(items.map((i) => (lingering.has(i.key) ? { ...i, done: false, shownDone: true } : i)));
-  const groups = groupByPart(open);
+  const groups = groupByPart(skipKey ? open.filter((i) => i.key !== skipKey) : open);
   const now = partNow(hour);
   const total = items.length;
   const finished = items.filter((i) => i.done).length;
@@ -192,7 +201,6 @@ export function TodoList({
                   item={item}
                   shownDone={(item as { shownDone?: boolean }).shownDone ?? item.done}
                   late={isLate({ ...item, done: (item as { shownDone?: boolean }).shownDone ?? item.done }, nowHHMM)}
-                  featured={current && index === 0}
                   phase={leaving.get(item.key)}
                   onTap={() => tap(item.key)}
                 />
@@ -227,6 +235,7 @@ export function TodoList({
       {notToday && <p className="mt-3 px-1 text-sm text-ink-3">{notToday}</p>}
 
       <WeekStrip week={week} today={today} />
+      {padBottom > 0 && <div aria-hidden style={{ height: padBottom }} />}
     </Card>
   );
 }
@@ -270,7 +279,11 @@ function Row({
       >
         {item.title}
       </span>
-      {item.sub && <span className={`line-clamp-2 block text-sm ${shownDone ? "text-ink-3" : TONE[item.tone ?? "muted"]}`}>{item.sub}</span>}
+      {item.sub && (
+        <span className={`line-clamp-2 block text-sm ${shownDone ? "text-ink-3" : TONE[item.tone ?? "muted"]}${item.tone === "rose" && !shownDone ? " font-semibold" : ""}`}>
+          {item.sub}
+        </span>
+      )}
     </span>
   );
 
@@ -289,6 +302,7 @@ function Row({
           {emoji}
           {text}
         </button>
+        {item.fill != null && <WaterWell fill={item.fill} />}
         <button
           type="button"
           onClick={c.onMinus}

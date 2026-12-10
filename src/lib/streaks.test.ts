@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays, dayRange, daysBetween, monthEnd, todayIn } from "./dates";
 import { agenda } from "./schedule";
-import { habitStats } from "./streaks";
+import { habitStats, statusLine } from "./streaks";
 
 const T = "2026-12-08";
 const ago = (n: number) => addDays(T, -n);
@@ -38,12 +38,16 @@ describe("habitStats", () => {
     const s = habitStats(set(2, 3, 4), start, T);
     expect(s.status).toBe("missed-once");
     expect(s.current).toBe(0);
+    expect(statusLine(s)).toBe("Yesterday slipped. Today is new.");
+    expect(statusLine(s, "ar")).toBe("فات الأمس. اليوم بداية جديدة.");
     expect(s.chain).toBe(0);
   });
 
   it("stays at zero after two missed days", () => {
     const s = habitStats(set(3, 4), start, T);
     expect(s).toMatchObject({ status: "missed-twice", missedInARow: 2, chain: 0, current: 0 });
+    expect(statusLine(s)).toBe("A couple of days off. One tap starts again.");
+    expect(statusLine(s, "ar")).toBe("فاتت بضعة أيام. ضغطة واحدة تعيدك.");
   });
 
   it("counts only the days in a row, so a miss in the middle starts over", () => {

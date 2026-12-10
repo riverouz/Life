@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { addStand, addWater, deleteSet, repeatSession, toggleHabit, updateSettings } from "@/lib/actions";
 import { addDays, daysBetween, DEFAULT_TZ, formatDay, weekday, type Day } from "@/lib/dates";
 import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useDayFacts, useImported, useMachines, useNotes, useSets, useSettings, useStand, useToday, useWater, useWaists, useWeights } from "@/lib/hooks";
@@ -33,8 +33,9 @@ import { SaturdayCard } from "./SaturdayCard";
 import { CountdownCard } from "./CountdownCard";
 import { DayRing } from "./DayRing";
 import { MealsSheet, MoodSheet, NoteSheet, SleepSheet, type TodaySheet } from "./TodaySheets";
+import { NextBar } from "./NextBar";
 import { TodoList, type Tone, type TodoItem } from "./TodoList";
-import { checklist, dayScore, type ChecklistConfig, type DayFacts, type TodoBase } from "@/lib/todo";
+import { checklist, dayScore, partNow, partOf, type ChecklistConfig, type DayFacts, type TodoBase } from "@/lib/todo";
 
 const NO_FACTS: DayFacts = { sleep: false, weight: false, water: 0, stand: 0, meals: 0, mood: false, note: false };
 
@@ -68,6 +69,8 @@ export function TodayScreen() {
   const machines = useMachines();
   const router = useRouter();
   const [weightOpen, setWeightOpen] = useState(false);
+  const [nextPad, setNextPad] = useState(0);
+  const onNextHeight = useCallback((height: number) => setNextPad(height), []);
   const [sheet, setSheet] = useState<TodaySheet>(null);
   const weekDays = today ? Array.from({ length: 7 }, (_, i) => addDays(weekStartOf(today), i)) : null;
   const weekFacts = useDayFacts(weekDays);
@@ -268,6 +271,7 @@ export function TodayScreen() {
           sub: t("todo.waterSub", { n: waterCount, goal: settings.waterGoal, have: ((waterCount * settings.waterUnitMl) / 1000).toFixed(1) }),
           tone: "accent",
           onTap: () => addGlass(1),
+          fill: settings.waterGoal ? waterCount / settings.waterGoal : 0,
           counter: { onMinus: () => addGlass(-1), canMinus: waterCount > 0, minusLabel: t("water.remove", { unit }), plusLabel: t("water.add", { unit }) },
         };
       case "stand":
@@ -278,6 +282,7 @@ export function TodayScreen() {
           sub: t("todo.standSub", { n: standCount, goal: cfg.standGoal }),
           tone: "accent",
           onTap: () => addStandUp(1),
+          fill: cfg.standGoal ? standCount / cfg.standGoal : 0,
           counter: { onMinus: () => addStandUp(-1), canMinus: standCount > 0, minusLabel: t("stand.remove"), plusLabel: t("stand.add") },
         };
       case "meals":
@@ -318,6 +323,14 @@ export function TodayScreen() {
     ? t("todo.notToday", { list: resting.map((h) => `${h.emoji} ${displayName(h.name, lang)}`).join(lang === "ar" ? "، " : ", ") })
     : null;
   const closed = todos.filter((i) => i.done).length;
+  const hourNow = hourIn(settings.timezone || DEFAULT_TZ);
+  const dayDone = todos.length > 0 && closed === todos.length;
+  const next = dayDone ? null : (todos.find((i) => !i.done && partOf(i) === partNow(hourNow)) ?? null);
+  const barItem: TodoItem | null =
+    next ??
+    (todos.length === 0 && lists.habits.length === 0
+      ? { key: "add-habit", kind: "habit", done: false, emoji: "＋", title: t("habits.empty"), onTap: () => router.push("/settings") }
+      : null);
 
   return (
     <div className="stage space-y-4">
@@ -352,11 +365,15 @@ export function TodayScreen() {
       <TodoList
         items={todos}
         nowHHMM={hhmmIn(settings.timezone || DEFAULT_TZ)}
-        hour={hourIn(settings.timezone || DEFAULT_TZ)}
+        hour={hourNow}
         notToday={notToday}
         week={week}
         today={today}
+        skipKey={next?.key ?? null}
+        padBottom={barItem ? nextPad : 0}
       />
+
+      <NextBar item={barItem} onHeight={onNextHeight} />
 
       <AppUpdateCard />
       <WatchCard today={today} />

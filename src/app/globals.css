@@ -623,6 +623,45 @@ button {
   bottom: calc(96px + env(safe-area-inset-bottom));
 }
 
+/* The next tap sits just above the dock, on either language. */
+.next-bar {
+  position: fixed;
+  z-index: 20;
+  right: 0;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  left: 0;
+  padding: 0 12px 8px;
+  pointer-events: none;
+}
+.next-bar-card {
+  pointer-events: auto;
+  max-width: 28rem;
+  margin: 0 auto;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+  background: var(--card);
+  box-shadow: 0 12px 28px rgb(28 36 33 / 0.1);
+}
+[data-theme="dark"] .next-bar-card {
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.45);
+}
+.water-well {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--sunken);
+}
+.water-well-fill {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--accent);
+  transition: height var(--motion-confirm) var(--ease-settle);
+}
+
 /* The dim and the sheet share one travel, in and out. */
 .sheet::backdrop {
   background: rgb(0 0 0 / 0.4);
@@ -696,7 +735,8 @@ button {
   .mark,
   .heat-cell,
   .banner-fill,
-  .row-clip {
+  .row-clip,
+  .water-well-fill {
     transition: none;
   }
   .heat-on {

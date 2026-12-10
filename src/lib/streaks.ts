@@ -152,7 +152,7 @@ export function reachedMilestones(
   return out;
 }
 
-/** Short line under a habit. A miss is a zero, said plainly. */
+/** Short line under a habit. A miss is a sentence, not a score. */
 export function statusLine(s: HabitStats, lang: Lang = "en"): string {
   switch (s.status) {
     case "done-today":
@@ -162,8 +162,9 @@ export function statusLine(s: HabitStats, lang: Lang = "en"): string {
     case "on-track":
       return s.current > 0 ? t(lang, "streak.keep", { n: s.current }) : t(lang, "streak.ready");
     case "missed-once":
+      return t(lang, "streak.once");
     case "missed-twice":
-      return t(lang, "streak.zero");
+      return t(lang, "streak.twice");
     case "rest":
       return s.current > 0 ? t(lang, "streak.rest", { n: s.current }) : t(lang, "streak.off");
   }
