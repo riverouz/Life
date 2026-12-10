@@ -188,7 +188,7 @@ function Row({
 
   const box = (
     <span
-      className={`mark grid size-7 shrink-0 place-items-center rounded-full border-2 ${
+      className={`mark grid shrink-0 place-items-center rounded-full border-2 ${featured ? "size-9" : "size-8"} ${
         shownDone ? "border-accent bg-accent text-accent-ink" : late ? "border-warm text-transparent" : "border-line text-transparent"
       }${pop ? " check-pop check-burst" : ""}`}
       aria-hidden
@@ -219,8 +219,8 @@ function Row({
   if (item.counter) {
     const c = item.counter;
     return (
-      <li className={`flex items-center gap-1 rounded-2xl px-2${featured ? " row-next" : ""}${late ? " row-late" : ""}${pop ? " habit-sweep" : ""}`}>
-        <button type="button" onClick={onTap} aria-label={c.plusLabel} className={`press flex min-w-0 flex-1 items-center gap-3 text-start ${featured ? "min-h-[4.5rem]" : "min-h-16"}`}>
+      <li className={`todo-row flex items-center gap-1 rounded-2xl px-2${shownDone ? " todo-row-done" : ""}${featured ? " row-next" : ""}${late ? " row-late" : ""}${pop ? " habit-sweep" : ""}`}>
+        <button type="button" onClick={onTap} aria-label={c.plusLabel} className={`press flex min-w-0 flex-1 items-center gap-3 py-1 text-start ${featured ? "min-h-[4.75rem]" : "min-h-[4.25rem]"}`}>
           {box}
           {emoji}
           {text}
@@ -247,12 +247,12 @@ function Row({
   }
 
   return (
-    <li className={`flex items-center gap-1 rounded-2xl px-2${featured ? " row-next" : ""}${late ? " row-late" : ""}${pop ? " habit-sweep" : ""}`}>
+    <li className={`todo-row flex items-center gap-1 rounded-2xl px-2${shownDone ? " todo-row-done" : ""}${featured ? " row-next" : ""}${late ? " row-late" : ""}${pop ? " habit-sweep" : ""}`}>
       <button
         type="button"
         onClick={onTap}
         aria-pressed={shownDone}
-        className={`press flex min-w-0 flex-1 items-center gap-3 text-start ${featured ? "min-h-[4.5rem]" : "min-h-16"}`}
+        className={`press flex min-w-0 flex-1 items-center gap-3 py-1 text-start ${featured ? "min-h-[4.75rem]" : "min-h-[4.25rem]"}`}
       >
         {box}
         {emoji}

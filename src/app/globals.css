@@ -289,14 +289,38 @@ button {
   background: color-mix(in srgb, var(--accent) 10%, var(--card));
   padding: 0.15rem 0.15rem 0.35rem;
 }
+.todo-row {
+  margin-bottom: 0.4rem;
+  border: 1px solid var(--line);
+  background: var(--card);
+  box-shadow: 0 6px 16px rgb(28 36 33 / 0.05);
+}
+.now-panel .todo-row {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--card) 78%, transparent);
+  box-shadow: none;
+}
 .row-next {
-  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+  background: var(--card);
+  box-shadow: 0 10px 24px rgb(36 118 97 / 0.16);
 }
-.row-late {
-  box-shadow: inset 3px 0 0 var(--warm);
+.todo-row-done {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
 }
-[dir="rtl"] .row-late {
-  box-shadow: inset -3px 0 0 var(--warm);
+[data-theme="dark"] .todo-row {
+  box-shadow: 0 8px 18px rgb(0 0 0 / 0.28);
+}
+[data-theme="dark"] .row-next {
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.4);
+}
+.todo-row.row-late {
+  box-shadow: inset 3px 0 0 var(--warm), 0 6px 16px rgb(28 36 33 / 0.05);
+}
+[dir="rtl"] .todo-row.row-late {
+  box-shadow: inset -3px 0 0 var(--warm), 0 6px 16px rgb(28 36 33 / 0.05);
 }
 @keyframes lead-glow {
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent); }
