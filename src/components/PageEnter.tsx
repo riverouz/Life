@@ -31,7 +31,7 @@ export function PageEnter({ children }: { children: ReactNode }) {
     const name = b > a !== rtl ? "page-forward" : "page-back";
     el.style.animation = "none";
     void el.offsetWidth;
-    el.style.animation = `${name} var(--motion-travel) var(--ease-settle)`;
+    el.style.animation = `${name} var(--motion-travel) var(--ease-travel)`;
   }, [path]);
 
   return <div ref={ref}>{children}</div>;
