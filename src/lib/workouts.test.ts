@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./dates";
 import type { WorkoutSet } from "./db";
-import { prefill, sessionsFor, summarize, topWeight, workoutDays } from "./workouts";
+import { lastSessionBefore, prefill, sessionsFor, summarize, topWeight, workoutDays } from "./workouts";
 
 const T = "2026-12-10";
 let n = 0;
@@ -54,6 +54,13 @@ describe("sessions + prefill", () => {
     expect(prefill([], "strength", T)).toEqual({ weightKg: 20, reps: 10, minutes: 15 });
     const short = [set(prev, { reps: 12, weightKg: 30 }), set(prev, { reps: 9, weightKg: 30 })];
     expect(prefill(sessionsFor(short, "press"), "strength", T).hint).toBeUndefined();
+  });
+
+  it("picks the latest day before today for a repeat", () => {
+    const last = lastSessionBefore(sets, T);
+    expect(last?.day).toBe(prev);
+    expect(last?.sets).toHaveLength(2);
+    expect(lastSessionBefore(sets, addDays(T, -8))).toBeNull();
   });
 
   it("nudges cardio by 5 minutes after a 20+ minute session", () => {

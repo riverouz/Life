@@ -286,6 +286,14 @@ export async function listSets(): Promise<WorkoutSet[]> {
   return all.filter((s) => !s.deleted).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
 }
 
+/** Copy a past day's sets onto today. Skips machines that are gone or archived. */
+export async function repeatSession(day: Day, source: WorkoutSet[], liveMachineIds: ReadonlySet<string>) {
+  for (const s of source) {
+    if (!liveMachineIds.has(s.machineId) || s.deleted) continue;
+    await addSet(day, s.machineId, { reps: s.reps, weightKg: s.weightKg, minutes: s.minutes });
+  }
+}
+
 export async function deleteSet(id: string) {
   const s = await db.sets.get(id);
   if (!s) return;

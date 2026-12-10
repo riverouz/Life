@@ -26,6 +26,13 @@ export function workoutDays(sets: WorkoutSet[]): Set<Day> {
   return new Set(live(sets).map((s) => s.day));
 }
 
+/** The most recent day before today that has sets, oldest set first. */
+export function lastSessionBefore(sets: WorkoutSet[], today: Day): { day: Day; sets: WorkoutSet[] } | null {
+  const day = [...workoutDays(sets)].filter((d) => d < today).sort().at(-1);
+  if (!day) return null;
+  return { day, sets: live(sets).filter((s) => s.day === day).sort((a, b) => a.at.localeCompare(b.at)) };
+}
+
 export const kg = (x: number) => `${Number(x.toFixed(2))}`;
 
 export function weightLabel(w: number | null) {

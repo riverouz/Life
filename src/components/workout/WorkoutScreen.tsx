@@ -3,10 +3,11 @@
 import { useState } from "react";
 import type { Machine } from "@/lib/db";
 import { addDays, formatDay } from "@/lib/dates";
+import { repeatSession } from "@/lib/actions";
 import { useMachines, useSets, useToday } from "@/lib/hooks";
 import { weekStartOf } from "@/lib/insights";
 import { mmss, stopRest, useRestLeft } from "@/lib/restTimer";
-import { sessionsFor, summarize, workoutDays } from "@/lib/workouts";
+import { lastSessionBefore, sessionsFor, summarize, workoutDays } from "@/lib/workouts";
 import { Icon } from "../Icon";
 import { Button, Card, CardTitle, PageHeader, Skeleton } from "../ui";
 import { MachineSheet, MachineSuggestions, type MachineSheetState } from "./MachineSheet";
@@ -41,6 +42,9 @@ export function WorkoutScreen() {
   const week = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
   const thisWeek = week.filter((d) => days.has(d)).length;
   const todaySets = sets.filter((s) => s.day === today);
+  const previous = lastSessionBefore(sets, today);
+  const liveIds = new Set(active.map((m) => m.id));
+  const previousSets = previous?.sets.filter((s) => liveIds.has(s.machineId)) ?? [];
   const todayMachines = [...new Set(todaySets.map((s) => s.machineId))];
   const recentDays = [...days].filter((d) => d < today).sort().reverse().slice(0, 6);
   const open = openId ? (byId.get(openId) ?? null) : null;
@@ -76,6 +80,25 @@ export function WorkoutScreen() {
               : `${thisWeek} workouts this week. 💪`}
         </p>
       </Card>
+
+      {todaySets.length === 0 && previous && previousSets.length > 0 && (
+        <Card>
+          <CardTitle>Same as last time</CardTitle>
+          <p className="mb-3 text-[15px] text-ink-2">
+            {formatDay(previous.day, { weekday: "long", day: "numeric", month: "short" })}
+            {[...new Set(previousSets.map((s) => s.machineId))].map((id) => {
+              const m = byId.get(id);
+              return m ? ` · ${m.emoji} ${m.name}` : "";
+            })}
+          </p>
+          <Button
+            onClick={() => void repeatSession(today, previousSets, liveIds)}
+            className="w-full"
+          >
+            Log it again
+          </Button>
+        </Card>
+      )}
 
       {todayMachines.length > 0 && (
         <Card>
