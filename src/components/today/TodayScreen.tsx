@@ -1,29 +1,36 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { addWater, setDayNote, toggleHabit, updateSettings } from "@/lib/actions";
+import { addStand, addWater, setDayNote, toggleHabit, updateSettings } from "@/lib/actions";
 import { DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
-import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useImported, useNotes, useSettings, useToday, useWater, useWeights } from "@/lib/hooks";
+import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useImported, useNotes, useSettings, useStand, useToday, useWater, useWeights } from "@/lib/hooks";
+import { MOODS } from "@/lib/insights";
 import { celebrationFor } from "@/lib/celebrate";
-import { agenda, isDue, scheduleOf } from "@/lib/schedule";
-import { dayIsAway, habitStats } from "@/lib/streaks";
-import { displayName, greetingKey, type Key } from "@/lib/i18n";
+import { isDue, scheduleOf } from "@/lib/schedule";
+import { dayIsAway, habitStats, statusLine, type HabitStats } from "@/lib/streaks";
+import { displayName, greetingKey, MOOD_KEYS, type Key } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
 import { Card, CardTitle, Skeleton, vibrate } from "../ui";
+
+const TONE: Record<HabitStats["status"], Tone> = {
+  "done-today": "accent",
+  new: "muted",
+  "on-track": "muted",
+  "missed-once": "warm",
+  "missed-twice": "rose",
+  rest: "muted",
+};
+
 import { WeightSheet } from "../WeightSheet";
 import { CheckinCard } from "./CheckinCard";
-import { CloseDay } from "./CloseDay";
-import { StandsCard } from "./StandsCard";
 import { AppUpdateCard } from "./AppUpdateCard";
 import { WatchCard } from "./WatchCard";
 import { CountdownCard } from "./CountdownCard";
 import { DayRing } from "./DayRing";
-import { HabitRow } from "./HabitRow";
 import { MealsCard } from "./MealsCard";
-import { SupplementsCard } from "./SupplementsCard";
-import { WaterCard } from "./WaterCard";
+import { TodoList, type Tone, type TodoItem } from "./TodoList";
 
 function DayLine({ day, saved }: { day: Day; saved: string }) {
   const { t } = useI18n();
@@ -47,93 +54,13 @@ function DayLine({ day, saved }: { day: Day; saved: string }) {
   );
 }
 
-function UpNext({
-  items,
-  onToggle,
-}: {
-  items: { id: string; emoji: string; name: string; time: string; done: boolean }[];
-  onToggle: (id: string) => void;
-}) {
-  const { lang, t } = useI18n();
-  const next = items.find((item) => !item.done);
-  if (!next) return null;
-  return (
-    <button
-      type="button"
-      onClick={() => onToggle(next.id)}
-      className="press lift flex min-h-14 w-full items-center gap-3 rounded-2xl border border-line bg-card px-3 text-start"
-    >
-      <span className="tabular w-12 font-semibold text-accent">{next.time}</span>
-      <span className="min-w-0 flex-1 font-medium">
-        <span className="text-ink-3">{t("up.prefix")}</span>
-        {next.emoji} {displayName(next.name, lang)}
-      </span>
-    </button>
-  );
-}
-
 function isEvening(tz: string) {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: tz }).format(new Date()));
   return hour >= 17 || hour < 5;
 }
 
-function closeItems(input: {
-  tr: (key: Key, vars?: Record<string, string | number>) => string;
-  habitsDone: number;
-  habitsTotal: number;
-  waterCount: number;
-  waterGoal: number;
-  waterUnit: string;
-  weightKg: number | null;
-  hasNote: boolean;
-  sleepHours: number | null | undefined;
-  onHabits: () => void;
-  onWater: () => void;
-  onWeight: () => void;
-  onNote: () => void;
-  onSleep: () => void;
-}) {
-  const habitsLeft = Math.max(0, input.habitsTotal - input.habitsDone);
-  const items = [
-    {
-      id: "habits",
-      label: input.tr("close.habits"),
-      done: input.habitsTotal === 0 || habitsLeft === 0,
-      detail: input.habitsTotal === 0 ? input.tr("close.noneDue") : habitsLeft === 0 ? input.tr("close.done") : input.tr("close.left", { n: habitsLeft }),
-      onOpen: input.onHabits,
-    },
-    {
-      id: "water",
-      label: input.tr("close.water"),
-      done: input.waterCount >= input.waterGoal,
-      detail: `${input.waterCount}/${input.waterGoal}`,
-      onOpen: input.onWater,
-    },
-    {
-      id: "weight",
-      label: input.tr("close.weight"),
-      done: input.weightKg != null,
-      detail: input.weightKg != null ? `${input.weightKg.toFixed(1)} kg` : input.tr("close.log"),
-      onOpen: input.onWeight,
-    },
-    {
-      id: "line",
-      label: input.tr("close.note"),
-      done: input.hasNote,
-      detail: input.hasNote ? input.tr("close.done") : input.tr("close.empty"),
-      onOpen: input.onNote,
-    },
-  ];
-  if (input.sleepHours !== undefined) {
-    items.push({
-      id: "sleep",
-      label: input.tr("close.sleep"),
-      done: input.sleepHours != null,
-      detail: input.sleepHours != null ? `${input.sleepHours} h` : input.tr("close.log"),
-      onOpen: input.onSleep,
-    });
-  }
-  return items;
+function hhmmIn(tz: string) {
+  return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: tz }).format(new Date());
 }
 
 function hourIn(tz: string) {
@@ -151,6 +78,7 @@ export function TodayScreen() {
   const watchDay = useImported(today);
   const notes = useNotes();
   const water = useWater(today);
+  const stand = useStand(today);
   const [weightOpen, setWeightOpen] = useState(false);
 
   if (!today || !settings || !lists || !doneDays || !weights || !checkin) {
@@ -169,7 +97,6 @@ export function TodayScreen() {
   const dueHabits = away(today) ? [] : lists.habits.filter((h) => isDue(scheduleOf(h), today));
   const doneCount = dueHabits.filter((h) => daysFor(h.id).has(today)).length;
   const total = dueHabits.length;
-  const next = dueHabits.find((h) => !daysFor(h.id).has(today));
   const line = t(`line.${Number(today.replaceAll("-", "")) % 7}` as Key);
   const todayWeight = weights.find((w) => w.day === today);
   const latest = weights.at(-1);
@@ -191,27 +118,140 @@ export function TodayScreen() {
   };
 
   const evening = isEvening(settings.timezone || DEFAULT_TZ);
-  const items = closeItems({
-    tr: t,
-    habitsDone: doneCount,
-    habitsTotal: total,
-    waterCount: water?.count ?? 0,
-    waterGoal: settings.waterGoal,
-    waterUnit: settings.waterUnit,
-    weightKg: todayWeight?.weightKg ?? null,
-    hasNote: Boolean(notes?.get(today)),
-    sleepHours: settings.showSleep ? checkin.sleep : undefined,
-    onHabits: () => document.getElementById("habits")?.scrollIntoView({ behavior: "smooth", block: "start" }),
-    onWater: async () => {
-      const before = water?.count ?? 0;
-      const after = await addWater(today, 1);
-      if (after !== before) offerUndo(t("undo.glass"), async () => { await addWater(today, before - after); });
-    },
-    onWeight: () => setWeightOpen(true),
-    onNote: () => document.getElementById("day-line")?.focus(),
-    onSleep: () => document.getElementById("checkin")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+  const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const waterCount = water?.count ?? 0;
+  const standCount = stand?.count ?? 0;
+  const unit = settings.waterUnit === "glass" ? t("unit.glass") : t("unit.bottle");
+  const addGlass = (d: number) => {
+    vibrate(d < 0 ? "tick" : "tap");
+    void (async () => {
+      const after = await addWater(today, d);
+      if (after === waterCount) return;
+      offerUndo(d > 0 ? t("undo.waterAdd", { unit }) : t("undo.waterRemove", { unit }), async () => {
+        await addWater(today, waterCount - after);
+      });
+    })();
+  };
+  const addStandUp = (d: number) => {
+    vibrate(d > 0 ? "tap" : "tick");
+    void (async () => {
+      const after = await addStand(today, d);
+      if (after === standCount) return;
+      offerUndo(d > 0 ? t("undo.stand") : t("undo.unstand"), async () => {
+        await addStand(today, standCount - after);
+      });
+    })();
+  };
+  const note = notes?.get(today) ?? "";
+  const mood = MOODS.find((m) => m.value === checkin.mood);
+
+  const todos: TodoItem[] = [];
+  if (settings.showSleep) {
+    todos.push({
+      key: "sleep",
+      kind: "sleep",
+      emoji: "😴",
+      title: t("todo.sleep"),
+      done: checkin.sleep != null,
+      sub: checkin.sleep != null ? t("todo.hours", { n: checkin.sleep }) : null,
+      onTap: () => scrollTo("checkin"),
+    });
+  }
+  todos.push({
+    key: "weight",
+    kind: "weight",
+    emoji: "⚖️",
+    title: t("todo.weight"),
+    done: Boolean(todayWeight),
+    sub: todayWeight ? t("today.weightNow", { n: todayWeight.weightKg.toFixed(1) }) : latest ? t("today.weightLast", { n: latest.weightKg.toFixed(1) }) : null,
+    onTap: () => setWeightOpen(true),
   });
-  const closed = items.filter((item) => item.done).length;
+  dueHabits.forEach((h) => {
+    const stats = habitStats(daysFor(h.id), h.startDay, today, scheduleOf(h), away);
+    const done = daysFor(h.id).has(today);
+    todos.push({
+      key: h.id,
+      kind: "habit",
+      emoji: h.emoji,
+      title: displayName(h.name, lang),
+      time: scheduleOf(h).remindAt ?? null,
+      order: lists.habits.indexOf(h),
+      done,
+      sub: statusLine(stats, lang),
+      tone: done ? "accent" : TONE[stats.status],
+      onTap: () => toggle(h.id, today),
+    });
+  });
+  if (settings.supplementsEnabled && !away(today)) {
+    lists.supplements.forEach((s, i) =>
+      todos.push({
+        key: s.id,
+        kind: "supp",
+        emoji: s.emoji,
+        title: displayName(s.name, lang),
+        order: i,
+        done: daysFor(s.id).has(today),
+        sub: t("supp.title"),
+        onTap: () => toggle(s.id, today),
+      }),
+    );
+  }
+  todos.push({
+    key: "water",
+    kind: "water",
+    emoji: "💧",
+    title: t("todo.water"),
+    done: waterCount >= settings.waterGoal,
+    sub: t("todo.waterSub", {
+      n: waterCount,
+      goal: settings.waterGoal,
+      have: ((waterCount * settings.waterUnitMl) / 1000).toFixed(1),
+    }),
+    tone: "accent",
+    onTap: () => addGlass(1),
+    counter: { onMinus: () => addGlass(-1), canMinus: waterCount > 0, minusLabel: t("water.remove", { unit }), plusLabel: t("water.add", { unit }) },
+  });
+  if (settings.showStands) {
+    const goal = settings.standGoal || 8;
+    todos.push({
+      key: "stand",
+      kind: "stand",
+      emoji: "🧍",
+      title: t("todo.stand", { n: goal }),
+      done: standCount >= goal,
+      sub: t("todo.standSub", { n: standCount, goal }),
+      tone: "accent",
+      onTap: () => addStandUp(1),
+      counter: { onMinus: () => addStandUp(-1), canMinus: standCount > 0, minusLabel: t("stand.remove"), plusLabel: t("stand.add") },
+    });
+  }
+  if (settings.showMood) {
+    todos.push({
+      key: "mood",
+      kind: "mood",
+      emoji: mood?.emoji ?? "🙂",
+      title: t("todo.mood"),
+      done: Boolean(mood),
+      sub: mood ? t(MOOD_KEYS[mood.value - 1]) : null,
+      onTap: () => scrollTo("checkin"),
+    });
+  }
+  if (settings.showNotes) {
+    todos.push({
+      key: "note",
+      kind: "note",
+      emoji: "✍️",
+      title: t("todo.note"),
+      done: Boolean(note),
+      sub: note || null,
+      onTap: () => document.getElementById("day-line")?.focus(),
+    });
+  }
+  const resting = away(today) ? [] : lists.habits.filter((h) => !isDue(scheduleOf(h), today));
+  const notToday = resting.length
+    ? t("todo.notToday", { list: resting.map((h) => `${h.emoji} ${displayName(h.name, lang)}`).join(lang === "ar" ? "، " : ", ") })
+    : null;
+  const closed = todos.filter((i) => i.done).length;
 
   return (
     <div className="stage space-y-4">
@@ -221,7 +261,7 @@ export function TodayScreen() {
         latestKg={latest?.weightKg}
         greeting={t(greetingKey(hourIn(settings.timezone || DEFAULT_TZ)))}
         dateLabel={formatDay(today, { weekday: "long", day: "numeric", month: "long" })}
-        ring={<DayRing done={closed} total={items.length} label={t(evening ? "close.evening" : "close.now")} onDark />}
+        ring={<DayRing done={closed} total={todos.length} label={t(evening ? "close.evening" : "todo.title")} onDark />}
       />
 
       {away(today) && settings.awayUntil && (
@@ -239,67 +279,9 @@ export function TodayScreen() {
         </Card>
       )}
 
-      <CloseDay items={items} title={t(evening ? "close.evening" : "close.now")} />
+      {lists.habits.length === 0 && <p className="px-1 text-[15px] text-ink-2">{t("habits.empty")}</p>}
 
-      <UpNext
-        items={agenda(lists.habits, today, (id) => daysFor(id).has(today)).filter((item) => item.id !== next?.id)}
-        onToggle={(id) => toggle(id, today)}
-      />
-
-      <Card id="habits">
-        <CardTitle
-          right={
-            <span className="tabular text-sm font-semibold text-ink-2">
-              {doneCount}/{total}
-            </span>
-          }
-        >
-          {t("habits.title")}
-        </CardTitle>
-        <p className="mb-3 text-[15px] text-ink-2">
-          {lists.habits.length === 0
-            ? t("habits.empty")
-            : total === 0
-              ? t("habits.none")
-              : doneCount === total
-                ? t("habits.all")
-                : t("habits.next")}
-        </p>
-        <ul className="space-y-2">
-          {lists.habits.map((h) => {
-            const due = isDue(scheduleOf(h), today);
-            const done = daysFor(h.id).has(today);
-            return (
-              <HabitRow
-                key={h.id}
-                habit={h}
-                done={done}
-                lead={Boolean(next && h.id === next.id && due && !done)}
-                stats={habitStats(daysFor(h.id), h.startDay, today, scheduleOf(h), away)}
-                onToggle={() => toggle(h.id, today)}
-              />
-            );
-          })}
-        </ul>
-      </Card>
-
-      <div className="grid grid-cols-1 gap-3">
-        <WaterCard today={today} settings={settings} />
-        <div className={`grid gap-3 ${settings.showStands ? "grid-cols-2" : "grid-cols-1"}`}>
-          {settings.showStands && <StandsCard today={today} goal={settings.standGoal || 8} compact />}
-          <button
-            type="button"
-            onClick={() => setWeightOpen(true)}
-            className="press lift flex min-h-28 flex-col items-start justify-between rounded-3xl border border-line bg-card p-4 text-start"
-          >
-            <span className="text-sm font-semibold tracking-wide text-ink-2 uppercase">{t("today.weight")}</span>
-            <span className="tabular text-lg font-bold">
-              {todayWeight ? t("today.weightNow", { n: todayWeight.weightKg.toFixed(1) }) : latest ? t("today.weightLast", { n: latest.weightKg.toFixed(1) }) : t("today.weightNone")}
-            </span>
-            <span className="text-sm font-semibold text-accent">{todayWeight ? t("today.edit") : t("today.log")}</span>
-          </button>
-        </div>
-      </div>
+      <TodoList items={todos} nowHHMM={hhmmIn(settings.timezone || DEFAULT_TZ)} notToday={notToday} />
 
       <AppUpdateCard />
       <WatchCard today={today} />
@@ -318,10 +300,6 @@ export function TodayScreen() {
       )}
 
       {settings.showMeals && <MealsCard today={today} meals={checkin.meals} />}
-
-      {settings.supplementsEnabled && lists.supplements.length > 0 && (
-        <SupplementsCard items={lists.supplements} isDone={(id) => daysFor(id).has(today)} onToggle={(id) => toggle(id, today)} />
-      )}
 
       <p className="px-2 pt-2 text-center text-sm text-ink-3">{line}</p>
 
