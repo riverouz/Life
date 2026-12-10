@@ -61,6 +61,8 @@ export interface WeekInput {
   meals: MealLog[];
   workoutDays?: ReadonlySet<Day>;
   weights?: ReadonlyMap<Day, number>;
+  /** Days that should not count as missed habits, such as time away. */
+  away?: (day: Day) => boolean;
 }
 
 export interface WeekStats {
@@ -93,6 +95,7 @@ export function weekStats(from: Day, to: Day, today: Day, input: WeekInput): Wee
   let workouts = 0;
 
   for (let d = from; d <= to && d <= today; d = addDays(d, 1)) {
+    if (input.away?.(d)) continue;
     for (const h of input.habits) {
       if (h.startDay > d) continue;
       const did = input.done.get(h.id)?.has(d) ?? false;

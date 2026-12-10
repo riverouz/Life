@@ -1,18 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { addWater, setDayNote, toggleHabit } from "@/lib/actions";
+import { addWater, setDayNote, toggleHabit, updateSettings } from "@/lib/actions";
 import { DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
 import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useNotes, useSettings, useToday, useWater, useWeights } from "@/lib/hooks";
 import { celebrationFor } from "@/lib/celebrate";
 import { agenda, isDue, scheduleOf } from "@/lib/schedule";
-import { habitStats } from "@/lib/streaks";
+import { dayIsAway, habitStats } from "@/lib/streaks";
 import { toast } from "@/lib/toast";
 import { offerUndo } from "@/lib/undo";
 import { Card, CardTitle, PageHeader, Skeleton, vibrate } from "../ui";
 import { WeightSheet } from "../WeightSheet";
 import { CheckinCard } from "./CheckinCard";
 import { CloseDay } from "./CloseDay";
+import { StandsCard } from "./StandsCard";
 import { CountdownCard } from "./CountdownCard";
 import { HabitRow } from "./HabitRow";
 import { MealsCard } from "./MealsCard";
@@ -164,8 +165,9 @@ export function TodayScreen() {
     );
   }
 
+  const away = (day: Day) => dayIsAway(day, settings.awayFrom, settings.awayUntil);
   const daysFor = (id: string) => doneDays.get(id) ?? EMPTY_DAYS;
-  const dueHabits = lists.habits.filter((h) => isDue(scheduleOf(h), today));
+  const dueHabits = away(today) ? [] : lists.habits.filter((h) => isDue(scheduleOf(h), today));
   const doneCount = dueHabits.filter((h) => daysFor(h.id).has(today)).length;
   const total = dueHabits.length;
   const next = dueHabits.find((h) => !daysFor(h.id).has(today));
@@ -184,7 +186,7 @@ export function TodayScreen() {
     if (wasDone || day !== today || !habit) return; // only cheer fresh ticks of real habits
     const after = new Set(daysFor(id)).add(day);
     const plan = scheduleOf(habit);
-    const c = celebrationFor(habit, habitStats(after, habit.startDay, today, plan).current, doneCount + 1 === total, total);
+    const c = celebrationFor(habit, habitStats(after, habit.startDay, today, plan, away).current, doneCount + 1 === total, total);
     if (c) toast(c.emoji, c.text);
   };
 
@@ -196,6 +198,21 @@ export function TodayScreen() {
       />
 
       <CountdownCard settings={settings} today={today} latestKg={latest?.weightKg} />
+
+      {away(today) && settings.awayUntil && (
+        <Card>
+          <CardTitle>Away</CardTitle>
+          <p className="text-[15px] text-ink-2">
+            Back on {formatDay(settings.awayUntil, { weekday: "long", day: "numeric", month: "long" })}. These days do not break a streak.
+          </p>
+          <button
+            onClick={() => updateSettings({ awayFrom: null, awayUntil: null })}
+            className="press mt-3 min-h-12 rounded-2xl bg-sunken px-5 font-semibold"
+          >
+            I&apos;m back
+          </button>
+        </Card>
+      )}
 
       <CloseDay
         evening={isEvening(settings.timezone || DEFAULT_TZ)}
@@ -254,7 +271,7 @@ export function TodayScreen() {
                 habit={h}
                 done={done}
                 lead={Boolean(next && h.id === next.id && due && !done)}
-                stats={habitStats(daysFor(h.id), h.startDay, today, scheduleOf(h))}
+                stats={habitStats(daysFor(h.id), h.startDay, today, scheduleOf(h), away)}
                 onToggle={() => toggle(h.id, today)}
               />
             );
@@ -275,6 +292,8 @@ export function TodayScreen() {
       )}
 
       <WaterCard today={today} settings={settings} />
+
+      {settings.showStands && <StandsCard today={today} goal={settings.standGoal || 8} />}
 
       {settings.showMeals && <MealsCard today={today} meals={checkin.meals} />}
 

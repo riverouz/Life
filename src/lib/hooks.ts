@@ -34,6 +34,10 @@ function subscribeSettings(cb: () => void) {
             remindersEnabled: s.remindersEnabled !== false,
             workoutGoalDays: s.workoutGoalDays >= 1 && s.workoutGoalDays <= 7 ? s.workoutGoalDays : 3,
             standEveryMin: s.standEveryMin === 45 || s.standEveryMin === 60 || s.standEveryMin === 90 ? s.standEveryMin : 0,
+            awayFrom: s.awayFrom || null,
+            awayUntil: s.awayUntil || null,
+            showStands: s.showStands !== false,
+            standGoal: s.standGoal >= 1 && s.standGoal <= 30 ? s.standGoal : 8,
           }
         : s;
       settingsListeners.forEach((l) => l());
@@ -81,6 +85,10 @@ export function useDoneDays() {
 }
 
 export const EMPTY_DAYS: ReadonlySet<Day> = new Set();
+
+export function useStand(day: Day | null) {
+  return useLiveQuery(() => (day ? db.stands.get(day) : undefined), [day]);
+}
 
 export function useWater(day: Day | null) {
   return useLiveQuery(async () => (day ? ((await db.water.get(day)) ?? null) : undefined), [day]);

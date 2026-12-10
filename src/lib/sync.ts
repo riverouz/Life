@@ -11,6 +11,7 @@ import {
   type MoodLog,
   type Settings,
   type SleepLog,
+  type StandLog,
   type WaterLog,
   type WeightLog,
   type DayNote,
@@ -54,6 +55,10 @@ const settingsSpec: Spec<Settings> = {
     reminders_enabled: s.remindersEnabled !== false,
     workout_goal_days: s.workoutGoalDays >= 1 && s.workoutGoalDays <= 7 ? s.workoutGoalDays : 3,
     stand_every_min: s.standEveryMin === 45 || s.standEveryMin === 60 || s.standEveryMin === 90 ? s.standEveryMin : 0,
+    away_from: s.awayFrom,
+    away_until: s.awayUntil,
+    show_stands: s.showStands !== false,
+    stand_goal: s.standGoal >= 1 && s.standGoal <= 30 ? s.standGoal : 8,
     timezone: s.timezone,
     updated_at: s.updatedAt,
   }),
@@ -75,6 +80,10 @@ const settingsSpec: Spec<Settings> = {
     remindersEnabled: r.reminders_enabled == null ? true : Boolean(r.reminders_enabled),
     workoutGoalDays: Number(r.workout_goal_days) >= 1 && Number(r.workout_goal_days) <= 7 ? Number(r.workout_goal_days) : 3,
     standEveryMin: [45, 60, 90].includes(Number(r.stand_every_min)) ? Number(r.stand_every_min) : 0,
+    awayFrom: (r.away_from as string) || null,
+    awayUntil: (r.away_until as string) || null,
+    showStands: r.show_stands !== false,
+    standGoal: Number(r.stand_goal) >= 1 && Number(r.stand_goal) <= 30 ? Number(r.stand_goal) : 8,
     timezone: r.timezone as string,
     updatedAt: r.updated_at as string,
   }),
@@ -124,6 +133,19 @@ const habitLogsSpec: Spec<HabitLog> = {
     habitId: r.habit_id as string,
     day: r.day as string,
     done: Boolean(r.done),
+    updatedAt: r.updated_at as string,
+  }),
+};
+
+const standsSpec: Spec<StandLog> = {
+  remote: "stand_logs",
+  local: db.stands,
+  onConflict: "user_id,day",
+  toRemote: (s) => ({ day: s.day, count: s.count, goal: s.goal, updated_at: s.updatedAt }),
+  fromRemote: (r) => ({
+    day: r.day as string,
+    count: Number(r.count),
+    goal: Number(r.goal) || 8,
     updatedAt: r.updated_at as string,
   }),
 };
@@ -261,6 +283,7 @@ export const SPECS = [
   machinesSpec,
   setsSpec,
   notesSpec,
+  standsSpec,
 ] as unknown as Spec<Local>[];
 
 const PAGE = 1000;

@@ -7,7 +7,7 @@ import { addDays, addMonths, formatDay, monthStart, type Day } from "@/lib/dates
 import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useMachines, useNotes, useSets, useSettings, useToday, useWeights } from "@/lib/hooks";
 import { moodByHabit, moodLabel, weekStartOf, weekStats } from "@/lib/insights";
 import { isDue, scheduleOf } from "@/lib/schedule";
-import { habitStats } from "@/lib/streaks";
+import { dayIsAway, habitStats, reachedMilestones } from "@/lib/streaks";
 import { summarize, workoutDays } from "@/lib/workouts";
 import { Icon } from "../Icon";
 import { Card, CardTitle, PageHeader, Skeleton, vibrate } from "../ui";
@@ -72,7 +72,9 @@ export function HistoryScreen() {
   const daysFor = (id: string) => doneDays.get(id) ?? EMPTY_DAYS;
   const firstMonth = monthStart(settings.journeyStart < today ? settings.journeyStart : today);
 
+  const away = (day: Day) => dayIsAway(day, settings.awayFrom, settings.awayUntil);
   const dayInfo = (day: Day) => {
+    if (away(day)) return { eligible: 0, done: 0 };
     const eligible = visible.filter((h) => isDue(scheduleOf(h), day));
     const done = eligible.filter((h) => daysFor(h.id).has(day)).length;
     return { eligible: eligible.length, done };
@@ -89,6 +91,7 @@ export function HistoryScreen() {
 
   // Insights always look at all habits, whatever the calendar filter says.
   const allInfo = (day: Day) => {
+    if (away(day)) return { eligible: 0, done: 0 };
     const eligible = lists.habits.filter((h) => isDue(scheduleOf(h), day));
     return { eligible: eligible.length, done: eligible.filter((h) => daysFor(h.id).has(day)).length };
   };
@@ -119,6 +122,7 @@ export function HistoryScreen() {
     ...checkins,
     workoutDays: wDays,
     weights: new Map(weightLogs.map((w) => [w.day, w.weightKg])),
+    away,
   };
   const ws = weekStartOf(today);
   const week = weekStats(ws, addDays(ws, 6), today, insightInput);
@@ -244,7 +248,7 @@ export function HistoryScreen() {
         <CardTitle>Streaks</CardTitle>
         <ul className="space-y-3">
           {tracked.map((h) => {
-            const s = habitStats(daysFor(h.id), h.startDay, today, scheduleOf(h));
+            const s = habitStats(daysFor(h.id), h.startDay, today, scheduleOf(h), away);
             return (
               <li key={h.id} className="rounded-2xl bg-sunken p-3">
                 <p className="mb-2 font-semibold">
@@ -259,9 +263,50 @@ export function HistoryScreen() {
             );
           })}
         </ul>
-        <p className="mt-3 text-sm text-ink-3">A missed day ends the streak. A day that is not on the schedule does not.</p>
+        <p className="mt-3 text-sm text-ink-3">A missed day ends the streak. A day that is not on the schedule, or a day you are away, does not.</p>
       </Card>
+
+      <Moments
+        habits={tracked}
+        daysFor={daysFor}
+        today={today}
+        away={away}
+      />
     </div>
+  );
+}
+
+function Moments({
+  habits,
+  daysFor,
+  today,
+  away,
+}: {
+  habits: Habit[];
+  daysFor: (id: string) => ReadonlySet<Day>;
+  today: Day;
+  away: (day: Day) => boolean;
+}) {
+  const rows = habits
+    .flatMap((h) => reachedMilestones(daysFor(h.id), h.startDay, today, away).map((m) => ({ ...m, emoji: h.emoji, name: h.name })))
+    .sort((a, b) => (a.day < b.day ? 1 : -1))
+    .slice(0, 8);
+  if (rows.length === 0) return null;
+  return (
+    <Card>
+      <CardTitle>Milestones</CardTitle>
+      <ul className="divide-y divide-line">
+        {rows.map((row) => (
+          <li key={`${row.name}-${row.day}-${row.streak}`} className="flex min-h-12 items-center gap-3">
+            <span aria-hidden>{row.emoji}</span>
+            <span className="flex-1 font-medium">
+              {row.name} · {row.streak} days
+            </span>
+            <span className="text-sm text-ink-3">{formatDay(row.day, { day: "numeric", month: "short" })}</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 

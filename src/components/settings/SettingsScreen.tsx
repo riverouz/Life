@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { moveHabit, updateHabit, updateSettings } from "@/lib/actions";
 import type { Habit } from "@/lib/db";
-import { useHabits, useSettings } from "@/lib/hooks";
+import { useHabits, useSettings, useToday } from "@/lib/hooks";
 import { formatSchedule } from "@/lib/schedule";
 import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
 import { Icon } from "../Icon";
@@ -14,6 +14,7 @@ import { HabitSheet, type HabitSheetState } from "./HabitSheet";
 
 export function SettingsScreen() {
   const settings = useSettings();
+  const today = useToday();
   const lists = useHabits({ includeArchived: true });
   const [sheet, setSheet] = useState<HabitSheetState>(null);
 
@@ -107,6 +108,36 @@ export function SettingsScreen() {
           />
         </Row>
         <p className="mt-2 text-sm text-ink-3">For the long desk days. It pings while Life is open.</p>
+      </Card>
+
+      <Card>
+        <CardTitle>Time away</CardTitle>
+        <Row label="Back on">
+          <input
+            type="date"
+            aria-label="Back on"
+            value={settings.awayUntil ?? ""}
+            min={today ?? undefined}
+            onChange={(e) => {
+              const until = e.target.value;
+              if (!until || !today || until <= today) updateSettings({ awayFrom: null, awayUntil: null });
+              else updateSettings({ awayFrom: settings.awayFrom && settings.awayFrom <= today ? settings.awayFrom : today, awayUntil: until });
+            }}
+            className="min-h-11 rounded-xl bg-sunken px-3"
+          />
+        </Row>
+        <p className="mt-2 text-sm text-ink-3">Days before you are back do not break a streak. Clear the date when you are home, or tap I&apos;m back on Today.</p>
+      </Card>
+
+      <Card>
+        <CardTitle>Stood up</CardTitle>
+        <Row label="Show on Today">
+          <Toggle label="Stood up" checked={settings.showStands !== false} onChange={(v) => updateSettings({ showStands: v })} />
+        </Row>
+        <Row label="Enough breaks">
+          <Stepper value={settings.standGoal || 8} min={1} max={30} onChange={(v) => updateSettings({ standGoal: v })} />
+        </Row>
+        <p className="mt-2 text-sm text-ink-3">Tap each time you leave the chair. Eight is a fair day at a desk.</p>
       </Card>
 
       <Card>

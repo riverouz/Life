@@ -77,6 +77,14 @@ describe("habitStats", () => {
     expect(items[0].done).toBe(true);
   });
 
+  it("keeps a streak across days you marked away", () => {
+    const paused = new Set([ago(1)]);
+    const s = habitStats(set(2, 3), start, T, undefined, (d) => paused.has(d));
+    expect(s.current).toBe(2);
+    expect(s.missedInARow).toBe(0);
+    expect(s.status).toBe("on-track");
+  });
+
   it("does not treat an off day as a miss", () => {
     const plan = { frequency: "interval" as const, everyN: 2, days: "" };
     const s = habitStats(new Set([ago(4), ago(2)]), ago(4), T, plan);
