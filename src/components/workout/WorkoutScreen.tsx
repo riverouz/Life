@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import type { Machine } from "@/lib/db";
-import { addDays, formatDay } from "@/lib/dates";
+import { formatDay, weekday } from "@/lib/dates";
 import { repeatSession, updateSettings } from "@/lib/actions";
 import { useMachines, useSets, useSettings, useToday } from "@/lib/hooks";
-import { weekStartOf } from "@/lib/insights";
 import { mmss, stopRest, useRest } from "@/lib/restTimer";
-import { kg, lastSessionBefore, sessionsFor, summarize, topWeight, workoutDays } from "@/lib/workouts";
+import { isRecordToday, kg, lastSessionBefore, sessionsFor, summarize, topWeight, weekGym, workoutDays } from "@/lib/workouts";
+import { GymDays } from "../GymDays";
 import { Icon } from "../Icon";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, PageHeader, Skeleton } from "../ui";
@@ -42,10 +42,8 @@ export function WorkoutScreen() {
   const active = machines.filter((m) => !m.archived);
   const byId = new Map(machines.map((m) => [m.id, m]));
   const days = workoutDays(sets);
-  const ws = weekStartOf(today);
-  const week = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
-  const thisWeek = week.filter((d) => days.has(d)).length;
   const goal = settings && settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3;
+  const plan = weekGym(today, days, settings?.gymDays ?? "", goal);
   const todaySets = sets.filter((s) => s.day === today);
   const previous = lastSessionBefore(sets, today);
   const liveIds = new Set(active.map((m) => m.id));
@@ -61,17 +59,18 @@ export function WorkoutScreen() {
       <Card>
         <CardTitle>{t("work.week")}</CardTitle>
         <div className="flex items-end gap-2">
-          <p className="figure text-5xl font-bold">{thisWeek}</p>
-          <p className="tabular pb-1.5 text-lg text-ink-2">{t("work.of", { n: goal })}</p>
+          <p className="figure text-5xl font-bold">{plan.done}</p>
+          <p className="tabular pb-1.5 text-lg text-ink-2">{t("work.of", { n: plan.goal })}</p>
         </div>
         <p className="mt-1 text-[15px] text-ink-2">
-          {thisWeek === 0 ? "One machine, one set, and it counts." : thisWeek >= goal ? "Week's aim is done." : `${goal - thisWeek} to go.`}
+          {plan.done === 0 ? t("work.zero") : plan.done >= plan.goal ? t("work.met") : t("work.left", { n: plan.goal - plan.done })}
         </p>
         <div className="mt-4 flex items-center justify-between gap-1">
-          {week.map((d, i) => {
+          {plan.days.map((d, i) => {
             const did = days.has(d);
+            const off = plan.plan != null && !plan.plan.has(weekday(d));
             return (
-              <div key={d} className="flex flex-col items-center gap-1">
+              <div key={d} className={`flex flex-col items-center gap-1 ${off ? "opacity-40" : ""}`}>
                 <span
                   className={`grid size-10 place-items-center rounded-full text-sm font-bold ${
                     did ? "bg-accent text-accent-ink" : d === today ? "ring-2 ring-accent text-ink" : "bg-sunken text-ink-3"
@@ -84,8 +83,15 @@ export function WorkoutScreen() {
             );
           })}
         </div>
+        <p className="mt-4 mb-2 text-sm font-semibold text-ink-2">{t("gym.pick")}</p>
+        <GymDays
+          value={settings?.gymDays ?? ""}
+          onChange={(gymDays) => updateSettings({ gymDays, ...(gymDays ? { workoutGoalDays: gymDays.length } : {}) })}
+        />
+        <p className="mt-2 text-sm text-ink-3">{t("gym.pickHint")}</p>
+        {!settings?.gymDays && (
         <div className="mt-4 flex items-center gap-2">
-          <span className="text-sm text-ink-2">Aim</span>
+          <span className="text-sm text-ink-2">{t("work.aim")}</span>
           <button
             aria-label="Fewer gym days"
             onClick={() => updateSettings({ workoutGoalDays: Math.max(1, goal - 1) })}
@@ -102,6 +108,7 @@ export function WorkoutScreen() {
             +
           </button>
         </div>
+        )}
       </Card>
 
       {todaySets.length === 0 && previous && previousSets.length > 0 && (
@@ -235,7 +242,9 @@ function MachineTile({ machine, sets, today, onOpen }: { machine: Machine; sets:
   const sessions = sessionsFor(sets, machine.id);
   const todays = sessions.find((s) => s.day === today);
   const last = sessions.find((s) => s.day < today);
+  const { t } = useI18n();
   const best = machine.kind === "strength" ? sessions.reduce((m, s) => Math.max(m, topWeight(s.sets)), 0) : 0;
+  const record = machine.kind === "strength" && isRecordToday(sessions, today);
   return (
     <li>
       <button
@@ -244,8 +253,11 @@ function MachineTile({ machine, sets, today, onOpen }: { machine: Machine; sets:
           todays ? "border-transparent bg-accent-soft" : "border-line bg-card"
         }`}
       >
-        <span className="text-4xl" aria-hidden>
-          {machine.emoji}
+        <span className="flex w-full items-start justify-between gap-2">
+          <span className="text-4xl" aria-hidden>
+            {machine.emoji}
+          </span>
+          {record && <span className="rounded-full bg-accent px-2 py-1 text-xs font-bold text-accent-ink">{t("gym.pr")}</span>}
         </span>
         <span className="leading-tight font-semibold">{machine.name}</span>
         <span className="tabular text-xs text-ink-2">

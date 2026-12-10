@@ -29,8 +29,12 @@ export interface Settings {
   showNotes: boolean;
   /** Phone pings at each habit's time. Today still shows what's due when this is off. */
   remindersEnabled: boolean;
-  /** How many workout days count as a full week. */
+  /** How many workout days count as a full week, when no days are named. */
   workoutGoalDays: number;
+  /** Digits 0–6, Sunday = 0. Empty until you name the gym days. */
+  gymDays: string;
+  /** The weekly waist box on the weigh-in. */
+  showWaist: boolean;
   /** Minutes between stand-up pings. 0 is off. */
   standEveryMin: number;
   /** First day of a pause. Empty when you are not away. */
@@ -86,6 +90,14 @@ export interface StandLog {
   day: Day;
   count: number;
   goal: number;
+  updatedAt: string;
+  dirty: Dirty;
+}
+
+export interface WaistLog {
+  day: Day;
+  cm: number;
+  deleted: boolean;
   updatedAt: string;
   dirty: Dirty;
 }
@@ -174,6 +186,7 @@ export type LifeDB = Dexie & {
   habitLogs: Table<HabitLog, string>;
   water: Table<WaterLog, string>;
   weights: Table<WeightLog, string>;
+  waists: Table<WaistLog, string>;
   moods: Table<MoodLog, string>;
   meals: Table<MealLog, string>;
   sleep: Table<SleepLog, string>;
@@ -229,6 +242,7 @@ export function createDB(name = "life"): LifeDB {
         }),
     );
   db.version(5).stores({ stands: "day, dirty" });
+  db.version(6).stores({ waists: "day, dirty" });
   return db;
 }
 

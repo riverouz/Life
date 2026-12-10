@@ -10,6 +10,7 @@ import { applyLocale, displayName } from "@/lib/i18n";
 import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
 import { useI18n } from "@/lib/useI18n";
 import { Icon } from "../Icon";
+import { GymDays } from "../GymDays";
 import { Card, CardTitle, PageHeader, Skeleton } from "../ui";
 import { AccountSection } from "./AccountSection";
 import { BackupSection } from "./BackupSection";
@@ -166,15 +167,21 @@ export function SettingsScreen() {
 
       <Card>
         <CardTitle>{t("set.gym")}</CardTitle>
-        <Row label={t("set.daysWeek")}>
-          <Stepper
-            value={settings.workoutGoalDays}
-            min={1}
-            max={7}
-            onChange={(v) => updateSettings({ workoutGoalDays: v })}
-          />
-        </Row>
-        <p className="mt-2 text-sm text-ink-3">{t("set.gymHint")}</p>
+        <GymDays
+          value={settings.gymDays || ""}
+          onChange={(gymDays) => updateSettings({ gymDays, ...(gymDays ? { workoutGoalDays: gymDays.length } : {}) })}
+        />
+        <p className="mt-2 text-sm text-ink-3">{t("gym.pickHint")}</p>
+        {!settings.gymDays && (
+          <Row label={t("set.daysWeek")}>
+            <Stepper
+              value={settings.workoutGoalDays}
+              min={1}
+              max={7}
+              onChange={(v) => updateSettings({ workoutGoalDays: v })}
+            />
+          </Row>
+        )}
       </Card>
 
       <Card>
@@ -226,6 +233,9 @@ export function SettingsScreen() {
             placeholder={t("set.optional")}
             onSave={(v) => updateSettings({ goalWeightKg: v })}
           />
+        </Row>
+        <Row label={t("waist.show")}>
+          <Toggle label={t("waist.show")} checked={settings.showWaist !== false} onChange={(v) => updateSettings({ showWaist: v })} />
         </Row>
         <Row label={t("set.height")}>
           <NumberField value={settings.heightCm} suffix="cm" min={100} max={250} step={1} onSave={(v) => v != null && updateSettings({ heightCm: v })} />

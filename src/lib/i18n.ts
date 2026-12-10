@@ -493,6 +493,26 @@ const COPY = {
 
   "close.aria": { en: "Close", ar: "سكر" },
   "undo.btn": { en: "Undo", ar: "تراجع" },
+
+  "gym.pick": { en: "Gym days", ar: "أيام الجيم" },
+  "gym.pickHint": { en: "Tap the days you train. Only those days fill the week.", ar: "اضغط الأيام اللي تتمرن بيها. بس هي اللي تملي الأسبوع." },
+  "gym.off": { en: "Rest", ar: "راحة" },
+  "gym.pr": { en: "New best", ar: "رقم جديد" },
+
+  "waist.label": { en: "Waist", ar: "الخصر" },
+  "waist.hint": { en: "Once a week, same morning as the scale. Leave it empty if this isn't the week.", ar: "مرة بالأسبوع، نفس صباح الميزان. اتركه فاضي إذا مو هذا الأسبوع." },
+  "waist.bad": { en: "Waist should be between 40 and 200 cm.", ar: "الخصر بين 40 و 200 سم." },
+  "waist.cm": { en: "{n} cm", ar: "{n} سم" },
+  "waist.show": { en: "Waist on weigh-in", ar: "الخصر مع الوزن" },
+
+  "sat.title": { en: "Last week", ar: "الأسبوع الماضي" },
+  "sat.quiet": { en: "Last week was quiet. This week starts now.", ar: "الأسبوع الماضي كان هادي. هذا الأسبوع يبدي هسه." },
+  "sat.line": { en: "Last week: habits {habits}, gym {gym}, water {water}{extra}.", ar: "الأسبوع الماضي: عادات {habits}، جيم {gym}، ماء {water}{extra}." },
+  "sat.gym": { en: "{done} of {goal}", ar: "{done} من {goal}" },
+  "sat.water": { en: "{n} days", ar: "{n} أيام" },
+  "sat.scale": { en: ", scale {sign}{n} kg", ar: "، الميزان {sign}{n} كغم" },
+  "sat.waist": { en: ", waist {sign}{n} cm", ar: "، الخصر {sign}{n} سم" },
+  "sat.none": { en: "—", ar: "—" },
 } as const;
 
 export type Key = keyof typeof COPY;

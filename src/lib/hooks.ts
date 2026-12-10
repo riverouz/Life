@@ -35,6 +35,8 @@ function subscribeSettings(cb: () => void) {
             showNotes: s.showNotes !== false,
             remindersEnabled: s.remindersEnabled !== false,
             workoutGoalDays: s.workoutGoalDays >= 1 && s.workoutGoalDays <= 7 ? s.workoutGoalDays : 3,
+            gymDays: typeof s.gymDays === "string" ? [...new Set(s.gymDays)].filter((d) => d >= "0" && d <= "6").sort().join("") : "",
+            showWaist: s.showWaist !== false,
             standEveryMin: s.standEveryMin === 45 || s.standEveryMin === 60 || s.standEveryMin === 90 ? s.standEveryMin : 0,
             awayFrom: s.awayFrom || null,
             awayUntil: s.awayUntil || null,
@@ -98,6 +100,10 @@ export function useWater(day: Day | null) {
 }
 
 /** All non-deleted weigh-ins, oldest first. */
+export function useWaists() {
+  return useLiveQuery(async () => (await db.waists.orderBy("day").toArray()).filter((w) => !w.deleted), []);
+}
+
 export function useWeights() {
   return useLiveQuery(async () => (await db.weights.orderBy("day").toArray()).filter((w) => !w.deleted), []);
 }

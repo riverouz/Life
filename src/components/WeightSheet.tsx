@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { deleteWeight, logWeight } from "@/lib/actions";
+import { deleteWaist, deleteWeight, logWaist, logWeight } from "@/lib/actions";
 import { formatDay, type Day } from "@/lib/dates";
+import { useI18n } from "@/lib/useI18n";
 import { Icon } from "./Icon";
 import { Button, Sheet, vibrate } from "./ui";
 
@@ -12,23 +13,44 @@ export function WeightSheet({
   onClose,
   day,
   initialKg,
+  initialWaist = null,
+  showWaist = true,
   canDelete = false,
 }: {
   open: boolean;
   onClose: () => void;
   day: Day;
   initialKg: number;
+  initialWaist?: number | null;
+  showWaist?: boolean;
   canDelete?: boolean;
 }) {
+  const { t } = useI18n();
   return (
-    <Sheet open={open} onClose={onClose} title={`Weight · ${formatDay(day, { day: "numeric", month: "short" })}`}>
-      <WeightForm key={`${day}-${initialKg}`} day={day} initialKg={initialKg} onDone={onClose} canDelete={canDelete} />
+    <Sheet open={open} onClose={onClose} title={t("wt.sheet", { date: formatDay(day, { day: "numeric", month: "short" }) })}>
+      <WeightForm key={`${day}-${initialKg}-${initialWaist ?? ""}`} day={day} initialKg={initialKg} initialWaist={initialWaist} showWaist={showWaist} onDone={onClose} canDelete={canDelete} />
     </Sheet>
   );
 }
 
-function WeightForm({ day, initialKg, onDone, canDelete }: { day: Day; initialKg: number; onDone: () => void; canDelete: boolean }) {
+function WeightForm({
+  day,
+  initialKg,
+  initialWaist,
+  showWaist,
+  onDone,
+  canDelete,
+}: {
+  day: Day;
+  initialKg: number;
+  initialWaist: number | null;
+  showWaist: boolean;
+  onDone: () => void;
+  canDelete: boolean;
+}) {
+  const { t } = useI18n();
   const [text, setText] = useState(initialKg.toFixed(1));
+  const [waistText, setWaistText] = useState(initialWaist != null ? String(initialWaist) : "");
   const kg = Number(text.replace(",", "."));
   const valid = Number.isFinite(kg) && kg >= 20 && kg <= 400;
 
@@ -38,9 +60,17 @@ function WeightForm({ day, initialKg, onDone, canDelete }: { day: Day; initialKg
     setText((Math.round((base + d) * 10) / 10).toFixed(1));
   };
 
+  const waist = Number(waistText.replace(",", "."));
+  const waistOk = waistText.trim() === "" || (Number.isFinite(waist) && waist >= 40 && waist <= 200);
+
   const save = async () => {
-    if (!valid) return;
+    if (!valid || !waistOk) return;
     await logWeight(day, kg);
+    if (showWaist) {
+      if (waistText.trim() === "") {
+        if (initialWaist != null) await deleteWaist(day);
+      } else await logWaist(day, waist);
+    }
     vibrate("confirm");
     onDone();
   };
@@ -54,7 +84,7 @@ function WeightForm({ day, initialKg, onDone, canDelete }: { day: Day; initialKg
       className="space-y-5"
     >
       <div className="flex items-center gap-3">
-        <button type="button" onClick={() => nudge(-0.1)} aria-label="Minus 0.1 kg" className="grid size-16 shrink-0 place-items-center rounded-2xl bg-sunken press">
+        <button type="button" onClick={() => nudge(-0.1)} aria-label={t("wt.minus")} className="grid size-16 shrink-0 place-items-center rounded-2xl bg-sunken press">
           <Icon name="minus" className="size-6" />
         </button>
         <label className="flex flex-1 items-baseline justify-center gap-1">
@@ -69,14 +99,31 @@ function WeightForm({ day, initialKg, onDone, canDelete }: { day: Day; initialKg
           />
           <span className="text-xl font-semibold text-ink-2">kg</span>
         </label>
-        <button type="button" onClick={() => nudge(0.1)} aria-label="Plus 0.1 kg" className="grid size-16 shrink-0 place-items-center rounded-2xl bg-sunken press">
+        <button type="button" onClick={() => nudge(0.1)} aria-label={t("wt.plus")} className="grid size-16 shrink-0 place-items-center rounded-2xl bg-sunken press">
           <Icon name="plus" className="size-6" />
         </button>
       </div>
-      {!valid && <p className="text-center text-sm text-rose">Enter a weight between 20 and 400 kg.</p>}
-      <p className="text-center text-sm text-ink-3">Same time of day, after the bathroom, before breakfast = the fairest number.</p>
-      <Button type="submit" disabled={!valid} className="w-full text-lg">
-        Save
+      {!valid && <p className="text-center text-sm text-rose">{t("wt.bad")}</p>}
+      <p className="text-center text-sm text-ink-3">{t("wt.fair")}</p>
+      {showWaist && (
+        <label className="block">
+          <span className="text-sm font-semibold text-ink-2">{t("waist.label")}</span>
+          <span className="mt-1 flex items-center gap-2">
+            <input
+              inputMode="decimal"
+              value={waistText}
+              placeholder="—"
+              onChange={(e) => setWaistText(e.target.value)}
+              className="figure min-h-12 w-full rounded-2xl bg-sunken px-4 text-2xl font-bold outline-none"
+            />
+            <span className="font-semibold text-ink-2">cm</span>
+          </span>
+          <span className="mt-1 block text-sm text-ink-3">{t("waist.hint")}</span>
+          {!waistOk && <span className="mt-1 block text-sm text-rose">{t("waist.bad")}</span>}
+        </label>
+      )}
+      <Button type="submit" disabled={!valid || !waistOk} className="w-full text-lg">
+        {t("wt.save")}
       </Button>
       {canDelete && (
         <Button

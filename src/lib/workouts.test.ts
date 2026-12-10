@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./dates";
 import type { WorkoutSet } from "./db";
-import { lastSessionBefore, prefill, sessionsFor, summarize, topWeight, workoutDays } from "./workouts";
+import { isRecordToday, lastSessionBefore, prefill, sessionsFor, summarize, topWeight, weekGym, workoutDays } from "./workouts";
 
 const T = "2026-12-10";
 let n = 0;
@@ -66,5 +66,29 @@ describe("sessions + prefill", () => {
   it("nudges cardio by 5 minutes after a 20+ minute session", () => {
     const bike = [set(prev, { minutes: 20 }, "bike")];
     expect(prefill(sessionsFor(bike, "bike"), "cardio", T).hint).toMatchObject({ minutes: 25 });
+  });
+
+  it("marks a record only when today beats an earlier day", () => {
+    const sessions = sessionsFor(
+      [set(prev, { weightKg: 40, reps: 8 }), set(T, { weightKg: 42.5, reps: 6 })],
+      "press",
+    );
+    expect(isRecordToday(sessions, T)).toBe(true);
+    expect(isRecordToday(sessionsFor([set(T, { weightKg: 100, reps: 1 })], "press"), T)).toBe(false);
+  });
+});
+
+describe("weekGym", () => {
+  it("ignores a session on a day that is not a gym day", () => {
+    const sunday = "2026-12-06";
+    const monday = "2026-12-07";
+    const trained = new Set([sunday]);
+    const open = weekGym(T, trained, "", 3);
+    expect(open.done).toBe(1);
+    expect(open.goal).toBe(3);
+    const named = weekGym(T, trained, "61", 3); // Saturday and Monday
+    expect(named.goal).toBe(2);
+    expect(named.done).toBe(0);
+    expect(weekGym(T, new Set([monday]), "61", 3).done).toBe(1);
   });
 });

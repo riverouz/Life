@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { addStand, addWater, toggleHabit, updateSettings } from "@/lib/actions";
 import { addDays, DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
-import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useDayFacts, useImported, useNotes, useSets, useSettings, useStand, useToday, useWater, useWeights } from "@/lib/hooks";
+import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useDayFacts, useImported, useNotes, useSets, useSettings, useStand, useToday, useWater, useWaists, useWeights } from "@/lib/hooks";
 import { MOODS, weekStartOf } from "@/lib/insights";
 import { workoutDays } from "@/lib/workouts";
 import { MEAL_SLOTS } from "@/lib/db";
@@ -29,6 +29,7 @@ const TONE: Record<HabitStats["status"], Tone> = {
 import { WeightSheet } from "../WeightSheet";
 import { AppUpdateCard } from "./AppUpdateCard";
 import { WatchCard } from "./WatchCard";
+import { SaturdayCard } from "./SaturdayCard";
 import { CountdownCard } from "./CountdownCard";
 import { DayRing } from "./DayRing";
 import { MealsSheet, MoodSheet, NoteSheet, SleepSheet, type TodaySheet } from "./TodaySheets";
@@ -57,6 +58,7 @@ export function TodayScreen() {
   const lists = useHabits();
   const doneDays = useDoneDays();
   const weights = useWeights();
+  const waists = useWaists();
   const checkin = useDayCheckin(today);
   const watchDay = useImported(today);
   const notes = useNotes();
@@ -295,6 +297,8 @@ export function TodayScreen() {
         ring={<DayRing done={closed} total={todos.length} label={t(evening ? "close.evening" : "todo.title")} onDark />}
       />
 
+      <SaturdayCard />
+
       {away(today) && settings.awayUntil && (
         <Card>
           <CardTitle>{t("away.title")}</CardTitle>
@@ -330,7 +334,14 @@ export function TodayScreen() {
       <MoodSheet open={sheet === "mood"} onClose={() => setSheet(null)} day={today} mood={checkin.mood} />
       <NoteSheet open={sheet === "note"} onClose={() => setSheet(null)} day={today} saved={note} />
       <MealsSheet open={sheet === "meals"} onClose={() => setSheet(null)} day={today} meals={checkin.meals} />
-      <WeightSheet open={weightOpen} onClose={() => setWeightOpen(false)} day={today} initialKg={todayWeight?.weightKg ?? latest?.weightKg ?? settings.startWeightKg} />
+      <WeightSheet
+        open={weightOpen}
+        onClose={() => setWeightOpen(false)}
+        day={today}
+        initialKg={todayWeight?.weightKg ?? latest?.weightKg ?? settings.startWeightKg}
+        initialWaist={waists?.find((w) => w.day === today)?.cm ?? null}
+        showWaist={settings.showWaist !== false}
+      />
     </div>
   );
 }

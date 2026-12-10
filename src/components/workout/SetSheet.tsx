@@ -7,6 +7,7 @@ import { formatDay, type Day } from "@/lib/dates";
 import { addRest, mmss, startRest, stopRest, useRest } from "@/lib/restTimer";
 import { kg, prefill, sessionsFor, summarize, topWeight, weightLabel } from "@/lib/workouts";
 import { Icon } from "../Icon";
+import { useI18n } from "@/lib/useI18n";
 import { Button, Sheet, vibrate } from "../ui";
 import { RestRing } from "./RestRing";
 
@@ -40,6 +41,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
   const [hintUsed, setHintUsed] = useState(false);
   const [newBest, setNewBest] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const { t } = useI18n();
   const rest = useRest();
 
   const todays = sessions.find((s) => s.day === today)?.sets ?? [];
@@ -77,7 +79,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
     <div className="space-y-4">
       {newBest != null && (
         <p role="status" className="animate-rise rounded-2xl bg-accent px-4 py-3 font-semibold text-accent-ink">
-          🏆 New best: {kg(newBest)} kg! Past you is impressed.
+          {t("work.pr", { n: kg(newBest) })}
         </p>
       )}
       {last ? (
