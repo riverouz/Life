@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ANDROID_RELEASES_URL } from "@/lib/appUpdate";
 import { formatDay, todayIn, type Day } from "@/lib/dates";
 import type { ImportResult } from "@/lib/healthImport";
 import { connectHealth, disconnectHealth, openHealthSettings, syncHealth, useHealth } from "@/lib/healthBridge";
@@ -8,8 +9,6 @@ import type { Key } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle } from "../ui";
 
-/** Where the Android app's install file lives (built by GitHub Actions on every push). */
-export const ANDROID_RELEASES_URL = "https://github.com/riverouz/Life/releases/latest";
 
 type T = (key: Key, vars?: Record<string, string | number>) => string;
 

@@ -7,15 +7,18 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+def lifeVersion = new groovy.json.JsonSlurper().parse(rootProject.file("../app-version.json")).android as int
+
 android {
     namespace = "app.lifehabits"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "app.lifehabits"
         minSdkVersion rootProject.ext.minSdkVersion
-        // CI passes a growing number so every new APK installs over the last one.
-        versionCode((System.getenv("LIFE_VERSION_CODE") ?: "1") as int)
-        versionName "1.0.${System.getenv("LIFE_VERSION_CODE") ?: "1"}"
+        // One number in app-version.json: bump it with every native change so the
+        // new APK installs over the old one and the site knows to offer it.
+        versionCode lifeVersion
+        versionName "1.0.${lifeVersion}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

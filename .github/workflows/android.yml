@@ -1,8 +1,9 @@
 name: Android app
 
 # Builds the Life Android app (a thin shell around the live site).
-# On main: publishes a signed APK as a GitHub release, which Obtainium can watch.
-# Elsewhere: just checks that it still builds.
+# On main: publishes a signed APK as a GitHub release, once per number in
+# app-version.json. The site reads the same number and tells older apps to update.
+# Elsewhere (or without the signing secrets): just checks that it still builds.
 # Only native changes need a new APK; site changes reach the app through Vercel.
 
 on:
@@ -11,6 +12,7 @@ on:
       - "android/**"
       - "native/**"
       - "capacitor.config.ts"
+      - "app-version.json"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/android.yml"
@@ -22,10 +24,11 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    env:
-      LIFE_VERSION_CODE: ${{ github.run_number }}0
     steps:
       - uses: actions/checkout@v4
+
+      - name: Read the version
+        run: echo "LIFE_VERSION=$(jq -r .android app-version.json)" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@v4
         with:
@@ -49,35 +52,36 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
-            if [ "$GITHUB_REF" = "refs/heads/main" ]; then
-              echo "::error::Add the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets (see README, 'Android app'). Without the same key every time, Android won't update the installed app."
-              exit 1
-            fi
-            echo "::warning::No signing secrets: building an unsigned APK just to check it compiles."
+            echo "::warning::No signing secrets, so nothing is published: this only checks it compiles. Add ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD (README, 'Android app'), then run this workflow again."
             exit 0
           fi
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/life-release.jks"
           echo "LIFE_KEYSTORE_PATH=$RUNNER_TEMP/life-release.jks" >> "$GITHUB_ENV"
           echo "LIFE_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "LIFE_SIGNED=1" >> "$GITHUB_ENV"
 
       - name: Build the APK
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon
 
       - name: Name it
-        run: cp android/app/build/outputs/apk/release/app-release*.apk "Life-${LIFE_VERSION_CODE}.apk"
+        run: cp android/app/build/outputs/apk/release/app-release*.apk "Life-${LIFE_VERSION}.apk"
 
       - name: Keep it with this run
         uses: actions/upload-artifact@v4
         with:
-          name: Life-${{ env.LIFE_VERSION_CODE }}
+          name: Life-${{ env.LIFE_VERSION }}
           path: Life-*.apk
 
-      - name: Publish a release (main only)
-        if: github.ref == 'refs/heads/main'
+      - name: Publish a release (main only, signed, once per version)
+        if: github.ref == 'refs/heads/main' && env.LIFE_SIGNED == '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "android-${LIFE_VERSION_CODE}" "Life-${LIFE_VERSION_CODE}.apk" \
-            --title "Life for Android (build ${LIFE_VERSION_CODE})" \
+          if gh release view "android-${LIFE_VERSION}" >/dev/null 2>&1; then
+            echo "android-${LIFE_VERSION} is already out; bump app-version.json to publish a new one."
+            exit 0
+          fi
+          gh release create "android-${LIFE_VERSION}" "Life-${LIFE_VERSION}.apk" \
+            --title "Life for Android (build ${LIFE_VERSION})" \
             --notes "Install over the previous version. Site updates arrive on their own; this APK only changes when the Android shell does."

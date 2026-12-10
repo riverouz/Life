@@ -73,10 +73,12 @@ export function isNativeApp(): boolean {
   return Boolean(cap?.isNativePlatform?.()) || navigator.userAgent.includes("LifeAndroid");
 }
 
-let api: Promise<HealthApi> | null = null;
+// Boxed on purpose: a Capacitor plugin answers every property, `then` included,
+// so resolving a promise with the bare plugin calls a native "then" and stalls.
+let api: Promise<{ h: HealthApi }> | null = null;
 const health = () => {
   const fake = (window as FakeWindow).__lifeHealthFake;
-  return (api ??= fake ? Promise.resolve(fake) : import("@capgo/capacitor-health").then((m) => m.Health));
+  return (api ??= fake ? Promise.resolve({ h: fake }) : import("@capgo/capacitor-health").then((m) => ({ h: m.Health })));
 };
 
 /** Called once at startup. Reads the saved connection, then imports if it's been a while. */
@@ -85,7 +87,7 @@ export async function initHealth(tz: string) {
   const [connected, lastSync] = await Promise.all([db.meta.get(CONNECTED_KEY), db.meta.get(LAST_SYNC_KEY)]);
   set({ native: true, connected: connected?.value === "1", lastSync: lastSync?.value ?? null });
   try {
-    const a = await (await health()).isAvailable();
+    const a = await (await health()).h.isAvailable();
     set({ available: a.available, error: a.available ? null : (a.reason ?? null) });
   } catch (e) {
     set({ available: false, error: message(e) });
@@ -97,7 +99,7 @@ export async function initHealth(tz: string) {
 export async function connectHealth(tz: string) {
   set({ error: null });
   try {
-    const h = await health();
+    const { h } = await health();
     const status = await h.requestAuthorization({ read: READ });
     const granted = READ.filter((t) => status.readAuthorized.includes(t));
     set({ denied: READ.filter((t) => !granted.includes(t)) });
@@ -120,7 +122,7 @@ export async function disconnectHealth() {
 
 export async function openHealthSettings() {
   try {
-    await (await health()).openHealthConnectSettings();
+    await (await health()).h.openHealthConnectSettings();
   } catch (e) {
     set({ error: message(e) });
   }
@@ -137,7 +139,7 @@ export function syncHealth(tz: string = DEFAULT_TZ, { force = false } = {}): Pro
 async function run(tz: string) {
   set({ syncing: true, error: null });
   try {
-    const h = await health();
+    const { h } = await health();
     const today = todayIn(tz);
     const from = importFrom(today, state.lastSync ? todayIn(tz, new Date(state.lastSync)) : null);
     // A night that ends on `from` started the evening before.

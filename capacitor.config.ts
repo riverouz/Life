@@ -1,4 +1,5 @@
 import type { CapacitorConfig } from "@capacitor/cli";
+import appVersion from "./app-version.json";
 
 /**
  * The Android app is a thin shell around the live site, so every Vercel deploy
@@ -17,8 +18,9 @@ const config: CapacitorConfig = {
   },
   android: {
     backgroundColor: "#f6f5f1",
-    // Lets the site tell it's inside the app before the Capacitor bridge is ready.
-    appendUserAgent: "LifeAndroid",
+    // Lets the site tell it's inside the app (before the Capacitor bridge is ready)
+    // and which build it is, so it can offer a newer one.
+    appendUserAgent: `LifeAndroid/${appVersion.android}`,
   },
 };
 

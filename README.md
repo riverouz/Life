@@ -58,15 +58,17 @@ it Android won't install an update over the old app):
 2. Keep `life-release.jks` and its password somewhere safe (a password manager).
    Lose it and the next update means uninstalling, which wipes the app's local data.
 
-After that, every push to `main` that touches the shell builds a signed APK and
-publishes it under **Releases** (`.github/workflows/android.yml`).
+After that, a push to `main` that changes `app-version.json` builds a signed APK
+and publishes it under **Releases** (`.github/workflows/android.yml`). Without the
+secrets the workflow only checks that it compiles.
 
 **On the phone, once:**
 
 1. Install the APK from the latest release (allow "Install unknown apps" for your browser).
-2. Move your data across: the app keeps its own storage, separate from Chrome.
-   In Chrome: Life → Settings → Backup → *Export*. In the app: Settings → Backup → *Restore*.
-   (With Supabase sync on, signing in does this instead.)
+2. Move your data across by signing in: the app keeps its own storage, separate
+   from Chrome. Sign in first in Chrome (Settings → Backup & sync → email → 6-digit
+   code) so your data goes up, then the same way in the app so it comes down.
+   From then on both stay in step.
 3. Samsung Health → ⋮ → Settings → **Health Connect**: let Samsung Health share
    sleep, exercise, steps, heart rate and weight.
 4. Life → Settings → **Galaxy Watch** → *Connect*, and allow the five items.
@@ -85,9 +87,11 @@ It reads when the app opens or comes back (at most every 10 minutes), looking
 back 30 days the first time. It only fills empty days: anything you typed,
 changed or cleared stays as you left it, and it never writes to Samsung Health.
 
-**Auto-updates (optional):** [Obtainium](https://github.com/ImranR98/Obtainium)
-can watch this repo's releases and offer each new APK. The repo is private, so
-give Obtainium a GitHub token with read access to it.
+**Updates:** the app tells you itself. The shell appends `LifeAndroid/<version>`
+to its user agent; when that's lower than `app-version.json`, Today shows a "New
+app version ready" card linking to the latest release (sign in to GitHub on the
+phone, since the repo is private). To ship a native change: bump the number in
+`app-version.json` in the same commit; the build publishes it, the site asks for it.
 
 **Building by hand:** Node 24, JDK 21, Android SDK 37, then
 `npx cap sync android && cd android && ./gradlew assembleRelease` with

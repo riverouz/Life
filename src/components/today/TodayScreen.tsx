@@ -16,6 +16,7 @@ import { WeightSheet } from "../WeightSheet";
 import { CheckinCard } from "./CheckinCard";
 import { CloseDay } from "./CloseDay";
 import { StandsCard } from "./StandsCard";
+import { AppUpdateCard } from "./AppUpdateCard";
 import { WatchCard } from "./WatchCard";
 import { CountdownCard } from "./CountdownCard";
 import { DayRing } from "./DayRing";
@@ -300,6 +301,7 @@ export function TodayScreen() {
         </div>
       </div>
 
+      <AppUpdateCard />
       <WatchCard today={today} />
 
       {settings.showNotes && <DayLine day={today} saved={notes?.get(today) ?? ""} />}
