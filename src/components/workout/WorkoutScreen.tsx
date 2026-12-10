@@ -185,7 +185,7 @@ export function WorkoutScreen() {
             <li>
               <button
                 onClick={() => setMachineSheet({ mode: "add" })}
-                className="flex min-h-24 w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-line font-semibold text-ink-2 press"
+                className="flex min-h-32 w-full flex-col items-center justify-center gap-1 rounded-3xl border-2 border-dashed border-line font-semibold text-ink-2 press"
               >
                 <Icon name="plus" /> Add machine
               </button>
@@ -197,12 +197,12 @@ export function WorkoutScreen() {
       {recentDays.length > 0 && (
         <Card>
           <CardTitle>Recent workouts</CardTitle>
-          <ul className="divide-y divide-line">
+          <ul className="space-y-2">
             {recentDays.map((d) => {
               const daySets = sets.filter((s) => s.day === d);
               const ids = [...new Set(daySets.map((s) => s.machineId))];
               return (
-                <li key={d} className="py-2.5">
+                <li key={d} className="todo-row rounded-2xl px-3 py-2.5">
                   <p className="font-semibold">{formatDay(d, { weekday: "long", day: "numeric", month: "short" })}</p>
                   {ids.map((id) => {
                     const m = byId.get(id);
