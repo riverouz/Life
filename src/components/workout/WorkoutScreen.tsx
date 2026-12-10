@@ -6,11 +6,12 @@ import { addDays, formatDay } from "@/lib/dates";
 import { repeatSession, updateSettings } from "@/lib/actions";
 import { useMachines, useSets, useSettings, useToday } from "@/lib/hooks";
 import { weekStartOf } from "@/lib/insights";
-import { mmss, stopRest, useRestLeft } from "@/lib/restTimer";
+import { mmss, stopRest, useRest } from "@/lib/restTimer";
 import { kg, lastSessionBefore, sessionsFor, summarize, topWeight, workoutDays } from "@/lib/workouts";
 import { Icon } from "../Icon";
 import { Button, Card, CardTitle, PageHeader, Skeleton } from "../ui";
 import { MachineSheet, MachineSuggestions, type MachineSheetState } from "./MachineSheet";
+import { RestRing } from "./RestRing";
 import { SetSheet } from "./SetSheet";
 
 const DAY_LETTERS = ["S", "S", "M", "T", "W", "T", "F"]; // Sat-first
@@ -20,7 +21,7 @@ export function WorkoutScreen() {
   const settings = useSettings();
   const machines = useMachines();
   const sets = useSets();
-  const rest = useRestLeft();
+  const rest = useRest();
   const [openId, setOpenId] = useState<string | null>(null);
   const [machineSheet, setMachineSheet] = useState<MachineSheetState>(null);
   // First-time setup stays open while you tap every machine you own.
@@ -201,10 +202,10 @@ export function WorkoutScreen() {
       )}
 
       {rest != null && !open && (
-        <div className="fixed inset-x-0 bottom-20 z-20 mx-auto flex w-fit items-center gap-3 rounded-full bg-ink py-2 pr-2 pl-4 text-bg shadow-lg pb-safe">
-          <Icon name="timer" className="size-5" />
-          <span className="tabular font-bold">Rest {mmss(rest)}</span>
-          <button onClick={stopRest} className="min-h-10 rounded-full bg-bg/15 px-3 text-sm font-semibold">
+        <div className="pb-safe fixed inset-x-0 bottom-20 z-20 mx-auto flex w-fit items-center gap-3 rounded-full bg-ink py-2 pr-2 pl-4 text-bg" role="timer">
+          <RestRing progress={rest.progress} />
+          <span className="tabular font-bold">{rest.left === 0 ? "Go" : `Rest ${mmss(rest.left)}`}</span>
+          <button onClick={stopRest} className="press min-h-10 rounded-full bg-bg/15 px-3 text-sm font-semibold">
             Skip
           </button>
         </div>

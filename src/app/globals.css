@@ -187,6 +187,12 @@ button {
 .animate-toast {
   animation: toast-in var(--motion-travel) var(--ease-settle);
 }
+@keyframes toast-out {
+  to { transform: translateY(-120%); opacity: 0; }
+}
+.toast-out {
+  animation: toast-out var(--motion-travel) var(--ease-settle) forwards;
+}
 
 @keyframes rise {
   from { transform: translateY(8px); opacity: 0; }
@@ -246,6 +252,7 @@ button {
   .animate-pulse,
   .animate-rise,
   .animate-toast,
+  .toast-out,
   .animate-pop,
   .animate-sheet,
   .page-enter {

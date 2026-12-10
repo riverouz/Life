@@ -4,10 +4,11 @@ import { useState } from "react";
 import { addSet, deleteSet, updateSet } from "@/lib/actions";
 import type { Machine, WorkoutSet } from "@/lib/db";
 import { formatDay, type Day } from "@/lib/dates";
-import { addRest, mmss, startRest, stopRest, useRestLeft } from "@/lib/restTimer";
+import { addRest, mmss, startRest, stopRest, useRest } from "@/lib/restTimer";
 import { kg, prefill, sessionsFor, summarize, topWeight, weightLabel } from "@/lib/workouts";
 import { Icon } from "../Icon";
 import { Button, Sheet, vibrate } from "../ui";
+import { RestRing } from "./RestRing";
 
 export function SetSheet({
   machine,
@@ -39,7 +40,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
   const [hintUsed, setHintUsed] = useState(false);
   const [newBest, setNewBest] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const rest = useRestLeft();
+  const rest = useRest();
 
   const todays = sessions.find((s) => s.day === today)?.sets ?? [];
   const last = sessions.find((s) => s.day < today);
@@ -132,13 +133,13 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
       )}
 
       {rest != null && (
-        <div className="flex items-center gap-2 rounded-2xl bg-sunken px-3 py-2" role="timer" aria-live="off">
-          <Icon name="timer" className="size-5 text-accent" />
-          <span className="tabular flex-1 text-lg font-bold">Rest {mmss(rest)}</span>
-          <button onClick={() => addRest(30)} className="min-h-11 rounded-xl px-3 font-semibold text-ink-2">
+        <div className="flex items-center gap-2 rounded-2xl bg-sunken px-3 py-2 text-accent" role="timer" aria-live="off">
+          <RestRing progress={rest.progress} />
+          <span className="tabular flex-1 text-lg font-bold text-ink">{rest.left === 0 ? "Go" : `Rest ${mmss(rest.left)}`}</span>
+          <button onClick={() => addRest(30)} className="press min-h-11 rounded-xl px-3 font-semibold text-ink-2">
             +30s
           </button>
-          <button onClick={stopRest} className="min-h-11 rounded-xl px-3 font-semibold text-accent">
+          <button onClick={stopRest} className="press min-h-11 rounded-xl px-3 font-semibold text-accent">
             Skip
           </button>
         </div>

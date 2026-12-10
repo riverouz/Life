@@ -15,7 +15,7 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 /** One toast at a time; a new one replaces the old. */
-export function toast(emoji: string, text: string, ms = 3500) {
+export function toast(emoji: string, text: string, ms = 2400) {
   current = { id: nextId++, emoji, text };
   clearTimeout(timer);
   timer = setTimeout(dismissToast, ms);
