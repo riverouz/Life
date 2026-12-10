@@ -125,12 +125,13 @@ button {
 }
 
 :root {
-  --motion-press: 90ms;
+  --motion-press: 140ms;
   --motion-confirm: 220ms;
-  --motion-travel: 320ms;
-  --motion-celebrate: 480ms;
-  --ease-press: cubic-bezier(0.3, 0, 0.7, 1);
+  --motion-travel: 380ms;
+  --motion-celebrate: 520ms;
+  --ease-press: cubic-bezier(0.2, 0, 0, 1);
   --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-travel: linear(0, 0.16, 0.5, 0.84, 1.02, 1);
 }
 
 /* One press for every control. Color still changes when motion is reduced. */
@@ -404,6 +405,27 @@ button {
 @keyframes sheen {
   to { transform: translateX(120%); }
 }
+[dir="rtl"] .journey-fill::after {
+  transform: translateX(120%);
+  animation-name: sheen-rtl;
+}
+@keyframes sheen-rtl {
+  to { transform: translateX(-120%); }
+}
+
+/* A finished row folds shut when the done list is hidden. */
+.row-clip {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--motion-travel) var(--ease-travel);
+}
+.row-clip.row-collapse {
+  grid-template-rows: 0fr;
+}
+.row-clip-body {
+  min-height: 0;
+  overflow: hidden;
+}
 
 /* Today’s cards arrive one after another, once, when the page opens. */
 .stage > * {
@@ -612,7 +634,16 @@ button {
 }
 .sheet-panel {
   transform: translateY(100%);
-  transition: transform var(--motion-travel) var(--ease-settle);
+  transition: transform var(--motion-travel) var(--ease-travel);
+}
+.sheet-grab-hit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.75rem;
+  margin-bottom: 0.35rem;
+  touch-action: none;
+  cursor: grab;
 }
 .sheet-grab {
   width: 2.5rem;
@@ -664,7 +695,8 @@ button {
   .dock-icon,
   .mark,
   .heat-cell,
-  .banner-fill {
+  .banner-fill,
+  .row-clip {
     transition: none;
   }
   .heat-on {

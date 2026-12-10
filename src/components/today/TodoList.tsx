@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { cssMs, reducedMotion } from "@/lib/motion";
 import { toast } from "@/lib/toast";
 import { formatDay, type Day } from "@/lib/dates";
 import type { Key } from "@/lib/i18n";
@@ -25,8 +26,6 @@ export interface TodoItem extends TodoBase {
   counter?: { onMinus: () => void; canMinus: boolean; minusLabel: string; plusLabel: string };
 }
 
-/** How long a fresh tick stays put (so you see it land) before it drops into Done. */
-const LINGER_MS = 700;
 const SHOW_DONE_KEY = "life-todo-show-done";
 
 const PART_KEY: Record<DayPart, Key> = { morning: "todo.part.morning", day: "todo.part.day", evening: "todo.part.evening" };
@@ -49,6 +48,10 @@ export function TodoList({
 }) {
   const { t } = useI18n();
   const [lingering, setLingering] = useState<ReadonlySet<string>>(new Set());
+  const [leaving, setLeaving] = useState<ReadonlyMap<string, "clip" | "collapse">>(new Map());
+  const timers = useRef<Map<string, number[]>>(new Map());
+  const lingeringRef = useRef(lingering);
+  lingeringRef.current = lingering;
   // Remembered across visits: some like to see what's done, some like it out of the way.
   const [showDone, setShowDone] = useState(() => {
     try {
@@ -57,32 +60,90 @@ export function TodoList({
       return true;
     }
   });
-  const toggleDone = () => {
-    setShowDone((v) => {
-      try {
-        localStorage.setItem(SHOW_DONE_KEY, v ? "0" : "1");
-      } catch {}
-      return !v;
+  const clearLeave = (key: string) => {
+    const ids = timers.current.get(key);
+    if (ids) ids.forEach((id) => window.clearTimeout(id));
+    timers.current.delete(key);
+    setLeaving((s) => {
+      if (!s.has(key)) return s;
+      const next = new Map(s);
+      next.delete(key);
+      return next;
     });
   };
 
-  const tap = (item: TodoItem) => {
-    if (!item.done) {
-      setLingering((s) => new Set(s).add(item.key));
-      window.setTimeout(
-        () =>
-          setLingering((s) => {
-            const next = new Set(s);
-            next.delete(item.key);
-            return next;
-          }),
-        LINGER_MS,
-      );
-    }
-    item.onTap();
+  useEffect(() => () => {
+    for (const ids of timers.current.values()) ids.forEach((id) => window.clearTimeout(id));
+  }, []);
+
+  /** Fold a checked row away. Used only when the done list is hidden. */
+  const scheduleHide = (key: string, afterSettle: boolean) => {
+    clearLeave(key);
+    const settle = afterSettle ? cssMs("--motion-confirm", 220) : 0;
+    const travel = reducedMotion() ? 0 : cssMs("--motion-travel", 380);
+    const ids: number[] = [];
+    ids.push(window.setTimeout(() => {
+      if (travel === 0) {
+        setLingering((s) => {
+          const next = new Set(s);
+          next.delete(key);
+          return next;
+        });
+        return;
+      }
+      setLeaving((s) => new Map(s).set(key, "clip"));
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => setLeaving((s) => (s.has(key) ? new Map(s).set(key, "collapse") : s)));
+      });
+      ids.push(window.setTimeout(() => {
+        setLingering((s) => {
+          const next = new Set(s);
+          next.delete(key);
+          return next;
+        });
+        setLeaving((s) => {
+          if (!s.has(key)) return s;
+          const next = new Map(s);
+          next.delete(key);
+          return next;
+        });
+        timers.current.delete(key);
+      }, travel));
+    }, settle));
+    timers.current.set(key, ids);
   };
 
-  const { open, done } = splitTodos(items.map((i) => (lingering.has(i.key) ? { ...i, done: false, shownDone: i.done } : i)));
+  const toggleDone = () => {
+    const next = !showDone;
+    try {
+      localStorage.setItem(SHOW_DONE_KEY, next ? "1" : "0");
+    } catch {}
+    if (!next) {
+      for (const key of lingeringRef.current) scheduleHide(key, false);
+    }
+    setShowDone(next);
+  };
+
+  const tap = (key: string) => {
+    const item = items.find((i) => i.key === key);
+    if (!item) return;
+    if (item.done) {
+      clearLeave(key);
+      setLingering((s) => {
+        if (!s.has(key)) return s;
+        const next = new Set(s);
+        next.delete(key);
+        return next;
+      });
+      item.onTap();
+      return;
+    }
+    item.onTap();
+    setLingering((s) => new Set(s).add(key));
+    if (!showDone) scheduleHide(key, true);
+  };
+
+  const { open, done } = splitTodos(items.map((i) => (lingering.has(i.key) ? { ...i, done: false, shownDone: true } : i)));
   const groups = groupByPart(open);
   const now = partNow(hour);
   const total = items.length;
@@ -130,9 +191,10 @@ export function TodoList({
                   key={item.key}
                   item={item}
                   shownDone={(item as { shownDone?: boolean }).shownDone ?? item.done}
-                  late={isLate(item, nowHHMM)}
+                  late={isLate({ ...item, done: (item as { shownDone?: boolean }).shownDone ?? item.done }, nowHHMM)}
                   featured={current && index === 0}
-                  onTap={() => tap(item)}
+                  phase={leaving.get(item.key)}
+                  onTap={() => tap(item.key)}
                 />
               ))}
             </ul>
@@ -149,13 +211,13 @@ export function TodoList({
             aria-expanded={showDone}
             className="press mt-2 flex min-h-10 w-full items-center gap-1 px-1 text-xs font-semibold tracking-wide text-ink-3 uppercase"
           >
-            {t("todo.doneN", { n: done.length })}
+            {t("todo.doneN", { n: done.length + (showDone ? lingering.size : 0) })}
             <Icon name={showDone ? "up" : "down"} className="size-4" />
           </button>
           {showDone && (
             <ul className="-mx-2">
               {done.map((item) => (
-                <Row key={item.key} item={item} shownDone late={false} onTap={() => tap(item)} />
+                <Row key={item.key} item={item} shownDone late={false} onTap={() => tap(item.key)} />
               ))}
             </ul>
           )}
@@ -174,12 +236,14 @@ function Row({
   shownDone,
   late,
   featured,
+  phase,
   onTap,
 }: {
   item: TodoItem;
   shownDone: boolean;
   late: boolean;
   featured?: boolean;
+  phase?: "clip" | "collapse";
   onTap: () => void;
 }) {
   // Animate only ticks that happen while you watch, not rows that load already done.
@@ -218,8 +282,8 @@ function Row({
 
   if (item.counter) {
     const c = item.counter;
-    return (
-      <li className={`todo-row flex items-center gap-1 rounded-2xl px-2${shownDone ? " todo-row-done" : ""}${featured ? " row-next" : ""}${late ? " row-late" : ""}${pop ? " habit-sweep" : ""}`}>
+    return frame(phase, (
+      <div className={`todo-row flex items-center gap-1 rounded-2xl px-2${shownDone ? " todo-row-done" : ""}${featured ? " row-next" : ""}${late ? " row-late" : ""}${pop ? " habit-sweep" : ""}`}>
         <button type="button" onClick={onTap} aria-label={c.plusLabel} className={`press flex min-w-0 flex-1 items-center gap-3 py-1 text-start ${featured ? "min-h-[4.75rem]" : "min-h-[4.25rem]"}`}>
           {box}
           {emoji}
@@ -242,12 +306,12 @@ function Row({
         >
           <Icon name="plus" className="size-4" />
         </button>
-      </li>
-    );
+      </div>
+    ));
   }
 
-  return (
-    <li className={`todo-row flex items-center gap-1 rounded-2xl px-2${shownDone ? " todo-row-done" : ""}${featured ? " row-next" : ""}${late ? " row-late" : ""}${pop ? " habit-sweep" : ""}`}>
+  return frame(phase, (
+    <div className={`todo-row flex items-center gap-1 rounded-2xl px-2${shownDone ? " todo-row-done" : ""}${featured ? " row-next" : ""}${late ? " row-late" : ""}${pop ? " habit-sweep" : ""}`}>
       <button
         type="button"
         onClick={onTap}
@@ -266,6 +330,15 @@ function Row({
           {item.side.label}
         </button>
       )}
+    </div>
+  ));
+}
+
+function frame(phase: "clip" | "collapse" | undefined, node: ReactNode) {
+  const clipping = phase === "clip" || phase === "collapse";
+  return (
+    <li className={clipping ? `row-clip${phase === "collapse" ? " row-collapse" : ""}` : undefined}>
+      <div className={clipping ? "row-clip-body" : "contents"}>{node}</div>
     </li>
   );
 }
