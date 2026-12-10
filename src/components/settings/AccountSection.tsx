@@ -2,6 +2,7 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
+import { tokenFromLink } from "@/lib/authLink";
 import { getSupabase } from "@/lib/supabase";
 import { pendingCount } from "@/lib/sync";
 import { requestSync, useSyncState } from "@/lib/syncStatus";
@@ -76,6 +77,8 @@ function SignIn({ pending }: { pending: number }) {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
+  const [link, setLink] = useState("");
+  const [showLink, setShowLink] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -96,6 +99,18 @@ function SignIn({ pending }: { pending: number }) {
     setBusy(true);
     setError(null);
     const { error } = await sb.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
+    setBusy(false);
+    if (error) setError(error.message);
+  };
+
+  const signInWithLink = async () => {
+    const sb = getSupabase();
+    if (!sb) return;
+    const token = tokenFromLink(link);
+    if (!token) return setError(t("sync.badLink"));
+    setBusy(true);
+    setError(null);
+    const { error } = await sb.auth.verifyOtp({ token_hash: token.hash, type: token.type });
     setBusy(false);
     if (error) setError(error.message);
   };
@@ -153,6 +168,35 @@ function SignIn({ pending }: { pending: number }) {
           </Button>
         </form>
       )}
+      {step === "code" &&
+        (showLink ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void signInWithLink();
+            }}
+            className="space-y-2 border-t border-line pt-3"
+          >
+            <p className="text-sm text-ink-2">{t("sync.linkHow")}</p>
+            <input
+              type="text"
+              inputMode="url"
+              dir="ltr"
+              autoComplete="off"
+              value={link}
+              onChange={(e) => setLink(e.target.value)}
+              placeholder="https://…supabase.co/auth/v1/verify?token=…"
+              className="min-h-14 w-full rounded-2xl border border-line bg-sunken px-4 text-sm"
+            />
+            <Button type="submit" className="w-full" disabled={busy || !link.trim()}>
+              {busy ? t("sync.checking") : t("sync.linkIn")}
+            </Button>
+          </form>
+        ) : (
+          <Button type="button" variant="ghost" className="w-full" onClick={() => setShowLink(true)}>
+            {t("sync.gotLink")}
+          </Button>
+        ))}
       {error && <p className="text-sm text-rose">{error}</p>}
     </div>
   );
