@@ -1,0 +1,227 @@
+"use client";
+
+import { useState } from "react";
+import { setDayNote, setMeal, setMood, setSleep } from "@/lib/actions";
+import { MEAL_SLOTS, type MealQuality, type MealSlot, type Mood } from "@/lib/db";
+import type { Day } from "@/lib/dates";
+import { MOOD_KEYS, type Key } from "@/lib/i18n";
+import { MOODS } from "@/lib/insights";
+import { offerUndo } from "@/lib/undo";
+import { useI18n } from "@/lib/useI18n";
+import { Button, Sheet, vibrate } from "../ui";
+
+// The check-in pieces of Today, each in its own sheet so the list stays a list.
+
+export type TodaySheet = "sleep" | "mood" | "note" | "meals" | null;
+
+/** Close after a tap, but late enough to see the choice light up. */
+const CLOSE_AFTER_MS = 280;
+
+const SLEEP = [
+  { hours: 4, label: "<5" },
+  { hours: 5, label: "5" },
+  { hours: 6, label: "6" },
+  { hours: 7, label: "7" },
+  { hours: 8, label: "8" },
+  { hours: 9, label: "9+" },
+];
+
+export function SleepSheet({
+  open,
+  onClose,
+  day,
+  sleep,
+  fromWatch,
+}: {
+  open: boolean;
+  onClose: () => void;
+  day: Day;
+  sleep: number | null;
+  /** The hours came from the watch, so they can be 6.75 rather than a button's 7. */
+  fromWatch: boolean;
+}) {
+  const { t } = useI18n();
+  return (
+    <Sheet open={open} onClose={onClose} title={t("check.sleep")}>
+      <p className="mb-3 text-[15px] text-ink-2">{t("check.hours")}</p>
+      <div className="grid grid-cols-3 gap-2" role="group" aria-label={t("check.sleep")}>
+        {SLEEP.map((s) => {
+          // Watch values aren't whole hours: light up the nearest button.
+          const on = sleep != null && Math.min(9, Math.max(4, Math.round(sleep))) === s.hours;
+          return (
+            <button
+              key={s.hours}
+              aria-pressed={on}
+              aria-label={s.label === "<5" ? t("sleep.under") : s.label === "9+" ? t("sleep.over") : t("sleep.n", { n: s.label })}
+              onClick={() => {
+                vibrate();
+                const next = on ? null : s.hours;
+                void setSleep(day, next);
+                offerUndo(next == null ? t("undo.sleepClear") : t("undo.sleep"), async () => {
+                  await setSleep(day, sleep);
+                });
+                if (next != null) window.setTimeout(onClose, CLOSE_AFTER_MS);
+              }}
+              className={`tabular min-h-16 rounded-2xl text-xl font-bold press ${on ? "bg-accent text-accent-ink" : "bg-sunken text-ink"}`}
+            >
+              {s.label}
+            </button>
+          );
+        })}
+      </div>
+      {fromWatch && sleep != null && (
+        <p className="tabular mt-3 text-sm text-ink-2">{t("watch.fromWatch", { h: Math.floor(sleep), m: Math.round((sleep % 1) * 60) })}</p>
+      )}
+    </Sheet>
+  );
+}
+
+export function MoodSheet({ open, onClose, day, mood }: { open: boolean; onClose: () => void; day: Day; mood: Mood | null }) {
+  const { t } = useI18n();
+  return (
+    <Sheet open={open} onClose={onClose} title={t("check.mood")}>
+      <div className="grid grid-cols-5 gap-1.5" role="group" aria-label={t("check.mood")}>
+        {MOODS.map((m) => {
+          const on = mood === m.value;
+          return (
+            <button
+              key={m.value}
+              aria-pressed={on}
+              onClick={() => {
+                vibrate();
+                const next = on ? null : m.value;
+                void setMood(day, next);
+                offerUndo(next == null ? t("undo.moodClear") : t("undo.mood"), async () => {
+                  await setMood(day, mood);
+                });
+              }}
+              className={`flex min-h-[76px] flex-col items-center justify-center gap-1 rounded-2xl press ${on ? "bg-accent-soft ring-2 ring-accent" : "bg-sunken"}`}
+            >
+              <span className={`text-3xl ${on ? "animate-pop scale-110" : ""}`} aria-hidden>
+                {m.emoji}
+              </span>
+              <span className="text-xs font-medium text-ink-2">{t(MOOD_KEYS[m.value - 1])}</span>
+            </button>
+          );
+        })}
+      </div>
+      {mood != null && (
+        <>
+          <p className={`mt-3 rounded-2xl px-3 py-2.5 text-[15px] ${mood <= 2 ? "bg-warm-soft text-ink" : "text-ink-2"}`} aria-live="polite">
+            {mood <= 2 ? t("check.rough") : mood === 3 ? t("check.ok") : t("check.good")}
+          </p>
+          <Button className="mt-3 w-full" onClick={onClose}>
+            {t("sheet.done")}
+          </Button>
+        </>
+      )}
+    </Sheet>
+  );
+}
+
+export function NoteSheet({ open, onClose, day, saved }: { open: boolean; onClose: () => void; day: Day; saved: string }) {
+  const { t } = useI18n();
+  return (
+    <Sheet open={open} onClose={onClose} title={t("note.label")}>
+      {/* Keyed by what's saved so reopening starts from the stored line. */}
+      <NoteForm key={`${day}:${saved}`} day={day} saved={saved} onDone={onClose} />
+    </Sheet>
+  );
+}
+
+function NoteForm({ day, saved, onDone }: { day: Day; saved: string; onDone: () => void }) {
+  const { t } = useI18n();
+  const [text, setText] = useState(saved);
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (text.trim() !== saved) void setDayNote(day, text);
+        onDone();
+      }}
+      className="space-y-3"
+    >
+      <textarea
+        value={text}
+        maxLength={280}
+        rows={3}
+        autoFocus
+        placeholder={t("note.placeholder")}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            e.currentTarget.form?.requestSubmit();
+          }
+        }}
+        className="w-full resize-none rounded-2xl border border-line bg-sunken px-4 py-3 text-base outline-none"
+      />
+      <Button type="submit" className="w-full">
+        {t("sheet.save")}
+      </Button>
+    </form>
+  );
+}
+
+const MEAL_OPTIONS: { q: MealQuality; emoji: string; label: Key; on: string }[] = [
+  { q: "healthy", emoji: "🥗", label: "meals.healthy", on: "bg-accent-soft ring-2 ring-accent" },
+  { q: "ok", emoji: "🙂", label: "meals.ok", on: "bg-card ring-2 ring-ink-3" },
+  { q: "bad", emoji: "🍔", label: "meals.bad", on: "bg-warm-soft ring-2 ring-warm" },
+];
+const SLOT_KEY: Record<MealSlot, Key> = { breakfast: "meals.breakfast", lunch: "meals.lunch", dinner: "meals.dinner" };
+
+export function MealsSheet({
+  open,
+  onClose,
+  day,
+  meals,
+}: {
+  open: boolean;
+  onClose: () => void;
+  day: Day;
+  meals: Partial<Record<MealSlot, MealQuality | null>>;
+}) {
+  const { t } = useI18n();
+  const healthy = MEAL_SLOTS.filter((s) => meals[s] === "healthy").length;
+  return (
+    <Sheet open={open} onClose={onClose} title={t("meals.title")}>
+      <ul className="space-y-2">
+        {MEAL_SLOTS.map((slot) => (
+          <li key={slot} className="flex items-center gap-2">
+            <span className="w-16 shrink-0 font-medium">{t(SLOT_KEY[slot])}</span>
+            <div className="grid flex-1 grid-cols-3 gap-1.5" role="group" aria-label={t(SLOT_KEY[slot])}>
+              {MEAL_OPTIONS.map((o) => {
+                const on = meals[slot] === o.q;
+                return (
+                  <button
+                    key={o.q}
+                    aria-pressed={on}
+                    aria-label={`${t(SLOT_KEY[slot])}: ${t(o.label)}`}
+                    onClick={() => {
+                      vibrate();
+                      const next = on ? null : o.q;
+                      void setMeal(day, slot, next);
+                      offerUndo(next == null ? t("undo.mealClear") : t("undo.meal"), async () => {
+                        await setMeal(day, slot, meals[slot] ?? null);
+                      });
+                    }}
+                    className={`flex min-h-14 flex-col items-center justify-center rounded-xl press ${on ? o.on : "bg-sunken"}`}
+                  >
+                    <span className={`text-xl leading-none ${on ? "animate-pop" : ""}`} aria-hidden>
+                      {o.emoji}
+                    </span>
+                    <span className="mt-0.5 text-[11px] font-medium text-ink-2">{t(o.label)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-sm text-ink-3">{healthy >= 2 ? t("meals.goodDay") : t("meals.hint")}</p>
+      <Button className="mt-3 w-full" onClick={onClose}>
+        {t("sheet.done")}
+      </Button>
+    </Sheet>
+  );
+}

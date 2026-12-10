@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { addStand, addWater, setDayNote, toggleHabit, updateSettings } from "@/lib/actions";
-import { DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
-import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useImported, useNotes, useSettings, useStand, useToday, useWater, useWeights } from "@/lib/hooks";
-import { MOODS } from "@/lib/insights";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { addStand, addWater, toggleHabit, updateSettings } from "@/lib/actions";
+import { addDays, DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
+import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useImported, useNotes, useSets, useSettings, useStand, useToday, useWater, useWeights } from "@/lib/hooks";
+import { MOODS, weekStartOf } from "@/lib/insights";
+import { workoutDays } from "@/lib/workouts";
+import { MEAL_SLOTS } from "@/lib/db";
 import { celebrationFor } from "@/lib/celebrate";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { dayIsAway, habitStats, statusLine, type HabitStats } from "@/lib/streaks";
@@ -24,35 +27,12 @@ const TONE: Record<HabitStats["status"], Tone> = {
 };
 
 import { WeightSheet } from "../WeightSheet";
-import { CheckinCard } from "./CheckinCard";
 import { AppUpdateCard } from "./AppUpdateCard";
 import { WatchCard } from "./WatchCard";
 import { CountdownCard } from "./CountdownCard";
 import { DayRing } from "./DayRing";
-import { MealsCard } from "./MealsCard";
+import { MealsSheet, MoodSheet, NoteSheet, SleepSheet, type TodaySheet } from "./TodaySheets";
 import { TodoList, type Tone, type TodoItem } from "./TodoList";
-
-function DayLine({ day, saved }: { day: Day; saved: string }) {
-  const { t } = useI18n();
-  const [text, setText] = useState(saved);
-  useEffect(() => setText(saved), [saved, day]);
-  return (
-    <label className="block px-1">
-      <span className="text-sm font-semibold tracking-wide text-ink-2 uppercase">{t("note.label")}</span>
-      <input
-        value={text}
-        maxLength={280}
-        placeholder={t("note.placeholder")}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={() => {
-          if (text.trim() !== saved) void setDayNote(day, text);
-        }}
-        id="day-line"
-        className="mt-2 min-h-12 w-full rounded-2xl border border-line bg-card px-4 text-base outline-none"
-      />
-    </label>
-  );
-}
 
 function isEvening(tz: string) {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: tz }).format(new Date()));
@@ -79,9 +59,12 @@ export function TodayScreen() {
   const notes = useNotes();
   const water = useWater(today);
   const stand = useStand(today);
+  const sets = useSets();
+  const router = useRouter();
   const [weightOpen, setWeightOpen] = useState(false);
+  const [sheet, setSheet] = useState<TodaySheet>(null);
 
-  if (!today || !settings || !lists || !doneDays || !weights || !checkin) {
+  if (!today || !settings || !lists || !doneDays || !weights || !checkin || !sets) {
     return (
       <div className="space-y-4 pt-6" aria-busy>
         <Skeleton className="h-16 w-2/3" />
@@ -118,7 +101,7 @@ export function TodayScreen() {
   };
 
   const evening = isEvening(settings.timezone || DEFAULT_TZ);
-  const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const sleepFromWatch = watchDay?.sleep != null && watchDay.sleep === checkin.sleep;
   const waterCount = water?.count ?? 0;
   const standCount = stand?.count ?? 0;
   const unit = settings.waterUnit === "glass" ? t("unit.glass") : t("unit.bottle");
@@ -153,8 +136,13 @@ export function TodayScreen() {
       emoji: "😴",
       title: t("todo.sleep"),
       done: checkin.sleep != null,
-      sub: checkin.sleep != null ? t("todo.hours", { n: checkin.sleep }) : null,
-      onTap: () => scrollTo("checkin"),
+      sub:
+        checkin.sleep == null
+          ? null
+          : sleepFromWatch
+            ? t("watch.fromWatch", { h: Math.floor(checkin.sleep), m: Math.round((checkin.sleep % 1) * 60) })
+            : t("todo.hours", { n: checkin.sleep }),
+      onTap: () => setSheet("sleep"),
     });
   }
   todos.push({
@@ -196,6 +184,23 @@ export function TodayScreen() {
       }),
     );
   }
+  const trained = workoutDays(sets);
+  const weekStart = weekStartOf(today);
+  const trainedThisWeek = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)).filter((d) => trained.has(d)).length;
+  const workoutGoal = settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3;
+  // Only while the week's aim is still open (or you already trained today): no nagging once it's met.
+  if (!away(today) && (trained.has(today) || trainedThisWeek < workoutGoal)) {
+    todos.push({
+      key: "workout",
+      kind: "workout",
+      emoji: "🏋️",
+      title: t("todo.workout"),
+      done: trained.has(today),
+      sub: t("todo.workoutSub", { n: trainedThisWeek, goal: workoutGoal }),
+      tone: "accent",
+      onTap: () => router.push("/workout"),
+    });
+  }
   todos.push({
     key: "water",
     kind: "water",
@@ -225,6 +230,18 @@ export function TodayScreen() {
       counter: { onMinus: () => addStandUp(-1), canMinus: standCount > 0, minusLabel: t("stand.remove"), plusLabel: t("stand.add") },
     });
   }
+  if (settings.showMeals) {
+    const logged = MEAL_SLOTS.filter((slot) => checkin.meals[slot]).length;
+    todos.push({
+      key: "meals",
+      kind: "meals",
+      emoji: "🍽️",
+      title: t("todo.meals"),
+      done: logged === MEAL_SLOTS.length,
+      sub: logged ? t("todo.mealsSub", { n: logged, healthy: MEAL_SLOTS.filter((slot) => checkin.meals[slot] === "healthy").length }) : null,
+      onTap: () => setSheet("meals"),
+    });
+  }
   if (settings.showMood) {
     todos.push({
       key: "mood",
@@ -233,7 +250,7 @@ export function TodayScreen() {
       title: t("todo.mood"),
       done: Boolean(mood),
       sub: mood ? t(MOOD_KEYS[mood.value - 1]) : null,
-      onTap: () => scrollTo("checkin"),
+      onTap: () => setSheet("mood"),
     });
   }
   if (settings.showNotes) {
@@ -244,7 +261,7 @@ export function TodayScreen() {
       title: t("todo.note"),
       done: Boolean(note),
       sub: note || null,
-      onTap: () => document.getElementById("day-line")?.focus(),
+      onTap: () => setSheet("note"),
     });
   }
   const resting = away(today) ? [] : lists.habits.filter((h) => !isDue(scheduleOf(h), today));
@@ -286,23 +303,12 @@ export function TodayScreen() {
       <AppUpdateCard />
       <WatchCard today={today} />
 
-      {settings.showNotes && <DayLine day={today} saved={notes?.get(today) ?? ""} />}
-
-      {(settings.showMood || settings.showSleep) && (
-        <CheckinCard
-          today={today}
-          mood={checkin.mood}
-          sleep={checkin.sleep}
-          sleepFromWatch={watchDay?.sleep != null && watchDay.sleep === checkin.sleep}
-          showMood={settings.showMood}
-          showSleep={settings.showSleep}
-        />
-      )}
-
-      {settings.showMeals && <MealsCard today={today} meals={checkin.meals} />}
-
       <p className="px-2 pt-2 text-center text-sm text-ink-3">{line}</p>
 
+      <SleepSheet open={sheet === "sleep"} onClose={() => setSheet(null)} day={today} sleep={checkin.sleep} fromWatch={sleepFromWatch} />
+      <MoodSheet open={sheet === "mood"} onClose={() => setSheet(null)} day={today} mood={checkin.mood} />
+      <NoteSheet open={sheet === "note"} onClose={() => setSheet(null)} day={today} saved={note} />
+      <MealsSheet open={sheet === "meals"} onClose={() => setSheet(null)} day={today} meals={checkin.meals} />
       <WeightSheet open={weightOpen} onClose={() => setWeightOpen(false)} day={today} initialKg={todayWeight?.weightKg ?? latest?.weightKg ?? settings.startWeightKg} />
     </div>
   );

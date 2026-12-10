@@ -15,8 +15,10 @@ describe("today's to-do list", () => {
       item("sleep", "sleep"),
       item("vitd", "supp"),
       item("stand", "stand", { done: true }),
+      item("meals", "meals"),
+      item("gym", "workout"),
     ]);
-    expect(open.map((i) => i.key)).toEqual(["sleep", "pill", "walk", "bottle", "vitd", "water", "note"]);
+    expect(open.map((i) => i.key)).toEqual(["sleep", "pill", "walk", "bottle", "vitd", "gym", "water", "meals", "note"]);
     expect(done.map((i) => i.key)).toEqual(["weight", "stand"]);
   });
 

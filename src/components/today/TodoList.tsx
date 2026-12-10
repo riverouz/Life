@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "@/lib/toast";
 import { isLate, splitTodos, type TodoBase } from "@/lib/todo";
 import { useI18n } from "@/lib/useI18n";
 import { Icon } from "../Icon";
@@ -22,10 +23,27 @@ export interface TodoItem extends TodoBase {
 
 /** How long a fresh tick stays put (so you see it land) before it drops into Done. */
 const LINGER_MS = 700;
+const SHOW_DONE_KEY = "life-todo-show-done";
 
 export function TodoList({ items, nowHHMM, notToday }: { items: TodoItem[]; nowHHMM: string; notToday: string | null }) {
   const { t } = useI18n();
   const [lingering, setLingering] = useState<ReadonlySet<string>>(new Set());
+  // Remembered across visits: some like to see what's done, some like it out of the way.
+  const [showDone, setShowDone] = useState(() => {
+    try {
+      return localStorage.getItem(SHOW_DONE_KEY) !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const toggleDone = () => {
+    setShowDone((v) => {
+      try {
+        localStorage.setItem(SHOW_DONE_KEY, v ? "0" : "1");
+      } catch {}
+      return !v;
+    });
+  };
 
   const tap = (item: TodoItem) => {
     if (!item.done) {
@@ -46,6 +64,14 @@ export function TodoList({ items, nowHHMM, notToday }: { items: TodoItem[]; nowH
   const { open, done } = splitTodos(items.map((i) => (lingering.has(i.key) ? { ...i, done: false, shownDone: i.done } : i)));
   const total = items.length;
   const finished = items.filter((i) => i.done).length;
+  const allDone = total > 0 && finished === total;
+
+  // Cheer the moment the last row gets ticked (not when you open an already-finished day).
+  const wasAllDone = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (wasAllDone.current === false && allDone) toast("🎉", t("todo.cheer"), 3200);
+    wasAllDone.current = allDone;
+  }, [allDone, t]);
 
   return (
     <Card id="todo">
@@ -80,12 +106,22 @@ export function TodoList({ items, nowHHMM, notToday }: { items: TodoItem[]; nowH
 
       {done.length > 0 && (
         <>
-          <h3 className="mt-3 mb-1 px-1 text-xs font-semibold tracking-wide text-ink-3 uppercase">{t("todo.doneN", { n: done.length })}</h3>
-          <ul className="-mx-2">
-            {done.map((item) => (
-              <Row key={item.key} item={item} shownDone late={false} onTap={() => tap(item)} />
-            ))}
-          </ul>
+          <button
+            type="button"
+            onClick={toggleDone}
+            aria-expanded={showDone}
+            className="press mt-2 flex min-h-10 w-full items-center gap-1 px-1 text-xs font-semibold tracking-wide text-ink-3 uppercase"
+          >
+            {t("todo.doneN", { n: done.length })}
+            <Icon name={showDone ? "up" : "down"} className="size-4" />
+          </button>
+          {showDone && (
+            <ul className="-mx-2">
+              {done.map((item) => (
+                <Row key={item.key} item={item} shownDone late={false} onTap={() => tap(item)} />
+              ))}
+            </ul>
+          )}
         </>
       )}
 
