@@ -79,7 +79,7 @@ export function WorkoutScreen() {
 
       {todayMachines.length > 0 && (
         <Card>
-          <CardTitle right={<span className="tabular text-sm font-semibold text-ink-2">{todaySets.length} sets</span>}>
+          <CardTitle right={<span className="tabular text-sm font-semibold text-ink-2">{todaySets.length} set{todaySets.length === 1 ? "" : "s"}</span>}>
             Today&apos;s workout
           </CardTitle>
           <ul className="space-y-1.5">
