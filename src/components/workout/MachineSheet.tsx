@@ -23,7 +23,7 @@ export function MachineSuggestions({ existing, onAdded }: { existing: Machine[];
   const left = MACHINE_SUGGESTIONS.filter((s) => !taken.has(s.name.toLowerCase()));
   if (!left.length) return null;
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="grid grid-cols-2 gap-2">
       {left.map((s) => (
         <button
           key={s.name}
@@ -31,9 +31,12 @@ export function MachineSuggestions({ existing, onAdded }: { existing: Machine[];
             await addMachine(s);
             onAdded?.();
           }}
-          className="min-h-11 rounded-full border border-line bg-card px-4 font-medium press"
+          className="todo-row flex min-h-16 items-center gap-2 rounded-2xl px-3 text-start font-semibold press"
         >
-          {s.emoji} {s.name}
+          <span className="text-2xl" aria-hidden>
+            {s.emoji}
+          </span>
+          {s.name}
         </button>
       ))}
     </div>

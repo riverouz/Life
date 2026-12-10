@@ -212,25 +212,27 @@ export function HistoryScreen() {
               <p className="mb-2 text-sm text-ink-2">{describeDay(sel, { withHabits: false, withWorkout: false })}</p>
             )}
             {selWorkout && <p className="tabular mb-2 text-sm text-ink-2">{selWorkout}</p>}
-            <ul className="divide-y divide-line">
+            <ul className="space-y-2">
               {selHabits.map((h) => {
                 const done = daysFor(h.id).has(sel);
                 return (
-                  <li key={h.id}>
+                  <li key={h.id} className={`todo-row rounded-2xl${done ? " todo-row-done" : ""}`}>
                     <button
                       onClick={() => {
                         vibrate();
                         void toggleHabit(h.id, sel);
                       }}
                       aria-pressed={done}
-                      className="press flex min-h-14 w-full items-center gap-3 text-left"
+                      className="press flex min-h-14 w-full items-center gap-3 px-3 text-start"
                     >
-                      <span aria-hidden className="text-xl">
+                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sunken text-xl" aria-hidden>
                         {h.emoji}
                       </span>
-                      <span className="flex-1 font-medium">{h.name}</span>
+                      <span className={`flex-1 font-semibold ${done ? "text-ink-3 line-through decoration-2 decoration-accent/60" : ""}`}>
+                        {displayName(h.name, lang)}
+                      </span>
                       <span
-                        className={`grid size-8 place-items-center rounded-full border-2 ${
+                        className={`grid size-8 shrink-0 place-items-center rounded-full border-2 ${
                           done ? "border-accent bg-accent text-accent-ink" : "border-line text-transparent"
                         }`}
                       >
@@ -262,7 +264,7 @@ export function HistoryScreen() {
           {tracked.map((h) => {
             const s = habitStats(daysFor(h.id), h.startDay, today, scheduleOf(h), away);
             return (
-              <li key={h.id} className="rounded-2xl bg-sunken p-3">
+              <li key={h.id} className="todo-row rounded-2xl p-3">
                 <p className="mb-2 font-semibold">
                   <span aria-hidden>{h.emoji}</span> {displayName(h.name, lang)}
                 </p>
