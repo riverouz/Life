@@ -52,11 +52,11 @@ export function Heatmap({
               aria-label={`${formatDay(d, { weekday: "long", day: "numeric", month: "long" })}: ${future ? "upcoming" : describe(d)}`}
               aria-pressed={isSel}
               title={future ? undefined : describe(d)}
-              className={`heat-cell press tabular relative grid aspect-square place-items-center rounded-full text-sm font-semibold ${
-                isSel ? "heat-on ring-2 ring-ink ring-offset-2 ring-offset-card" : isToday ? "ring-2 ring-accent" : ""
+              className={`heat-cell press tabular relative grid aspect-square place-items-center rounded-2xl text-sm font-semibold ${
+                isSel ? "heat-on bg-accent text-accent-ink shadow-[0_6px_14px_rgb(36_118_97/0.35)]" : isToday ? "ring-2 ring-accent" : ""
               } ${future ? "text-ink-3/50" : ""}`}
               style={
-                lvl == null
+                isSel || lvl == null
                   ? undefined
                   : { background: `var(--heat-${lvl})`, color: lvl >= 3 ? "var(--heat-ink-strong)" : "var(--ink)" }
               }

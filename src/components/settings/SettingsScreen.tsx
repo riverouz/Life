@@ -266,15 +266,15 @@ function HabitList({ items, onEdit }: { items: Habit[]; onEdit: (h: Habit) => vo
   const { lang, t } = useI18n();
   const active = items.filter((h) => !h.archived);
   return (
-    <ul className="divide-y divide-line">
+    <ul className="space-y-2">
       {active.map((h, i) => (
-        <li key={h.id} className="flex min-h-14 items-center gap-1">
-          <button onClick={() => onEdit(h)} className="flex min-h-14 flex-1 items-center gap-3 text-left">
-            <span aria-hidden className="text-xl">
+        <li key={h.id} className="todo-row flex min-h-16 items-center gap-1 rounded-2xl pe-1">
+          <button onClick={() => onEdit(h)} className="press flex min-h-16 flex-1 items-center gap-3 px-3 text-start">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sunken text-xl" aria-hidden>
               {h.emoji}
             </span>
             <span className="min-w-0">
-              <span className="block font-medium">{displayName(h.name, lang)}</span>
+              <span className="block font-semibold">{displayName(h.name, lang)}</span>
               {formatSchedule(h, lang) && <span className="block text-sm text-ink-3">{formatSchedule(h, lang)}</span>}
             </span>
           </button>
@@ -282,7 +282,7 @@ function HabitList({ items, onEdit }: { items: Habit[]; onEdit: (h: Habit) => vo
             onClick={() => moveHabit(h.id, -1)}
             disabled={i === 0}
             aria-label={t("set.up")}
-            className="grid size-11 place-items-center rounded-full text-ink-2 disabled:opacity-25"
+            className="press grid size-10 place-items-center rounded-xl bg-sunken text-ink-2 disabled:opacity-25"
           >
             <Icon name="up" />
           </button>
@@ -290,7 +290,7 @@ function HabitList({ items, onEdit }: { items: Habit[]; onEdit: (h: Habit) => vo
             onClick={() => moveHabit(h.id, 1)}
             disabled={i === active.length - 1}
             aria-label={t("set.down")}
-            className="grid size-11 place-items-center rounded-full text-ink-2 disabled:opacity-25"
+            className="press me-1 grid size-10 place-items-center rounded-xl bg-sunken text-ink-2 disabled:opacity-25"
           >
             <Icon name="down" />
           </button>
@@ -306,13 +306,13 @@ function ArchivedHabits({ items }: { items: Habit[] }) {
   return (
     <Card>
       <CardTitle>{t("set.archived")}</CardTitle>
-      <ul className="divide-y divide-line">
+      <ul className="space-y-2">
         {items.map((h) => (
-          <li key={h.id} className="flex min-h-14 items-center justify-between gap-3">
-            <span className="text-ink-2">
+          <li key={h.id} className="todo-row flex min-h-14 items-center justify-between gap-3 rounded-2xl px-3">
+            <span className="font-semibold text-ink-2">
               {h.emoji} {displayName(h.name, lang)}
             </span>
-            <button onClick={() => updateHabit(h.id, { archived: false })} className="min-h-11 rounded-xl px-3 font-semibold text-accent">
+            <button onClick={() => updateHabit(h.id, { archived: false })} className="press min-h-10 rounded-xl bg-accent-soft px-3 font-semibold text-accent">
               {t("set.restore")}
             </button>
           </li>
