@@ -11,7 +11,7 @@ import { MEAL_SLOTS } from "@/lib/db";
 import { celebrationFor } from "@/lib/celebrate";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { dayIsAway, habitStats, statusLine, type HabitStats } from "@/lib/streaks";
-import { displayName, greetingKey, MOOD_KEYS, type Key } from "@/lib/i18n";
+import { bandClass, displayName, greetingKey, weddingFace, MOOD_KEYS, type Key } from "@/lib/i18n";
 import { paintStore, writePaint, type Paint } from "@/lib/paintCache";
 import { getThemePref } from "@/lib/theme";
 import { toast } from "@/lib/toast";
@@ -351,7 +351,8 @@ export function TodayScreen() {
         settings={settings}
         today={today}
         latestKg={latest?.weightKg}
-        greeting={t(greetingKey(hourIn(settings.timezone || DEFAULT_TZ)))}
+        hour={hourNow}
+        greeting={t(greetingKey(hourNow))}
         dateLabel={formatDay(today, { weekday: "long", day: "numeric", month: "long" })}
         ring={<DayRing done={closed} total={todos.length} label={t(evening ? "close.evening" : "todo.title")} onDark />}
       />
@@ -365,7 +366,10 @@ export function TodayScreen() {
             {t("away.body", { date: formatDay(settings.awayUntil, { weekday: "long", day: "numeric", month: "long" }) })}
           </p>
           <button
-            onClick={() => updateSettings({ awayFrom: null, awayUntil: null })}
+            onClick={() => {
+              void updateSettings({ awayFrom: null, awayUntil: null });
+              toast("🌿", t("away.welcome"), 3000);
+            }}
             className="press mt-3 min-h-12 rounded-2xl bg-sunken px-5 font-semibold"
           >
             {t("away.back")}
@@ -413,18 +417,16 @@ export function TodayScreen() {
 function PaintFrame({ paint }: { paint: Paint }) {
   const { t } = useI18n();
   const today = todayIn(DEFAULT_TZ);
+  const hour = hourIn(DEFAULT_TZ);
   const left = daysBetween(today, paint.weddingDate as Day);
-  let headline: string;
-  if (left > 1) headline = t("wedding.days", { n: left });
-  else if (left === 1) headline = t("wedding.tomorrow");
-  else if (left === 0) headline = t("wedding.today");
-  else headline = t("wedding.married");
+  const face = weddingFace(left);
+  const headline = face.n != null ? t(face.headline, { n: face.n }) : t(face.headline);
   return (
     <div className="stage space-y-4" aria-busy>
-      <section className="band relative overflow-hidden">
+      <section className={`${bandClass(hour)} relative overflow-hidden`}>
         <p className="banner-kicker">{formatDay(today, { weekday: "long", day: "numeric", month: "long" })}</p>
-        <p className="mt-1 text-[2rem] leading-none font-bold tracking-tight">{t(greetingKey(hourIn(DEFAULT_TZ)))}</p>
-        <p className="banner-kicker mt-5">{t("wedding.kicker")}</p>
+        <p className="mt-1 text-[2rem] leading-none font-bold tracking-tight">{t(greetingKey(hour))}</p>
+        {face.kicker !== face.headline && <p className="banner-kicker mt-5">{t(face.kicker)}</p>}
         <p className="figure mt-1 text-5xl font-bold tracking-tight">{headline}</p>
       </section>
       <Skeleton className="h-52" />

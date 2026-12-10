@@ -7,6 +7,7 @@ import { useHabits, useSettings, useToday } from "@/lib/hooks";
 import { formatSchedule } from "@/lib/schedule";
 import { DEFAULT_TZ, formatDay } from "@/lib/dates";
 import { applyLocale, displayName } from "@/lib/i18n";
+import { toast } from "@/lib/toast";
 import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
 import { useI18n } from "@/lib/useI18n";
 import { Icon } from "../Icon";
@@ -271,8 +272,11 @@ export function SettingsScreen() {
             min={today ?? undefined}
             onChange={(e) => {
               const until = e.target.value;
-              if (!until || !today || until <= today) updateSettings({ awayFrom: null, awayUntil: null });
-              else updateSettings({ awayFrom: settings.awayFrom && settings.awayFrom <= today ? settings.awayFrom : today, awayUntil: until });
+              const wasAway = Boolean(settings.awayFrom || settings.awayUntil);
+              if (!until || !today || until <= today) {
+                void updateSettings({ awayFrom: null, awayUntil: null });
+                if (wasAway) toast("🌿", t("away.welcome"), 3000);
+              } else updateSettings({ awayFrom: settings.awayFrom && settings.awayFrom <= today ? settings.awayFrom : today, awayUntil: until });
             }}
             className="min-h-11 rounded-xl bg-sunken px-3"
           />
