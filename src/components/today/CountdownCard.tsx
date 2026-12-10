@@ -34,7 +34,7 @@ export function CountdownCard({
   else headline = t("wedding.married");
 
   return (
-    <section className="banner banner-bleed relative overflow-hidden">
+    <section className="band relative overflow-hidden">
       <div className="hero-in">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">

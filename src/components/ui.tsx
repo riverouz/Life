@@ -21,11 +21,11 @@ export function CardTitle({ children, right }: { children: ReactNode; right?: Re
 
 export function PageHeader({ title, sub, right }: { title: string; sub?: ReactNode; right?: ReactNode }) {
   return (
-    <header className="page-hero">
+    <header className="page-head">
       <div className="hero-in flex items-end justify-between gap-3">
         <div className="min-w-0">
-          {sub && <p className="banner-kicker">{sub}</p>}
-          <h1 className="mt-1 text-[2rem] leading-none font-bold tracking-tight">{title}</h1>
+          {sub && <p className="page-kicker">{sub}</p>}
+          <h1 className="page-title mt-1">{title}</h1>
         </div>
         {right}
       </div>
@@ -95,11 +95,11 @@ export function Sheet({
       className={`sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 open:flex sm:mx-auto sm:max-w-md${inView ? " sheet-in" : ""}`}
     >
       <div className="sheet-panel pb-safe w-full overflow-hidden rounded-t-3xl bg-card text-ink">
-        <div className="sheet-hero px-5 pt-2 pb-4">
+        <div className="px-5 pt-2 pb-4">
           <div className="sheet-grab mx-auto mb-3" aria-hidden />
           <div className="flex items-center justify-between gap-3">
             <h2 className="min-w-0 text-xl font-bold">{title}</h2>
-            <button onClick={onClose} aria-label={t("close.aria")} className="press grid size-11 shrink-0 place-items-center rounded-full bg-white/15 text-white">
+            <button onClick={onClose} aria-label={t("close.aria")} className="press grid size-11 shrink-0 place-items-center rounded-full bg-sunken text-ink">
               <Icon name="close" />
             </button>
           </div>
