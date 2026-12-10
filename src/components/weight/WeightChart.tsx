@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { daysBetween, formatDay, type Day } from "@/lib/dates";
+import { vibrate } from "@/lib/haptics";
+import { useI18n } from "@/lib/useI18n";
 import type { Point } from "@/lib/weightTrend";
 
 const H = 220;
@@ -42,7 +44,10 @@ export function WaistChart({ points }: { points: { day: Day; cm: number }[] }) {
 }
 
 export function WeightChart({ points, goalKg }: { points: Point[]; goalKg: number | null }) {
+  const { t } = useI18n();
   const wrap = useRef<HTMLDivElement>(null);
+  const hoverRef = useRef<number | null>(null);
+  const holdRef = useRef<number | null>(null);
   const [width, setWidth] = useState(340);
   const [hover, setHover] = useState<number | null>(null);
 
@@ -51,7 +56,10 @@ export function WeightChart({ points, goalKg }: { points: Point[]; goalKg: numbe
     if (!el) return;
     const ro = new ResizeObserver(([e]) => setWidth(Math.round(e.contentRect.width)));
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      ro.disconnect();
+      if (holdRef.current != null) window.clearTimeout(holdRef.current);
+    };
   }, []);
 
   const geo = useMemo(() => {
@@ -81,14 +89,30 @@ export function WeightChart({ points, goalKg }: { points: Point[]; goalKg: numbe
   const last = points.at(-1)!;
   const h = hover != null ? points[hover] : null;
 
+  const clearHold = () => {
+    if (holdRef.current != null) window.clearTimeout(holdRef.current);
+    holdRef.current = null;
+  };
   const pick = (clientX: number) => {
+    clearHold();
     const r = wrap.current!.getBoundingClientRect();
     const px = clientX - r.left;
     let best = 0;
     for (let i = 1; i < points.length; i++) {
       if (Math.abs(x(points[i].day) - px) < Math.abs(x(points[best].day) - px)) best = i;
     }
-    setHover(best);
+    if (best !== hoverRef.current) {
+      hoverRef.current = best;
+      setHover(best);
+      vibrate(6);
+    }
+  };
+  const hold = () => {
+    clearHold();
+    holdRef.current = window.setTimeout(() => {
+      hoverRef.current = null;
+      setHover(null);
+    }, 1200);
   };
 
   return (
@@ -97,19 +121,23 @@ export function WeightChart({ points, goalKg }: { points: Point[]; goalKg: numbe
       <div className="mb-2 flex min-h-5 items-center gap-4 text-xs text-ink-2" aria-live="polite">
         {h ? (
           <span className="tabular">
-            <span className="font-semibold text-ink">{formatDay(h.day, { weekday: "short", day: "numeric", month: "short" })}</span>
-            {" · "}Weigh-in <span className="font-semibold text-ink">{h.kg.toFixed(1)}</span>
-            {" · "}7-day avg <span className="font-semibold text-ink">{h.avg.toFixed(1)}</span>
+            <span>{formatDay(h.day, { weekday: "short", day: "numeric", month: "short" })}</span>
+            {" · "}
+            {t("wt.weighIn")} {h.kg.toFixed(1)}
+            {" · "}
+            <span className="font-semibold text-ink">
+              {t("wt.avgLegend")} {h.avg.toFixed(1)}
+            </span>
           </span>
         ) : (
           <>
             <span className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-full bg-ink-3" /> Weigh-in
+              <span className="size-2.5 rounded-full bg-ink-3 opacity-45" /> {t("wt.weighIn")}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-0.5 w-4 rounded bg-accent" /> 7-day average
+              <span className="h-1 w-5 rounded bg-accent" /> {t("wt.avgLegend")}
             </span>
-            <span className="ml-auto text-ink-3">Touch to read</span>
+            <span className="ms-auto text-ink-3">{t("wt.touch")}</span>
           </>
         )}
       </div>
@@ -118,9 +146,16 @@ export function WeightChart({ points, goalKg }: { points: Point[]; goalKg: numbe
         className="relative touch-pan-y select-none"
         onPointerDown={(e) => pick(e.clientX)}
         onPointerMove={(e) => (e.pointerType === "mouse" || e.buttons) && pick(e.clientX)}
-        onPointerLeave={() => setHover(null)}
+        onPointerUp={hold}
+        onPointerCancel={hold}
+        onPointerLeave={(e) => {
+          if (e.pointerType !== "mouse" || e.buttons !== 0) return;
+          clearHold();
+          hoverRef.current = null;
+          setHover(null);
+        }}
       >
-        <svg width={width} height={H} role="img" aria-label={`Weight chart, latest ${last.kg.toFixed(1)} kg, 7-day average ${last.avg.toFixed(1)} kg`}>
+        <svg width={width} height={H} role="img" aria-label={t("wt.chartAria", { kg: last.kg.toFixed(1), avg: last.avg.toFixed(1) })}>
           {ticks.map((t) => (
             <g key={t}>
               <line x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeWidth={1} />
@@ -137,20 +172,29 @@ export function WeightChart({ points, goalKg }: { points: Point[]; goalKg: numbe
                 x2={width - PAD.right}
                 y1={y(goalKg)}
                 y2={y(goalKg)}
-                stroke="var(--ink-2)"
-                strokeWidth={1.5}
+                stroke="var(--ink-3)"
+                strokeWidth={1}
                 strokeDasharray="4 4"
               />
-              <text x={width - PAD.right + 6} y={y(goalKg)} dy="0.32em" fontSize={11} fill="var(--ink-2)" fontWeight={600}>
-                Goal {goalKg}
+              <text x={width - PAD.right + 6} y={y(goalKg)} dy="0.32em" fontSize={11} fill="var(--ink-3)" fontWeight={600}>
+                {t("wt.goalLine", { n: goalKg })}
               </text>
             </g>
           )}
 
-          {points.map((p) => (
-            <circle key={p.day} cx={x(p.day)} cy={y(p.kg)} r={3.5} fill="var(--ink-3)" stroke="var(--card)" strokeWidth={2} />
+          {points.map((p, i) => (
+            <circle
+              key={p.day}
+              cx={x(p.day)}
+              cy={y(p.kg)}
+              r={2.5}
+              fill={hover === i ? "var(--ink)" : "var(--ink-3)"}
+              opacity={hover === i ? 1 : 0.45}
+              stroke="var(--card)"
+              strokeWidth={2}
+            />
           ))}
-          <path d={avgPath} fill="none" stroke="var(--accent)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+          <path d={avgPath} fill="none" stroke="var(--accent)" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
           <circle cx={x(last.day)} cy={y(last.avg)} r={4.5} fill="var(--accent)" stroke="var(--card)" strokeWidth={2} />
           <text x={x(last.day) + 8} y={y(last.avg)} dy="0.32em" fontSize={12} fontWeight={700} fill="var(--ink)" className="tabular">
             {last.avg.toFixed(1)}

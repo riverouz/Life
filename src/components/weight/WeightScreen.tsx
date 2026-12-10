@@ -57,10 +57,24 @@ export function WeightScreen() {
         sub={t("wt.sub")}
         right={
           latest ? (
-            <p className="figure text-end text-4xl leading-none font-bold">
-              {latest.kg.toFixed(1)}
-              <span className="text-lg font-semibold opacity-80"> kg</span>
-            </p>
+            <div className="max-w-[11.5rem] text-end">
+              <p className="figure text-4xl leading-none font-bold">
+                {(all.length > 1 ? latest.avg : latest.kg).toFixed(1)}
+                <span className="ms-1 text-lg font-semibold text-ink-3">kg</span>
+              </p>
+              <p className={`mt-1 text-sm font-semibold text-ink-2 ${all.length > 1 ? "whitespace-nowrap" : ""}`}>
+                {all.length > 1
+                  ? t("wt.seven")
+                  : t("wt.one")}
+              </p>
+              {all.length > 1 && (
+                <p className="text-sm whitespace-nowrap text-ink-3">
+                  {todayLog
+                    ? t("wt.morning", { n: todayLog.weightKg.toFixed(1) })
+                    : t("wt.lastWeigh", { n: latest.kg.toFixed(1), date: formatDay(latest.day, { day: "numeric", month: "short" }) })}
+                </p>
+              )}
+            </div>
           ) : undefined
         }
       />
@@ -147,7 +161,7 @@ export function WeightScreen() {
                 role="tab"
                 aria-selected={range === r.id}
                 onClick={() => setRange(r.id)}
-                className={`press min-h-10 rounded-full px-4 text-sm font-semibold ${range === r.id ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2"}`}
+                className={`press min-h-10 rounded-full px-4 text-sm font-semibold ${range === r.id ? "bg-accent-soft text-accent" : "bg-sunken text-ink-2"}`}
               >
                 {t(r.label)}
               </button>
@@ -158,7 +172,7 @@ export function WeightScreen() {
           ) : (
             <p className="py-8 text-center text-ink-2">{t("wt.emptyRange")}</p>
           )}
-          {all.length < 3 && <p className="mt-2 text-sm text-ink-3">{t("wt.more")}</p>}
+          {all.length > 1 && all.length < 3 && <p className="mt-2 text-sm text-ink-3">{t("wt.more")}</p>}
         </Card>
       )}
 
