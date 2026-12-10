@@ -1,5 +1,6 @@
-import type { Day } from "./dates";
+import { addDays, weekday, type Day } from "./dates";
 import type { MachineKind, WorkoutSet } from "./db";
+import { weekStartOf } from "./insights";
 
 export interface Session {
   day: Day;
@@ -59,6 +60,29 @@ export function summarize(sets: WorkoutSet[], kind: MachineKind): string {
 
 export function topWeight(sets: WorkoutSet[]): number {
   return live(sets).reduce((m, s) => Math.max(m, s.weightKg ?? 0), 0);
+}
+
+export function cleanGymDays(raw: string | null | undefined): string {
+  if (!raw) return "";
+  return [...new Set(raw)].filter((d) => d >= "0" && d <= "6").sort().join("");
+}
+
+/** Named gym days are the only ones that fill the week. An off-day session still happened; it just isn't the aim. */
+export function weekGym(today: Day, trained: ReadonlySet<Day>, gymDays: string, fallbackGoal: number) {
+  const start = weekStartOf(today);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  const planned = cleanGymDays(gymDays);
+  const plan = planned ? new Set([...planned].map(Number)) : null;
+  const named = plan ? days.filter((d) => plan.has(weekday(d))) : null;
+  const done = named ? named.filter((d) => trained.has(d)).length : days.filter((d) => trained.has(d)).length;
+  return { days, plan, done, goal: named ? named.length : fallbackGoal };
+}
+
+/** Today's heaviest set beat every earlier day on this machine. A first session is not a record. */
+export function isRecordToday(sessions: Session[], today: Day): boolean {
+  const prior = sessions.filter((s) => s.day < today).reduce((m, s) => Math.max(m, topWeight(s.sets)), 0);
+  const now = topWeight(sessions.find((s) => s.day === today)?.sets ?? []);
+  return prior > 0 && now > prior;
 }
 
 export interface Prefill {

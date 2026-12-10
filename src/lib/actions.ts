@@ -47,6 +47,8 @@ export const DEFAULT_SETTINGS: Omit<Settings, "journeyStart" | "updatedAt" | "di
   showNotes: true,
   remindersEnabled: true,
   workoutGoalDays: 3,
+  gymDays: "",
+  showWaist: true,
   standEveryMin: 0,
   awayFrom: null,
   awayUntil: null,
@@ -228,6 +230,20 @@ export async function logWeight(day: Day, weightKg: number) {
   const kg = Math.round(weightKg * 100) / 100;
   if (!(kg >= 20 && kg <= 400)) throw new Error("That weight doesn't look right");
   await db.weights.put({ day, weightKg: kg, deleted: false, updatedAt: now(), dirty: 1 });
+  poke();
+}
+
+export async function logWaist(day: Day, cm: number) {
+  const n = Math.round(cm * 10) / 10;
+  if (!(n >= 40 && n <= 200)) throw new Error("That waist doesn't look right");
+  await db.waists.put({ day, cm: n, deleted: false, updatedAt: now(), dirty: 1 });
+  poke();
+}
+
+export async function deleteWaist(day: Day) {
+  const w = await db.waists.get(day);
+  if (!w) return;
+  await db.waists.put({ ...w, deleted: true, updatedAt: now(), dirty: 1 });
   poke();
 }
 

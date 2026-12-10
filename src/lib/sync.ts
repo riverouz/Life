@@ -12,6 +12,7 @@ import {
   type Settings,
   type SleepLog,
   type StandLog,
+  type WaistLog,
   type WaterLog,
   type WeightLog,
   type DayNote,
@@ -54,6 +55,8 @@ const settingsSpec: Spec<Settings> = {
     show_notes: s.showNotes !== false,
     reminders_enabled: s.remindersEnabled !== false,
     workout_goal_days: s.workoutGoalDays >= 1 && s.workoutGoalDays <= 7 ? s.workoutGoalDays : 3,
+    gym_days: typeof s.gymDays === "string" ? [...new Set(s.gymDays)].filter((d) => d >= "0" && d <= "6").sort().join("") : "",
+    show_waist: s.showWaist !== false,
     stand_every_min: s.standEveryMin === 45 || s.standEveryMin === 60 || s.standEveryMin === 90 ? s.standEveryMin : 0,
     away_from: s.awayFrom,
     away_until: s.awayUntil,
@@ -80,6 +83,8 @@ const settingsSpec: Spec<Settings> = {
     showNotes: r.show_notes !== false,
     remindersEnabled: r.reminders_enabled == null ? true : Boolean(r.reminders_enabled),
     workoutGoalDays: Number(r.workout_goal_days) >= 1 && Number(r.workout_goal_days) <= 7 ? Number(r.workout_goal_days) : 3,
+    gymDays: typeof r.gym_days === "string" ? [...new Set(r.gym_days)].filter((d) => d >= "0" && d <= "6").sort().join("") : "",
+    showWaist: r.show_waist !== false,
     standEveryMin: [45, 60, 90].includes(Number(r.stand_every_min)) ? Number(r.stand_every_min) : 0,
     awayFrom: (r.away_from as string) || null,
     awayUntil: (r.away_until as string) || null,
@@ -161,6 +166,19 @@ const waterSpec: Spec<WaterLog> = {
     day: r.day as string,
     count: Number(r.count),
     goal: Number(r.goal),
+    updatedAt: r.updated_at as string,
+  }),
+};
+
+const waistsSpec: Spec<WaistLog> = {
+  remote: "waist_logs",
+  local: db.waists,
+  onConflict: "user_id,day",
+  toRemote: (w) => ({ day: w.day, cm: w.cm, deleted: w.deleted, updated_at: w.updatedAt }),
+  fromRemote: (r) => ({
+    day: r.day as string,
+    cm: Number(r.cm),
+    deleted: Boolean(r.deleted),
     updatedAt: r.updated_at as string,
   }),
 };
@@ -279,6 +297,7 @@ export const SPECS = [
   habitLogsSpec,
   waterSpec,
   weightsSpec,
+  waistsSpec,
   moodsSpec,
   mealsSpec,
   sleepSpec,

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { addDays, formatDay, type Day } from "@/lib/dates";
-import { useSettings, useToday, useWeights } from "@/lib/hooks";
+import { useSettings, useToday, useWaists, useWeights } from "@/lib/hooks";
 import { Icon } from "../Icon";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, PageHeader, Skeleton } from "../ui";
@@ -21,11 +21,12 @@ export function WeightScreen() {
   const today = useToday();
   const settings = useSettings();
   const weights = useWeights();
+  const waists = useWaists();
   const [range, setRange] = useState<(typeof RANGES)[number]["id"]>("3m");
   const [showAll, setShowAll] = useState(false);
   const [editing, setEditing] = useState<{ day: Day; kg: number; existing: boolean } | null>(null);
 
-  if (!today || !settings || !weights) {
+  if (!today || !settings || !weights || !waists) {
     return (
       <div className="space-y-4 pt-6" aria-busy>
         <Skeleton className="h-12 w-1/2" />
@@ -64,7 +65,8 @@ export function WeightScreen() {
                 {t("wt.since", { sign: change <= 0 ? "−" : "+", n: Math.abs(change).toFixed(1) })}
               </span>
               {toGoal != null && <span>{toGoal > 0 ? `${toGoal.toFixed(1)} kg to goal` : "Goal reached 🎉"}</span>}
-              {bmi && <span>BMI {bmi.toFixed(1)}</span>}
+              {bmi && <span>{t("wt.bmi", { n: bmi.toFixed(1) })}</span>}
+              {settings.showWaist !== false && waists.at(-1) && <span>{t("waist.cm", { n: waists.at(-1)!.cm })}</span>}
             </div>
             {projection && (
               <p className="tabular mt-3 rounded-2xl bg-accent-soft px-3 py-2.5 text-[15px]">
@@ -153,6 +155,8 @@ export function WeightScreen() {
         onClose={() => setEditing(null)}
         day={editing?.day ?? today}
         initialKg={editing?.kg ?? settings.startWeightKg}
+        initialWaist={waists.find((w) => w.day === (editing?.day ?? today))?.cm ?? null}
+        showWaist={settings.showWaist !== false}
         canDelete={editing?.existing}
       />
     </div>
