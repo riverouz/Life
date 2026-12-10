@@ -289,18 +289,20 @@ function WeekStrip({ week, today }: { week: { day: Day; score: number | null; gy
           return (
             <li
               key={w.day}
-              className="flex flex-col items-center gap-1"
+              className={`flex flex-col items-center gap-1 rounded-2xl py-1.5 ${isToday ? "bg-accent text-accent-ink shadow-[0_8px_16px_rgb(36_118_97/0.28)]" : ""} ${
+                w.gym === false && !isToday ? "opacity-40" : ""
+              }`}
               aria-label={p == null ? formatDay(w.day, { weekday: "long" }) : t("todo.dayPct", { day: formatDay(w.day, { weekday: "long" }), p })}
             >
               <svg viewBox="0 0 32 32" className={`size-8 -rotate-90 ${w.score == null ? "opacity-35" : ""}`} aria-hidden>
-                <circle cx="16" cy="16" r={RING_R} fill="none" stroke="var(--sunken)" strokeWidth="4" />
+                <circle cx="16" cy="16" r={RING_R} fill="none" stroke={isToday ? "rgb(255 255 255 / 0.28)" : "var(--sunken)"} strokeWidth="4" />
                 {w.score != null && w.score > 0 && (
                   <circle
                     cx="16"
                     cy="16"
                     r={RING_R}
                     fill="none"
-                    stroke="var(--accent)"
+                    stroke={isToday ? "#f4faf7" : "var(--accent)"}
                     strokeWidth="4"
                     strokeLinecap="round"
                     strokeDasharray={RING_C}
@@ -308,12 +310,12 @@ function WeekStrip({ week, today }: { week: { day: Day; score: number | null; gy
                     className="water-ring"
                   />
                 )}
-                {w.score === 1 && <circle cx="16" cy="16" r="6" fill="var(--accent)" />}
+                {w.score === 1 && <circle cx="16" cy="16" r="6" fill={isToday ? "#f4faf7" : "var(--accent)"} />}
               </svg>
-              <span className={`text-[11px] ${w.gym === false ? "text-ink-3/50" : isToday ? "font-bold text-accent" : "text-ink-3"}`}>
+              <span className={`text-[11px] font-semibold ${isToday ? "text-accent-ink" : "text-ink-3"}`}>
                 {formatDay(w.day, { weekday: "narrow" })}
               </span>
-              <span className={`h-1 w-3 rounded-full ${w.gym === false ? "bg-transparent" : "bg-accent"}`} aria-hidden />
+              <span className={`size-1.5 rounded-full ${w.gym === false ? "bg-transparent" : isToday ? "bg-white" : "bg-accent"}`} aria-hidden />
             </li>
           );
         })}

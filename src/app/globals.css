@@ -245,6 +245,17 @@ button {
 .ring-on-dark {
   color: #f4faf7;
 }
+.stat-tile {
+  border-radius: 1.15rem;
+  border: 1px solid var(--line);
+  background: var(--card);
+  padding: 0.8rem 0.85rem 0.7rem;
+  box-shadow: 0 6px 16px rgb(28 36 33 / 0.05);
+}
+[data-theme="dark"] .stat-tile {
+  box-shadow: 0 8px 18px rgb(0 0 0 / 0.28);
+}
+
 .chip {
   display: flex;
   min-height: 4.25rem;

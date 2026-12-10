@@ -141,16 +141,17 @@ export function WorkoutScreen() {
             {t("work.today")}
           </CardTitle>
           <VolumeLine todaySets={todaySets} previousSets={previousSets} />
-          <ul className="space-y-1.5">
+          <ul className="space-y-2">
             {todayMachines.map((id) => {
               const m = byId.get(id);
               if (!m) return null;
               return (
-                <li key={id} className="tabular flex justify-between gap-3">
-                  <span>
-                    {m.emoji} {m.name}
+                <li key={id} className="todo-row flex min-h-14 items-center gap-3 rounded-2xl px-3">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sunken text-xl" aria-hidden>
+                    {m.emoji}
                   </span>
-                  <span className="font-semibold">{summarize(todaySets.filter((s) => s.machineId === id), m.kind)}</span>
+                  <span className="min-w-0 flex-1 font-semibold">{m.name}</span>
+                  <span className="tabular text-end text-sm font-semibold">{summarize(todaySets.filter((s) => s.machineId === id), m.kind)}</span>
                 </li>
               );
             })}

@@ -159,7 +159,7 @@ export function HistoryScreen() {
             aria-selected={filter === h.id}
             onClick={() => setFilter(h.id)}
             className={`press min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold whitespace-nowrap ${
-              filter === h.id ? "border-transparent bg-ink text-bg" : "border-line bg-card text-ink-2"
+              filter === h.id ? "border-transparent bg-accent text-accent-ink" : "border-line bg-card text-ink-2"
             }`}
           >
             {h.emoji} {h.name}
@@ -268,7 +268,7 @@ export function HistoryScreen() {
                 <p className="mb-2 font-semibold">
                   <span aria-hidden>{h.emoji}</span> {displayName(h.name, lang)}
                 </p>
-                <dl className="tabular grid grid-cols-3 gap-1 text-center">
+                <dl className="grid grid-cols-3 gap-2">
                   <Stat label={t("hist.current")} value={t("hist.days", { n: s.current })} />
                   <Stat label={t("hist.best")} value={t("hist.days", { n: s.best })} />
                   <Stat label={t("hist.d30")} value={`${Math.round(s.last30 * 100)}%`} />
@@ -310,11 +310,13 @@ function Moments({
   return (
     <Card>
       <CardTitle>{t("hist.milestones")}</CardTitle>
-      <ul className="divide-y divide-line">
+      <ul className="space-y-2">
         {rows.map((row) => (
-          <li key={`${row.name}-${row.day}-${row.streak}`} className="flex min-h-12 items-center gap-3">
-            <span aria-hidden>{row.emoji}</span>
-            <span className="flex-1 font-medium">
+          <li key={`${row.name}-${row.day}-${row.streak}`} className="todo-row flex min-h-14 items-center gap-3 rounded-2xl px-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sunken text-xl" aria-hidden>
+              {row.emoji}
+            </span>
+            <span className="flex-1 font-semibold">
               {t("hist.milestone", { name: displayName(row.name, lang), n: row.streak })}
             </span>
             <span className="text-sm text-ink-3">{formatDay(row.day, { day: "numeric", month: "short" })}</span>
@@ -327,8 +329,8 @@ function Moments({
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <dd className="text-lg font-bold">{value}</dd>
+    <div className="stat-tile px-2 py-2 text-center">
+      <dd className="figure text-lg font-bold">{value}</dd>
       <dt className="text-xs text-ink-2">{label}</dt>
     </div>
   );
