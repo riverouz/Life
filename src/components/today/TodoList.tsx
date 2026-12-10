@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "@/lib/toast";
-import { isLate, splitTodos, type TodoBase } from "@/lib/todo";
+import { formatDay, type Day } from "@/lib/dates";
+import type { Key } from "@/lib/i18n";
+import { groupByPart, isLate, partNow, splitTodos, type DayPart, type TodoBase } from "@/lib/todo";
 import { useI18n } from "@/lib/useI18n";
 import { Icon } from "../Icon";
 import { Card, CardTitle } from "../ui";
@@ -25,7 +27,24 @@ export interface TodoItem extends TodoBase {
 const LINGER_MS = 700;
 const SHOW_DONE_KEY = "life-todo-show-done";
 
-export function TodoList({ items, nowHHMM, notToday }: { items: TodoItem[]; nowHHMM: string; notToday: string | null }) {
+const PART_KEY: Record<DayPart, Key> = { morning: "todo.part.morning", day: "todo.part.day", evening: "todo.part.evening" };
+
+export function TodoList({
+  items,
+  nowHHMM,
+  hour,
+  notToday,
+  week,
+  today,
+}: {
+  items: TodoItem[];
+  nowHHMM: string;
+  hour: number;
+  notToday: string | null;
+  /** This week's days with the share of their list done (null = still ahead). */
+  week: { day: Day; score: number | null }[];
+  today: Day;
+}) {
   const { t } = useI18n();
   const [lingering, setLingering] = useState<ReadonlySet<string>>(new Set());
   // Remembered across visits: some like to see what's done, some like it out of the way.
@@ -62,6 +81,8 @@ export function TodoList({ items, nowHHMM, notToday }: { items: TodoItem[]; nowH
   };
 
   const { open, done } = splitTodos(items.map((i) => (lingering.has(i.key) ? { ...i, done: false, shownDone: i.done } : i)));
+  const groups = groupByPart(open);
+  const now = partNow(hour);
   const total = items.length;
   const finished = items.filter((i) => i.done).length;
   const allDone = total > 0 && finished === total;
@@ -91,17 +112,27 @@ export function TodoList({ items, nowHHMM, notToday }: { items: TodoItem[]; nowH
       {open.length === 0 ? (
         <p className="py-2 text-[15px] font-semibold text-accent">{t("todo.allDone")}</p>
       ) : (
-        <ul className="-mx-2">
-          {open.map((item) => (
-            <Row
-              key={item.key}
-              item={item}
-              shownDone={(item as { shownDone?: boolean }).shownDone ?? item.done}
-              late={isLate(item, nowHHMM)}
-              onTap={() => tap(item)}
-            />
-          ))}
-        </ul>
+        groups.map((g) => (
+          <section key={g.part} aria-label={t(PART_KEY[g.part])}>
+            {groups.length > 1 && (
+              <h3 className="mt-2 mb-0.5 flex items-center gap-1.5 px-1 text-xs font-semibold tracking-wide text-ink-3 uppercase">
+                {t(PART_KEY[g.part])}
+                {g.part === now && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] text-accent normal-case">{t("todo.now")}</span>}
+              </h3>
+            )}
+            <ul className="-mx-2">
+              {g.items.map((item) => (
+                <Row
+                  key={item.key}
+                  item={item}
+                  shownDone={(item as { shownDone?: boolean }).shownDone ?? item.done}
+                  late={isLate(item, nowHHMM)}
+                  onTap={() => tap(item)}
+                />
+              ))}
+            </ul>
+          </section>
+        ))
       )}
 
       {done.length > 0 && (
@@ -126,6 +157,8 @@ export function TodoList({ items, nowHHMM, notToday }: { items: TodoItem[]; nowH
       )}
 
       {notToday && <p className="mt-3 px-1 text-sm text-ink-3">{notToday}</p>}
+
+      <WeekStrip week={week} today={today} />
     </Card>
   );
 }
@@ -211,5 +244,54 @@ function Row({ item, shownDone, late, onTap }: { item: TodoItem; shownDone: bool
         )}
       </button>
     </li>
+  );
+}
+
+const RING_R = 13;
+const RING_C = 2 * Math.PI * RING_R;
+
+/** This week at a glance: one ring per day, filled by how much of that day's list got done. */
+function WeekStrip({ week, today }: { week: { day: Day; score: number | null }[]; today: Day }) {
+  const { t } = useI18n();
+  const past = week.filter((w) => w.score != null);
+  if (!past.length) return null;
+  const pct = Math.round((past.reduce((sum, w) => sum + (w.score ?? 0), 0) / past.length) * 100);
+  return (
+    <div className="mt-4 border-t border-line pt-3">
+      <p className="mb-2 px-1 text-xs font-semibold tracking-wide text-ink-3 uppercase">{t("todo.week", { p: pct })}</p>
+      <ol className="grid grid-cols-7 gap-1">
+        {week.map((w) => {
+          const isToday = w.day === today;
+          const p = w.score == null ? null : Math.round(w.score * 100);
+          return (
+            <li
+              key={w.day}
+              className="flex flex-col items-center gap-1"
+              aria-label={p == null ? formatDay(w.day, { weekday: "long" }) : t("todo.dayPct", { day: formatDay(w.day, { weekday: "long" }), p })}
+            >
+              <svg viewBox="0 0 32 32" className={`size-8 -rotate-90 ${w.score == null ? "opacity-35" : ""}`} aria-hidden>
+                <circle cx="16" cy="16" r={RING_R} fill="none" stroke="var(--sunken)" strokeWidth="4" />
+                {w.score != null && w.score > 0 && (
+                  <circle
+                    cx="16"
+                    cy="16"
+                    r={RING_R}
+                    fill="none"
+                    stroke="var(--accent)"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                    strokeDasharray={RING_C}
+                    strokeDashoffset={RING_C * (1 - w.score)}
+                    className="water-ring"
+                  />
+                )}
+                {w.score === 1 && <circle cx="16" cy="16" r="6" fill="var(--accent)" />}
+              </svg>
+              <span className={`text-[11px] ${isToday ? "font-bold text-accent" : "text-ink-3"}`}>{formatDay(w.day, { weekday: "narrow" })}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { addStand, addWater, toggleHabit, updateSettings } from "@/lib/actions";
 import { addDays, DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
-import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useImported, useNotes, useSets, useSettings, useStand, useToday, useWater, useWeights } from "@/lib/hooks";
+import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useDayFacts, useImported, useNotes, useSets, useSettings, useStand, useToday, useWater, useWeights } from "@/lib/hooks";
 import { MOODS, weekStartOf } from "@/lib/insights";
 import { workoutDays } from "@/lib/workouts";
 import { MEAL_SLOTS } from "@/lib/db";
@@ -33,6 +33,9 @@ import { CountdownCard } from "./CountdownCard";
 import { DayRing } from "./DayRing";
 import { MealsSheet, MoodSheet, NoteSheet, SleepSheet, type TodaySheet } from "./TodaySheets";
 import { TodoList, type Tone, type TodoItem } from "./TodoList";
+import { checklist, dayScore, type ChecklistConfig, type DayFacts, type TodoBase } from "@/lib/todo";
+
+const NO_FACTS: DayFacts = { sleep: false, weight: false, water: 0, stand: 0, meals: 0, mood: false, note: false };
 
 function isEvening(tz: string) {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: tz }).format(new Date()));
@@ -63,6 +66,8 @@ export function TodayScreen() {
   const router = useRouter();
   const [weightOpen, setWeightOpen] = useState(false);
   const [sheet, setSheet] = useState<TodaySheet>(null);
+  const weekDays = today ? Array.from({ length: 7 }, (_, i) => addDays(weekStartOf(today), i)) : null;
+  const weekFacts = useDayFacts(weekDays);
 
   if (!today || !settings || !lists || !doneDays || !weights || !checkin || !sets) {
     return (
@@ -128,142 +133,151 @@ export function TodayScreen() {
   const note = notes?.get(today) ?? "";
   const mood = MOODS.find((m) => m.value === checkin.mood);
 
-  const todos: TodoItem[] = [];
-  if (settings.showSleep) {
-    todos.push({
-      key: "sleep",
-      kind: "sleep",
-      emoji: "😴",
-      title: t("todo.sleep"),
-      done: checkin.sleep != null,
-      sub:
-        checkin.sleep == null
-          ? null
-          : sleepFromWatch
-            ? t("watch.fromWatch", { h: Math.floor(checkin.sleep), m: Math.round((checkin.sleep % 1) * 60) })
-            : t("todo.hours", { n: checkin.sleep }),
-      onTap: () => setSheet("sleep"),
-    });
-  }
-  todos.push({
-    key: "weight",
-    kind: "weight",
-    emoji: "⚖️",
-    title: t("todo.weight"),
-    done: Boolean(todayWeight),
-    sub: todayWeight ? t("today.weightNow", { n: todayWeight.weightKg.toFixed(1) }) : latest ? t("today.weightLast", { n: latest.weightKg.toFixed(1) }) : null,
-    onTap: () => setWeightOpen(true),
-  });
-  dueHabits.forEach((h) => {
-    const stats = habitStats(daysFor(h.id), h.startDay, today, scheduleOf(h), away);
-    const done = daysFor(h.id).has(today);
-    todos.push({
-      key: h.id,
-      kind: "habit",
-      emoji: h.emoji,
-      title: displayName(h.name, lang),
-      time: scheduleOf(h).remindAt ?? null,
-      order: lists.habits.indexOf(h),
-      done,
-      sub: statusLine(stats, lang),
-      tone: done ? "accent" : TONE[stats.status],
-      onTap: () => toggle(h.id, today),
-    });
-  });
-  if (settings.supplementsEnabled && !away(today)) {
-    lists.supplements.forEach((s, i) =>
-      todos.push({
-        key: s.id,
-        kind: "supp",
-        emoji: s.emoji,
-        title: displayName(s.name, lang),
-        order: i,
-        done: daysFor(s.id).has(today),
-        sub: t("supp.title"),
-        onTap: () => toggle(s.id, today),
-      }),
-    );
-  }
+  const cfg: ChecklistConfig = {
+    showSleep: settings.showSleep,
+    showMood: settings.showMood,
+    showMeals: settings.showMeals,
+    showNotes: settings.showNotes,
+    showStands: settings.showStands,
+    waterGoal: settings.waterGoal,
+    standGoal: settings.standGoal || 8,
+    workoutGoal: settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3,
+  };
   const trained = workoutDays(sets);
-  const weekStart = weekStartOf(today);
-  const trainedThisWeek = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)).filter((d) => trained.has(d)).length;
-  const workoutGoal = settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3;
-  // Only while the week's aim is still open (or you already trained today): no nagging once it's met.
-  if (!away(today) && (trained.has(today) || trainedThisWeek < workoutGoal)) {
-    todos.push({
-      key: "workout",
-      kind: "workout",
-      emoji: "🏋️",
-      title: t("todo.workout"),
-      done: trained.has(today),
-      sub: t("todo.workoutSub", { n: trainedThisWeek, goal: workoutGoal }),
-      tone: "accent",
-      onTap: () => router.push("/workout"),
+  const trainedWeekSoFar = (d: Day) => {
+    let n = 0;
+    for (let x = weekStartOf(d); x <= d; x = addDays(x, 1)) if (trained.has(x)) n++;
+    return n;
+  };
+  const rowsFor = (d: Day, facts: DayFacts) =>
+    checklist({
+      cfg,
+      facts,
+      habits: away(d)
+        ? []
+        : lists.habits
+            .filter((h) => isDue(scheduleOf(h), d))
+            .map((h) => ({ id: h.id, done: daysFor(h.id).has(d), time: scheduleOf(h).remindAt ?? null, order: lists.habits.indexOf(h) })),
+      supplements: settings.supplementsEnabled ? lists.supplements.map((s, i) => ({ id: s.id, done: daysFor(s.id).has(d), order: i })) : [],
+      away: away(d),
+      trained: trained.has(d),
+      trainedWeekSoFar: trainedWeekSoFar(d),
     });
-  }
-  todos.push({
-    key: "water",
-    kind: "water",
-    emoji: "💧",
-    title: t("todo.water"),
-    done: waterCount >= settings.waterGoal,
-    sub: t("todo.waterSub", {
-      n: waterCount,
-      goal: settings.waterGoal,
-      have: ((waterCount * settings.waterUnitMl) / 1000).toFixed(1),
-    }),
-    tone: "accent",
-    onTap: () => addGlass(1),
-    counter: { onMinus: () => addGlass(-1), canMinus: waterCount > 0, minusLabel: t("water.remove", { unit }), plusLabel: t("water.add", { unit }) },
+
+  const mealsLogged = MEAL_SLOTS.filter((slot) => checkin.meals[slot]).length;
+  const todayRows = rowsFor(today, {
+    sleep: checkin.sleep != null,
+    weight: Boolean(todayWeight),
+    water: waterCount,
+    stand: standCount,
+    meals: mealsLogged,
+    mood: checkin.mood != null,
+    note: Boolean(note),
   });
-  if (settings.showStands) {
-    const goal = settings.standGoal || 8;
-    todos.push({
-      key: "stand",
-      kind: "stand",
-      emoji: "🧍",
-      title: t("todo.stand", { n: goal }),
-      done: standCount >= goal,
-      sub: t("todo.standSub", { n: standCount, goal }),
-      tone: "accent",
-      onTap: () => addStandUp(1),
-      counter: { onMinus: () => addStandUp(-1), canMinus: standCount > 0, minusLabel: t("stand.remove"), plusLabel: t("stand.add") },
-    });
-  }
-  if (settings.showMeals) {
-    const logged = MEAL_SLOTS.filter((slot) => checkin.meals[slot]).length;
-    todos.push({
-      key: "meals",
-      kind: "meals",
-      emoji: "🍽️",
-      title: t("todo.meals"),
-      done: logged === MEAL_SLOTS.length,
-      sub: logged ? t("todo.mealsSub", { n: logged, healthy: MEAL_SLOTS.filter((slot) => checkin.meals[slot] === "healthy").length }) : null,
-      onTap: () => setSheet("meals"),
-    });
-  }
-  if (settings.showMood) {
-    todos.push({
-      key: "mood",
-      kind: "mood",
-      emoji: mood?.emoji ?? "🙂",
-      title: t("todo.mood"),
-      done: Boolean(mood),
-      sub: mood ? t(MOOD_KEYS[mood.value - 1]) : null,
-      onTap: () => setSheet("mood"),
-    });
-  }
-  if (settings.showNotes) {
-    todos.push({
-      key: "note",
-      kind: "note",
-      emoji: "✍️",
-      title: t("todo.note"),
-      done: Boolean(note),
-      sub: note || null,
-      onTap: () => setSheet("note"),
-    });
-  }
+  const habitById = new Map([...lists.habits, ...lists.supplements].map((h) => [h.id, h]));
+
+  /** Gives each row of the day its face: emoji, words, and what a tap does. */
+  const decorate = (row: TodoBase): TodoItem => {
+    switch (row.kind) {
+      case "sleep":
+        return {
+          ...row,
+          emoji: "😴",
+          title: t("todo.sleep"),
+          sub:
+            checkin.sleep == null
+              ? null
+              : sleepFromWatch
+                ? t("watch.fromWatch", { h: Math.floor(checkin.sleep), m: Math.round((checkin.sleep % 1) * 60) })
+                : t("todo.hours", { n: checkin.sleep }),
+          onTap: () => setSheet("sleep"),
+        };
+      case "weight":
+        return {
+          ...row,
+          emoji: "⚖️",
+          title: t("todo.weight"),
+          sub: todayWeight
+            ? t("today.weightNow", { n: todayWeight.weightKg.toFixed(1) })
+            : latest
+              ? t("today.weightLast", { n: latest.weightKg.toFixed(1) })
+              : null,
+          onTap: () => setWeightOpen(true),
+        };
+      case "habit": {
+        const h = habitById.get(row.key)!;
+        const stats = habitStats(daysFor(h.id), h.startDay, today, scheduleOf(h), away);
+        return {
+          ...row,
+          emoji: h.emoji,
+          title: displayName(h.name, lang),
+          sub: statusLine(stats, lang),
+          tone: row.done ? "accent" : TONE[stats.status],
+          onTap: () => toggle(h.id, today),
+        };
+      }
+      case "supp": {
+        const s = habitById.get(row.key)!;
+        return { ...row, emoji: s.emoji, title: displayName(s.name, lang), sub: t("supp.title"), onTap: () => toggle(s.id, today) };
+      }
+      case "workout":
+        return {
+          ...row,
+          emoji: "🏋️",
+          title: t("todo.workout"),
+          sub: t("todo.workoutSub", { n: trainedWeekSoFar(today), goal: cfg.workoutGoal }),
+          tone: "accent",
+          onTap: () => router.push("/workout"),
+        };
+      case "water":
+        return {
+          ...row,
+          emoji: "💧",
+          title: t("todo.water"),
+          sub: t("todo.waterSub", { n: waterCount, goal: settings.waterGoal, have: ((waterCount * settings.waterUnitMl) / 1000).toFixed(1) }),
+          tone: "accent",
+          onTap: () => addGlass(1),
+          counter: { onMinus: () => addGlass(-1), canMinus: waterCount > 0, minusLabel: t("water.remove", { unit }), plusLabel: t("water.add", { unit }) },
+        };
+      case "stand":
+        return {
+          ...row,
+          emoji: "🧍",
+          title: t("todo.stand", { n: cfg.standGoal }),
+          sub: t("todo.standSub", { n: standCount, goal: cfg.standGoal }),
+          tone: "accent",
+          onTap: () => addStandUp(1),
+          counter: { onMinus: () => addStandUp(-1), canMinus: standCount > 0, minusLabel: t("stand.remove"), plusLabel: t("stand.add") },
+        };
+      case "meals":
+        return {
+          ...row,
+          emoji: "🍽️",
+          title: t("todo.meals"),
+          sub: mealsLogged
+            ? t("todo.mealsSub", { n: mealsLogged, healthy: MEAL_SLOTS.filter((slot) => checkin.meals[slot] === "healthy").length })
+            : null,
+          onTap: () => setSheet("meals"),
+        };
+      case "mood":
+        return {
+          ...row,
+          emoji: mood?.emoji ?? "🙂",
+          title: t("todo.mood"),
+          sub: mood ? t(MOOD_KEYS[mood.value - 1]) : null,
+          onTap: () => setSheet("mood"),
+        };
+      case "note":
+        return { ...row, emoji: "✍️", title: t("todo.note"), sub: note || null, onTap: () => setSheet("note") };
+    }
+  };
+  const todos = todayRows.map(decorate);
+
+  const week = (weekDays ?? []).map((d) => ({
+    day: d,
+    score: d > today ? null : d === today ? dayScore(todayRows) : dayScore(rowsFor(d, weekFacts?.get(d) ?? NO_FACTS)),
+  }));
+
   const resting = away(today) ? [] : lists.habits.filter((h) => !isDue(scheduleOf(h), today));
   const notToday = resting.length
     ? t("todo.notToday", { list: resting.map((h) => `${h.emoji} ${displayName(h.name, lang)}`).join(lang === "ar" ? "، " : ", ") })
@@ -298,7 +312,14 @@ export function TodayScreen() {
 
       {lists.habits.length === 0 && <p className="px-1 text-[15px] text-ink-2">{t("habits.empty")}</p>}
 
-      <TodoList items={todos} nowHHMM={hhmmIn(settings.timezone || DEFAULT_TZ)} notToday={notToday} />
+      <TodoList
+        items={todos}
+        nowHHMM={hhmmIn(settings.timezone || DEFAULT_TZ)}
+        hour={hourIn(settings.timezone || DEFAULT_TZ)}
+        notToday={notToday}
+        week={week}
+        today={today}
+      />
 
       <AppUpdateCard />
       <WatchCard today={today} />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLate, splitTodos, type TodoBase } from "./todo";
+import { checklist, dayScore, groupByPart, isLate, partNow, partOf, splitTodos, type ChecklistInput, type TodoBase } from "./todo";
 
 const item = (key: string, kind: TodoBase["kind"], extra: Partial<TodoBase> = {}): TodoBase => ({ key, kind, done: false, ...extra });
 
@@ -32,5 +32,61 @@ describe("today's to-do list", () => {
     expect(isLate(item("walk", "habit", { time: "12:00" }), "11:59")).toBe(false);
     expect(isLate(item("walk", "habit", { time: "12:00", done: true }), "13:00")).toBe(false);
     expect(isLate(item("water", "water"), "23:00")).toBe(false);
+  });
+});
+
+
+describe("parts of the day", () => {
+  it("files rows by their time, or by what they are", () => {
+    expect(partOf({ kind: "habit", time: "08:30" })).toBe("morning");
+    expect(partOf({ kind: "habit", time: "12:00" })).toBe("day");
+    expect(partOf({ kind: "habit", time: "21:00" })).toBe("evening");
+    expect(partOf({ kind: "habit" })).toBe("day");
+    expect(partOf({ kind: "sleep" })).toBe("morning");
+    expect(partOf({ kind: "note" })).toBe("evening");
+    expect([4, 5, 11, 12, 16, 17, 23].map(partNow)).toEqual(["evening", "morning", "morning", "day", "day", "evening", "evening"]);
+  });
+
+  it("groups open rows and drops empty parts", () => {
+    const groups = groupByPart(
+      splitTodos([item("note", "note"), item("water", "water"), item("late", "habit", { time: "20:00" })]).open,
+    );
+    expect(groups.map((g) => [g.part, g.items.map((i) => i.key)])).toEqual([
+      ["day", ["water"]],
+      ["evening", ["late", "note"]],
+    ]);
+  });
+});
+
+describe("a day's checklist", () => {
+  const base: ChecklistInput = {
+    cfg: { showSleep: true, showMood: true, showMeals: true, showNotes: true, showStands: true, waterGoal: 8, standGoal: 8, workoutGoal: 3 },
+    facts: { sleep: true, weight: false, water: 8, stand: 3, meals: 3, mood: true, note: false },
+    habits: [{ id: "walk", done: true, time: "12:00", order: 0 }],
+    supplements: [{ id: "vitd", done: false, order: 0 }],
+    away: false,
+    trained: false,
+    trainedWeekSoFar: 1,
+  };
+
+  it("lists everything switched on and scores it", () => {
+    const rows = checklist(base);
+    expect(rows.map((r) => `${r.key}:${r.done ? 1 : 0}`)).toEqual([
+      "sleep:1", "weight:0", "walk:1", "vitd:0", "workout:0", "water:1", "stand:0", "meals:1", "mood:1", "note:0",
+    ]);
+    expect(dayScore(rows)).toBe(0.5);
+  });
+
+  it("drops switched-off rows, the met workout aim, and supplements while away", () => {
+    const rows = checklist({
+      ...base,
+      cfg: { ...base.cfg, showSleep: false, showMeals: false, showStands: false },
+      trainedWeekSoFar: 3,
+      away: true,
+      habits: [],
+    });
+    expect(rows.map((r) => r.key)).toEqual(["weight", "water", "mood", "note"]);
+    expect(checklist({ ...base, trained: true, trainedWeekSoFar: 3 }).find((r) => r.key === "workout")?.done).toBe(true);
+    expect(dayScore([])).toBe(0);
   });
 });

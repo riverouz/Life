@@ -1,6 +1,7 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
+import type { DayFacts } from "./todo";
 import { useSyncExternalStore } from "react";
 import { liveQuery } from "dexie";
 import { listSets } from "./actions";
@@ -134,6 +135,41 @@ export function useDayCheckin(day: Day | null) {
       meals: Object.fromEntries(meals.map((m) => [m.slot, m.quality])) as Partial<Record<MealSlot, MealQuality | null>>,
     };
   }, [day]);
+}
+
+/**
+ * What each day logged, reduced to what the to-do list needs (for the week strip).
+ * `days` is passed as one string so the query only reruns when the week changes.
+ */
+export function useDayFacts(days: Day[] | null) {
+  const key = days?.join(",") ?? "";
+  return useLiveQuery(async () => {
+    if (!key) return undefined;
+    const list = key.split(",") as Day[];
+    const [water, stands, moods, sleep, notes, weights, meals] = await Promise.all([
+      db.water.bulkGet(list),
+      db.stands.bulkGet(list),
+      db.moods.bulkGet(list),
+      db.sleep.bulkGet(list),
+      db.notes.bulkGet(list),
+      db.weights.bulkGet(list),
+      db.meals.where("day").anyOf(list).toArray(),
+    ]);
+    return new Map<Day, DayFacts>(
+      list.map((d, i) => [
+        d,
+        {
+          water: water[i]?.count ?? 0,
+          stand: stands[i]?.count ?? 0,
+          mood: moods[i]?.mood != null,
+          sleep: sleep[i]?.hours != null,
+          note: Boolean(notes[i]?.body),
+          weight: Boolean(weights[i] && !weights[i]!.deleted),
+          meals: meals.filter((m) => m.day === d && m.quality != null).length,
+        },
+      ]),
+    );
+  }, [key]);
 }
 
 /** Gym machines in display order (archived ones last, flagged). */

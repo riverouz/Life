@@ -29,6 +29,8 @@ export interface TodoBase {
 }
 
 function compare(a: TodoBase, b: TodoBase) {
+  const p = DAY_PARTS.indexOf(partOf(a)) - DAY_PARTS.indexOf(partOf(b));
+  if (p) return p;
   const r = RANK[a.kind] - RANK[b.kind];
   if (r) return r;
   // Timed habits by the clock, before untimed ones.
@@ -47,4 +49,98 @@ export function splitTodos<T extends TodoBase>(items: T[]): { open: T[]; done: T
 /** A timed item whose time has passed today and isn't done yet. */
 export function isLate(item: TodoBase, nowHHMM: string): boolean {
   return !item.done && Boolean(item.time) && item.time! < nowHHMM;
+}
+
+// Parts of the day ------------------------------------------------------------
+
+export type DayPart = "morning" | "day" | "evening";
+export const DAY_PARTS: DayPart[] = ["morning", "day", "evening"];
+
+/** When a row belongs: the morning log-ins, the day's running work, the evening wind-down. */
+export function partOf(item: Pick<TodoBase, "kind" | "time">): DayPart {
+  if (item.time) return item.time < "12:00" ? "morning" : item.time < "17:00" ? "day" : "evening";
+  switch (item.kind) {
+    case "sleep":
+    case "weight":
+      return "morning";
+    case "meals":
+    case "mood":
+    case "note":
+      return "evening";
+    default:
+      return "day";
+  }
+}
+
+export function partNow(hour: number): DayPart {
+  return hour >= 5 && hour < 12 ? "morning" : hour >= 12 && hour < 17 ? "day" : "evening";
+}
+
+/** Open rows in their parts of the day, in order; empty parts dropped. */
+export function groupByPart<T extends TodoBase>(open: T[]): { part: DayPart; items: T[] }[] {
+  return DAY_PARTS.map((part) => ({ part, items: open.filter((i) => partOf(i) === part) })).filter((g) => g.items.length);
+}
+
+// What a day asks for ----------------------------------------------------------
+
+export interface ChecklistConfig {
+  showSleep: boolean;
+  showMood: boolean;
+  showMeals: boolean;
+  showNotes: boolean;
+  showStands: boolean;
+  waterGoal: number;
+  standGoal: number;
+  workoutGoal: number;
+}
+
+/** Everything logged on one day, reduced to what the list needs. */
+export interface DayFacts {
+  sleep: boolean;
+  weight: boolean;
+  water: number;
+  stand: number;
+  meals: number;
+  mood: boolean;
+  note: boolean;
+}
+
+export interface ChecklistInput {
+  cfg: ChecklistConfig;
+  facts: DayFacts;
+  /** Habits due that day (already empty on an away day), with whether they were done. */
+  habits: { id: string; done: boolean; time?: string | null; order: number }[];
+  supplements: { id: string; done: boolean; order: number }[];
+  away: boolean;
+  trained: boolean;
+  /** Training days that week up to and including this day. */
+  trainedWeekSoFar: number;
+}
+
+/**
+ * The rows one day asks for and which are done. Today's list and the week strip
+ * both come from here, so a ring in the strip means the same thing as the list.
+ */
+export function checklist(input: ChecklistInput): TodoBase[] {
+  const { cfg, facts } = input;
+  const rows: TodoBase[] = [];
+  if (cfg.showSleep) rows.push({ key: "sleep", kind: "sleep", done: facts.sleep });
+  rows.push({ key: "weight", kind: "weight", done: facts.weight });
+  for (const h of input.habits) rows.push({ key: h.id, kind: "habit", done: h.done, time: h.time ?? null, order: h.order });
+  if (!input.away) for (const s of input.supplements) rows.push({ key: s.id, kind: "supp", done: s.done, order: s.order });
+  // Only while the week's aim is still open, or on a day you trained: no nagging once it's met.
+  if (!input.away && (input.trained || input.trainedWeekSoFar < cfg.workoutGoal)) {
+    rows.push({ key: "workout", kind: "workout", done: input.trained });
+  }
+  rows.push({ key: "water", kind: "water", done: facts.water >= cfg.waterGoal });
+  if (cfg.showStands) rows.push({ key: "stand", kind: "stand", done: facts.stand >= cfg.standGoal });
+  if (cfg.showMeals) rows.push({ key: "meals", kind: "meals", done: facts.meals >= 3 });
+  if (cfg.showMood) rows.push({ key: "mood", kind: "mood", done: facts.mood });
+  if (cfg.showNotes) rows.push({ key: "note", kind: "note", done: facts.note });
+  return rows;
+}
+
+/** Share of a day's list that got done, 0..1. */
+export function dayScore(rows: TodoBase[]): number {
+  return rows.length ? rows.filter((r) => r.done).length / rows.length : 0;
 }
