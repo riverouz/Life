@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toggleHabit } from "@/lib/actions";
 import type { Habit, Machine, WorkoutSet } from "@/lib/db";
 import { addDays, addMonths, formatDay, monthStart, type Day } from "@/lib/dates";
-import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useMachines, useSets, useSettings, useToday, useWeights } from "@/lib/hooks";
+import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useMachines, useNotes, useSets, useSettings, useToday, useWeights } from "@/lib/hooks";
 import { moodByHabit, moodLabel, weekStartOf, weekStats } from "@/lib/insights";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { habitStats } from "@/lib/streaks";
@@ -52,6 +52,7 @@ export function HistoryScreen() {
   const sets = useSets();
   const machines = useMachines();
   const weightLogs = useWeights();
+  const notes = useNotes();
   const [month, setMonth] = useState<Day | null>(null);
   const [filter, setFilter] = useState<string>("all");
   const [selected, setSelected] = useState<Day | null>(null);
@@ -185,8 +186,9 @@ export function HistoryScreen() {
 
       <Card>
         <CardTitle>{sel === today ? "Today" : formatDay(sel, { weekday: "long", day: "numeric", month: "long" })}</CardTitle>
+        {notes?.get(sel) && <p className="mb-2 text-[15px]">{notes.get(sel)}</p>}
         {selHabits.length === 0 ? (
-          <p className="text-ink-2">Nothing tracked yet on this day.</p>
+          notes?.get(sel) ? null : <p className="text-ink-2">Nothing tracked yet on this day.</p>
         ) : (
           <>
             {sel !== today && <p className="mb-2 text-sm text-ink-3">Forgot to log? Tap to fix it.</p>}
@@ -248,19 +250,16 @@ export function HistoryScreen() {
                 <p className="mb-2 font-semibold">
                   <span aria-hidden>{h.emoji}</span> {h.name}
                 </p>
-                <dl className="tabular grid grid-cols-4 gap-1 text-center">
+                <dl className="tabular grid grid-cols-3 gap-1 text-center">
                   <Stat label="Current" value={`${s.current}d`} />
                   <Stat label="Best" value={`${s.best}d`} />
-                  <Stat label="No 2× miss" value={`${s.chain}d`} />
                   <Stat label="30 days" value={`${Math.round(s.last30 * 100)}%`} />
                 </dl>
               </li>
             );
           })}
         </ul>
-        <p className="mt-3 text-sm text-ink-3">
-          “No 2× miss” counts the days since you last skipped two in a row. One miss never breaks it.
-        </p>
+        <p className="mt-3 text-sm text-ink-3">A missed day ends the streak. A day that is not on the schedule does not.</p>
       </Card>
     </div>
   );

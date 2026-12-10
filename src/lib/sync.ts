@@ -13,6 +13,7 @@ import {
   type SleepLog,
   type WaterLog,
   type WeightLog,
+  type DayNote,
   type WorkoutSet,
 } from "./db";
 
@@ -49,7 +50,9 @@ const settingsSpec: Spec<Settings> = {
     show_mood: s.showMood,
     show_sleep: s.showSleep,
     show_meals: s.showMeals,
+    show_notes: s.showNotes !== false,
     reminders_enabled: s.remindersEnabled !== false,
+    workout_goal_days: s.workoutGoalDays >= 1 && s.workoutGoalDays <= 7 ? s.workoutGoalDays : 3,
     timezone: s.timezone,
     updated_at: s.updatedAt,
   }),
@@ -67,7 +70,9 @@ const settingsSpec: Spec<Settings> = {
     showMood: r.show_mood !== false,
     showSleep: r.show_sleep !== false,
     showMeals: r.show_meals !== false,
+    showNotes: r.show_notes !== false,
     remindersEnabled: r.reminders_enabled == null ? true : Boolean(r.reminders_enabled),
+    workoutGoalDays: Number(r.workout_goal_days) >= 1 && Number(r.workout_goal_days) <= 7 ? Number(r.workout_goal_days) : 3,
     timezone: r.timezone as string,
     updatedAt: r.updated_at as string,
   }),
@@ -229,6 +234,18 @@ const setsSpec: Spec<WorkoutSet> = {
   }),
 };
 
+const notesSpec: Spec<DayNote> = {
+  remote: "day_notes",
+  local: db.notes,
+  onConflict: "user_id,day",
+  toRemote: (n) => ({ day: n.day, body: n.body, updated_at: n.updatedAt }),
+  fromRemote: (r) => ({
+    day: r.day as string,
+    body: String(r.body ?? "").slice(0, 280),
+    updatedAt: r.updated_at as string,
+  }),
+};
+
 // Order matters: parents before children (habits → habit_logs, machines → workout_sets).
 export const SPECS = [
   settingsSpec,
@@ -241,6 +258,7 @@ export const SPECS = [
   sleepSpec,
   machinesSpec,
   setsSpec,
+  notesSpec,
 ] as unknown as Spec<Local>[];
 
 const PAGE = 1000;

@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { toggleHabit } from "@/lib/actions";
+import { useEffect, useState } from "react";
+import { setDayNote, toggleHabit } from "@/lib/actions";
 import { DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
-import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useSettings, useToday, useWeights } from "@/lib/hooks";
+import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useNotes, useSettings, useToday, useWeights } from "@/lib/hooks";
 import { celebrationFor } from "@/lib/celebrate";
 import { agenda, isDue, scheduleOf } from "@/lib/schedule";
 import { habitStats } from "@/lib/streaks";
@@ -26,6 +26,28 @@ const LINES = [
   "Future you says thanks.",
   "Easy wins first. Momentum does the rest.",
 ];
+
+function DayLine({ day, saved }: { day: Day; saved: string }) {
+  const [text, setText] = useState(saved);
+  useEffect(() => setText(saved), [saved, day]);
+  return (
+    <Card>
+      <label className="block">
+        <span className="text-sm font-semibold tracking-wide text-ink-2 uppercase">A line for today</span>
+        <input
+          value={text}
+          maxLength={280}
+          placeholder="One sentence. How the day went."
+          onChange={(e) => setText(e.target.value)}
+          onBlur={() => {
+            if (text.trim() !== saved) void setDayNote(day, text);
+          }}
+          className="mt-2 min-h-12 w-full rounded-2xl bg-sunken px-4 text-base outline-none"
+        />
+      </label>
+    </Card>
+  );
+}
 
 function UpNext({
   items,
@@ -71,6 +93,7 @@ export function TodayScreen() {
   const doneDays = useDoneDays();
   const weights = useWeights();
   const checkin = useDayCheckin(today);
+  const notes = useNotes();
   const [weightOpen, setWeightOpen] = useState(false);
 
   if (!today || !settings || !lists || !doneDays || !weights || !checkin) {
@@ -152,6 +175,8 @@ export function TodayScreen() {
           ))}
         </ul>
       </Card>
+
+      {settings.showNotes && <DayLine day={today} saved={notes?.get(today) ?? ""} />}
 
       {(settings.showMood || settings.showSleep) && (
         <CheckinCard

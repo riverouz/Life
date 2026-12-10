@@ -3,7 +3,7 @@
 // Hashed build assets and icons: cache first (they never change in place).
 // Supabase and other cross-origin requests are never touched.
 
-const VERSION = "v5";
+const VERSION = "v6";
 const CACHE = `life-${VERSION}`;
 const PAGES = ["/", "/history", "/workout", "/weight", "/settings"];
 const NETWORK_TIMEOUT_MS = 3500;
@@ -67,6 +67,17 @@ async function cacheFirst(request) {
   if (res.ok) cache.put(request, res.clone());
   return res;
 }
+
+self.addEventListener("push", (event) => {
+  let payload = { title: "Life", body: "Due now.", tag: "life" };
+  try {
+    const data = event.data?.json();
+    if (data && typeof data.title === "string") payload = { title: data.title, body: data.body || payload.body, tag: data.tag || payload.tag };
+  } catch {
+    // A ping with no extra text still shows.
+  }
+  event.waitUntil(self.registration.showNotification(payload.title, { body: payload.body, tag: payload.tag }));
+});
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();

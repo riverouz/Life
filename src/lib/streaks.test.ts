@@ -34,23 +34,22 @@ describe("habitStats", () => {
     expect(s).toMatchObject({ status: "on-track", current: 3, missedInARow: 0 });
   });
 
-  it("flags one miss kindly and keeps the chain", () => {
+  it("ends the streak when a due day is missed", () => {
     const s = habitStats(set(2, 3, 4), start, T);
     expect(s.status).toBe("missed-once");
     expect(s.current).toBe(0);
-    expect(s.chain).toBe(4); // days 4,3,2 done + yesterday's single miss
+    expect(s.chain).toBe(0);
   });
 
-  it("flags two misses in a row and resets the chain", () => {
+  it("stays at zero after two missed days", () => {
     const s = habitStats(set(3, 4), start, T);
-    expect(s).toMatchObject({ status: "missed-twice", missedInARow: 2, chain: 0 });
+    expect(s).toMatchObject({ status: "missed-twice", missedInARow: 2, chain: 0, current: 0 });
   });
 
-  it("lets a chain survive scattered single misses", () => {
-    // done 0,1,3,4,6 ; missed 2 and 5 (never two in a row); missed 7 and 8.
+  it("counts only the days in a row, so a miss in the middle starts over", () => {
     const s = habitStats(set(0, 1, 3, 4, 6), start, T);
-    expect(s.chain).toBe(7);
     expect(s.current).toBe(2);
+    expect(s.chain).toBe(2);
   });
 
   it("never counts days before the habit existed as misses", () => {

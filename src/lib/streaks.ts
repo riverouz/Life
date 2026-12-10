@@ -1,20 +1,20 @@
-import { addDays, daysBetween, type Day } from "./dates";
+import { addDays, type Day } from "./dates";
 import { isDue, previousDue, type Schedule } from "./schedule";
 
 export type HabitStatus =
   | "done-today" // checked today
   | "new" // started today, nothing to judge yet
   | "on-track" // yesterday was done
-  | "missed-once" // yesterday missed: totally fine, comeback day
-  | "missed-twice" // two or more in a row: gentle nudge
+  | "missed-once" // the last due day was missed: streak is 0
+  | "missed-twice" // more than one due day missed: streak is 0
   | "rest"; // not scheduled today
 
 export interface HabitStats {
   status: HabitStatus;
-  /** Consecutive done days ending today (or yesterday if today isn't done yet). */
+  /** Consecutive done days ending today (or yesterday if today isn't done yet). A missed due day makes this 0. */
   current: number;
   best: number;
-  /** Days spanned by the current "never miss twice" chain (single misses allowed). */
+  /** Same as current. A missed due day ends it. An off day does not. */
   chain: number;
   /** Missed days in a row, ending yesterday. Today never counts: it isn't over. */
   missedInARow: number;
@@ -51,19 +51,6 @@ export function habitStats(
     for (let d = yesterday; d >= start && !has(d); d = addDays(d, -1)) missedInARow++;
   }
 
-  // Never-miss-twice chain: walk back until two misses in a row.
-  let earliestDone: Day | null = null;
-  let misses = 0;
-  for (let d = end; d >= start; d = addDays(d, -1)) {
-    if (has(d)) {
-      misses = 0;
-      earliestDone = d;
-    } else if (++misses === 2) {
-      break;
-    }
-  }
-  const chain = earliestDone ? daysBetween(earliestDone, end) + 1 : 0;
-
   let best = 0;
   let run = 0;
   let prev: Day | null = null;
@@ -92,13 +79,13 @@ export function habitStats(
     status,
     current,
     best,
-    chain: missedInARow >= 2 ? 0 : chain,
+    chain: current,
     missedInARow,
     last30: eligible ? hits / eligible : 0,
   };
 }
 
-/** Kind words for each state. Never guilt. */
+/** Short line under a habit. A miss is a zero, said plainly. */
 export function statusLine(s: HabitStats): string {
   switch (s.status) {
     case "done-today":
@@ -108,9 +95,8 @@ export function statusLine(s: HabitStats): string {
     case "on-track":
       return s.current > 0 ? `${s.current}-day streak · keep it going` : "Ready when you are";
     case "missed-once":
-      return "Missed yesterday · today's the comeback";
     case "missed-twice":
-      return "A couple of days off · one tap gets you back";
+      return "Streak: 0";
     case "rest":
       return s.current > 0 ? `${s.current}-day streak · not today` : "Not today";
   }
@@ -136,18 +122,6 @@ function scheduledStats(
   if (!doneToday) {
     for (let d = previousDue(schedule, today); d && !has(d); d = previousDue(schedule, d)) missedInARow++;
   }
-
-  let earliestDone: Day | null = null;
-  let misses = 0;
-  for (let d = end; d; d = previousDue(schedule, d)) {
-    if (has(d)) {
-      misses = 0;
-      earliestDone = d;
-    } else if (++misses === 2) {
-      break;
-    }
-  }
-  const chain = earliestDone && end ? daysBetween(earliestDone, end) + 1 : 0;
 
   let best = 0;
   let run = 0;
@@ -184,7 +158,7 @@ function scheduledStats(
     status,
     current,
     best,
-    chain: missedInARow >= 2 ? 0 : chain,
+    chain: current,
     missedInARow,
     last30: eligible ? hits / eligible : 0,
   };

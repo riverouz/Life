@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
-import { addMachine, addSet, ensureSeed, logWeight, setMood, SEED_IDS, toggleHabit } from "./actions";
+import { addMachine, addSet, ensureSeed, logWeight, setDayNote, setMood, SEED_IDS, toggleHabit } from "./actions";
 import { exportBackup, importBackup, lastBackupAt } from "./backup";
 import { db } from "./db";
 
@@ -16,6 +16,7 @@ describe("backup", () => {
     await toggleHabit(SEED_IDS.walk, T);
     await setMood(T, 4);
     await logWeight(T, 103.4);
+    await setDayNote(T, "Easy day.");
     const m = await addMachine({ name: "Rower", emoji: "🚣", kind: "cardio" });
     await addSet(T, m.id, { minutes: 15 });
     const json = JSON.parse(JSON.stringify(await exportBackup()));
@@ -30,6 +31,7 @@ describe("backup", () => {
     expect((await db.weights.get(T))?.weightKg).toBe(103.4);
     expect((await db.habitLogs.get(`${SEED_IDS.walk}|${T}`))?.done).toBe(true);
     expect((await db.sets.where("machineId").equals(m.id).first())?.minutes).toBe(15);
+    expect((await db.notes.get(T))?.body).toBe("Easy day.");
   });
 
   it("never lets an older backup overwrite newer data", async () => {

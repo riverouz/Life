@@ -23,13 +23,23 @@ describe("IndexedDB v1 → latest upgrade", () => {
 
     const v2 = createDB(name);
     const s = await v2.settings.get("me");
-    expect(s).toMatchObject({ weddingDate: "2027-03-20", waterGoal: 6, showMood: true, showSleep: true, showMeals: true });
+    expect(s).toMatchObject({
+      weddingDate: "2027-03-20",
+      waterGoal: 6,
+      showMood: true,
+      showSleep: true,
+      showMeals: true,
+      showNotes: true,
+      workoutGoalDays: 3,
+    });
     expect(await v2.habitLogs.count()).toBe(1);
     expect((await v2.weights.get("2026-12-08"))?.weightKg).toBe(104.2);
     await v2.moods.put({ day: "2026-12-09", mood: 4, updatedAt: "x", dirty: 1 });
     expect(await v2.moods.count()).toBe(1);
-    expect(await v2.sets.count()).toBe(0); // v3 tables exist too
-    expect(v2.verno).toBe(3);
+    expect(await v2.sets.count()).toBe(0);
+    await v2.notes.put({ day: "2026-12-09", body: "Hi", updatedAt: "x", dirty: 1 });
+    expect(await v2.notes.count()).toBe(1);
+    expect(v2.verno).toBe(4);
     v2.close();
   });
 });

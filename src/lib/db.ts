@@ -25,8 +25,12 @@ export interface Settings {
   showMood: boolean;
   showSleep: boolean;
   showMeals: boolean;
+  /** The one-sentence box on Today. */
+  showNotes: boolean;
   /** Phone pings at each habit's time. Today still shows what's due when this is off. */
   remindersEnabled: boolean;
+  /** How many workout days count as a full week. */
+  workoutGoalDays: number;
   timezone: string;
   updatedAt: string;
   dirty: Dirty;
@@ -132,6 +136,14 @@ export interface WorkoutSet {
   dirty: Dirty;
 }
 
+/** One sentence for a calendar day. */
+export interface DayNote {
+  day: Day;
+  body: string;
+  updatedAt: string;
+  dirty: Dirty;
+}
+
 export interface Meta {
   key: string;
   value: string;
@@ -148,6 +160,7 @@ export type LifeDB = Dexie & {
   sleep: Table<SleepLog, string>;
   machines: Table<Machine, string>;
   sets: Table<WorkoutSet, string>;
+  notes: Table<DayNote, string>;
   meta: Table<Meta, string>;
 };
 
@@ -176,6 +189,7 @@ export function createDB(name = "life"): LifeDB {
           s.showMood ??= true;
           s.showSleep ??= true;
           s.showMeals ??= true;
+          s.showNotes ??= true;
         }),
     );
   // v3: workout log.
@@ -183,6 +197,17 @@ export function createDB(name = "life"): LifeDB {
     machines: "id, dirty",
     sets: "id, day, machineId, dirty",
   });
+  db.version(4)
+    .stores({ notes: "day, dirty" })
+    .upgrade((tx) =>
+      tx
+        .table("settings")
+        .toCollection()
+        .modify((s: Partial<Settings>) => {
+          s.workoutGoalDays ??= 3;
+          s.showNotes ??= true;
+        }),
+    );
   return db;
 }
 

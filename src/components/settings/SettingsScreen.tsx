@@ -72,6 +72,9 @@ export function SettingsScreen() {
         <Row label="🥗 Meals">
           <Toggle label="Meals" checked={settings.showMeals} onChange={(v) => updateSettings({ showMeals: v })} />
         </Row>
+        <Row label="📝 A line for the day">
+          <Toggle label="A line for the day" checked={settings.showNotes} onChange={(v) => updateSettings({ showNotes: v })} />
+        </Row>
         <p className="mt-2 text-sm text-ink-3">Feeling like too much? Switch things off. Your history stays.</p>
       </Card>
 
@@ -87,8 +90,23 @@ export function SettingsScreen() {
         >
           Reminders
         </CardTitle>
-        <p className="mb-3 text-sm text-ink-2">Pings at the time you set, only on days that habit is due.</p>
+        <p className="mb-3 text-sm text-ink-2">
+          Pings at the time you set, only on days that habit is due. Install Life and sign in so it can still ping when the app is closed.
+        </p>
         {settings.remindersEnabled && <ReminderPermission />}
+      </Card>
+
+      <Card>
+        <CardTitle>Gym</CardTitle>
+        <Row label="Days a week">
+          <Stepper
+            value={settings.workoutGoalDays}
+            min={1}
+            max={7}
+            onChange={(v) => updateSettings({ workoutGoalDays: v })}
+          />
+        </Row>
+        <p className="mt-2 text-sm text-ink-3">The workout week shows how many of these you hit.</p>
       </Card>
 
       <Card>

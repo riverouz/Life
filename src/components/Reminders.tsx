@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect } from "react";
-import { DEFAULT_TZ, zonedTime, type Day } from "@/lib/dates";
+import { addDays, DEFAULT_TZ, zonedTime, type Day } from "@/lib/dates";
 import type { Habit } from "@/lib/db";
 import { useDoneDays, useHabits, useSettings, useToday } from "@/lib/hooks";
+import { savePushSubscription } from "@/lib/push";
 import { isDue, scheduleOf } from "@/lib/schedule";
 
 const CATCH_UP_MS = 20 * 60 * 1000;
+const AHEAD_DAYS = 7;
 
-/** Pings at each habit's time, on the days it is due. */
+/** Pings at each habit's time, on the days it is due. Also arms a closed-app ping where the phone allows it. */
 export function Reminders() {
   const today = useToday();
   const settings = useSettings();
@@ -35,10 +37,47 @@ export function Reminders() {
 
     const next = due.filter((item) => item.when.getTime() > now).sort((a, b) => a.when.getTime() - b.when.getTime())[0];
     const timer = next ? window.setTimeout(() => void ping(next.habit, today), Math.min(next.when.getTime() - now, 2_147_000_000)) : 0;
+    void armAhead(habits, tz, today, doneDays);
+    void savePushSubscription().catch(() => {});
     return () => window.clearTimeout(timer);
   }, [today, settings, lists, doneDays]);
 
   return null;
+}
+
+async function armAhead(
+  habits: Habit[],
+  tz: string,
+  today: Day,
+  doneDays: Map<string, Set<Day>>,
+) {
+  const Trigger = (globalThis as { TimestampTrigger?: new (when: number) => unknown }).TimestampTrigger;
+  if (!Trigger || !navigator.serviceWorker) return;
+  const reg = await navigator.serviceWorker.getRegistration();
+  if (!reg) return;
+  const jobs: { habit: Habit; day: Day; when: Date }[] = [];
+  for (let i = 0; i < AHEAD_DAYS; i++) {
+    const day = addDays(today, i);
+    for (const habit of habits) {
+      const plan = scheduleOf(habit);
+      if (!plan.remindAt || !isDue(plan, day)) continue;
+      if (doneDays.get(habit.id)?.has(day)) continue;
+      const when = zonedTime(day, plan.remindAt, tz);
+      if (when.getTime() <= Date.now() + 5_000) continue;
+      jobs.push({ habit, day, when });
+    }
+  }
+  for (const job of jobs.slice(0, 24)) {
+    try {
+      await reg.showNotification(`${job.habit.emoji} ${job.habit.name}`.trim(), {
+        body: "Due now.",
+        tag: `life-${job.habit.id}-${job.day}`,
+        showTrigger: new Trigger(job.when.getTime()),
+      } as NotificationOptions);
+    } catch {
+      return;
+    }
+  }
 }
 
 async function ping(habit: Habit, day: Day) {

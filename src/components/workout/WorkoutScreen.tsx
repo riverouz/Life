@@ -3,8 +3,8 @@
 import { useState } from "react";
 import type { Machine } from "@/lib/db";
 import { addDays, formatDay } from "@/lib/dates";
-import { repeatSession } from "@/lib/actions";
-import { useMachines, useSets, useToday } from "@/lib/hooks";
+import { repeatSession, updateSettings } from "@/lib/actions";
+import { useMachines, useSets, useSettings, useToday } from "@/lib/hooks";
 import { weekStartOf } from "@/lib/insights";
 import { mmss, stopRest, useRestLeft } from "@/lib/restTimer";
 import { kg, lastSessionBefore, sessionsFor, summarize, topWeight, workoutDays } from "@/lib/workouts";
@@ -17,6 +17,7 @@ const DAY_LETTERS = ["S", "S", "M", "T", "W", "T", "F"]; // Sat-first
 
 export function WorkoutScreen() {
   const today = useToday();
+  const settings = useSettings();
   const machines = useMachines();
   const sets = useSets();
   const rest = useRestLeft();
@@ -41,6 +42,7 @@ export function WorkoutScreen() {
   const ws = weekStartOf(today);
   const week = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
   const thisWeek = week.filter((d) => days.has(d)).length;
+  const goal = settings && settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3;
   const todaySets = sets.filter((s) => s.day === today);
   const previous = lastSessionBefore(sets, today);
   const liveIds = new Set(active.map((m) => m.id));
@@ -73,12 +75,27 @@ export function WorkoutScreen() {
           })}
         </div>
         <p className="mt-3 text-[15px] text-ink-2">
-          {thisWeek === 0
-            ? "No workouts yet this week. One machine, one set, and it counts."
-            : thisWeek === 1
-              ? "1 workout this week. That's a start that counts."
-              : `${thisWeek} workouts this week. 💪`}
+          {thisWeek} of {goal} this week.
+          {thisWeek === 0 ? " One machine, one set, and it counts." : thisWeek >= goal ? " Week's aim is done." : ""}
         </p>
+        <div className="mt-3 flex items-center gap-2">
+          <span className="text-sm text-ink-2">Aim</span>
+          <button
+            aria-label="Fewer gym days"
+            onClick={() => updateSettings({ workoutGoalDays: Math.max(1, goal - 1) })}
+            className="grid size-11 place-items-center rounded-xl bg-sunken text-lg font-bold"
+          >
+            −
+          </button>
+          <span className="tabular min-w-6 text-center text-lg font-bold">{goal}</span>
+          <button
+            aria-label="More gym days"
+            onClick={() => updateSettings({ workoutGoalDays: Math.min(7, goal + 1) })}
+            className="grid size-11 place-items-center rounded-xl bg-sunken text-lg font-bold"
+          >
+            +
+          </button>
+        </div>
       </Card>
 
       {todaySets.length === 0 && previous && previousSets.length > 0 && (

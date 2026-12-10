@@ -44,7 +44,9 @@ export const DEFAULT_SETTINGS: Omit<Settings, "journeyStart" | "updatedAt" | "di
   showMood: true,
   showSleep: true,
   showMeals: true,
+  showNotes: true,
   remindersEnabled: true,
+  workoutGoalDays: 3,
   timezone: DEFAULT_TZ,
 };
 
@@ -93,6 +95,12 @@ export async function claimDevice(userId: string) {
   const last = await db.meta.get("userId");
   if (last?.value && last.value !== userId) await clearLocalBook();
   await db.meta.put({ key: "userId", value: userId });
+}
+
+export async function setDayNote(day: Day, body: string) {
+  const text = body.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, 280);
+  await db.notes.put({ day, body: text, updatedAt: now(), dirty: 1 });
+  poke();
 }
 
 export async function getSettings(): Promise<Settings> {

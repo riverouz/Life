@@ -27,7 +27,14 @@ const settingsListeners = new Set<() => void>();
 function subscribeSettings(cb: () => void) {
   settingsSub ??= liveQuery(() => db.settings.get("me")).subscribe({
     next: (s) => {
-      settingsNow = s ? { ...s, remindersEnabled: s.remindersEnabled !== false } : s;
+      settingsNow = s
+        ? {
+            ...s,
+            showNotes: s.showNotes !== false,
+            remindersEnabled: s.remindersEnabled !== false,
+            workoutGoalDays: s.workoutGoalDays >= 1 && s.workoutGoalDays <= 7 ? s.workoutGoalDays : 3,
+          }
+        : s;
       settingsListeners.forEach((l) => l());
     },
   });
@@ -119,6 +126,13 @@ export function useDayCheckin(day: Day | null) {
 }
 
 /** Gym machines in display order (archived ones last, flagged). */
+export function useNotes() {
+  return useLiveQuery(async () => {
+    const rows = await db.notes.toArray();
+    return new Map(rows.flatMap((n) => (n.body ? [[n.day, n.body] as const] : [])));
+  }, []);
+}
+
 export function useMachines() {
   return useLiveQuery(async () => (await db.machines.toArray()).sort((a, b) => a.sortOrder - b.sortOrder), []);
 }
