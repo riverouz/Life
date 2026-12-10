@@ -31,16 +31,16 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #121615;
-  --card: #1b211f;
-  --sunken: #242b28;
-  --line: #323b37;
+  --bg: #0c100f;
+  --card: #171d1b;
+  --sunken: #222a27;
+  --line: #313b37;
   --ink: #eef2f0;
   --ink-2: #a3ada8;
   --ink-3: #909a94;
   --accent: #4cc0a2;
   --accent-ink: #08211b;
-  --accent-soft: #163a31;
+  --accent-soft: #1a4036;
   --warm: #e5ac58;
   --warm-soft: #33270f;
   --rose: #ec93b0;
@@ -202,34 +202,80 @@ button {
   animation: rise var(--motion-confirm) var(--ease-settle);
 }
 
-@keyframes page-enter {
-  from { opacity: 0; transform: translateY(8px); }
+@keyframes page-forward {
+  from { opacity: 0.4; transform: translateX(28px); }
   to { opacity: 1; transform: none; }
 }
-.page-enter {
-  animation: page-enter var(--motion-travel) var(--ease-settle);
+@keyframes page-back {
+  from { opacity: 0.4; transform: translateX(-28px); }
+  to { opacity: 1; transform: none; }
 }
 
-.tab-icon {
-  display: grid;
-  width: 2.25rem;
-  height: 2rem;
-  place-items: center;
-  border-radius: 0.8rem;
-  transition: background-color var(--motion-confirm) var(--ease-settle);
+/* Floating tab bar. The pill slides to the tab you picked. */
+.dock {
+  position: fixed;
+  z-index: 30;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 0 12px calc(10px + env(safe-area-inset-bottom));
+  pointer-events: none;
 }
-.tab-icon-on {
+.dock-bar {
+  pointer-events: auto;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  max-width: 28rem;
+  height: 68px;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: 0 12px 32px rgb(28 36 33 / 0.12);
+}
+[data-theme="dark"] .dock-bar {
+  box-shadow: 0 16px 36px rgb(0 0 0 / 0.45);
+}
+.dock-pill {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  width: 20%;
+  transition: transform var(--motion-travel) var(--ease-settle);
+}
+.dock-pill::before {
+  content: "";
+  display: block;
+  height: 100%;
+  margin: 0 5px;
+  border-radius: 18px;
   background: var(--accent-soft);
 }
-.tab-mark {
-  height: 3px;
-  width: 14px;
-  border-radius: 999px;
-  background: transparent;
-  transition: background-color var(--motion-confirm) var(--ease-settle);
+.dock-link {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 68px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-3);
+  transition: color var(--motion-confirm) var(--ease-settle);
 }
-.tab-mark-on {
-  background: var(--accent);
+.dock-link[aria-current="page"] {
+  color: var(--accent);
+}
+.pb-dock {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+.above-dock {
+  bottom: calc(96px + env(safe-area-inset-bottom));
 }
 
 /* The dim and the sheet share one travel, in and out. */
@@ -265,13 +311,14 @@ button {
   .animate-toast,
   .toast-out,
   .animate-pop,
-  .animate-sheet,
-  .page-enter {
+  .animate-sheet {
     animation: none;
+    transition: none;
   }
   .sheet::backdrop,
   .sheet-panel,
-  .tab-mark {
+  .dock-pill,
+  .dock-link {
     transition: none;
   }
 }

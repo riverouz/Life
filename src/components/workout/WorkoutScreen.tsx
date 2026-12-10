@@ -205,7 +205,7 @@ export function WorkoutScreen() {
       )}
 
       {rest != null && !open && (
-        <div className="pb-safe fixed inset-x-0 bottom-20 z-20 mx-auto flex w-fit items-center gap-3 rounded-full bg-ink py-2 pr-2 pl-4 text-bg" role="timer">
+        <div className="above-dock fixed inset-x-0 z-20 mx-auto flex w-fit items-center gap-3 rounded-full bg-ink py-2 pr-2 pl-4 text-bg" role="timer">
           <RestRing progress={rest.progress} />
           <span className="tabular font-bold">{rest.left === 0 ? "Go" : `Rest ${mmss(rest.left)}`}</span>
           <button onClick={stopRest} className="press min-h-10 rounded-full bg-bg/15 px-3 text-sm font-semibold">

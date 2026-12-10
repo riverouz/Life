@@ -168,6 +168,7 @@ export function SettingsScreen() {
       <Card>
         <CardTitle>Appearance</CardTitle>
         <ThemePicker />
+        <p className="mt-2 text-sm text-ink-3">Auto follows the phone. Light and Dark stay until you change them.</p>
       </Card>
 
       <BackupSection />

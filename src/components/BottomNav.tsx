@@ -14,33 +14,22 @@ const TABS: { href: "/" | "/history" | "/workout" | "/weight" | "/settings"; lab
 
 export function BottomNav() {
   const path = usePathname();
+  const index = Math.max(0, TABS.findIndex((t) => t.href === path));
+
   return (
-    <nav
-      aria-label="Main"
-      className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card/90 backdrop-blur-lg"
-    >
-      <ul className="mx-auto flex max-w-md">
+    <nav aria-label="Main" className="dock">
+      <div className="dock-bar">
+        <span className="dock-pill" style={{ transform: `translateX(${index * 100}%)` }} />
         {TABS.map((t) => {
           const active = path === t.href;
           return (
-            <li key={t.href} className="flex-1">
-              <Link
-                href={t.href}
-                aria-current={active ? "page" : undefined}
-                className={`press flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-medium ${
-                  active ? "text-accent" : "text-ink-3"
-                }`}
-              >
-                <span className={`tab-icon${active ? " tab-icon-on" : ""}`}>
-                  <Icon name={t.icon} className="size-6" />
-                </span>
-                {t.label}
-                <span className={`tab-mark${active ? " tab-mark-on" : ""}`} />
-              </Link>
-            </li>
+            <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} className="dock-link">
+              <Icon name={t.icon} className="size-6" />
+              {t.label}
+            </Link>
           );
         })}
-      </ul>
+      </div>
     </nav>
   );
 }

@@ -28,7 +28,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f4f2ec" },
-    { media: "(prefers-color-scheme: dark)", color: "#121615" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c100f" },
   ],
 };
 
@@ -41,7 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full">
         <Boot />
         <Reminders />
-        <main className="pt-safe mx-auto w-full max-w-md px-4 pb-28">
+        <main className="pt-safe pb-dock mx-auto w-full max-w-md px-4">
           <PageEnter>{children}</PageEnter>
         </main>
         <BottomNav />

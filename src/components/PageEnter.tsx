@@ -3,31 +3,35 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 
-// Survives the layout staying up, and a remount, for this browser tab.
-const seenPaths = new Set<string>();
+const ORDER = ["/", "/history", "/workout", "/weight", "/settings"];
 
-/** First visit to a tab eases in. Coming back does not play it again. */
+/** Pages slide with the tab you picked. Reduce Motion keeps them still. */
 export function PageEnter({ children }: { children: ReactNode }) {
   const path = usePathname();
   const ref = useRef<HTMLDivElement>(null);
+  const prev = useRef<string | null>(null);
 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    const from = prev.current;
+    prev.current = path;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce || seenPaths.has(path)) {
+    if (reduce || from == null) {
       el.style.animation = "none";
       return;
     }
-    seenPaths.add(path);
+    const a = ORDER.indexOf(from);
+    const b = ORDER.indexOf(path);
+    if (a < 0 || b < 0 || a === b) {
+      el.style.animation = "none";
+      return;
+    }
+    const name = b > a ? "page-forward" : "page-back";
     el.style.animation = "none";
     void el.offsetWidth;
-    el.style.animation = "";
+    el.style.animation = `${name} var(--motion-travel) var(--ease-settle)`;
   }, [path]);
 
-  return (
-    <div ref={ref} className="page-enter">
-      {children}
-    </div>
-  );
+  return <div ref={ref}>{children}</div>;
 }
