@@ -58,7 +58,14 @@ export function WorkoutScreen() {
 
       <Card>
         <CardTitle>This week</CardTitle>
-        <div className="flex items-center justify-between gap-1">
+        <div className="flex items-end gap-2">
+          <p className="figure text-5xl font-bold">{thisWeek}</p>
+          <p className="tabular pb-1.5 text-lg text-ink-2">of {goal}</p>
+        </div>
+        <p className="mt-1 text-[15px] text-ink-2">
+          {thisWeek === 0 ? "One machine, one set, and it counts." : thisWeek >= goal ? "Week's aim is done." : `${goal - thisWeek} to go.`}
+        </p>
+        <div className="mt-4 flex items-center justify-between gap-1">
           {week.map((d, i) => {
             const did = days.has(d);
             return (
@@ -75,11 +82,7 @@ export function WorkoutScreen() {
             );
           })}
         </div>
-        <p className="mt-3 text-[15px] text-ink-2">
-          {thisWeek} of {goal} this week.
-          {thisWeek === 0 ? " One machine, one set, and it counts." : thisWeek >= goal ? " Week's aim is done." : ""}
-        </p>
-        <div className="mt-3 flex items-center gap-2">
+        <div className="mt-4 flex items-center gap-2">
           <span className="text-sm text-ink-2">Aim</span>
           <button
             aria-label="Fewer gym days"

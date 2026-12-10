@@ -105,7 +105,7 @@ export function WeightScreen() {
                 role="tab"
                 aria-selected={range === r.id}
                 onClick={() => setRange(r.id)}
-                className={`min-h-10 rounded-full px-4 text-sm font-semibold ${range === r.id ? "bg-ink text-bg" : "bg-sunken text-ink-2"}`}
+                className={`press min-h-10 rounded-full px-4 text-sm font-semibold ${range === r.id ? "bg-ink text-bg" : "bg-sunken text-ink-2"}`}
               >
                 {r.label}
               </button>

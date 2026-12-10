@@ -142,7 +142,7 @@ export function HistoryScreen() {
             role="tab"
             aria-selected={filter === h.id}
             onClick={() => setFilter(h.id)}
-            className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold whitespace-nowrap ${
+            className={`press min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold whitespace-nowrap ${
               filter === h.id ? "border-transparent bg-ink text-bg" : "border-line bg-card text-ink-2"
             }`}
           >
@@ -157,7 +157,7 @@ export function HistoryScreen() {
             onClick={() => setMonth(addMonths(shown, -1))}
             disabled={shown <= firstMonth}
             aria-label="Previous month"
-            className="grid size-11 place-items-center rounded-full bg-sunken disabled:opacity-30"
+            className="press grid size-11 place-items-center rounded-full bg-sunken disabled:opacity-30"
           >
             <Icon name="chevronLeft" />
           </button>
@@ -166,7 +166,7 @@ export function HistoryScreen() {
             onClick={() => setMonth(addMonths(shown, 1))}
             disabled={shown >= monthStart(today)}
             aria-label="Next month"
-            className="grid size-11 place-items-center rounded-full bg-sunken disabled:opacity-30"
+            className="press grid size-11 place-items-center rounded-full bg-sunken disabled:opacity-30"
           >
             <Icon name="chevronRight" />
           </button>
