@@ -1,0 +1,142 @@
+import { describe, expect, it } from "vitest";
+import {
+  importFrom,
+  machineFor,
+  mayWrite,
+  restingByDay,
+  sleepByDay,
+  stepsByDay,
+  uuidFor,
+  walkDays,
+  watchSets,
+  weightByDay,
+} from "./health";
+
+const TZ = "Asia/Baghdad"; // UTC+3, no daylight saving
+
+describe("sleepByDay", () => {
+  it("credits a night to the morning it ended, minus awake time", () => {
+    const m = sleepByDay(
+      [
+        {
+          startDate: "2026-12-08T20:30:00Z", // 23:30 local on the 8th
+          endDate: "2026-12-09T04:00:00Z", // 07:00 local on the 9th
+          value: 450,
+          stages: [
+            { stage: "light", durationMinutes: 300 },
+            { stage: "awake", durationMinutes: 25 },
+            { stage: "deep", durationMinutes: 125 },
+          ],
+        },
+      ],
+      TZ,
+    );
+    expect([...m]).toEqual([["2026-12-09", 7]]); // 425 min → 7.08 h → 7
+  });
+
+  it("adds a split night together, ignores afternoon naps and blips", () => {
+    const m = sleepByDay(
+      [
+        { startDate: "2026-12-09T21:00:00Z", endDate: "2026-12-10T00:30:00Z", value: 210 }, // 00:00–03:30
+        { startDate: "2026-12-10T01:00:00Z", endDate: "2026-12-10T04:00:00Z", value: 180 }, // 04:00–07:00
+        { startDate: "2026-12-10T11:00:00Z", endDate: "2026-12-10T12:00:00Z", value: 60 }, // 15:00 nap
+        { startDate: "2026-12-10T05:00:00Z", endDate: "2026-12-10T05:20:00Z", value: 20 }, // 20-min doze
+      ],
+      TZ,
+    );
+    expect(m.get("2026-12-10")).toBe(6.5);
+  });
+});
+
+describe("watchSets", () => {
+  it("maps workouts onto gym machines and skips tiny ones", () => {
+    const sets = watchSets(
+      [
+        { workoutType: "runningTreadmill", duration: 1500, startDate: "2026-12-09T15:00:00Z", endDate: "", platformId: "a" },
+        { workoutType: "walking", duration: 900, startDate: "2026-12-09T09:10:00Z", endDate: "" },
+        { workoutType: "badminton", duration: 1800, startDate: "2026-12-09T17:00:00Z", endDate: "", platformId: "c" },
+        { workoutType: "walking", duration: 60, startDate: "2026-12-09T10:00:00Z", endDate: "", platformId: "d" },
+      ],
+      TZ,
+    );
+    expect(sets.map((s) => [s.machine.name, s.minutes, s.day])).toEqual([
+      ["Treadmill", 25, "2026-12-09"],
+      ["Walk", 15, "2026-12-09"],
+      ["Watch workout", 30, "2026-12-09"],
+    ]);
+    expect(sets[1].sourceKey).toBe("walking|2026-12-09T09:10:00Z"); // no platform id: still stable
+    expect(machineFor("bikingStationary").name).toBe("Exercise bike");
+  });
+});
+
+describe("walkDays", () => {
+  const walk = (start: string, s = 600) => ({ workoutType: "walking", duration: s, startDate: start, endDate: "" });
+  it("counts a walk or a burst of steps within four hours of the pill", () => {
+    const days = walkDays(
+      [
+        walk("2026-12-07T09:20:00Z"), // 12:20 local ✓
+        walk("2026-12-08T05:00:00Z"), // 08:00 local, before the pill ✗
+        walk("2026-12-08T14:00:00Z"), // 17:00 local, too late ✗
+        walk("2026-12-08T10:00:00Z", 120), // 2 minutes ✗
+      ],
+      [
+        { value: 850, startDate: "2026-12-09T10:00:00Z" }, // 13:00 local, 850 steps ✓
+        { value: 300, startDate: "2026-12-10T10:00:00Z" }, // desk hour ✗
+      ],
+      TZ,
+      "12:00",
+    );
+    expect([...days].sort()).toEqual(["2026-12-07", "2026-12-09"]);
+  });
+});
+
+describe("steps, resting heart rate, weight", () => {
+  it("buckets by local day", () => {
+    expect(stepsByDay([{ value: 6240.4, startDate: "2026-12-08T21:00:00Z" }], TZ).get("2026-12-09")).toBe(6240);
+    const hr = restingByDay(
+      [
+        { value: 61, startDate: "2026-12-09T03:00:00Z" },
+        { value: 64, startDate: "2026-12-09T15:00:00Z" },
+        { value: 0, startDate: "2026-12-09T16:00:00Z" },
+      ],
+      TZ,
+    );
+    expect(hr.get("2026-12-09")).toBe(63);
+    const w = weightByDay(
+      [
+        { value: 103.27, startDate: "2026-12-09T16:00:00Z" },
+        { value: 102.81, startDate: "2026-12-09T04:00:00Z" },
+      ],
+      TZ,
+    );
+    expect(w.get("2026-12-09")).toBe(103.3); // the day's last weigh-in
+  });
+});
+
+describe("mayWrite", () => {
+  it("fills empty days and refreshes its own values, never yours", () => {
+    expect(mayWrite(undefined, undefined)).toBe(true); // nothing there
+    expect(mayWrite(null, undefined)).toBe(true); // you cleared your own entry
+    expect(mayWrite(6.5, 6.5)).toBe(true); // still the watch's value
+    expect(mayWrite(7, undefined)).toBe(false); // you typed it
+    expect(mayWrite(7, 6.5)).toBe(false); // you changed the watch's value
+    expect(mayWrite(null, 6.5)).toBe(false); // you cleared the watch's value
+  });
+});
+
+describe("importFrom", () => {
+  it("looks back 30 days the first time, then overlaps by 3", () => {
+    expect(importFrom("2026-12-10", null)).toBe("2026-11-11");
+    expect(importFrom("2026-12-10", "2026-12-09")).toBe("2026-12-06");
+    expect(importFrom("2026-12-10", "2026-09-01")).toBe("2026-11-11");
+  });
+});
+
+describe("uuidFor", () => {
+  it("is a stable, valid UUID", async () => {
+    const a = await uuidFor("x");
+    expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(await uuidFor("x")).toBe(a);
+    expect(await uuidFor("y")).not.toBe(a);
+  });
+});

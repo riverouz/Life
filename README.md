@@ -41,6 +41,58 @@ Supabase adds backup and multi-device sync.
    - **iPhone:** Safari → Share → *Add to Home Screen*.
    - **Android:** Chrome → menu → *Install app*.
 
+## Android app (Galaxy Watch → Samsung Health → Life)
+
+The Android app is a thin [Capacitor](https://capacitorjs.com) shell that opens
+the live site, plus one native piece: read access to **Health Connect**, where
+Samsung Health shares what your Galaxy Watch records. Site deploys reach the app
+by themselves; a new APK is only needed when the shell changes (a new Health
+Connect permission, a plugin, a Capacitor upgrade).
+
+**One-time setup on GitHub** (so every build is signed with the same key; without
+it Android won't install an update over the old app):
+
+1. Repo → Settings → Secrets and variables → Actions → *New repository secret*:
+   - `ANDROID_KEYSTORE_BASE64`: the contents of `ANDROID_KEYSTORE_BASE64.txt`
+   - `ANDROID_KEYSTORE_PASSWORD`: the contents of `ANDROID_KEYSTORE_PASSWORD.txt`
+2. Keep `life-release.jks` and its password somewhere safe (a password manager).
+   Lose it and the next update means uninstalling, which wipes the app's local data.
+
+After that, every push to `main` that touches the shell builds a signed APK and
+publishes it under **Releases** (`.github/workflows/android.yml`).
+
+**On the phone, once:**
+
+1. Install the APK from the latest release (allow "Install unknown apps" for your browser).
+2. Move your data across: the app keeps its own storage, separate from Chrome.
+   In Chrome: Life → Settings → Backup → *Export*. In the app: Settings → Backup → *Restore*.
+   (With Supabase sync on, signing in does this instead.)
+3. Samsung Health → ⋮ → Settings → **Health Connect**: let Samsung Health share
+   sleep, exercise, steps, heart rate and weight.
+4. Life → Settings → **Galaxy Watch** → *Connect*, and allow the five items.
+
+**What it does with the data** (`src/lib/health.ts`, tested):
+
+- **Sleep** → last night's hours (asleep time, awake stages left out).
+- **Watch workouts** → a timed set on the matching machine (a treadmill run joins
+  your Treadmill; walks, runs and rides get their own tile).
+- **A walk after the 12 PM pill** (a walking workout, or 600+ steps in one hour,
+  within 4 hours of the habit's time) → ticks that habit.
+- **Weight** from a Samsung scale → the weight log.
+- **Steps** and **resting heart rate** → shown on Today, kept on the phone only.
+
+It reads when the app opens or comes back (at most every 10 minutes), looking
+back 30 days the first time. It only fills empty days: anything you typed,
+changed or cleared stays as you left it, and it never writes to Samsung Health.
+
+**Auto-updates (optional):** [Obtainium](https://github.com/ImranR98/Obtainium)
+can watch this repo's releases and offer each new APK. The repo is private, so
+give Obtainium a GitHub token with read access to it.
+
+**Building by hand:** Node 24, JDK 21, Android SDK 37, then
+`npx cap sync android && cd android && ./gradlew assembleRelease` with
+`LIFE_KEYSTORE_PATH` and `LIFE_KEYSTORE_PASSWORD` set.
+
 ## How it's put together
 
 ```
@@ -59,5 +111,9 @@ src/
     weightTrend.ts      7-day average + wedding-day estimate (pure, tested)
     celebrate.ts        streak milestones (pure, tested); toast.ts shows them
     restTimer.ts        rest timer that survives closing the sheet
+    health.ts           Health Connect records → sleep, sets, walk tick (pure, tested)
+    healthImport.ts     writes an import without overwriting you (tested)
+    healthBridge.ts     the only file that talks to Health Connect (Android app only)
 public/sw.js            service worker: app opens and logs with no signal
+android/, native/www/   the Capacitor shell; capacitor.config.ts points it at the live site
 ```

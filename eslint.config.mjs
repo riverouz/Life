@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The Android shell (Capacitor) and its offline page aren't part of the site.
+    "android/**",
+    "native/**",
   ]),
 ]);
 

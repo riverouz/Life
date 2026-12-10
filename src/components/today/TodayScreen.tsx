@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { addWater, setDayNote, toggleHabit, updateSettings } from "@/lib/actions";
 import { DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
-import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useNotes, useSettings, useToday, useWater, useWeights } from "@/lib/hooks";
+import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useImported, useNotes, useSettings, useToday, useWater, useWeights } from "@/lib/hooks";
 import { celebrationFor } from "@/lib/celebrate";
 import { agenda, isDue, scheduleOf } from "@/lib/schedule";
 import { dayIsAway, habitStats } from "@/lib/streaks";
@@ -16,6 +16,7 @@ import { WeightSheet } from "../WeightSheet";
 import { CheckinCard } from "./CheckinCard";
 import { CloseDay } from "./CloseDay";
 import { StandsCard } from "./StandsCard";
+import { WatchCard } from "./WatchCard";
 import { CountdownCard } from "./CountdownCard";
 import { DayRing } from "./DayRing";
 import { HabitRow } from "./HabitRow";
@@ -146,6 +147,7 @@ export function TodayScreen() {
   const doneDays = useDoneDays();
   const weights = useWeights();
   const checkin = useDayCheckin(today);
+  const watchDay = useImported(today);
   const notes = useNotes();
   const water = useWater(today);
   const [weightOpen, setWeightOpen] = useState(false);
@@ -298,6 +300,8 @@ export function TodayScreen() {
         </div>
       </div>
 
+      <WatchCard today={today} />
+
       {settings.showNotes && <DayLine day={today} saved={notes?.get(today) ?? ""} />}
 
       {(settings.showMood || settings.showSleep) && (
@@ -305,6 +309,7 @@ export function TodayScreen() {
           today={today}
           mood={checkin.mood}
           sleep={checkin.sleep}
+          sleepFromWatch={watchDay?.sleep != null && watchDay.sleep === checkin.sleep}
           showMood={settings.showMood}
           showSleep={settings.showSleep}
         />

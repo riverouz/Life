@@ -4,6 +4,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useSyncExternalStore } from "react";
 import { liveQuery } from "dexie";
 import { listSets } from "./actions";
+import { readImported } from "./healthImport";
 import { db, type Habit, type MealQuality, type MealSlot, type Settings } from "./db";
 import { DEFAULT_TZ, todayIn, type Day } from "./dates";
 
@@ -150,4 +151,9 @@ export function useMachines() {
 /** Every live workout set, oldest first. Even years of sets are small. */
 export function useSets() {
   return useLiveQuery(listSets, []);
+}
+
+/** What the watch imported for a day (steps, resting heart rate, sleep…). Android app only. */
+export function useImported(day: Day | null) {
+  return useLiveQuery(() => (day ? readImported(day) : undefined), [day]);
 }

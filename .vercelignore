@@ -1,0 +1,5 @@
+# The Android shell is built by GitHub Actions, not Vercel.
+android
+native
+android-signing
+android-build

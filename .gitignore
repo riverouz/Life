@@ -41,3 +41,10 @@ yarn-error.log*
 next-env.d.ts
 
 !.env.example
+
+# Android signing key: lives in GitHub secrets, never in git
+android-signing/
+*.jks
+*.keystore
+*.apk
+android-build/

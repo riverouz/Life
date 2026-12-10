@@ -5,6 +5,7 @@ import { moveHabit, updateHabit, updateSettings } from "@/lib/actions";
 import type { Habit } from "@/lib/db";
 import { useHabits, useSettings, useToday } from "@/lib/hooks";
 import { formatSchedule } from "@/lib/schedule";
+import { DEFAULT_TZ } from "@/lib/dates";
 import { applyLocale, displayName } from "@/lib/i18n";
 import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
 import { useI18n } from "@/lib/useI18n";
@@ -12,6 +13,7 @@ import { Icon } from "../Icon";
 import { Card, CardTitle, PageHeader, Skeleton } from "../ui";
 import { AccountSection } from "./AccountSection";
 import { BackupSection } from "./BackupSection";
+import { WatchSection } from "./WatchSection";
 import { HabitSheet, type HabitSheetState } from "./HabitSheet";
 
 export function SettingsScreen() {
@@ -236,6 +238,8 @@ export function SettingsScreen() {
         <ThemePicker />
         <p className="mt-2 text-sm text-ink-3">{t("set.lookHint")}</p>
       </Card>
+
+      <WatchSection tz={settings.timezone || DEFAULT_TZ} />
 
       <BackupSection />
 

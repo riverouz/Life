@@ -363,3 +363,42 @@ export async function deleteSet(id: string) {
   await db.sets.put({ ...s, deleted: true, updatedAt: now(), dirty: 1 });
   poke();
 }
+
+// Galaxy Watch / Health Connect imports --------------------------------------
+
+/**
+ * Log a watch workout as one cardio set. `id` is derived from the workout itself,
+ * so importing it again is a no-op, and a set you deleted or edited stays that way.
+ * The machine is found by name (Treadmill joins your Treadmill) or created.
+ */
+export async function importWatchSet(input: { id: string; day: Day; at: string; minutes: number; name: string; emoji: string }) {
+  if (await db.sets.get(input.id)) return false;
+  const wanted = input.name.toLowerCase();
+  const machine = (await db.machines.toArray()).find((m) => m.name.trim().toLowerCase() === wanted) ?? (await addMachine({ name: input.name, emoji: input.emoji, kind: "cardio" }));
+  await db.sets.put({
+    id: input.id,
+    day: input.day,
+    machineId: machine.id,
+    at: input.at,
+    reps: null,
+    weightKg: null,
+    minutes: Math.min(600, Math.max(0, Math.round(input.minutes))),
+    deleted: false,
+    updatedAt: now(),
+    dirty: 1,
+  });
+  poke();
+  return true;
+}
+
+/** Tick a habit for a day only if that day has no entry at all, ticked or unticked. */
+export async function tickIfUntouched(habitId: string, day: Day): Promise<boolean> {
+  const key = logKey(habitId, day);
+  const wrote = await db.transaction("rw", db.habitLogs, async () => {
+    if (await db.habitLogs.get(key)) return false;
+    await db.habitLogs.put({ key, habitId, day, done: true, updatedAt: now(), dirty: 1 });
+    return true;
+  });
+  if (wrote) poke();
+  return wrote;
+}

@@ -1,0 +1,196 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { addDays, DEFAULT_TZ, todayIn, zonedTime } from "./dates";
+import { db } from "./db";
+import { importFrom, type HcSleep, type HcValue, type HcWorkout } from "./health";
+import { applyHealth, type HealthBatch, type ImportResult } from "./healthImport";
+
+// The only file that talks to Health Connect. It runs inside the Android app
+// (a Capacitor shell around the live site); in a normal browser it stays idle.
+
+type HealthApi = (typeof import("@capgo/capacitor-health"))["Health"];
+type ReadType = "sleep" | "workouts" | "steps" | "weight" | "restingHeartRate";
+const READ: ReadType[] = ["sleep", "workouts", "steps", "weight", "restingHeartRate"];
+
+const CONNECTED_KEY = "health:connected";
+const LAST_SYNC_KEY = "health:lastSync";
+/** Opening the app twice in a minute shouldn't hit Health Connect twice. */
+const MIN_GAP_MS = 10 * 60_000;
+
+export interface HealthState {
+  /** Inside the Android app. */
+  native: boolean;
+  /** Health Connect is installed and usable. null = not checked yet. */
+  available: boolean | null;
+  connected: boolean;
+  syncing: boolean;
+  lastSync: string | null;
+  last: ImportResult | null;
+  /** Kinds of data Health Connect said no to. */
+  denied: ReadType[];
+  error: string | null;
+}
+
+let state: HealthState = {
+  native: false,
+  available: null,
+  connected: false,
+  syncing: false,
+  lastSync: null,
+  last: null,
+  denied: [],
+  error: null,
+};
+const listeners = new Set<() => void>();
+const set = (patch: Partial<HealthState>) => {
+  state = { ...state, ...patch };
+  listeners.forEach((l) => l());
+};
+
+export function useHealth(): HealthState {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => state,
+    () => state,
+  );
+}
+
+/**
+ * Browser tests stand in for Health Connect by setting `window.__lifeHealthFake`
+ * (same shape as the plugin) before the app loads. Real phones never have it.
+ */
+type FakeWindow = Window & { __lifeHealthFake?: HealthApi };
+
+/** True inside the Android app, even before the native bridge has finished loading. */
+export function isNativeApp(): boolean {
+  if (typeof window === "undefined") return false;
+  if ((window as FakeWindow).__lifeHealthFake) return true;
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  return Boolean(cap?.isNativePlatform?.()) || navigator.userAgent.includes("LifeAndroid");
+}
+
+let api: Promise<HealthApi> | null = null;
+const health = () => {
+  const fake = (window as FakeWindow).__lifeHealthFake;
+  return (api ??= fake ? Promise.resolve(fake) : import("@capgo/capacitor-health").then((m) => m.Health));
+};
+
+/** Called once at startup. Reads the saved connection, then imports if it's been a while. */
+export async function initHealth(tz: string) {
+  if (!isNativeApp()) return;
+  const [connected, lastSync] = await Promise.all([db.meta.get(CONNECTED_KEY), db.meta.get(LAST_SYNC_KEY)]);
+  set({ native: true, connected: connected?.value === "1", lastSync: lastSync?.value ?? null });
+  try {
+    const a = await (await health()).isAvailable();
+    set({ available: a.available, error: a.available ? null : (a.reason ?? null) });
+  } catch (e) {
+    set({ available: false, error: message(e) });
+  }
+  if (state.connected) await syncHealth(tz);
+}
+
+/** Shows Health Connect's own permission sheet, then imports the last 30 days. */
+export async function connectHealth(tz: string) {
+  set({ error: null });
+  try {
+    const h = await health();
+    const status = await h.requestAuthorization({ read: READ });
+    const granted = READ.filter((t) => status.readAuthorized.includes(t));
+    set({ denied: READ.filter((t) => !granted.includes(t)) });
+    if (!granted.length) return false;
+    await db.meta.put({ key: CONNECTED_KEY, value: "1" });
+    set({ connected: true });
+    await syncHealth(tz, { force: true });
+    return true;
+  } catch (e) {
+    set({ error: message(e) });
+    return false;
+  }
+}
+
+/** Stops importing. What was already imported stays in the book. */
+export async function disconnectHealth() {
+  await db.meta.delete(CONNECTED_KEY);
+  set({ connected: false, denied: [] });
+}
+
+export async function openHealthSettings() {
+  try {
+    await (await health()).openHealthConnectSettings();
+  } catch (e) {
+    set({ error: message(e) });
+  }
+}
+
+let running: Promise<void> | null = null;
+
+export function syncHealth(tz: string = DEFAULT_TZ, { force = false } = {}): Promise<void> {
+  if (!state.native || !state.connected) return Promise.resolve();
+  if (!force && state.lastSync && Date.now() - Date.parse(state.lastSync) < MIN_GAP_MS) return Promise.resolve();
+  return (running ??= run(tz).finally(() => (running = null)));
+}
+
+async function run(tz: string) {
+  set({ syncing: true, error: null });
+  try {
+    const h = await health();
+    const today = todayIn(tz);
+    const from = importFrom(today, state.lastSync ? todayIn(tz, new Date(state.lastSync)) : null);
+    // A night that ends on `from` started the evening before.
+    const start = zonedTime(addDays(from, -1), "12:00", tz).toISOString();
+    const end = new Date().toISOString();
+    const startOfFrom = zonedTime(from, "00:00", tz).toISOString();
+
+    // Each kind is read on its own: one you said no to doesn't stop the rest.
+    const soft = async <T>(p: Promise<T>, empty: T): Promise<T> => p.catch(() => empty);
+    const batch: HealthBatch = {
+      sleep: await soft(
+        h.readSamples({ dataType: "sleep", startDate: start, endDate: end, limit: 1000, ascending: true }).then((r) => r.samples as HcSleep[]),
+        [],
+      ),
+      workouts: await soft(readWorkouts(h, startOfFrom, end), []),
+      dailySteps: await soft(aggregated(h, "day", startOfFrom, end), []),
+      hourlySteps: await soft(aggregated(h, "hour", startOfFrom, end), []),
+      resting: await soft(
+        h.readSamples({ dataType: "restingHeartRate", startDate: startOfFrom, endDate: end, limit: 1000 }).then((r) => r.samples as HcValue[]),
+        [],
+      ),
+      weights: await soft(
+        h.readSamples({ dataType: "weight", startDate: startOfFrom, endDate: end, limit: 1000 }).then((r) => r.samples as HcValue[]),
+        [],
+      ),
+    };
+
+    const last = await applyHealth(batch, { tz, today });
+    const now = new Date().toISOString();
+    await db.meta.put({ key: LAST_SYNC_KEY, value: now });
+    set({ syncing: false, lastSync: now, last });
+  } catch (e) {
+    set({ syncing: false, error: message(e) });
+  }
+}
+
+async function readWorkouts(h: HealthApi, startDate: string, endDate: string): Promise<HcWorkout[]> {
+  const out: HcWorkout[] = [];
+  let anchor: string | undefined;
+  for (let page = 0; page < 10; page++) {
+    const r = await h.queryWorkouts({ startDate, endDate, limit: 200, ascending: true, anchor });
+    out.push(...(r.workouts as HcWorkout[]));
+    if (!r.anchor) break;
+    anchor = r.anchor;
+  }
+  return out;
+}
+
+async function aggregated(h: HealthApi, bucket: "day" | "hour", startDate: string, endDate: string): Promise<HcValue[]> {
+  const r = await h.queryAggregated({ dataType: "steps", startDate, endDate, bucket, aggregation: "sum" });
+  return r.samples.map((s) => ({ value: s.value, startDate: s.startDate, endDate: s.endDate }));
+}
+
+function message(e: unknown) {
+  return e instanceof Error ? e.message : String(e);
+}

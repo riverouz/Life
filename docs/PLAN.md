@@ -141,6 +141,16 @@ weekdays. Off days are not misses. The phone pings at that time while Life is
 open and notifications are allowed. A server push (Vercel Cron + Web Push) is
 still the piece that rings the phone when the app is fully closed.
 
+### Galaxy Watch (built)
+
+An Android app (Capacitor shell around the live site) reads Health Connect, which
+Samsung Health fills from the watch: sleep, exercise sessions, steps, resting
+heart rate and weight, read-only. Imports land in the existing tables (sleep,
+sets on cardio machines, the after-pill walk habit, weights); steps and resting
+heart rate stay on the phone in `meta`. No schema change. Imported workout sets
+get a UUID derived from the Health Connect record id, so re-imports never
+duplicate. The watch fills gaps only; anything typed, edited or cleared wins.
+
 ### v2: still to build
 
 Every v2 log is also keyed by `(user_id, day)` or a client UUID, uses the same

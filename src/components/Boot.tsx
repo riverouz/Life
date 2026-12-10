@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { claimDevice, clearLocalBook, DIRTY_EVENT, ensureSeed } from "@/lib/actions";
+import { claimDevice, clearLocalBook, DIRTY_EVENT, ensureSeed, getSettings } from "@/lib/actions";
+import { DEFAULT_TZ } from "@/lib/dates";
+import { initHealth, isNativeApp, syncHealth } from "@/lib/healthBridge";
 import { getSupabase } from "@/lib/supabase";
 import { syncOnce } from "@/lib/sync";
 import { setSyncRunner, setSyncState } from "@/lib/syncStatus";
@@ -9,6 +11,19 @@ import { applyTheme } from "@/lib/theme";
 
 /** App-wide side effects: seed local data, service worker, theme, sync loop. */
 export function Boot() {
+  // Android app only: read the watch (via Health Connect) on open and whenever Life comes back.
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    let tz = DEFAULT_TZ;
+    void getSettings().then((s) => {
+      tz = s.timezone || DEFAULT_TZ;
+      return initHealth(tz);
+    });
+    const onVisible = () => document.visibilityState === "visible" && void syncHealth(tz);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+
   useEffect(() => {
     ensureSeed();
     // Ask the browser not to evict our IndexedDB under storage pressure: until sync is on,

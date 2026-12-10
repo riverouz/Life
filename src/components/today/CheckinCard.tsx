@@ -21,12 +21,15 @@ export function CheckinCard({
   today,
   mood,
   sleep,
+  sleepFromWatch = false,
   showMood,
   showSleep,
 }: {
   today: Day;
   mood: Mood | null;
   sleep: number | null;
+  /** The hours came from the watch (Android app), so they can be 6.75 rather than a button's 7. */
+  sleepFromWatch?: boolean;
   showMood: boolean;
   showSleep: boolean;
 }) {
@@ -88,7 +91,8 @@ export function CheckinCard({
           </p>
           <div className="grid grid-cols-6 gap-1.5" role="group" aria-labelledby="sleep-q">
             {SLEEP.map((s) => {
-              const on = sleep === s.hours;
+              // Watch values aren't whole hours: light up the nearest button.
+              const on = sleep != null && Math.min(9, Math.max(4, Math.round(sleep))) === s.hours;
               return (
                 <button
                   key={s.hours}
@@ -111,6 +115,11 @@ export function CheckinCard({
               );
             })}
           </div>
+          {sleepFromWatch && sleep != null && (
+            <p className="tabular mt-2 text-sm text-ink-2">
+              {t("watch.fromWatch", { h: Math.floor(sleep), m: Math.round((sleep % 1) * 60) })}
+            </p>
+          )}
         </div>
       )}
     </Card>
