@@ -3,13 +3,15 @@
 import { useState } from "react";
 import { addMachine, MACHINE_SUGGESTIONS, updateMachine } from "@/lib/actions";
 import type { Machine, MachineKind } from "@/lib/db";
+import { useI18n } from "@/lib/useI18n";
 import { Button, Sheet } from "../ui";
 
 export type MachineSheetState = { mode: "add" } | { mode: "edit"; machine: Machine } | null;
 
 export function MachineSheet({ state, onClose, existing }: { state: MachineSheetState; onClose: () => void; existing: Machine[] }) {
+  const { t } = useI18n();
   return (
-    <Sheet open={!!state} onClose={onClose} title={state?.mode === "edit" ? "Edit machine" : "Add a machine"}>
+    <Sheet open={!!state} onClose={onClose} title={state?.mode === "edit" ? t("work.editMachine") : t("work.addMachine")}>
       {state && (
         <MachineForm key={state.mode === "edit" ? state.machine.id : "add"} state={state} existing={existing} onDone={onClose} />
       )}
