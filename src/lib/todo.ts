@@ -115,6 +115,8 @@ export interface ChecklistInput {
   trained: boolean;
   /** Training days that week up to and including this day. */
   trainedWeekSoFar: number;
+  /** A named rest day. The list does not ask for a workout unless you already trained. */
+  restDay?: boolean;
 }
 
 /**
@@ -128,10 +130,9 @@ export function checklist(input: ChecklistInput): TodoBase[] {
   rows.push({ key: "weight", kind: "weight", done: facts.weight });
   for (const h of input.habits) rows.push({ key: h.id, kind: "habit", done: h.done, time: h.time ?? null, order: h.order });
   if (!input.away) for (const s of input.supplements) rows.push({ key: s.id, kind: "supp", done: s.done, order: s.order });
-  // Only while the week's aim is still open, or on a day you trained: no nagging once it's met.
-  if (!input.away && (input.trained || input.trainedWeekSoFar < cfg.workoutGoal)) {
-    rows.push({ key: "workout", kind: "workout", done: input.trained });
-  }
+  // A named rest day stays quiet. Otherwise the row stays until the week's aim is met, or you already trained.
+  const askWorkout = !input.away && (input.trained || (!input.restDay && input.trainedWeekSoFar < cfg.workoutGoal));
+  if (askWorkout) rows.push({ key: "workout", kind: "workout", done: input.trained });
   rows.push({ key: "water", kind: "water", done: facts.water >= cfg.waterGoal });
   if (cfg.showStands) rows.push({ key: "stand", kind: "stand", done: facts.stand >= cfg.standGoal });
   if (cfg.showMeals) rows.push({ key: "meals", kind: "meals", done: facts.meals >= 3 });
