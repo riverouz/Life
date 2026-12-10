@@ -7,7 +7,7 @@ import { addDays, addMonths, formatDay, monthStart, weekday, type Day } from "@/
 import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useMachines, useNotes, useSets, useSettings, useToday, useWeights } from "@/lib/hooks";
 import { moodByHabit, moodLabel, weekStartOf, weekStats } from "@/lib/insights";
 import { isDue, scheduleOf } from "@/lib/schedule";
-import { displayName } from "@/lib/i18n";
+import { displayName, type Lang } from "@/lib/i18n";
 import { dayIsAway, habitStats, reachedMilestones } from "@/lib/streaks";
 import { useI18n } from "@/lib/useI18n";
 import { summarize, workoutDays } from "@/lib/workouts";
@@ -24,14 +24,14 @@ function workoutHabit(firstDay: Day): Habit {
   return { id: WORKOUT_ID, name: "Workout", emoji: "🏋️", kind: "habit", sortOrder: 0, startDay: firstDay, archived: false, updatedAt: "", dirty: 0 };
 }
 
-function workoutLine(day: Day, sets: WorkoutSet[], byId: ReadonlyMap<string, Machine>): string | null {
+function workoutLine(day: Day, sets: WorkoutSet[], byId: ReadonlyMap<string, Machine>, lang: Lang): string | null {
   const daySets = sets.filter((s) => s.day === day);
   if (!daySets.length) return null;
   const ids = [...new Set(daySets.map((s) => s.machineId))];
   return ids
     .map((id) => {
       const m = byId.get(id);
-      return m ? `${m.emoji} ${m.name} ${summarize(daySets.filter((s) => s.machineId === id), m.kind)}` : null;
+      return m ? `${m.emoji} ${displayName(m.name, lang)} ${summarize(daySets.filter((s) => s.machineId === id), m.kind)}` : null;
     })
     .filter(Boolean)
     .join(" · ");
@@ -118,7 +118,7 @@ export function HistoryScreen() {
   };
 
   const machineById = new Map(machines.map((m) => [m.id, m]));
-  const selWorkout = workoutLine(sel, sets, machineById);
+  const selWorkout = workoutLine(sel, sets, machineById, lang);
   const insightInput = {
     habits: lists.habits,
     done: doneDays,

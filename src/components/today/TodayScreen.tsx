@@ -1,9 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { addStand, addWater, deleteSet, repeatSession, toggleHabit, updateSettings } from "@/lib/actions";
-import { addDays, daysBetween, DEFAULT_TZ, formatDay, weekday, type Day } from "@/lib/dates";
+import { addDays, daysBetween, DEFAULT_TZ, formatDay, todayIn, weekday, type Day } from "@/lib/dates";
 import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useDayFacts, useImported, useMachines, useNotes, useSets, useSettings, useStand, useToday, useWater, useWaists, useWeights } from "@/lib/hooks";
 import { MOODS, weekStartOf } from "@/lib/insights";
 import { lastSessionBefore, weekGym, workoutDays } from "@/lib/workouts";
@@ -12,6 +12,8 @@ import { celebrationFor } from "@/lib/celebrate";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { dayIsAway, habitStats, statusLine, type HabitStats } from "@/lib/streaks";
 import { displayName, greetingKey, MOOD_KEYS, type Key } from "@/lib/i18n";
+import { paintStore, writePaint, type Paint } from "@/lib/paintCache";
+import { getThemePref } from "@/lib/theme";
 import { toast } from "@/lib/toast";
 import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
@@ -74,8 +76,19 @@ export function TodayScreen() {
   const [sheet, setSheet] = useState<TodaySheet>(null);
   const weekDays = today ? Array.from({ length: 7 }, (_, i) => addDays(weekStartOf(today), i)) : null;
   const weekFacts = useDayFacts(weekDays);
+  const paint = useSyncExternalStore(paintStore.subscribe, paintStore.read, () => null);
+  useEffect(() => {
+    if (!settings?.weddingDate || !settings.journeyStart) return;
+    writePaint({
+      weddingDate: settings.weddingDate,
+      journeyStart: settings.journeyStart,
+      language: settings.language === "ar" ? "ar" : "en",
+      theme: getThemePref(),
+    });
+  }, [settings]);
 
   if (!today || !settings || !lists || !doneDays || !weights || !checkin || !sets) {
+    if (paint) return <PaintFrame paint={paint} />;
     return (
       <div className="space-y-4 pt-6" aria-busy>
         <Skeleton className="h-16 w-2/3" />
@@ -392,6 +405,29 @@ export function TodayScreen() {
         initialWaist={waists?.find((w) => w.day === today)?.cm ?? null}
         showWaist={settings.showWaist !== false}
       />
+    </div>
+  );
+}
+
+/** Shown before the phone's book opens, using only the last wedding date we remember. */
+function PaintFrame({ paint }: { paint: Paint }) {
+  const { t } = useI18n();
+  const today = todayIn(DEFAULT_TZ);
+  const left = daysBetween(today, paint.weddingDate as Day);
+  let headline: string;
+  if (left > 1) headline = t("wedding.days", { n: left });
+  else if (left === 1) headline = t("wedding.tomorrow");
+  else if (left === 0) headline = t("wedding.today");
+  else headline = t("wedding.married");
+  return (
+    <div className="stage space-y-4" aria-busy>
+      <section className="band relative overflow-hidden">
+        <p className="banner-kicker">{formatDay(today, { weekday: "long", day: "numeric", month: "long" })}</p>
+        <p className="mt-1 text-[2rem] leading-none font-bold tracking-tight">{t(greetingKey(hourIn(DEFAULT_TZ)))}</p>
+        <p className="banner-kicker mt-5">{t("wedding.kicker")}</p>
+        <p className="figure mt-1 text-5xl font-bold tracking-tight">{headline}</p>
+      </section>
+      <Skeleton className="h-52" />
     </div>
   );
 }

@@ -16,6 +16,30 @@ function ago(iso: string, tr: (key: "ago.now" | "ago.min" | "ago.h", vars?: { n:
   return tr("ago.h", { n: Math.round(s / 3600) });
 }
 
+/** One quiet line for the book. It only reads the sync state. */
+export function SyncLine() {
+  const { t } = useI18n();
+  const sync = useSyncState();
+  const pending = useLiveQuery(pendingCount, []) ?? 0;
+  let line = t("sync.phoneOnly");
+  let warn = false;
+  if (sync.configured && sync.email) {
+    if (sync.phase === "syncing") line = t("sync.saving");
+    else if (sync.phase === "error") {
+      line = t("sync.error", { error: sync.error ?? "" });
+      warn = true;
+    } else if (sync.phase === "offline" && pending > 0) line = t("sync.waitingLine", { n: pending });
+    else if (sync.phase === "offline") line = t("sync.phoneOnly");
+    else if (sync.lastSyncedAt) line = t("sync.savedWhen", { when: ago(sync.lastSyncedAt, t) });
+    else line = t("sync.ready");
+  }
+  return (
+    <p className={`px-1 text-sm ${warn ? "text-rose" : "text-ink-3"}`} aria-live="polite">
+      {line}
+    </p>
+  );
+}
+
 export function AccountSection() {
   const { t } = useI18n();
   const sync = useSyncState();

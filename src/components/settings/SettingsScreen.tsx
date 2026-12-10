@@ -5,14 +5,14 @@ import { moveHabit, updateHabit, updateSettings } from "@/lib/actions";
 import type { Habit } from "@/lib/db";
 import { useHabits, useSettings, useToday } from "@/lib/hooks";
 import { formatSchedule } from "@/lib/schedule";
-import { DEFAULT_TZ } from "@/lib/dates";
+import { DEFAULT_TZ, formatDay } from "@/lib/dates";
 import { applyLocale, displayName } from "@/lib/i18n";
 import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
 import { useI18n } from "@/lib/useI18n";
 import { Icon } from "../Icon";
 import { GymDays } from "../GymDays";
 import { Card, CardTitle, PageHeader, Skeleton } from "../ui";
-import { AccountSection } from "./AccountSection";
+import { AccountSection, SyncLine } from "./AccountSection";
 import { BackupSection } from "./BackupSection";
 import { WatchSection } from "./WatchSection";
 import { HabitSheet, type HabitSheetState } from "./HabitSheet";
@@ -59,6 +59,8 @@ export function SettingsScreen() {
         </div>
         <p className="mt-2 text-sm text-ink-3">{t("set.langHint")}</p>
       </Card>
+
+      <p className="px-1 pt-2 text-sm font-semibold tracking-wide text-ink-3 uppercase">{t("set.roomToday")}</p>
 
       <Card>
         <CardTitle>{t("set.habits")}</CardTitle>
@@ -152,25 +154,6 @@ export function SettingsScreen() {
       </Card>
 
       <Card>
-        <CardTitle>{t("set.away")}</CardTitle>
-        <Row label={t("set.backOn")}>
-          <input
-            type="date"
-            aria-label={t("set.backOn")}
-            value={settings.awayUntil ?? ""}
-            min={today ?? undefined}
-            onChange={(e) => {
-              const until = e.target.value;
-              if (!until || !today || until <= today) updateSettings({ awayFrom: null, awayUntil: null });
-              else updateSettings({ awayFrom: settings.awayFrom && settings.awayFrom <= today ? settings.awayFrom : today, awayUntil: until });
-            }}
-            className="min-h-11 rounded-xl bg-sunken px-3"
-          />
-        </Row>
-        <p className="mt-2 text-sm text-ink-3">{t("set.awayHint")}</p>
-      </Card>
-
-      <Card>
         <CardTitle>{t("set.stood")}</CardTitle>
         <Row label={t("set.showToday")}>
           <Toggle label={t("set.stood")} checked={settings.showStands !== false} onChange={(v) => updateSettings({ showStands: v })} />
@@ -180,6 +163,8 @@ export function SettingsScreen() {
         </Row>
         <p className="mt-2 text-sm text-ink-3">{t("set.stoodHint")}</p>
       </Card>
+
+      <p className="px-1 pt-2 text-sm font-semibold tracking-wide text-ink-3 uppercase">{t("set.roomBody")}</p>
 
       <Card>
         <CardTitle>{t("set.gym")}</CardTitle>
@@ -266,6 +251,33 @@ export function SettingsScreen() {
       </Card>
 
       <WatchSection tz={settings.timezone || DEFAULT_TZ} />
+
+      <p className="px-1 pt-2 text-sm font-semibold tracking-wide text-ink-3 uppercase">{t("set.roomBook")}</p>
+
+      <SyncLine />
+
+      <Card className={settings.awayUntil ? "border-transparent bg-accent-soft" : ""}>
+        <p className="text-[15px]">
+          {settings.awayUntil
+            ? t("set.awayOn", { date: formatDay(settings.awayUntil, { weekday: "long", day: "numeric", month: "long" }) })
+            : t("set.awayHint")}
+        </p>
+        <label className="mt-3 flex items-center justify-between gap-3">
+          <span className="font-medium">{t("set.backOn")}</span>
+          <input
+            type="date"
+            aria-label={t("set.backOn")}
+            value={settings.awayUntil ?? ""}
+            min={today ?? undefined}
+            onChange={(e) => {
+              const until = e.target.value;
+              if (!until || !today || until <= today) updateSettings({ awayFrom: null, awayUntil: null });
+              else updateSettings({ awayFrom: settings.awayFrom && settings.awayFrom <= today ? settings.awayFrom : today, awayUntil: until });
+            }}
+            className="min-h-11 rounded-xl bg-sunken px-3"
+          />
+        </label>
+      </Card>
 
       <BackupSection />
 
@@ -354,15 +366,16 @@ function ReminderPermission() {
   useEffect(() => {
     setPerm(typeof Notification === "undefined" ? "unsupported" : Notification.permission);
   }, []);
-  if (perm === "unsupported") return <p className="text-sm text-ink-2">This phone can&apos;t ping. Today still shows what&apos;s due.</p>;
-  if (perm === "granted") return <p className="text-sm text-ink-2">Pings are allowed. Set a time on a habit.</p>;
-  if (perm === "denied") return <p className="text-sm text-ink-2">Pings are blocked in the phone&apos;s settings.</p>;
+  const { t } = useI18n();
+  if (perm === "unsupported") return <p className="text-sm text-ink-2">{t("set.pingNo")}</p>;
+  if (perm === "granted") return <p className="text-sm text-ink-2">{t("set.pingYes")}</p>;
+  if (perm === "denied") return <p className="text-sm text-ink-2">{t("set.pingBlocked")}</p>;
   return (
     <button
       onClick={() => void Notification.requestPermission().then(setPerm)}
       className="min-h-12 rounded-2xl bg-accent px-5 font-semibold text-accent-ink"
     >
-      Allow reminders
+      {t("set.pingAllow")}
     </button>
   );
 }
@@ -470,7 +483,7 @@ function NumberInput({
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-        className="tabular min-h-12 w-24 rounded-xl border border-line bg-sunken px-3 text-right"
+        className="tabular min-h-12 w-24 rounded-xl border border-line bg-sunken px-3 text-end"
       />
       <span className="w-6 text-sm text-ink-2">{suffix}</span>
     </label>

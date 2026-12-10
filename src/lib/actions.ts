@@ -13,6 +13,8 @@ import {
   type WorkoutSet,
 } from "./db";
 import { DEFAULT_TZ, todayIn, type Day } from "./dates";
+import { writePaint } from "./paintCache";
+import { getThemePref } from "./theme";
 
 // Every write: local first, mark dirty, poke the sync loop. Never awaits the network.
 
@@ -120,7 +122,14 @@ export async function getSettings(): Promise<Settings> {
 
 export async function updateSettings(patch: Partial<Omit<Settings, "id" | "updatedAt" | "dirty">>) {
   const s = await getSettings();
-  await db.settings.put({ ...s, ...patch, updatedAt: now(), dirty: 1 });
+  const next: Settings = { ...s, ...patch, updatedAt: now(), dirty: 1 };
+  await db.settings.put(next);
+  writePaint({
+    weddingDate: next.weddingDate,
+    journeyStart: next.journeyStart,
+    language: next.language === "ar" ? "ar" : "en",
+    theme: getThemePref(),
+  });
   poke();
 }
 
