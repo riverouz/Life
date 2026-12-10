@@ -259,6 +259,23 @@ button {
 .habit-lead {
   animation: lead-glow 1.4s var(--ease-settle) 0.35s 1 both;
 }
+
+/* The part of the day you're in sits on a soft green field. The next tap is the one filled row. */
+.now-panel {
+  margin-top: 0.35rem;
+  border-radius: 1.35rem;
+  background: color-mix(in srgb, var(--accent) 10%, var(--card));
+  padding: 0.15rem 0.15rem 0.35rem;
+}
+.row-next {
+  background: var(--accent-soft);
+}
+.row-late {
+  box-shadow: inset 3px 0 0 var(--warm);
+}
+[dir="rtl"] .row-late {
+  box-shadow: inset -3px 0 0 var(--warm);
+}
 @keyframes lead-glow {
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent); }
   45% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 22%, transparent); }
