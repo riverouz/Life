@@ -54,15 +54,20 @@ export function WorkoutScreen() {
 
   return (
     <div className="stage space-y-4">
-      <PageHeader title={t("work.title")} sub={t("work.sub")} />
+      <PageHeader
+        title={t("work.title")}
+        sub={t("work.sub")}
+        right={
+          <p className="figure text-end text-4xl leading-none font-bold">
+            {plan.done}
+            <span className="text-lg font-semibold opacity-80">/{plan.goal}</span>
+          </p>
+        }
+      />
 
       <Card>
         <CardTitle>{t("work.week")}</CardTitle>
-        <div className="flex items-end gap-2">
-          <p className="figure text-5xl font-bold">{plan.done}</p>
-          <p className="tabular pb-1.5 text-lg text-ink-2">{t("work.of", { n: plan.goal })}</p>
-        </div>
-        <p className="mt-1 text-[15px] text-ink-2">
+        <p className="text-[15px] text-ink-2">
           {plan.done === 0 ? t("work.zero") : plan.done >= plan.goal ? t("work.met") : t("work.left", { n: plan.goal - plan.done })}
         </p>
         <div className="mt-4 flex items-center justify-between gap-1">
