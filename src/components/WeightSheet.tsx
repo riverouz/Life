@@ -88,7 +88,7 @@ function WeightForm({
           <Icon name="minus" className="size-6" />
         </button>
         <label className="flex flex-1 items-baseline justify-center gap-1">
-          <span className="sr-only">Weight in kilograms</span>
+          <span className="sr-only">{t("wt.aria")}</span>
           <input
             inputMode="decimal"
             value={text}
@@ -135,7 +135,7 @@ function WeightForm({
             onDone();
           }}
         >
-          <Icon name="trash" /> Delete this entry
+          <Icon name="trash" /> {t("wt.delete")}
         </Button>
       )}
     </form>

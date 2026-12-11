@@ -111,15 +111,15 @@ export function HistoryScreen() {
   const describeDay = (day: Day, { withHabits = true, withWorkout = true } = {}) => {
     const parts: string[] = [];
     const m = checkins.moods.get(day);
-    if (m != null) parts.push(`Mood ${moodLabel(m)}`);
+    if (m != null) parts.push(t("hd.mood", { v: moodLabel(m, lang) }));
     const { eligible, done } = allInfo(day);
-    if (eligible && withHabits) parts.push(`Habits ${done}/${eligible}`);
+    if (eligible && withHabits) parts.push(t("hd.habits", { n: done, of: eligible }));
     const sl = checkins.sleep.get(day);
-    if (sl != null) parts.push(`Slept ${sl}h`);
+    if (sl != null) parts.push(t("hd.slept", { n: sl }));
     const meals = checkins.meals.filter((x) => x.day === day);
-    if (meals.length) parts.push(`${meals.filter((x) => x.quality === "healthy").length}/${meals.length} healthy meals`);
-    if (withWorkout && wDays.has(day)) parts.push("Worked out");
-    return parts.join(" · ") || "Nothing logged";
+    if (meals.length) parts.push(t("hd.meals", { n: meals.filter((x) => x.quality === "healthy").length, of: meals.length }));
+    if (withWorkout && wDays.has(day)) parts.push(t("hd.worked"));
+    return parts.join(" · ") || t("hd.nothing");
   };
 
   const machineById = new Map(machines.map((m) => [m.id, m]));

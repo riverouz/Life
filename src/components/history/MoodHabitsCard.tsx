@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { dayRange, formatDay, type Day } from "@/lib/dates";
 import { MOODS, moodLabel, type MoodLift } from "@/lib/insights";
+import { displayName } from "@/lib/i18n";
+import { useI18n } from "@/lib/useI18n";
 import { Card, CardTitle } from "../ui";
 import type { HeatLevel } from "./Heatmap";
 
@@ -32,6 +34,7 @@ export function MoodHabitsCard({
   describe: (d: Day) => string;
   lifts: MoodLift[];
 }) {
+  const { t, lang } = useI18n();
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(320);
   const [hover, setHover] = useState<Day | null>(null);
@@ -67,10 +70,10 @@ export function MoodHabitsCard({
 
   return (
     <Card>
-      <CardTitle>Mood &amp; habits</CardTitle>
+      <CardTitle icon="🙂" tone="mood">{t("mh.title")}</CardTitle>
       {logged < 2 ? (
         <p className="text-ink-2">
-          Tap how you feel on Today for a few days and this fills in. Then you can see which habits go with your better days.
+          {t("mh.empty")}
         </p>
       ) : (
         <>
@@ -82,7 +85,7 @@ export function MoodHabitsCard({
                 {describe(hover)}
               </>
             ) : (
-              `Last ${days.length} days · touch to read`
+              t("mh.last", { n: days.length })
             )}
           </p>
           <div
@@ -92,7 +95,7 @@ export function MoodHabitsCard({
             onPointerMove={(e) => (e.pointerType === "mouse" || e.buttons) && pick(e.clientX)}
             onPointerLeave={() => setHover(null)}
           >
-            <svg width={width} height={H} role="img" aria-label={`Mood and habits over the last ${days.length} days`}>
+            <svg width={width} height={H} role="img" aria-label={t("mh.aria", { n: days.length })}>
               {[1, 3, 5].map((m) => (
                 <g key={m}>
                   <line x1={PAD_L} x2={width - PAD_R} y1={y(m)} y2={y(m)} stroke="var(--line)" />
@@ -138,7 +141,7 @@ export function MoodHabitsCard({
               })}
             </svg>
           </div>
-          <p className="mt-1 text-xs text-ink-3">Line: mood. Strip below: share of habits done that day.</p>
+          <p className="mt-1 text-xs text-ink-3">{t("mh.legend")}</p>
         </>
       )}
 
@@ -149,15 +152,15 @@ export function MoodHabitsCard({
             return (
               <li key={l.habit.id} className="rounded-2xl bg-sunken p-3 text-[15px]">
                 <p className="font-semibold">
-                  <span aria-hidden>{l.habit.emoji}</span> {l.habit.name}
+                  <span aria-hidden>{l.habit.emoji}</span> {displayName(l.habit.name, lang)}
                 </p>
                 <p className="tabular text-ink-2">
                   {Math.abs(diff) < 0.3 ? (
-                    <>No clear difference in mood yet ({l.withAvg.toFixed(1)} vs {l.withoutAvg.toFixed(1)}).</>
+                    <>{t("mh.same", { a: l.withAvg.toFixed(1), b: l.withoutAvg.toFixed(1) })}</>
                   ) : (
                     <>
-                      Mood on days you did it: <b className="text-ink">{l.withAvg.toFixed(1)}</b> ({moodLabel(l.withAvg)}) vs{" "}
-                      <b className="text-ink">{l.withoutAvg.toFixed(1)}</b> on days you didn&apos;t.
+                      {t("mh.with")} <b className="text-ink">{l.withAvg.toFixed(1)}</b> ({moodLabel(l.withAvg, lang)}) · {t("mh.without")}{" "}
+                      <b className="text-ink">{l.withoutAvg.toFixed(1)}</b>
                     </>
                   )}
                 </p>
@@ -165,13 +168,13 @@ export function MoodHabitsCard({
             );
           })}
           <li className="px-1 text-xs text-ink-3">
-            This shows what tends to go together, not proof of cause. Still worth noticing.
+            {t("mh.note")}
           </li>
         </ul>
       ) : (
         logged >= 2 && (
           <p className="mt-3 text-sm text-ink-3">
-            After about a week of mood check-ins (with some days on and off each habit), you&apos;ll see which habits go with your better days.
+            {t("mh.wait")}
           </p>
         )
       )}

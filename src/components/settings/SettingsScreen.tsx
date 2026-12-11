@@ -376,19 +376,20 @@ function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
 }
 
 function ReminderPermission() {
+  const { t } = useI18n();
   const [perm, setPerm] = useState<NotificationPermission | "unsupported">("default");
   useEffect(() => {
     setPerm(typeof Notification === "undefined" ? "unsupported" : Notification.permission);
   }, []);
-  if (perm === "unsupported") return <p className="text-sm text-ink-2">This phone can&apos;t ping. Today still shows what&apos;s due.</p>;
-  if (perm === "granted") return <p className="text-sm text-ink-2">Pings are allowed. Set a time on a habit.</p>;
-  if (perm === "denied") return <p className="text-sm text-ink-2">Pings are blocked in the phone&apos;s settings.</p>;
+  if (perm === "unsupported") return <p className="text-sm text-ink-2">{t("perm.none")}</p>;
+  if (perm === "granted") return <p className="text-sm text-ink-2">{t("perm.ok")}</p>;
+  if (perm === "denied") return <p className="text-sm text-ink-2">{t("perm.blocked")}</p>;
   return (
     <button
       onClick={() => void Notification.requestPermission().then(setPerm)}
       className="min-h-12 rounded-2xl bg-accent px-5 font-semibold text-accent-ink"
     >
-      Allow reminders
+      {t("perm.allow")}
     </button>
   );
 }

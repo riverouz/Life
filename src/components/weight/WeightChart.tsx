@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { daysBetween, formatDay, type Day } from "@/lib/dates";
 import type { Point } from "@/lib/weightTrend";
+import { useI18n } from "@/lib/useI18n";
 
 const H = 220;
 const PAD = { top: 16, right: 64, bottom: 28, left: 40 };
@@ -42,6 +43,7 @@ export function WaistChart({ points }: { points: { day: Day; cm: number }[] }) {
 }
 
 export function WeightChart({ points, goalKg }: { points: Point[]; goalKg: number | null }) {
+  const { t: tr } = useI18n();
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(340);
   const [hover, setHover] = useState<number | null>(null);
@@ -98,18 +100,18 @@ export function WeightChart({ points, goalKg }: { points: Point[]; goalKg: numbe
         {h ? (
           <span className="tabular">
             <span className="font-semibold text-ink">{formatDay(h.day, { weekday: "short", day: "numeric", month: "short" })}</span>
-            {" · "}Weigh-in <span className="font-semibold text-ink">{h.kg.toFixed(1)}</span>
-            {" · "}7-day avg <span className="font-semibold text-ink">{h.avg.toFixed(1)}</span>
+            {" · "}{tr("chart.weighin")} <span className="font-semibold text-ink">{h.kg.toFixed(1)}</span>
+            {" · "}{tr("chart.avgShort")} <span className="font-semibold text-ink">{h.avg.toFixed(1)}</span>
           </span>
         ) : (
           <>
             <span className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-full bg-ink-3" /> Weigh-in
+              <span className="size-2.5 rounded-full bg-ink-3" /> {tr("chart.weighin")}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-0.5 w-4 rounded bg-accent" /> 7-day average
+              <span className="h-0.5 w-4 rounded bg-accent" /> {tr("chart.avg")}
             </span>
-            <span className="ml-auto text-ink-3">Touch to read</span>
+            <span className="ms-auto text-ink-3">{tr("chart.touch")}</span>
           </>
         )}
       </div>
