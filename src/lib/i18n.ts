@@ -692,6 +692,8 @@ const COPY = {
   "tag.food": { en: "Food", ar: "أكل" },
   "tag.money": { en: "Money", ar: "فلوس" },
   "tag.friends": { en: "Friends", ar: "أصدقاء" },
+  "set.waterHint": { en: "For {kg} kg, about {l} L a day suits you.", ar: "لوزنك {kg} كغم، تقريباً {l} لتر باليوم يناسبك." },
+  "set.waterUse": { en: "Use {n} {unit}", ar: "خلّيه {n} {unit}" },
   "hero.roll": { en: "Wheee! Did you see that?", ar: "ووووي! شفت هاي الحركة؟" },
   "nudge.shortNight": { en: "Short night. Coffee before 2 only, and an early bed tonight.", ar: "نومك كان قليل. القهوة قبل الساعة 2 بس، ونام بدري الليلة." },
   "nudge.weigh": { en: "A few days off the scale. A quick weigh-in after the bathroom?", ar: "صارلك كم يوم بلا ميزان. توزن بسرعة بعد الحمام؟" },

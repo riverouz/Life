@@ -3,7 +3,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { moveHabit, updateHabit, updateSettings } from "@/lib/actions";
 import type { Habit } from "@/lib/db";
-import { useHabits, useSettings, useToday } from "@/lib/hooks";
+import { useHabits, useSettings, useToday, useWeights } from "@/lib/hooks";
+import { suggestedLitres, unitsFor } from "@/lib/waterGoal";
 import { formatSchedule } from "@/lib/schedule";
 import { DEFAULT_TZ } from "@/lib/dates";
 import { applyLocale, displayName } from "@/lib/i18n";
@@ -31,6 +32,7 @@ export function SettingsScreen() {
   const lists = useHabits({ includeArchived: true });
   const [sheet, setSheet] = useState<HabitSheetState>(null);
   const [tab, setTab] = useSegment("settings", "you", SET_TABS);
+  const latestKg = useWeights()?.at(-1)?.weightKg;
 
   if (!settings || !lists) {
     return (
@@ -205,6 +207,7 @@ export function SettingsScreen() {
                 suffix={`= ${((settings.waterGoal * settings.waterUnitMl) / 1000).toFixed(1)} L`}
               />
             </Row>
+            <WaterHint kg={latestKg ?? settings.startWeightKg} goal={settings.waterGoal} unitMl={settings.waterUnitMl} bottle={settings.waterUnit === "bottle"} />
           </Card>
           <Card>
             <CardTitle>{t("set.gym")}</CardTitle>
@@ -529,3 +532,22 @@ function ThemePicker() {
   );
 }
 
+/** A water goal that fits their weight, with one tap to use it. Hidden once the goal already matches. */
+function WaterHint({ kg, goal, unitMl, bottle }: { kg: number; goal: number; unitMl: number; bottle: boolean }) {
+  const { t, lang } = useI18n();
+  const litres = suggestedLitres(kg);
+  if (litres == null) return null;
+  const n = unitsFor(litres, unitMl);
+  // Arabic keeps the singular after a number (13 كاس); English takes the plural unless it's one.
+  const unit = lang === "ar" || n === 1 ? t(bottle ? "unit.bottle" : "unit.glass") : t(bottle ? "water.bottles" : "water.glasses");
+  return (
+    <div className="mt-2 flex items-center justify-between gap-3">
+      <p className="text-sm text-ink-3">{t("set.waterHint", { kg: Math.round(kg * 10) / 10, l: litres })}</p>
+      {n !== goal && (
+        <button type="button" onClick={() => updateSettings({ waterGoal: n })} className="press min-h-10 shrink-0 rounded-xl bg-sunken px-3 text-sm font-semibold text-accent">
+          {t("set.waterUse", { n, unit })}
+        </button>
+      )}
+    </div>
+  );
+}
