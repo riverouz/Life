@@ -16,6 +16,7 @@ import {
 } from "@/lib/care";
 import { addDays, DEFAULT_TZ, type Day } from "@/lib/dates";
 import { putEntry, removeEntry, updatePrefs } from "@/lib/entries";
+import { suppTip } from "@/lib/suppTips";
 import { useCheckins, useDoneDays, useEntries, useHabits, usePrefs, useSettings, useWater } from "@/lib/hooks";
 import { vibrate } from "@/lib/haptics";
 import type { Key } from "@/lib/i18n";
@@ -399,6 +400,27 @@ export function SupplementShelf({ today }: { today: Day }) {
         <button className="mt-3 text-[13px] font-semibold text-ink-3" onClick={() => setSupplyOpen(true)}>
           📦 {t("supply.open")}
         </button>
+      )}
+      {settings.supplementsEnabled && supps.some((s) => suppTip(s.name)) && (
+        <details className="supp-when mt-3 rounded-2xl bg-sunken px-3 py-2">
+          <summary className="cursor-pointer text-[13px] font-semibold text-ink-2">🕒 {t("suppWhen.title")}</summary>
+          <ul className="mt-2 space-y-2 pb-1">
+            {supps.map((s) => {
+              const tip = suppTip(s.name);
+              if (!tip) return null;
+              return (
+                <li key={s.id} className="flex gap-2 text-[13.5px] leading-snug">
+                  <span aria-hidden>{s.emoji}</span>
+                  <span>
+                    <span className="font-semibold">{s.name}: </span>
+                    <span className="text-ink-2">{lang === "ar" ? tip.ar : tip.en}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-1 text-[12px] text-ink-3">{t("suppWhen.note")}</p>
+        </details>
       )}
       <Sheet open={supplyOpen} onClose={() => setSupplyOpen(false)} title={t("supply.title")}>
         <p className="mb-3 text-[14px] leading-snug text-ink-2">{t("supply.lead")}</p>

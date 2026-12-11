@@ -1927,3 +1927,7 @@ button {
 .heavy-card {
   background: linear-gradient(160deg, color-mix(in oklab, var(--c-mood, var(--card)) 14%, var(--card)), var(--card));
 }
+
+.supp-when summary::-webkit-details-marker { display: none; }
+.supp-when summary { list-style: none; }
+.supp-when[open] summary { color: var(--gold); }

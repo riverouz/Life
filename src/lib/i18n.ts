@@ -692,6 +692,8 @@ const COPY = {
   "tag.food": { en: "Food", ar: "أكل" },
   "tag.money": { en: "Money", ar: "فلوس" },
   "tag.friends": { en: "Friends", ar: "أصدقاء" },
+  "suppWhen.title": { en: "When to take them", ar: "إيمتى تاخذها" },
+  "suppWhen.note": { en: "General timing only. If you take medicines, check with a pharmacist.", ar: "توقيت عام بس. إذا تاخذ أدوية، اسأل الصيدلي." },
   "heavy.title": { en: "The last few days have felt heavy", ar: "هالكم يوم كانت ثقيلة" },
   "heavy.body": { en: "That happens before big days. A slow breath or a worry written down can help, and so can a call to someone who makes you laugh. If it keeps up, talk to someone you trust or a doctor.", ar: "هذا يصير قبل الأيام الكبيرة. نفس بطيء، أو تكتب اللي شاغلك، أو تتصل بأحد يضحكك، كلها تفيد. وإذا استمر، احجي ويا شخص تثق بيه أو ويا طبيب." },
   "heavy.try": { en: "Breathe or write it down", ar: "تنفّس أو اكتبه" },
