@@ -100,9 +100,12 @@ const REACTIONS: Record<Reaction, { mood: FalconMood; en: string[]; ar: string[]
   },
 };
 
-export function reactionFor(kind: Reaction, lang: Lang, n: number): { mood: FalconMood; text: string } {
+/** Lines that tell you to drink: skipped while fasting. */
+const DRINK_RE = /water|ماي/i;
+
+export function reactionFor(kind: Reaction, lang: Lang, n: number, fasting = false): { mood: FalconMood; text: string } {
   const r = REACTIONS[kind];
-  const list = r[lang];
+  const list = fasting && kind === "pet" ? r[lang].filter((line) => !DRINK_RE.test(line)) : r[lang];
   return { mood: r.mood, text: list[Math.abs(n) % list.length] };
 }
 

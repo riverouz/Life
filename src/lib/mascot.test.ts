@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { heroNudge } from "./mascot";
+import { heroNudge, reactionFor } from "./mascot";
 
 describe("heroNudge", () => {
   it("speaks up after a short night, in the morning", () => {
@@ -30,5 +30,11 @@ describe("heroNudge", () => {
     expect(heroNudge({ sleep: null, water: 2, hour: 14, month: 7, goal: 8, fasting: true })).toBeNull();
     expect(heroNudge({ sleep: 5, water: 0, hour: 8, fasting: true })).toBeNull();
     expect(heroNudge({ sleep: null, water: 0, hour: 7, sinceWeigh: 5, fasting: true })).toBe("nudge.weigh");
+  });
+  it("Saqr's pet lines don't mention water while fasting", () => {
+    for (let n = 0; n < 30; n++) {
+      expect(reactionFor("pet", "en", n, true).text).not.toMatch(/water/i);
+      expect(reactionFor("pet", "ar", n, true).text).not.toMatch(/ماي/);
+    }
   });
 });

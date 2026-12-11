@@ -74,6 +74,7 @@ export function HomeHero({
 
   // The falcon's mood follows the day; a tap on something makes it react for a few seconds.
   const dayN = Number(today.replaceAll("-", ""));
+  const fasting = prefs.ramadan || occasionOf(today) === "ramadan";
   const base = falconMood({ score, hour, left });
   const [react, setReact] = useState<Bubble | null>(null);
   const [unitIdx, setUnitIdx] = useState(0);
@@ -102,7 +103,7 @@ export function HomeHero({
       if (prefs.quiet) return;
       const kind = (e as CustomEvent<Reaction>).detail;
       hops.current += 1;
-      const r = reactionFor(kind, lang, hops.current + dayN);
+      const r = reactionFor(kind, lang, hops.current + dayN, fasting);
       setReact({ ...r, hop: hops.current });
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => setReact(null), 3600);
@@ -112,12 +113,12 @@ export function HomeHero({
       window.removeEventListener(FALCON_EVENT, onReact);
       window.clearTimeout(timer.current);
     };
-  }, [lang, dayN, prefs.quiet]);
+  }, [lang, dayN, prefs.quiet, fasting]);
 
   const hijriDay = hijriShort(today, lang);
   const feastToday = useEntries("feast")?.some((e) => e.day === today) ?? false;
   const mood = react?.mood ?? base;
-  const nudge = left > 0 ? heroNudge({ sleep, water, hour, sinceWeigh, month: Number(today.slice(5, 7)), goal: settings.waterGoal, fasting: prefs.ramadan || occasionOf(today) === "ramadan" }) : null;
+  const nudge = left > 0 ? heroNudge({ sleep, water, hour, sinceWeigh, month: Number(today.slice(5, 7)), goal: settings.waterGoal, fasting }) : null;
   const text =
     react?.text ??
     (final && left > 0 ? t("hero.finalWeek") : feastToday ? t("hero.feast") : nudge ? t(nudge) : falconLine(base, lang, dayN));
