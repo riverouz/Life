@@ -1850,3 +1850,43 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .flight-bird, .flight-goal { animation: none; }
 }
+
+/* The day ring, once every item is closed: gold, with a one-time burst. */
+.ring-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ring-sparks i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px;
+  border-radius: 999px;
+  background: var(--gold);
+  box-shadow: 0 0 8px var(--gold);
+  opacity: 0;
+  animation: ring-spark 0.9s ease-out 0.15s 1 both;
+}
+@keyframes ring-spark {
+  0% { transform: rotate(var(--a)) translateY(0) scale(0.4); opacity: 1; }
+  100% { transform: rotate(var(--a)) translateY(-46px) scale(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring-sparks { display: none; }
+}
+
+/* Care, mind: the worry box. A let-go worry floats up and fades. */
+.worry-lid {
+  background: linear-gradient(135deg, var(--gold-soft), transparent 80%);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.worry-note {
+  transition: transform 0.6s ease-in, opacity 0.6s ease-in;
+}
+.worry-gone {
+  transform: translateY(-28px) scale(0.92) rotate(-3deg);
+  opacity: 0;
+}
