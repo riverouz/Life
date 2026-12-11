@@ -48,6 +48,39 @@ describe("sleepByDay", () => {
   });
 });
 
+describe("late nights", () => {
+  it("counts a 3:12 AM to 11:59 AM Samsung night as last night, minus the awake stages", () => {
+    const m = sleepByDay(
+      [
+        {
+          startDate: "2026-12-11T00:12:00Z", // 03:12 Baghdad
+          endDate: "2026-12-11T08:59:00Z", // 11:59 Baghdad
+          value: 527,
+          stages: [
+            { stage: "awake", durationMinutes: 29 },
+            { stage: "deep", durationMinutes: 166 },
+            { stage: "rem", durationMinutes: 133 },
+            { stage: "light", durationMinutes: 199 },
+          ],
+        },
+      ],
+      TZ,
+    );
+    expect([...m]).toEqual([["2026-12-11", 8.25]]);
+  });
+
+  it("keeps a long sleep that ends after 3 PM, but not one that ends in the evening", () => {
+    const m = sleepByDay(
+      [
+        { startDate: "2026-12-11T01:00:00Z", endDate: "2026-12-11T12:30:00Z", value: 690 }, // 04:00–15:30
+        { startDate: "2026-12-12T13:00:00Z", endDate: "2026-12-12T17:30:00Z", value: 270 }, // 16:00–20:30
+      ],
+      TZ,
+    );
+    expect([...m]).toEqual([["2026-12-11", 11.5]]);
+  });
+});
+
 describe("watchSets", () => {
   it("maps workouts onto gym machines and skips tiny ones", () => {
     const sets = watchSets(

@@ -39,8 +39,12 @@ export function hourOf(iso: string, tz: string): number {
 
 // Sleep ---------------------------------------------------------------------------
 
-/** A night belongs to the morning it ended on. Anything ending after 3 PM is a nap. */
+/** A night belongs to the day it ended on. A short sleep ending after 3 PM is a nap. */
 export const NIGHT_ENDS_BEFORE_HOUR = 15;
+/** Three hours or more is a night however late it ends: 4 AM to 3:30 PM still counts. */
+const LONG_SLEEP_MIN = 180;
+/** ...unless it ends in the evening, which is the next night's business. */
+const LONG_SLEEP_ENDS_BEFORE_HOUR = 20;
 
 /**
  * Hours asleep per day. Awake stages don't count; with no stage data the whole
@@ -50,7 +54,9 @@ export const NIGHT_ENDS_BEFORE_HOUR = 15;
 export function sleepByDay(sessions: HcSleep[], tz: string): Map<Day, number> {
   const minutes = new Map<Day, number>();
   for (const s of sessions) {
-    if (hourOf(s.endDate, tz) >= NIGHT_ENDS_BEFORE_HOUR) continue;
+    const endHour = hourOf(s.endDate, tz);
+    const long = s.value >= LONG_SLEEP_MIN;
+    if (endHour >= (long ? LONG_SLEEP_ENDS_BEFORE_HOUR : NIGHT_ENDS_BEFORE_HOUR)) continue;
     const awake = (s.stages ?? []).filter((x) => x.stage === "awake" || x.stage === "inBed").reduce((a, x) => a + x.durationMinutes, 0);
     const asleep = Math.max(0, s.value - awake);
     if (asleep < 30) continue;

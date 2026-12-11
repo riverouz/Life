@@ -41,4 +41,4 @@
 
 ## Plan
 Everything in the overnight list is done (see above). Only the two items under "Left for later" remain.
-- Sleep from the watch: the sleep sheet on Today now says why last night is missing (not connected, sleep not allowed, Health Connect has nothing, or only older nights) with one button to fix or read again. Permissions are rechecked on every read (`checkAuthorization`), and `sleepSeen` in healthBridge keeps what the last sleep read found. Web only, no new APK.
+- Sleep from the watch: a sleep of 3h+ counts as a night even if it ends after 3 PM (up to 8 PM); short ones after 3 PM stay naps. Re-reads every 3 min at most, and every 5 min while Life stays open. The sleep sheet on Today now says why last night is missing (not connected, sleep not allowed, Health Connect has nothing, or only older nights) with one button to fix or read again. Permissions are rechecked on every read (`checkAuthorization`), and `sleepSeen` in healthBridge keeps what the last sleep read found. Web only, no new APK.

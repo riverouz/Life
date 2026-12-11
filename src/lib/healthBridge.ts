@@ -15,8 +15,9 @@ const READ: ReadType[] = ["sleep", "workouts", "steps", "weight", "restingHeartR
 
 const CONNECTED_KEY = "health:connected";
 const LAST_SYNC_KEY = "health:lastSync";
-/** Opening the app twice in a minute shouldn't hit Health Connect twice. */
-const MIN_GAP_MS = 10 * 60_000;
+/** Opening the app twice in a minute shouldn't hit Health Connect twice. Short, because
+ * Samsung Health can pass last night on a while after you wake. */
+const MIN_GAP_MS = 3 * 60_000;
 
 export interface HealthState {
   /** Inside the Android app. */

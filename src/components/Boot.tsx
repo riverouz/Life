@@ -31,7 +31,12 @@ export function Boot() {
     });
     const onVisible = () => document.visibilityState === "visible" && void syncHealth(tz);
     document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
+    // Left open on Today while Samsung Health catches up: keep looking every few minutes.
+    const every = window.setInterval(onVisible, 5 * 60_000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.clearInterval(every);
+    };
   }, []);
 
   useEffect(() => {
