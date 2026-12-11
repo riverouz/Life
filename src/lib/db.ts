@@ -191,7 +191,7 @@ export interface Entry {
   dirty: Dirty;
 }
 
-/** A photo kept on this device only (never synced, never in the JSON backup). */
+/** A photo kept on this device (never synced; the JSON backup carries it as base64). */
 export interface Photo {
   id: string;
   /** "progress" | "meal" */

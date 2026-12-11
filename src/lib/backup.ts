@@ -27,6 +27,34 @@ export interface Backup {
   version: 1;
   exportedAt: string;
   tables: Partial<Record<TableName, Record<string, unknown>[]>>;
+  /** Progress and meal photos, as base64. Older backups have none. */
+  photos?: BackupPhoto[];
+}
+
+export interface BackupPhoto {
+  id: string;
+  kind: string;
+  day: string;
+  tag: string;
+  at: string;
+  type: string;
+  data: string;
+}
+
+const MAX_PHOTO_CHARS = 20_000_000; // a sane cap on one photo, far above what shrink() makes
+
+async function toBase64(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+function fromBase64(data: string, type: string): Blob {
+  const bin = atob(data);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type });
 }
 
 export interface ImportResult {
@@ -47,8 +75,16 @@ export async function exportBackup(): Promise<Backup> {
       return copy;
     });
   }
+  const photos: BackupPhoto[] = [];
+  for (const p of await db.photos.toArray()) {
+    try {
+      photos.push({ id: p.id, kind: p.kind, day: p.day, tag: p.tag, at: p.at, type: p.blob.type || "image/jpeg", data: await toBase64(p.blob) });
+    } catch {
+      // A photo the browser can't read back is skipped, not the whole backup.
+    }
+  }
   await db.meta.put({ key: "lastBackup", value: new Date().toISOString() });
-  return { app: "life", version: 1, exportedAt: new Date().toISOString(), tables };
+  return { app: "life", version: 1, exportedAt: new Date().toISOString(), tables, photos };
 }
 
 export async function lastBackupAt(): Promise<string | null> {
@@ -87,6 +123,28 @@ export async function importBackup(data: unknown): Promise<ImportResult> {
       }
     }
   });
+
+  // Photos never change once taken, so one with the same id is already here.
+  if (Array.isArray(b.photos)) {
+    for (const p of b.photos) {
+      const ok =
+        p && [p.id, p.kind, p.day, p.tag, p.at, p.type, p.data].every((v) => typeof v === "string") && p.data.length <= MAX_PHOTO_CHARS && p.type.startsWith("image/");
+      if (!ok) {
+        result.invalid++;
+        continue;
+      }
+      if (await db.photos.get(p.id)) {
+        result.unchanged++;
+        continue;
+      }
+      try {
+        await db.photos.put({ id: p.id, kind: p.kind, day: p.day, tag: p.tag, at: p.at, blob: fromBase64(p.data, p.type) });
+        result.added++;
+      } catch {
+        result.invalid++;
+      }
+    }
+  }
 
   poke();
   return result;

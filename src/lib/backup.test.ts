@@ -50,3 +50,25 @@ describe("backup", () => {
     expect(r).toMatchObject({ added: 1, invalid: 1 });
   });
 });
+
+describe("backup photos", () => {
+  it("carries progress photos to a new phone, once", async () => {
+    const blob = new Blob([new Uint8Array([255, 216, 255, 1, 2, 3])], { type: "image/jpeg" });
+    await db.photos.put({ id: "p1", kind: "progress", day: T, tag: "front", blob, at: "2026-12-09T10:00:00Z" });
+    const json = JSON.parse(JSON.stringify(await exportBackup()));
+    expect(json.photos).toHaveLength(1);
+
+    await Promise.all(db.tables.map((t) => t.clear()));
+    expect((await importBackup(json)).added).toBe(1);
+    const back = await db.photos.get("p1");
+    expect(back?.tag).toBe("front");
+    expect([...new Uint8Array(await back!.blob.arrayBuffer())]).toEqual([255, 216, 255, 1, 2, 3]);
+    expect((await importBackup(json)).unchanged).toBe(1);
+  });
+
+  it("skips a photo entry that isn't an image", async () => {
+    const r = await importBackup({ app: "life", version: 1, exportedAt: "", tables: {}, photos: [{ id: "x", kind: "progress", day: T, tag: "front", at: "", type: "text/html", data: "PGI+" }] });
+    expect(r.invalid).toBe(1);
+    expect(await db.photos.count()).toBe(0);
+  });
+});

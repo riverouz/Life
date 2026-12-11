@@ -1200,7 +1200,7 @@ const COPY = {
   "bodyTab.photos": { en: "Photos", ar: "الصور" },
   "bodyTab.tape": { en: "Tape", ar: "القياسات" },
   "photo.title": { en: "Progress photos", ar: "صور التقدّم" },
-  "photo.sub": { en: "The mirror lies, photos don't. They stay on this phone only.", ar: "المراية تكذب، الصور لا. تبقى بهذا التلفون بس." },
+  "photo.sub": { en: "The mirror lies, photos don't. They stay on this phone, and in your backups.", ar: "المراية تكذب، الصور لا. تبقى بهذا التلفون وبالنسخ اللي تصدّرها." },
   "photo.front": { en: "Front", ar: "قدّام" },
   "photo.side": { en: "Side", ar: "جنب" },
   "photo.back": { en: "Back", ar: "ورا" },
