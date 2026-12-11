@@ -1,0 +1,21 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { TipStrip } from "./care/Tip";
+import { PhaseCard } from "./workout/PhaseCard";
+
+// Server-renders small cards that take plain props, to catch crashes and missing copy.
+describe("cards render", () => {
+  it("training phase card for every phase", () => {
+    for (const left of [106, 40, 10, 0, -5]) {
+      const html = renderToStaticMarkup(<PhaseCard left={left} />);
+      expect(html).toContain("Training plan");
+      expect(html).not.toContain("phase.");
+    }
+  });
+  it("tip strip for every tab", () => {
+    for (const tab of ["fuel", "mind", "sleep", "groom"] as const) {
+      const html = renderToStaticMarkup(<TipStrip tab={tab} today="2026-12-11" />);
+      expect(html).toContain("Saqr&#x27;s tip");
+    }
+  });
+});
