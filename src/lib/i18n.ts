@@ -695,6 +695,7 @@ const COPY = {
   "dance.title": { en: "Dance practice", ar: "تمرين الرگص" },
   "dance.sub": { en: "Dabke for the hall, a slow one for the first dance. Good cardio, too.", ar: "دبكة للقاعة، وحدة هادية للرگصة الأولى. وهم كارديو زين." },
   "dance.week": { en: "This week", ar: "هالأسبوع" },
+  "dance.weekVal": { en: "{n} min", ar: "{n} دقيقة" },
   "dance.min": { en: "min", ar: "دقيقة" },
   "dance.today": { en: "{min} min today", ar: "{min} دقيقة اليوم" },
   "dance.undo": { en: "take 5 off", ar: "نزّل 5" },

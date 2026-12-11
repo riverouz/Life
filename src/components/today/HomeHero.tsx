@@ -120,7 +120,9 @@ export function HomeHero({
   const planTone = plan?.status === "behind" ? "text-[#ffc58a]" : "text-[#ffe39b]";
 
   return (
-    <section className="banner night banner-bleed relative overflow-hidden">
+    <section className="banner night banner-bleed relative overflow-hidden" data-sky={skyAt(hour)}>
+      <span className="sky-glow" aria-hidden />
+      {skyAt(hour) === "night" && <span className="sky-moon" aria-hidden />}
       <span className="shooting-star" aria-hidden />
       {poster && <CountdownPoster wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} prefs={prefs} onClose={() => setPoster(false)} />}
       <div className="hero-in">
@@ -287,6 +289,14 @@ export function HomeHero({
       </div>
     </section>
   );
+}
+
+/** The hero sky follows the clock: a warm horizon at dawn and dusk, a sun glow by day, a moon at night. */
+function skyAt(hour: number): "dawn" | "day" | "dusk" | "night" {
+  if (hour >= 5 && hour < 8) return "dawn";
+  if (hour >= 8 && hour < 16) return "day";
+  if (hour >= 16 && hour < 19) return "dusk";
+  return "night";
 }
 
 /** Hours, minutes and seconds to the wedding morning, ticking live. */

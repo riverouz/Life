@@ -21,6 +21,7 @@ export function WeeklyReport({ today }: { today: Day }) {
   const sets = useSets();
   const cravings = useEntries("craving");
   const journal = useEntries("journal");
+  const dance = useEntries("dance");
   const start = weekStartOf(today);
   const r = useMemo(() => {
     if (!checkins || !weights || !sets) return null;
@@ -46,6 +47,8 @@ export function WeeklyReport({ today }: { today: Day }) {
     ["⚖️", t("report.weight"), r.weightDelta != null ? t("report.weightVal", { n: (r.weightDelta > 0 ? "+" : "") + r.weightDelta }) : none],
     ["🍫", t("report.cravings"), String(r.cravingsWon)],
   ];
+  const danceMin = (dance ?? []).reduce((n, d) => (d.day && d.day >= start && d.day <= addDays(start, 6) ? n + (Number(d.data.min) || 0) : n), 0);
+  if (danceMin > 0) rows.push(["💃", t("dance.title"), t("dance.weekVal", { n: danceMin })]);
   return (
     <Card>
       <CardTitle icon="📊" tone="accent" sub={t("report.sub")}>
