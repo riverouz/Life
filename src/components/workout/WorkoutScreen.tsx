@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { Machine, WorkoutSet } from "@/lib/db";
 import { daysBetween, formatDay, weekday } from "@/lib/dates";
 import { repeatSession, updateSettings } from "@/lib/actions";
-import { useMachines, useSets, useSettings, useToday } from "@/lib/hooks";
+import { useMachines, usePrefs, useSets, useSettings, useToday } from "@/lib/hooks";
 import { mmss, stopRest, useRest } from "@/lib/restTimer";
 import { isRecordToday, kg, lastSessionBefore, sessionsFor, summarize, topWeight, volumeKg, weekGym, workoutDays } from "@/lib/workouts";
 import { GymDays } from "../GymDays";
@@ -22,6 +22,7 @@ export function WorkoutScreen() {
   const { t } = useI18n();
   const today = useToday();
   const settings = useSettings();
+  const prefs = usePrefs();
   const machines = useMachines();
   const sets = useSets();
   const rest = useRest();
@@ -66,7 +67,7 @@ export function WorkoutScreen() {
         }
       />
 
-      {settings && <PhaseCard left={daysBetween(today, settings.weddingDate)} />}
+      {settings && <PhaseCard left={daysBetween(today, settings.weddingDate)} ramadan={prefs.ramadan} />}
 
       <Card>
         <CardTitle icon="🔥" tone="move">{t("work.week")}</CardTitle>

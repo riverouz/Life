@@ -692,6 +692,7 @@ const COPY = {
   "tag.food": { en: "Food", ar: "أكل" },
   "tag.money": { en: "Money", ar: "فلوس" },
   "tag.friends": { en: "Friends", ar: "أصدقاء" },
+  "phase.ramadan": { en: "In Ramadan, train an hour or two after iftar, keep it a notch lighter, and sip water between sets.", ar: "برمضان، تمرّن بعد الفطور بساعة أو ساعتين، خفّفها درجة، واشرب ماي بين الجولات." },
   "badge.lighter": { en: "Lighter", ar: "أخف" },
   "badge.lighter.how": { en: "Let go of 5 worries from the worry box.", ar: "خلّي 5 هموم تروح من صندوق الهموم." },
   "dish.kebab": { en: "Kebab", ar: "كباب" },

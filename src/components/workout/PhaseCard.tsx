@@ -8,7 +8,7 @@ import { Card, CardTitle } from "../ui";
 const STEPS: Exclude<Phase, "after">[] = ["build", "shape", "taper"];
 
 /** Where training stands on the road to the wedding: build, shape, then a safe taper. */
-export function PhaseCard({ left }: { left: number }) {
+export function PhaseCard({ left, ramadan = false }: { left: number; ramadan?: boolean }) {
   const { t } = useI18n();
   const p = trainingPhase(left);
   const at = STEPS.indexOf(p.phase as (typeof STEPS)[number]);
@@ -31,6 +31,7 @@ export function PhaseCard({ left }: { left: number }) {
         </ol>
       )}
       <p className="text-[14px] leading-snug text-ink-2">{t(`phase.${p.phase}.body` as Key)}</p>
+      {ramadan && <p className="mt-2 rounded-2xl bg-sunken px-3 py-2 text-[13.5px] leading-snug">🌙 {t("phase.ramadan")}</p>}
     </Card>
   );
 }
