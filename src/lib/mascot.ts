@@ -108,8 +108,20 @@ export function falconReact(kind: Reaction) {
  * A line that fits the day better than the stock ones: a short night or a dry morning.
  * Returns an i18n key, or null when nothing stands out.
  */
-export function heroNudge({ sleep, water, hour }: { sleep: number | null; water: number; hour: number }): "nudge.shortNight" | "nudge.noWater" | null {
+export function heroNudge({
+  sleep,
+  water,
+  hour,
+  sinceWeigh = null,
+}: {
+  sleep: number | null;
+  water: number;
+  hour: number;
+  /** Days since the last weigh-in, null with none. */
+  sinceWeigh?: number | null;
+}): "nudge.shortNight" | "nudge.weigh" | "nudge.noWater" | null {
   if (sleep != null && sleep > 0 && sleep < 6 && hour >= 5 && hour < 14) return "nudge.shortNight";
+  if (sinceWeigh != null && sinceWeigh >= 4 && hour >= 5 && hour < 11) return "nudge.weigh";
   if (water === 0 && hour >= 11 && hour < 20) return "nudge.noWater";
   return null;
 }

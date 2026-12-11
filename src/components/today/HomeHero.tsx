@@ -36,6 +36,7 @@ export function HomeHero({
   ring,
   sleep = null,
   water = 0,
+  sinceWeigh = null,
 }: {
   settings: Settings;
   prefs: Prefs;
@@ -51,6 +52,8 @@ export function HomeHero({
   sleep?: number | null;
   /** Today's water count. */
   water?: number;
+  /** Days since the last weigh-in, null with none. */
+  sinceWeigh?: number | null;
 }) {
   const { t, lang } = useI18n();
   const left = daysBetween(today, settings.weddingDate);
@@ -109,7 +112,7 @@ export function HomeHero({
 
   const feastToday = useEntries("feast")?.some((e) => e.day === today) ?? false;
   const mood = react?.mood ?? base;
-  const nudge = heroNudge({ sleep, water, hour });
+  const nudge = heroNudge({ sleep, water, hour, sinceWeigh });
   const text =
     react?.text ??
     (final && left > 0 ? t("hero.finalWeek") : feastToday ? t("hero.feast") : nudge ? t(nudge) : falconLine(base, lang, dayN));

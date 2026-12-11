@@ -13,4 +13,10 @@ describe("heroNudge", () => {
     expect(heroNudge({ sleep: null, water: 0, hour: 9 })).toBeNull();
     expect(heroNudge({ sleep: null, water: 1, hour: 12 })).toBeNull();
   });
+
+  it("asks for a weigh-in after a few days without one, in the morning", () => {
+    expect(heroNudge({ sleep: null, water: 2, hour: 7, sinceWeigh: 5 })).toBe("nudge.weigh");
+    expect(heroNudge({ sleep: null, water: 2, hour: 7, sinceWeigh: 2 })).toBeNull();
+    expect(heroNudge({ sleep: null, water: 2, hour: 15, sinceWeigh: 5 })).toBeNull();
+  });
 });
