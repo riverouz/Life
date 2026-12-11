@@ -50,6 +50,7 @@ import { NewYearCard } from "./NewYearCard";
 import { WeddingDayCard } from "./WeddingDay";
 import { useWelcomeDue, Welcome } from "./Welcome";
 import { MonthAgoCard } from "./MonthAgo";
+import { Safe } from "@/components/Safe";
 import { checklist, dayScore, withModes, type ChecklistConfig, type ChecklistInput, type DayFacts, type TodoBase } from "@/lib/todo";
 
 const NO_FACTS: DayFacts = { sleep: false, weight: false, water: 0, stand: 0, meals: 0, mood: false, note: false };
@@ -370,15 +371,14 @@ export function TodayScreen() {
       <MilestoneOverlay left={daysBetween(today, settings.weddingDate)} prefs={prefs} ready={!welcome} wedding={settings.weddingDate} />
       <WidgetSync wedding={settings.weddingDate} lang={lang} done={closed} total={todos.length} falcon={prefs.falconName || undefined} />
       <ModeChips />
-      {!welcome && <WhatsNew />}
-      <NewYearCard today={today} wedding={settings.weddingDate} />
-      <RamadanCard today={today} wedding={settings.weddingDate} />
-      <HeavyDaysCard today={today} />
-      <MonthAgoCard today={today} />
-      <BedtimeNudge today={today} wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} />
-      {daysBetween(today, settings.weddingDate) === 0 && <WeddingDayCard tz={settings.timezone || DEFAULT_TZ} />}
+      {!welcome && <Safe name="WhatsNew"><WhatsNew /></Safe>}
+      <Safe name="NewYearCard"><NewYearCard today={today} wedding={settings.weddingDate} /></Safe>
+      <Safe name="RamadanCard"><RamadanCard today={today} wedding={settings.weddingDate} /></Safe>
+      <Safe name="HeavyDaysCard"><HeavyDaysCard today={today} /></Safe>
+      <Safe name="BedtimeNudge"><BedtimeNudge today={today} wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} /></Safe>
+      {daysBetween(today, settings.weddingDate) === 0 && <Safe name="WeddingDay"><WeddingDayCard tz={settings.timezone || DEFAULT_TZ} /></Safe>}
 
-      <SaturdayCard />
+      <Safe name="SaturdayCard"><SaturdayCard /></Safe>
 
       {away(today) && settings.awayUntil && (
         <Card>
@@ -406,26 +406,29 @@ export function TodayScreen() {
         today={today}
       />
 
-      <ChallengeCard today={today} />
+      <Safe name="ChallengeCard"><ChallengeCard today={today} /></Safe>
+      <Safe name="MonthAgoCard"><MonthAgoCard today={today} /></Safe>
 
       {hourIn(settings.timezone || DEFAULT_TZ) >= 18 && (() => {
         const tomorrow = addDays(today, 1);
         const gym = gymFor(tomorrow);
         const count = rowsFor(tomorrow, { sleep: false, weight: false, water: 0, stand: 0, meals: 0, mood: false, note: false }).length;
         return (
-          <TomorrowCard
-            today={today}
-            left={daysBetween(today, settings.weddingDate)}
-            gymDay={gym.plan ? gym.plan.has(weekday(tomorrow)) : null}
-            count={count}
-          />
+          <Safe name="TomorrowCard">
+            <TomorrowCard
+              today={today}
+              left={daysBetween(today, settings.weddingDate)}
+              gymDay={gym.plan ? gym.plan.has(weekday(tomorrow)) : null}
+              count={count}
+            />
+          </Safe>
         );
       })()}
 
-      {weekday(today) === 5 && <WeeklyReport today={today} />}
+      {weekday(today) === 5 && <Safe name="WeeklyReport"><WeeklyReport today={today} /></Safe>}
 
-      <AppUpdateCard />
-      <WatchCard today={today} />
+      <Safe name="AppUpdateCard"><AppUpdateCard /></Safe>
+      <Safe name="WatchCard"><WatchCard today={today} /></Safe>
 
       <p className="px-2 pt-2 text-center text-sm text-ink-3">{line}</p>
 

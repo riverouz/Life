@@ -1,10 +1,11 @@
 "use client";
 
+import { Safe } from "@/components/Safe";
 import { SpeechCard } from "./Speech";
 import { GroundingCard, WorryBox } from "./Worry";
 import { TipStrip } from "./Tip";
 import { daysBetween, type Day } from "@/lib/dates";
-import { Fragment, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { usePrefs, useSettings, useToday } from "@/lib/hooks";
 import { updatePrefs } from "@/lib/entries";
 import type { Key } from "@/lib/i18n";
@@ -98,7 +99,7 @@ export function CareScreen() {
         {CARDS[tab]
           .filter((c) => !prefs.careHidden.includes(c.id))
           .map((c) => (
-            <Fragment key={c.id}>{c.render({ today, left })}</Fragment>
+            <Safe key={c.id} name={c.id}>{c.render({ today, left })}</Safe>
           ))}
         <button className="care-edit press mx-auto flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold text-ink-3" onClick={() => setEditing(true)}>
           <span aria-hidden>⚙️</span> {t("careEdit.open")}
