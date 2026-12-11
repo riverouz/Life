@@ -12,6 +12,17 @@
 - Run affected tests while building; full suite once before each push.
 - `entries` table needs `supabase/migrations/20261216000000_entries.sql` applied remotely.
 
+## Where things live (after the Dec 11 overnight)
+- Today: `HomeHero` (tap the big number for other units, tap Saqr to poke him, Share picture), `ChallengeCard` (weekly challenge, entries kind `challenge`), `RamadanCard` (offers Ramadan mode around Ramadan 1448 via `lib/hijri.ts`), `WhatsNew` (once, id `whatsnew-2026-12-11`).
+- Care tabs (fuel/mind/sleep/groom): supplement shelf with supply (`lib/supply.ts`, kind `stock`), sleep chart, sleep sounds (`lib/sounds.ts`, WebAudio), wedding speech (`components/care/Speech.tsx`, kind `speech`), letter, timeline, grooming.
+- Body tabs (weight/photos/tape): body fat (`measures.ts navyBodyFat`), suit fitting (`lib/suit.ts`, kind `suit`).
+- Progress: Nest badges (`lib/badges.ts`), year in review.
+- Android (app-version.json = 10, release android-10): `CountdownWidget` + `WidgetPlugin` ("LifeWidget": update, shareImage, takeLaunch), launcher shortcuts (`res/xml/shortcuts.xml`, actions `app.lifehabits.QUICK_*`, handled by `components/QuickLaunch.tsx`), night and gold icon and splash (rendered from the Falcon SVG).
+- Every native change needs a bump in `app-version.json`; CI publishes `android-N` once.
+
+## Left for later
+- Wedding prep checklist (user said later), prayer-time anchors (skipped on purpose).
+
 ## Plan (overnight, reduced scope)
 Done: redesign tokens, falcon, countdown + milestones, weight pace, water bottle, supplement shelf, sleep score, cravings.
 Left tonight: mood journal (tags + chart), reminders (water/bedtime/supplements), Friday weekly report. Then stop and report.
