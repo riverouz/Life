@@ -30,6 +30,17 @@ export interface HealthState {
   /** Kinds of data Health Connect said no to. */
   denied: ReadType[];
   error: string | null;
+  /** What the last read found for sleep, so Today can say why last night is missing. */
+  sleepSeen: SleepSeen | null;
+}
+
+export interface SleepSeen {
+  /** Sleep sessions Health Connect handed over in the read window. */
+  sessions: number;
+  /** When the newest of them ended. */
+  latestEnd: string | null;
+  /** Health Connect refused or failed the sleep read. */
+  error: string | null;
 }
 
 let state: HealthState = {
@@ -41,6 +52,7 @@ let state: HealthState = {
   last: null,
   denied: [],
   error: null,
+  sleepSeen: null,
 };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<HealthState>) => {
@@ -95,6 +107,16 @@ export async function initHealth(tz: string) {
   if (state.connected) await syncHealth(tz);
 }
 
+/** Permissions can change in Health Connect's own settings while Life is closed. */
+async function recheckPermissions() {
+  try {
+    const status = await (await health()).h.checkAuthorization({ read: READ });
+    set({ denied: READ.filter((t) => !status.readAuthorized.includes(t)) });
+  } catch {
+    // Older plugin builds may not answer this; keep what we knew.
+  }
+}
+
 /** Shows Health Connect's own permission sheet, then imports the last 30 days. */
 export async function connectHealth(tz: string) {
   set({ error: null });
@@ -139,6 +161,7 @@ export function syncHealth(tz: string = DEFAULT_TZ, { force = false } = {}): Pro
 async function run(tz: string) {
   set({ syncing: true, error: null });
   try {
+    await recheckPermissions();
     const { h } = await health();
     const today = todayIn(tz);
     const from = importFrom(today, state.lastSync ? todayIn(tz, new Date(state.lastSync)) : null);
@@ -149,11 +172,16 @@ async function run(tz: string) {
 
     // Each kind is read on its own: one you said no to doesn't stop the rest.
     const soft = async <T>(p: Promise<T>, empty: T): Promise<T> => p.catch(() => empty);
+    let sleep: HcSleep[] = [];
+    let sleepError: string | null = null;
+    try {
+      sleep = (await h.readSamples({ dataType: "sleep", startDate: start, endDate: end, limit: 1000, ascending: true })).samples as HcSleep[];
+    } catch (e) {
+      sleepError = message(e);
+    }
+    const latestEnd = sleep.reduce<string | null>((a, s) => (!a || Date.parse(s.endDate) > Date.parse(a) ? s.endDate : a), null);
     const batch: HealthBatch = {
-      sleep: await soft(
-        h.readSamples({ dataType: "sleep", startDate: start, endDate: end, limit: 1000, ascending: true }).then((r) => r.samples as HcSleep[]),
-        [],
-      ),
+      sleep,
       workouts: await soft(readWorkouts(h, startOfFrom, end), []),
       dailySteps: await soft(aggregated(h, "day", startOfFrom, end), []),
       hourlySteps: await soft(aggregated(h, "hour", startOfFrom, end), []),
@@ -170,7 +198,7 @@ async function run(tz: string) {
     const last = await applyHealth(batch, { tz, today });
     const now = new Date().toISOString();
     await db.meta.put({ key: LAST_SYNC_KEY, value: now });
-    set({ syncing: false, lastSync: now, last });
+    set({ syncing: false, lastSync: now, last, sleepSeen: { sessions: sleep.length, latestEnd, error: sleepError } });
   } catch (e) {
     set({ syncing: false, error: message(e) });
   }
@@ -196,3 +224,6 @@ async function aggregated(h: HealthApi, bucket: "day" | "hour", startDate: strin
 function message(e: unknown) {
   return e instanceof Error ? e.message : String(e);
 }
+
+/** The current state outside React (tests, one-off checks). */
+export const peekHealth = (): HealthState => state;

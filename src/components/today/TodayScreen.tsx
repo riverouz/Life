@@ -38,6 +38,7 @@ const TONE: Record<HabitStats["status"], Tone> = {
 import { WeightSheet } from "../WeightSheet";
 import { AppUpdateCard } from "./AppUpdateCard";
 import { WatchCard } from "./WatchCard";
+import { useHealth } from "@/lib/healthBridge";
 import { SaturdayCard } from "./SaturdayCard";
 import { HomeHero } from "./HomeHero";
 import { WeeklyReport } from "../care/WeeklyReport";
@@ -92,6 +93,7 @@ export function TodayScreen() {
   const waists = useWaists();
   const checkin = useDayCheckin(today);
   const watchDay = useImported(today);
+  const health = useHealth();
   const notes = useNotes();
   const water = useWater(today);
   const stand = useStand(today);
@@ -227,7 +229,9 @@ export function TodayScreen() {
           title: t("todo.sleep"),
           sub:
             checkin.sleep == null
-              ? null
+              ? health.native && health.available !== false
+                ? t(health.connected ? "sleep.watchWaitingRow" : "sleep.watchOffer")
+                : null
               : sleepFromWatch
                 ? t("watch.fromWatch", { h: Math.floor(checkin.sleep), m: Math.round((checkin.sleep % 1) * 60) })
                 : t("todo.hours", { n: checkin.sleep }),
@@ -449,7 +453,7 @@ export function TodayScreen() {
 
       <p className="px-2 pt-2 text-center text-sm text-ink-3">{line}</p>
 
-      <SleepSheet open={sheet === "sleep"} onClose={() => setSheet(null)} day={today} sleep={checkin.sleep} fromWatch={sleepFromWatch} />
+      <SleepSheet open={sheet === "sleep"} onClose={() => setSheet(null)} day={today} sleep={checkin.sleep} fromWatch={sleepFromWatch} tz={settings.timezone || DEFAULT_TZ} />
       <MoodSheet open={sheet === "mood"} onClose={() => setSheet(null)} day={today} mood={checkin.mood} />
       <NoteSheet open={sheet === "note"} onClose={() => setSheet(null)} day={today} saved={note} />
       <MealsSheet open={sheet === "meals"} onClose={() => setSheet(null)} day={today} meals={checkin.meals} />

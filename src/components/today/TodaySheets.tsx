@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { getSettings, setDayNote, setMeal, setMood, setSleep, updateSettings } from "@/lib/actions";
-import { addDays } from "@/lib/dates";
+import { addDays, DEFAULT_TZ, formatDay, todayIn } from "@/lib/dates";
+import { connectHealth, openHealthSettings, syncHealth, useHealth } from "@/lib/healthBridge";
 import { dayIsAway } from "@/lib/streaks";
 import { toast } from "@/lib/toast";
 import { MealPhotos } from "./MealPhotos";
@@ -36,6 +37,7 @@ export function SleepSheet({
   day,
   sleep,
   fromWatch,
+  tz,
 }: {
   open: boolean;
   onClose: () => void;
@@ -43,10 +45,13 @@ export function SleepSheet({
   sleep: number | null;
   /** The hours came from the watch, so they can be 6.75 rather than a button's 7. */
   fromWatch: boolean;
+  /** For reading the watch from here. */
+  tz?: string;
 }) {
   const { t } = useI18n();
   return (
     <Sheet open={open} onClose={onClose} title={t("check.sleep")}>
+      {sleep == null && <SleepFromWatch tz={tz || DEFAULT_TZ} />}
       <p className="mb-3 text-[15px] text-ink-2">{t("check.hours")}</p>
       <div className="grid grid-cols-3 gap-2" role="group" aria-label={t("check.sleep")}>
         {SLEEP.map((s) => {
@@ -77,6 +82,55 @@ export function SleepSheet({
         <p className="tabular mt-3 text-sm text-ink-2">{t("watch.fromWatch", { h: Math.floor(sleep), m: Math.round((sleep % 1) * 60) })}</p>
       )}
     </Sheet>
+  );
+}
+
+/**
+ * Android app only: the watch can fill last night in, so offer that before the buttons.
+ * Not connected yet: one tap asks Health Connect. Connected: say what's missing and let
+ * them read again. Tapping an hour below always works as the fallback.
+ */
+function SleepFromWatch({ tz }: { tz: string }) {
+  const { t } = useI18n();
+  const h = useHealth();
+  const [busy, setBusy] = useState(false);
+  if (!h.native || h.available === false) return null;
+  const run = async (job: () => Promise<unknown>) => {
+    setBusy(true);
+    try {
+      await job();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  let body: string;
+  let action: { label: string; go: () => Promise<unknown> };
+  if (!h.connected) {
+    body = t("sleep.watchHow");
+    action = { label: busy ? t("watch.connecting") : t("sleep.watchConnect"), go: () => connectHealth(tz) };
+  } else if (h.denied.includes("sleep")) {
+    body = t("sleep.watchDenied");
+    action = { label: t("watch.manage"), go: openHealthSettings };
+  } else {
+    const seen = h.sleepSeen;
+    body = !seen
+      ? t("sleep.watchWaiting")
+      : seen.error
+        ? t("sleep.watchError", { err: seen.error })
+        : seen.sessions === 0
+          ? t("sleep.watchNone")
+          : t("sleep.watchLatest", { when: formatDay(todayIn(tz, new Date(seen.latestEnd!)) as Day, { weekday: "long", day: "numeric", month: "short" }) });
+    action = { label: h.syncing || busy ? t("watch.syncing") : t("sleep.watchCheck"), go: () => syncHealth(tz, { force: true }) };
+  }
+  return (
+    <div className="mb-4 rounded-2xl bg-sunken p-4">
+      <p className="text-[15px] text-ink-2">⌚ {body}</p>
+      <Button variant={h.connected ? "soft" : "primary"} className="mt-3 w-full" disabled={busy || h.syncing} onClick={() => void run(action.go)}>
+        {action.label}
+      </Button>
+      {h.error && <p className="mt-2 text-sm text-ink-3">{h.error}</p>}
+    </div>
   );
 }
 
