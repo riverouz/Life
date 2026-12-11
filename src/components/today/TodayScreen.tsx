@@ -16,6 +16,7 @@ import { toast } from "@/lib/toast";
 import { falconReact } from "@/lib/mascot";
 import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
+import { WidgetSync } from "@/lib/widget";
 import { Card, CardTitle, Skeleton, vibrate } from "../ui";
 
 const TONE: Record<HabitStats["status"], Tone> = {
@@ -344,6 +345,7 @@ export function TodayScreen() {
         ring={<DayRing done={closed} total={todos.length} label={t(evening ? "close.evening" : "todo.title")} onDark />}
       />
       <MilestoneOverlay left={daysBetween(today, settings.weddingDate)} prefs={prefs} ready />
+      <WidgetSync wedding={settings.weddingDate} lang={lang} done={closed} total={todos.length} falcon={prefs.falconName || undefined} />
       <ModeChips />
       {daysBetween(today, settings.weddingDate) === 0 && <WeddingDayCard tz={settings.timezone || DEFAULT_TZ} />}
 
