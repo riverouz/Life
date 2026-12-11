@@ -2,7 +2,7 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
-import { updateSettings } from "@/lib/actions";
+import { logWeight, updateSettings } from "@/lib/actions";
 import type { Settings } from "@/lib/db";
 import { db } from "@/lib/db";
 import { daysBetween, formatDay, type Day } from "@/lib/dates";
@@ -33,6 +33,7 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
   const [name, setName] = useState(prefs.myName);
   const [date, setDate] = useState(settings.weddingDate);
   const [goal, setGoal] = useState(settings.goalWeightKg != null ? String(settings.goalWeightKg) : "");
+  const [nowKg, setNowKg] = useState("");
   const falcon = prefs.falconName.trim() || t("falcon.name");
   const left = Math.max(0, daysBetween(today, date));
 
@@ -46,10 +47,19 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
   };
   const saveGoals = () => {
     const kg = Number(goal.replace(",", "."));
-    void updateSettings({
-      weddingDate: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : settings.weddingDate,
-      goalWeightKg: goal.trim() === "" ? settings.goalWeightKg : Number.isFinite(kg) && kg >= 20 && kg <= 400 ? Math.round(kg * 10) / 10 : settings.goalWeightKg,
-    });
+    const now = Number(nowKg.replace(",", "."));
+    const nowOk = nowKg.trim() !== "" && Number.isFinite(now) && now >= 20 && now <= 400;
+    const rounded = Math.round(now * 10) / 10;
+    void (async () => {
+      // One settings write, so nothing races. The first weigh-in is the plan's starting line.
+      const first = nowOk && (await db.weights.filter((w) => !w.deleted).count()) === 0;
+      await updateSettings({
+        weddingDate: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : settings.weddingDate,
+        goalWeightKg: goal.trim() === "" ? settings.goalWeightKg : Number.isFinite(kg) && kg >= 20 && kg <= 400 ? Math.round(kg * 10) / 10 : settings.goalWeightKg,
+        ...(first ? { startWeightKg: rounded } : {}),
+      });
+      if (nowOk) await logWeight(today, rounded);
+    })();
     go(3);
   };
   const finish = () => {
@@ -129,6 +139,21 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
             </label>
             <label className="welcome-field">
               <span>
+                {t("wel.now")} <em>{t("set.optional")}</em>
+              </span>
+              <span className="relative block">
+                <input
+                  inputMode="decimal"
+                  value={nowKg}
+                  onChange={(e) => setNowKg(e.target.value.replace(/[^\d.,]/g, "").slice(0, 5))}
+                  placeholder={String(settings.startWeightKg)}
+                  className="welcome-input pe-12"
+                />
+                <span className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-[15px] font-bold opacity-70">kg</span>
+              </span>
+            </label>
+            <label className="welcome-field">
+              <span>
                 {t("set.goalW")} <em>{t("set.optional")}</em>
               </span>
               <span className="relative block">
@@ -136,7 +161,7 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
                   inputMode="decimal"
                   value={goal}
                   onChange={(e) => setGoal(e.target.value.replace(/[^\d.,]/g, "").slice(0, 5))}
-                  placeholder={String(Math.round(settings.startWeightKg * 0.9))}
+                  placeholder={String(Math.round((Number(nowKg.replace(",", ".")) || settings.startWeightKg) * 0.9))}
                   className="welcome-input pe-12"
                 />
                 <span className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-[15px] font-bold opacity-70">kg</span>

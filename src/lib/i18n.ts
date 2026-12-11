@@ -725,6 +725,7 @@ const COPY = {
   "wel.name": { en: "What should I call you?", ar: "شنو أصيحلك؟" },
   "wel.nameBody": { en: "Just for the greeting. It stays on this phone.", ar: "بس للتحية. يبقى بهالموبايل." },
   "wel.next": { en: "Next", ar: "التالي" },
+  "wel.now": { en: "Weight today", ar: "وزنك اليوم" },
   "wel.skip": { en: "Skip", ar: "عبّر" },
   "wel.back": { en: "Back", ar: "رجوع" },
   "wel.goals": { en: "The big day, and the goal", ar: "اليوم الكبير، والهدف" },
