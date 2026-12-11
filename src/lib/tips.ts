@@ -21,7 +21,7 @@ export const TIPS: Record<TipTab, Tip[]> = {
     { en: "A ten-minute walk outside resets a heavy mood better than scrolling.", ar: "مشية عشر دقايق برّا تصفّي المزاج أحسن من التقليب بالموبايل." },
     { en: "Call someone who makes you laugh. Good company is part of getting ready too.", ar: "اتصل بأحد يضحكك. اللمّة الحلوة جزء من التحضير هم." },
     { en: "When a worry repeats, ask: can I do something about it today? If not, park it.", ar: "إذا رجع نفس القلق، اسأل: أگدر أسوي شي بيه اليوم؟ إذا لا، أجّله." },
-    { en: "Write one thing you're grateful for about her. Maybe tell her too.", ar: "اكتب شي واحد ممنون منه بيها. وممكن تگلها هم." },
+    { en: "Write one thing you're grateful for about her. Maybe tell her too.", ar: "اكتب شي واحد تحبه بيها، ويمكن تگلها إياه هم." },
   ],
   sleep: [
     { en: "Same wake-up time every day, even Fridays. It's the strongest sleep habit there is.", ar: "نفس وقت الگعدة كل يوم، حتى الجمعة. هاي أقوى عادة للنوم." },
