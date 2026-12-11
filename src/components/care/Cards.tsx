@@ -19,7 +19,7 @@ import { putEntry, removeEntry, updatePrefs } from "@/lib/entries";
 import { suppTip } from "@/lib/suppTips";
 import { useCheckins, useDoneDays, useEntries, useHabits, usePrefs, useSettings, useWater } from "@/lib/hooks";
 import { vibrate } from "@/lib/haptics";
-import type { Key } from "@/lib/i18n";
+import { displayName, type Key } from "@/lib/i18n";
 import { falconReact } from "@/lib/mascot";
 import { useI18n } from "@/lib/useI18n";
 import { LOW, readStock, servingsLeft } from "@/lib/supply";
@@ -375,7 +375,7 @@ export function SupplementShelf({ today }: { today: Day }) {
                 className={`press relative flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl p-2 text-center text-[12px] font-semibold ${on ? "bg-body text-white on-fill" : "bg-body-soft text-body"}`}
               >
                 <span className="text-3xl" aria-hidden>{s.emoji}</span>
-                <span className="line-clamp-2 leading-tight">{s.name}</span>
+                <span className="line-clamp-2 leading-tight">{displayName(s.name, lang)}</span>
                 {streak > 1 && <span className="tabular text-[11px] opacity-80">🔥 {streak}</span>}
                 {rest !== null && (
                   <span className={`supply-pill tabular ${rest <= LOW ? "supply-low" : ""}`}>{t("supply.left", { n: rest })}</span>
@@ -391,7 +391,7 @@ export function SupplementShelf({ today }: { today: Day }) {
           {t("supply.low", {
             names: supps
               .filter((s) => (left(s.id) ?? LOW + 1) <= LOW)
-              .map((s) => s.name)
+              .map((s) => displayName(s.name, lang))
               .join(lang === "ar" ? "، " : ", "),
           })}
         </p>
@@ -412,7 +412,7 @@ export function SupplementShelf({ today }: { today: Day }) {
                 <li key={s.id} className="flex gap-2 text-[13.5px] leading-snug">
                   <span aria-hidden>{s.emoji}</span>
                   <span>
-                    <span className="font-semibold">{s.name}: </span>
+                    <span className="font-semibold">{displayName(s.name, lang)}: </span>
                     <span className="text-ink-2">{lang === "ar" ? tip.ar : tip.en}</span>
                   </span>
                 </li>
@@ -426,7 +426,7 @@ export function SupplementShelf({ today }: { today: Day }) {
         <p className="mb-3 text-[14px] leading-snug text-ink-2">{t("supply.lead")}</p>
         <ul className="space-y-2">
           {supps.map((s) => (
-            <SupplyRow key={s.id} name={s.name} emoji={s.emoji} id={s.id} today={today} left={left(s.id)} />
+            <SupplyRow key={s.id} name={displayName(s.name, lang)} emoji={s.emoji} id={s.id} today={today} left={left(s.id)} />
           ))}
         </ul>
       </Sheet>

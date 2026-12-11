@@ -7,6 +7,7 @@ import { formatDay, type Day } from "@/lib/dates";
 import { addRest, mmss, startRest, stopRest, useRest } from "@/lib/restTimer";
 import { kg, prefill, sessionsFor, summarize, topWeight, weightLabel } from "@/lib/workouts";
 import { Icon } from "../Icon";
+import { displayName } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Sheet, vibrate } from "../ui";
 import { RestRing } from "./RestRing";
@@ -24,8 +25,9 @@ export function SetSheet({
   onClose: () => void;
   onEdit: (m: Machine) => void;
 }) {
+  const { lang } = useI18n();
   return (
-    <Sheet open={!!machine} onClose={onClose} title={machine ? `${machine.emoji} ${machine.name}` : ""}>
+    <Sheet open={!!machine} onClose={onClose} title={machine ? `${machine.emoji} ${displayName(machine.name, lang)}` : ""}>
       {machine && <SetForm key={machine.id} machine={machine} sets={sets} today={today} onEdit={() => onEdit(machine)} />}
     </Sheet>
   );

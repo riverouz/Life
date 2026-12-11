@@ -692,6 +692,7 @@ const COPY = {
   "tag.food": { en: "Food", ar: "أكل" },
   "tag.money": { en: "Money", ar: "فلوس" },
   "tag.friends": { en: "Friends", ar: "أصدقاء" },
+  "rem.due": { en: "Due now.", ar: "هسه وقتها." },
   "wel.aria": { en: "Welcome", ar: "أهلاً" },
   "wel.hi": { en: "Hi, I'm {name}.", ar: "هلا، آني {name}." },
   "wel.hiBody": { en: "I'll fly with you every day until {date}. Water, sleep, weight, the gym and the nerves. One small step at a time.", ar: "راح أطير وياك كل يوم لحد {date}. الماي والنوم والوزن والجم والتوتر. خطوة صغيرة كل مرة." },

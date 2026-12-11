@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { addMachine, MACHINE_SUGGESTIONS, updateMachine } from "@/lib/actions";
 import type { Machine, MachineKind } from "@/lib/db";
+import { displayName } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Sheet } from "../ui";
 
@@ -21,6 +22,7 @@ export function MachineSheet({ state, onClose, existing }: { state: MachineSheet
 
 /** One-tap chips for kit you haven't added yet. Shared with the empty state. */
 export function MachineSuggestions({ existing, onAdded }: { existing: Machine[]; onAdded?: () => void }) {
+  const { lang } = useI18n();
   const taken = new Set(existing.map((m) => m.name.toLowerCase()));
   const left = MACHINE_SUGGESTIONS.filter((s) => !taken.has(s.name.toLowerCase()));
   if (!left.length) return null;
@@ -38,7 +40,7 @@ export function MachineSuggestions({ existing, onAdded }: { existing: Machine[];
           <span className="text-2xl" aria-hidden>
             {s.emoji}
           </span>
-          {s.name}
+          {displayName(s.name, lang)}
         </button>
       ))}
     </div>

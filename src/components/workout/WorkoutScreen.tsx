@@ -9,6 +9,7 @@ import { mmss, stopRest, useRest } from "@/lib/restTimer";
 import { isRecordToday, kg, lastSessionBefore, sessionsFor, summarize, topWeight, volumeKg, weekGym, workoutDays } from "@/lib/workouts";
 import { GymDays } from "../GymDays";
 import { Icon } from "../Icon";
+import { displayName } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, PageHeader, Skeleton } from "../ui";
 import { PhaseCard } from "./PhaseCard";
@@ -127,7 +128,7 @@ export function WorkoutScreen() {
             {formatDay(previous.day, { weekday: "long", day: "numeric", month: "short" })}
             {[...new Set(previousSets.map((s) => s.machineId))].map((id) => {
               const m = byId.get(id);
-              return m ? ` · ${m.emoji} ${m.name}` : "";
+              return m ? ` · ${m.emoji} ${displayName(m.name, lang)}` : "";
             })}
           </p>
           <Button
@@ -154,7 +155,7 @@ export function WorkoutScreen() {
                   <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sunken text-xl" aria-hidden>
                     {m.emoji}
                   </span>
-                  <span className="min-w-0 flex-1 font-semibold">{m.name}</span>
+                  <span className="min-w-0 flex-1 font-semibold">{displayName(m.name, lang)}</span>
                   <span className="tabular text-end text-sm font-semibold">{summarize(todaySets.filter((s) => s.machineId === id), m.kind, lang)}</span>
                 </li>
               );
@@ -213,7 +214,7 @@ export function WorkoutScreen() {
                     const m = byId.get(id);
                     return m ? (
                       <p key={id} className="tabular text-[15px] text-ink-2">
-                        {m.emoji} {m.name}: {summarize(daySets.filter((s) => s.machineId === id), m.kind, lang)}
+                        {m.emoji} {displayName(m.name, lang)}: {summarize(daySets.filter((s) => s.machineId === id), m.kind, lang)}
                       </p>
                     ) : null;
                   })}
@@ -287,7 +288,7 @@ function MachineTile({ machine, sets, today, onOpen }: { machine: Machine; sets:
           </span>
           {record && <span className="btn-gold rounded-full px-2 py-1 text-xs font-bold">🏆 {t("gym.pr")}</span>}
         </span>
-        <span className="leading-tight font-semibold">{machine.name}</span>
+        <span className="leading-tight font-semibold">{displayName(machine.name, lang)}</span>
         <span className="tabular text-xs text-ink-2">
           {todays
             ? machine.kind === "cardio"

@@ -10,6 +10,7 @@ import { bedtimeFor, nowMinIn, waterWindowOpen, windDown } from "@/lib/care";
 import { savePushSubscription } from "@/lib/push";
 import { standDue } from "@/lib/stand";
 import { isDue, scheduleOf } from "@/lib/schedule";
+import { displayName, getStoredLang, t as tr } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 
 const CATCH_UP_MS = 20 * 60 * 1000;
@@ -136,8 +137,8 @@ async function armAhead(
   }
   for (const job of jobs.slice(0, 24)) {
     try {
-      await reg.showNotification(`${job.habit.emoji} ${job.habit.name}`.trim(), {
-        body: "Due now.",
+      await reg.showNotification(`${job.habit.emoji} ${displayName(job.habit.name, getStoredLang())}`.trim(), {
+        body: tr(getStoredLang(), "rem.due"),
         tag: `life-${job.habit.id}-${job.day}`,
         showTrigger: new Trigger(job.when.getTime()),
       } as NotificationOptions);
@@ -172,18 +173,18 @@ async function ping(habit: Habit, day: Day) {
   } catch {
     return;
   }
-  const title = `${habit.emoji} ${habit.name}`.trim();
+  const title = `${habit.emoji} ${displayName(habit.name, getStoredLang())}`.trim();
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     if (reg) {
-      await reg.showNotification(title, { body: "Due now.", tag });
+      await reg.showNotification(title, { body: tr(getStoredLang(), "rem.due"), tag });
       return;
     }
   } catch {
     // Fall through to the page notification.
   }
   try {
-    new Notification(title, { body: "Due now.", tag });
+    new Notification(title, { body: tr(getStoredLang(), "rem.due"), tag });
   } catch {
     // Permission can change between the check and the call.
   }

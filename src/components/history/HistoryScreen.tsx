@@ -36,7 +36,7 @@ function workoutLine(day: Day, sets: WorkoutSet[], byId: ReadonlyMap<string, Mac
   return ids
     .map((id) => {
       const m = byId.get(id);
-      return m ? `${m.emoji} ${m.name} ${summarize(daySets.filter((s) => s.machineId === id), m.kind, lang)}` : null;
+      return m ? `${m.emoji} ${displayName(m.name, lang)} ${summarize(daySets.filter((s) => s.machineId === id), m.kind, lang)}` : null;
     })
     .filter(Boolean)
     .join(" · ");
