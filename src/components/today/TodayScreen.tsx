@@ -18,6 +18,7 @@ import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
 import { WidgetSync } from "@/lib/widget";
 import { ChallengeCard } from "./ChallengeCard";
+import { WhatsNew } from "./WhatsNew";
 import { Card, CardTitle, Skeleton, vibrate } from "../ui";
 
 const TONE: Record<HabitStats["status"], Tone> = {
@@ -348,6 +349,7 @@ export function TodayScreen() {
       <MilestoneOverlay left={daysBetween(today, settings.weddingDate)} prefs={prefs} ready />
       <WidgetSync wedding={settings.weddingDate} lang={lang} done={closed} total={todos.length} falcon={prefs.falconName || undefined} />
       <ModeChips />
+      <WhatsNew />
       {daysBetween(today, settings.weddingDate) === 0 && <WeddingDayCard tz={settings.timezone || DEFAULT_TZ} />}
 
       <SaturdayCard />

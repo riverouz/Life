@@ -1,0 +1,83 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { getPrefs, markSeen } from "@/lib/entries";
+import type { Key } from "@/lib/i18n";
+import { useI18n } from "@/lib/useI18n";
+import { Falcon } from "../mascot/Falcon";
+import { Sheet } from "../ui";
+
+const ID = "whatsnew-2026-12-11";
+
+/** Where each new thing lives; the seg value opens the right tab there. */
+const ITEMS: { emoji: string; key: string; href: "/" | "/care" | "/weight" | "/history" | "/settings"; seg?: [string, string] }[] = [
+  { emoji: "🦅", key: "falcon", href: "/settings", seg: ["settings", "you"] },
+  { emoji: "🏆", key: "challenge", href: "/" },
+  { emoji: "↗️", key: "share", href: "/" },
+  { emoji: "🍽️", key: "fuel", href: "/care", seg: ["care", "fuel"] },
+  { emoji: "💈", key: "groom", href: "/care", seg: ["care", "groom"] },
+  { emoji: "📸", key: "body", href: "/weight", seg: ["body", "photos"] },
+  { emoji: "🪺", key: "nest", href: "/history", seg: ["history", "nest"] },
+  { emoji: "🌙", key: "modes", href: "/settings", seg: ["settings", "you"] },
+  { emoji: "📱", key: "widget", href: "/" },
+];
+
+let checked = false;
+
+/** Once, after the big update: what's new and where to find it. */
+export function WhatsNew() {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (checked) return;
+    checked = true;
+    void getPrefs().then((p) => {
+      if (!p.seen.includes(ID)) setOpen(true);
+    });
+  }, []);
+
+  const close = () => {
+    setOpen(false);
+    void markSeen(ID);
+  };
+
+  return (
+    <Sheet open={open} onClose={close} title={t("new.title")}>
+      <div className="flex items-center gap-3">
+        <Falcon mood="cheer" size={72} hop={1} />
+        <p className="text-[15px] leading-snug text-ink-2">{t("new.lead")}</p>
+      </div>
+      <ul className="mt-4 space-y-1.5">
+        {ITEMS.map((item) => (
+          <li key={item.key}>
+            <Link
+              href={item.href}
+              onClick={() => {
+                if (item.seg) {
+                  try {
+                    sessionStorage.setItem(`seg-${item.seg[0]}`, item.seg[1]);
+                  } catch {}
+                }
+                close();
+              }}
+              className="press flex items-center gap-3 rounded-2xl bg-sunken px-3 py-2.5"
+            >
+              <span className="text-2xl" aria-hidden>
+                {item.emoji}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[15px] font-bold">{t(`new.${item.key}` as Key)}</span>
+                <span className="block text-[13px] text-ink-2">{t(`new.${item.key}.sub` as Key)}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={close} className="press mt-4 min-h-12 w-full rounded-2xl bg-accent px-5 font-bold text-accent-ink">
+        {t("new.go")}
+      </button>
+    </Sheet>
+  );
+}
