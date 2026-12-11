@@ -5,6 +5,9 @@ import { TipStrip } from "./care/Tip";
 import { NervesCard } from "./care/Wedding";
 import { FlightPath } from "./history/FlightPath";
 import { PhaseCard } from "./workout/PhaseCard";
+import { Welcome } from "./today/Welcome";
+import { DEFAULT_SETTINGS } from "@/lib/actions";
+import { DEFAULT_PREFS } from "@/lib/prefs";
 
 // Server-renders small cards that take plain props, to catch crashes and missing copy.
 describe("cards render", () => {
@@ -37,5 +40,13 @@ describe("cards render", () => {
       expect(html.length).toBeGreaterThan(100);
       expect(html).not.toMatch(/(feast|nerves|portion|dish)\.[a-z]/);
     }
+  });
+  it("welcome opens on the hello step", () => {
+    const html = renderToStaticMarkup(
+      <Welcome settings={{ ...DEFAULT_SETTINGS, journeyStart: "2026-12-01", updatedAt: "", dirty: 0 }} prefs={DEFAULT_PREFS} today="2026-12-11" />,
+    );
+    expect(html).toContain("Hi, I&#x27;m Saqr.");
+    expect(html).toContain("27 March 2027");
+    expect(html).not.toMatch(/wel\.[a-z]/);
   });
 });

@@ -1,0 +1,183 @@
+"use client";
+
+import { useLiveQuery } from "dexie-react-hooks";
+import { useState } from "react";
+import { updateSettings } from "@/lib/actions";
+import type { Settings } from "@/lib/db";
+import { db } from "@/lib/db";
+import { daysBetween, formatDay, type Day } from "@/lib/dates";
+import { updatePrefs } from "@/lib/entries";
+import { vibrate } from "@/lib/haptics";
+import { applyLocale } from "@/lib/i18n";
+import { falconOutfit } from "@/lib/journey";
+import { falconReact } from "@/lib/mascot";
+import { normalizePrefs, type Prefs } from "@/lib/prefs";
+import { useI18n } from "@/lib/useI18n";
+import { Falcon } from "../mascot/Falcon";
+
+const SEEN = "welcome";
+
+/** True once we know this phone hasn't met Saqr yet. Undefined-safe: false while loading. */
+export function useWelcomeDue(): boolean {
+  const seen = useLiveQuery(async () => {
+    const e = await db.entries.get("prefs");
+    return e && !e.deleted ? normalizePrefs(e.data).seen.includes(SEEN) : false;
+  }, []);
+  return seen === false;
+}
+
+/** First open: Saqr says hello, learns your name, checks the date and the goal, then gets out of the way. */
+export function Welcome({ settings, prefs, today }: { settings: Settings; prefs: Prefs; today: Day }) {
+  const { t, lang } = useI18n();
+  const [step, setStep] = useState(0);
+  const [name, setName] = useState(prefs.myName);
+  const [date, setDate] = useState(settings.weddingDate);
+  const [goal, setGoal] = useState(settings.goalWeightKg != null ? String(settings.goalWeightKg) : "");
+  const falcon = prefs.falconName.trim() || t("falcon.name");
+  const left = Math.max(0, daysBetween(today, date));
+
+  const go = (n: number) => {
+    vibrate("tick");
+    setStep(n);
+  };
+  const saveName = () => {
+    void updatePrefs({ myName: name.trim().slice(0, 40) });
+    go(2);
+  };
+  const saveGoals = () => {
+    const kg = Number(goal.replace(",", "."));
+    void updateSettings({
+      weddingDate: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : settings.weddingDate,
+      goalWeightKg: goal.trim() === "" ? settings.goalWeightKg : Number.isFinite(kg) && kg >= 20 && kg <= 400 ? Math.round(kg * 10) / 10 : settings.goalWeightKg,
+    });
+    go(3);
+  };
+  const finish = () => {
+    vibrate("done");
+    void updatePrefs((p) => ({ seen: [...new Set([...p.seen, SEEN])] }));
+    falconReact("pet");
+  };
+
+  return (
+    <div className="welcome night" role="dialog" aria-modal="true" aria-label={t("wel.aria")}>
+      <span className="sky-moon" aria-hidden />
+      <div className="welcome-dots" aria-hidden>
+        {[0, 1, 2, 3].map((n) => (
+          <i key={n} data-on={n === step ? "1" : n < step ? "past" : "0"} />
+        ))}
+      </div>
+      <div key={step} className="welcome-step">
+        <div className="fly-in mx-auto w-fit">
+          <Falcon mood={step === 3 ? "cheer" : step === 2 ? "focus" : "happy"} outfit={falconOutfit(left)} size={step === 0 ? 150 : 118} hop={step} hat={prefs.accessory} />
+        </div>
+
+        {step === 0 && (
+          <>
+            <h2 className="welcome-title">{t("wel.hi", { name: falcon })}</h2>
+            <p className="welcome-body">{t("wel.hiBody", { date: formatDay(settings.weddingDate, { day: "numeric", month: "long", year: "numeric" }) })}</p>
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              {(["en", "ar"] as const).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={lang === code}
+                  onClick={() => {
+                    vibrate("tick");
+                    applyLocale(code);
+                    void updateSettings({ language: code });
+                  }}
+                  className={`press welcome-pill ${lang === code ? "is-on" : ""}`}
+                >
+                  {code === "en" ? "English" : "العربية"}
+                </button>
+              ))}
+            </div>
+            <button type="button" autoFocus className="press welcome-go" onClick={() => go(1)}>
+              {t("wel.start")}
+            </button>
+          </>
+        )}
+
+        {step === 1 && (
+          <>
+            <h2 className="welcome-title">{t("wel.name")}</h2>
+            <p className="welcome-body">{t("wel.nameBody")}</p>
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && saveName()}
+              autoFocus
+              maxLength={40}
+              autoComplete="given-name"
+              placeholder={t("fal.myNamePh")}
+              aria-label={t("wel.name")}
+              className="welcome-input"
+            />
+            <button type="button" className="press welcome-go" onClick={saveName}>
+              {name.trim() ? t("wel.next") : t("wel.skip")}
+            </button>
+          </>
+        )}
+
+        {step === 2 && (
+          <>
+            <h2 className="welcome-title">{t("wel.goals")}</h2>
+            <p className="welcome-body">{t("wel.goalsBody")}</p>
+            <label className="welcome-field">
+              <span>{t("set.wedding")}</span>
+              <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="welcome-input" />
+            </label>
+            <label className="welcome-field">
+              <span>
+                {t("set.goalW")} <em>{t("set.optional")}</em>
+              </span>
+              <span className="relative block">
+                <input
+                  inputMode="decimal"
+                  value={goal}
+                  onChange={(e) => setGoal(e.target.value.replace(/[^\d.,]/g, "").slice(0, 5))}
+                  placeholder={String(Math.round(settings.startWeightKg * 0.9))}
+                  className="welcome-input pe-12"
+                />
+                <span className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-[15px] font-bold opacity-70">kg</span>
+              </span>
+            </label>
+            <button type="button" className="press welcome-go" onClick={saveGoals}>
+              {t("wel.next")}
+            </button>
+          </>
+        )}
+
+        {step === 3 && (
+          <>
+            <p className="figure gold-text digit-roll mt-1 text-[5rem] leading-none font-extrabold tracking-[-0.05em]">{left}</p>
+            <h2 className="welcome-title mt-1">{t(name.trim() ? "wel.ready" : "wel.readyNo", { name: name.trim() })}</h2>
+            <ul className="welcome-tips">
+              <li>
+                <span aria-hidden>🦅</span>
+                {t("wel.tip1", { name: falcon })}
+              </li>
+              <li>
+                <span aria-hidden>✅</span>
+                {t("wel.tip2")}
+              </li>
+              <li>
+                <span aria-hidden>💧</span>
+                {t("wel.tip3")}
+              </li>
+            </ul>
+            <button type="button" autoFocus className="press welcome-go" onClick={finish}>
+              {t("wel.fly")}
+            </button>
+          </>
+        )}
+
+        {step > 0 && step < 3 && (
+          <button type="button" className="press welcome-back" onClick={() => go(step - 1)}>
+            {t("wel.back")}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

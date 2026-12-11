@@ -48,6 +48,7 @@ import { TodoList, type Tone, type TodoItem } from "./TodoList";
 import { ModeChips } from "../settings/ModesCard";
 import { NewYearCard } from "./NewYearCard";
 import { WeddingDayCard } from "./WeddingDay";
+import { useWelcomeDue, Welcome } from "./Welcome";
 import { checklist, dayScore, withModes, type ChecklistConfig, type ChecklistInput, type DayFacts, type TodoBase } from "@/lib/todo";
 
 const NO_FACTS: DayFacts = { sleep: false, weight: false, water: 0, stand: 0, meals: 0, mood: false, note: false };
@@ -95,6 +96,7 @@ export function TodayScreen() {
   const [sheet, setSheet] = useState<TodaySheet>(null);
   const weekDays = today ? Array.from({ length: 7 }, (_, i) => addDays(weekStartOf(today), i)) : null;
   const weekFacts = useDayFacts(weekDays);
+  const welcome = useWelcomeDue();
 
   if (!today || !settings || !lists || !doneDays || !weights || !checkin || !sets) {
     return (
@@ -363,7 +365,8 @@ export function TodayScreen() {
         dateLabel={formatDay(today, { weekday: "long", day: "numeric", month: "long" })}
         ring={<DayRing done={closed} total={todos.length} label={t(evening ? "close.evening" : "todo.title")} onDark />}
       />
-      <MilestoneOverlay left={daysBetween(today, settings.weddingDate)} prefs={prefs} ready wedding={settings.weddingDate} />
+      {welcome && <Welcome settings={settings} prefs={prefs} today={today} />}
+      <MilestoneOverlay left={daysBetween(today, settings.weddingDate)} prefs={prefs} ready={!welcome} wedding={settings.weddingDate} />
       <WidgetSync wedding={settings.weddingDate} lang={lang} done={closed} total={todos.length} falcon={prefs.falconName || undefined} />
       <ModeChips />
       <WhatsNew />
