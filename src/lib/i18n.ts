@@ -692,6 +692,7 @@ const COPY = {
   "tag.food": { en: "Food", ar: "أكل" },
   "tag.money": { en: "Money", ar: "فلوس" },
   "tag.friends": { en: "Friends", ar: "أصدقاء" },
+  "sync.errorSafe": { en: "Couldn't sync this time. Everything is still saved on this phone.", ar: "ما اننسخ هالمرة. كل شي بعده محفوظ بهذا الموبايل." },
   "sync.badCode": { en: "That code didn't work. It may have expired, so ask for a new one.", ar: "الرمز ما اشتغل. يمكن انتهى، اطلب رمز جديد." },
   "sync.noNet": { en: "No internet right now. Try again once you're online.", ar: "ماكو نت هسه. جرّب من يرجع النت." },
   "sync.failed": { en: "Sign-in didn't work. Try again in a minute.", ar: "الدخول ما زبط. جرّب بعد دقيقة." },

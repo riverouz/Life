@@ -48,7 +48,7 @@ function SignedIn({ email, pending }: { email: string; pending: number }) {
       : sync.phase === "offline"
         ? t("sync.offline")
         : sync.phase === "error"
-          ? t("sync.error", { error: sync.error ?? "" })
+          ? t("sync.errorSafe")
           : sync.lastSyncedAt
             ? t("sync.synced", { when: ago(sync.lastSyncedAt, t) })
             : t("sync.ready");
@@ -61,6 +61,12 @@ function SignedIn({ email, pending }: { email: string; pending: number }) {
         {status}
         {pending > 0 && sync.phase !== "syncing" && t(pending === 1 ? "sync.waiting" : "sync.waitings", { n: pending })}
       </p>
+      {/* The technical reason, small and left-to-right, for whoever looks after the server. */}
+      {sync.phase === "error" && sync.error && (
+        <p className="text-xs break-words text-ink-3" dir="ltr">
+          {sync.error}
+        </p>
+      )}
       <div className="flex gap-2">
         <Button variant="soft" className="flex-1" onClick={requestSync} disabled={sync.phase === "syncing"}>
           {t("sync.now")}
