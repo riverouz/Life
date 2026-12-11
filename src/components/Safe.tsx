@@ -4,9 +4,9 @@ import { Component, type ReactNode } from "react";
 
 /**
  * Wraps one optional card. If that card throws, it quietly disappears and the
- * rest of the screen keeps working. The error still reaches the console.
+ * rest of the screen keeps working (or a simpler fallback shows). The error still reaches the console.
  */
-export class Safe extends Component<{ children: ReactNode; name?: string }, { failed: boolean }> {
+export class Safe extends Component<{ children: ReactNode; name?: string; fallback?: ReactNode }, { failed: boolean }> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
@@ -18,6 +18,6 @@ export class Safe extends Component<{ children: ReactNode; name?: string }, { fa
   }
 
   render() {
-    return this.state.failed ? null : this.props.children;
+    return this.state.failed ? (this.props.fallback ?? null) : this.props.children;
   }
 }

@@ -41,6 +41,7 @@ import { WatchCard } from "./WatchCard";
 import { useHealth } from "@/lib/healthBridge";
 import { SaturdayCard } from "./SaturdayCard";
 import { HomeHero } from "./HomeHero";
+import { PlainList } from "./PlainList";
 import { WeeklyReport } from "../care/WeeklyReport";
 import { MilestoneOverlay } from "./MilestoneOverlay";
 import { MealsSheet, MoodSheet, NoteSheet, SleepSheet, type TodaySheet } from "./TodaySheets";
@@ -356,20 +357,27 @@ export function TodayScreen() {
 
   return (
     <div className="stage space-y-4">
-      <HomeHero
-        settings={settings}
-        prefs={prefs}
-        today={today}
-        hour={hourIn(settings.timezone || DEFAULT_TZ)}
-        score={todos.length ? closed / todos.length : 0}
-        latestKg={latest?.weightKg}
-        greeting={withName(t(occasion ? (`greet.${occasion}` as Key) : greetingKey(hourIn(settings.timezone || DEFAULT_TZ))), prefs.myName, lang)}
-        dateLabel={formatDay(today, { weekday: "long", day: "numeric", month: "long" })}
-        stars={todos.map((i) => i.done)}
-        sleep={checkin.sleep}
-        water={waterCount}
-        sinceWeigh={latest ? daysBetween(latest.day, today) : null}
-      />
+      <Safe
+        name="HomeHero"
+        fallback={
+          <p className="figure gold-text pt-6 text-6xl font-extrabold">{Math.max(0, daysBetween(today, settings.weddingDate))}</p>
+        }
+      >
+        <HomeHero
+          settings={settings}
+          prefs={prefs}
+          today={today}
+          hour={hourIn(settings.timezone || DEFAULT_TZ)}
+          score={todos.length ? closed / todos.length : 0}
+          latestKg={latest?.weightKg}
+          greeting={withName(t(occasion ? (`greet.${occasion}` as Key) : greetingKey(hourIn(settings.timezone || DEFAULT_TZ))), prefs.myName, lang)}
+          dateLabel={formatDay(today, { weekday: "long", day: "numeric", month: "long" })}
+          stars={todos.map((i) => i.done)}
+          sleep={checkin.sleep}
+          water={waterCount}
+          sinceWeigh={latest ? daysBetween(latest.day, today) : null}
+        />
+      </Safe>
       {welcome && <Welcome settings={settings} prefs={prefs} today={today} />}
       {/* A milestone waits for the welcome and the what's new sheet, so two overlays never stack. */}
       <MilestoneOverlay left={daysBetween(today, settings.weddingDate)} prefs={prefs} ready={!welcome && prefs.seen.includes(WHATS_NEW_ID)} wedding={settings.weddingDate} />
@@ -403,14 +411,16 @@ export function TodayScreen() {
 
       {lists.habits.length === 0 && <p className="px-1 text-[15px] text-ink-2">{t("habits.empty")}</p>}
 
-      <TodoList
-        items={todos}
-        nowHHMM={hhmmIn(settings.timezone || DEFAULT_TZ)}
-        hour={hourIn(settings.timezone || DEFAULT_TZ)}
-        notToday={null}
-        week={week}
-        today={today}
-      />
+      <Safe name="TodoList" fallback={<PlainList items={todos} />}>
+        <TodoList
+          items={todos}
+          nowHHMM={hhmmIn(settings.timezone || DEFAULT_TZ)}
+          hour={hourIn(settings.timezone || DEFAULT_TZ)}
+          notToday={null}
+          week={week}
+          today={today}
+        />
+      </Safe>
 
       <Safe name="ChallengeCard"><ChallengeCard today={today} /></Safe>
       <Safe name="MonthAgoCard"><MonthAgoCard today={today} /></Safe>

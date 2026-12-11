@@ -6,6 +6,14 @@ import { falconReact, type Reaction } from "./mascot";
  */
 export function flySpark(from: Element | null | undefined, kind: Reaction) {
   if (typeof window === "undefined") return;
+  try {
+    launch(from, kind);
+  } catch {
+    falconReact(kind);
+  }
+}
+
+function launch(from: Element | null | undefined, kind: Reaction) {
   const to = document.getElementById("saqr");
   const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   if (!from || !to || still || typeof (to as HTMLElement).animate !== "function") {

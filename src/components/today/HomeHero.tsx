@@ -160,7 +160,7 @@ export function HomeHero({
   const scene = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = scene.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (!el || typeof IntersectionObserver === "undefined" || typeof el.toggleAttribute !== "function") return;
     let seen = true;
     const sync = () => el.toggleAttribute("data-away", !seen || document.hidden);
     const io = new IntersectionObserver(([e]) => {
