@@ -39,7 +39,7 @@ export function bodyAt(hour: number, minute = 30): { sun: boolean; x: number; y:
   const h = hour + minute / 60;
   const sun = h >= 6 && h < 18;
   const t = sun ? (h - 6) / 12 : ((h + 6) % 24) / 12;
-  return { sun, x: 8 + 84 * t, y: 62 - 50 * Math.sin(Math.PI * t) };
+  return { sun, x: 10 + 80 * t, y: 74 - 38 * Math.sin(Math.PI * t) };
 }
 
 /** One star per item on today's list, on an arc over Saqr. Pure, so it can be tested. */

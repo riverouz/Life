@@ -811,7 +811,7 @@ const COPY = {
   "wel.ready": { en: "Days to go. Ready, {name}?", ar: "يوم باقي. جاهز يا {name}؟" },
   "wel.readyNo": { en: "Days to go. Ready?", ar: "يوم باقي. جاهز؟" },
   "wel.tip1": { en: "Tap {name} any time. He likes it.", ar: "اضغط على {name} بأي وقت. يحبها." },
-  "wel.tip2": { en: "Tick your list on Today. Small wins add up.", ar: "علّم قائمتك باليوم. الإنجازات الصغيرة تتجمّع." },
+  "wel.tip2": { en: "Hold a habit to finish it. Each one lights a star.", ar: "دوس على العادة وخليك ماسك حتى تخلصها. كل وحدة تضوّي نجمة." },
   "wel.tip3": { en: "Care has water, sleep, food and the calm corner.", ar: "بالعناية: الماي والنوم والأكل وركن الهدوء." },
   "wel.fly": { en: "Let's fly", ar: "يلّا نطير" },
   "fal.again": { en: "Meet {name} again", ar: "تعرّف على {name} من جديد" },

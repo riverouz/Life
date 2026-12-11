@@ -2408,7 +2408,7 @@ button {
   pointer-events: none;
 }
 .sky-sun {
-  background: radial-gradient(circle, #fff6d8 0 38%, #ffd36e 39% 52%, rgb(255 200 90 / 0.25) 53% 70%, transparent 71%);
+  background: radial-gradient(circle, #fff6d8 0 34%, #ffd36e 35% 46%, rgb(255 214 120 / 0.35) 47%, rgb(255 214 120 / 0) 72%);
   width: 4.5rem;
   height: 4.5rem;
   margin: -2.25rem;
