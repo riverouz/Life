@@ -2293,3 +2293,10 @@ button {
   color: var(--c-sleep);
   background: color-mix(in oklab, var(--c-sleep) 14%, var(--card));
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome,
+  .welcome-step {
+    animation: none;
+  }
+}
