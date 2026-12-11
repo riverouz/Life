@@ -18,6 +18,7 @@ import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
 import { WidgetSync } from "@/lib/widget";
 import { ChallengeCard } from "./ChallengeCard";
+import { RamadanCard } from "./RamadanCard";
 import { WhatsNew } from "./WhatsNew";
 import { Card, CardTitle, Skeleton, vibrate } from "../ui";
 
@@ -350,6 +351,7 @@ export function TodayScreen() {
       <WidgetSync wedding={settings.weddingDate} lang={lang} done={closed} total={todos.length} falcon={prefs.falconName || undefined} />
       <ModeChips />
       <WhatsNew />
+      <RamadanCard today={today} wedding={settings.weddingDate} />
       {daysBetween(today, settings.weddingDate) === 0 && <WeddingDayCard tz={settings.timezone || DEFAULT_TZ} />}
 
       <SaturdayCard />
