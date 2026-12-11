@@ -19,7 +19,7 @@ export const CHALLENGES: Challenge[] = [
   { id: "bread", emoji: "🍞", goal: 5, en: { title: "One bread a meal", how: "One samoon or one khubz, not two." }, ar: { title: "خبزة وحدة بالوجبة", how: "صمونة وحدة أو رغيف واحد، مو ثنين." } },
   { id: "phone", emoji: "📵", goal: 5, en: { title: "No phone in bed", how: "Charge it across the room tonight." }, ar: { title: "بلا موبايل بالفراش", how: "اشحنه بعيد عن الفراش الليلة." } },
   { id: "veg", emoji: "🥗", goal: 5, en: { title: "Salad before dinner", how: "Half the plate green, then the rest." }, ar: { title: "زلاطة قبل العشا", how: "نص الماعون خضرة، بعدين الباقي." } },
-  { id: "water1", emoji: "💧", goal: 6, en: { title: "A glass when you wake", how: "Before tea, before the phone." }, ar: { title: "كلاص ماي من تكعد", how: "قبل الچاي وقبل الموبايل." } },
+  { id: "water1", emoji: "💧", goal: 6, en: { title: "A glass when you wake", how: "Before tea, before the phone." }, ar: { title: "گلاص ماي من تگعد", how: "قبل الچاي وقبل الموبايل." } },
   { id: "sweets", emoji: "🍬", goal: 5, en: { title: "No sweets after 6", how: "Dates or fruit if you really want something." }, ar: { title: "بلا حلويات بعد ٦", how: "تمر أو فاكهة إذا جد تشتهي." } },
   { id: "stairs", emoji: "🪜", goal: 5, en: { title: "Stairs, not the lift", how: "Every time there is a choice." }, ar: { title: "الدرج مو المصعد", how: "كل مرة تگدر تختار." } },
   { id: "sleep", emoji: "🌙", goal: 5, en: { title: "In bed by your bedtime", how: "Lights off within 15 minutes of it." }, ar: { title: "بالفراش بوقت النوم", how: "طفّي الضوه خلال ربع ساعة منه." } },
