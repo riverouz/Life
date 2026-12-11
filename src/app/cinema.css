@@ -9,13 +9,14 @@
 
 /* ---------- Type: a condensed display face for numbers and titles ---------- */
 :root {
-  --font-figure: "Archivo Variable", "Reem Kufi Variable", "Readex Pro Variable", system-ui, sans-serif;
+  --font-figure: "Archivo Variable", "Readex Pro Variable", system-ui, sans-serif;
   --font-title: "Archivo Variable", "Readex Pro Variable", system-ui, sans-serif;
   --ease-cine: cubic-bezier(0.16, 1, 0.3, 1);
   --gold-beam: #ffd77a;
 }
+/* Arabic stays in Readex Pro, heavier, so it reads clearly at every size. */
 [dir="rtl"] {
-  --font-title: "Reem Kufi Variable", "Readex Pro Variable", "Archivo Variable", system-ui, sans-serif;
+  --font-title: "Readex Pro Variable", "Archivo Variable", system-ui, sans-serif;
 }
 .figure {
   font-family: var(--font-figure);
@@ -596,6 +597,7 @@
   padding: 0;
 }
 .dock-bar {
+  display: block;
   max-width: none;
   height: auto;
   padding-bottom: env(safe-area-inset-bottom);

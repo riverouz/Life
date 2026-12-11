@@ -14,7 +14,6 @@ import { THEME_SCRIPT } from "@/lib/theme";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/readex-pro";
 import "@fontsource-variable/archivo/wdth.css";
-import "@fontsource-variable/reem-kufi";
 import { LogFlash } from "@/components/cinema/LogFlash";
 import "./globals.css";
 import "./cinema.css";
