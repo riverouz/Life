@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { badgeList, longestRun, type Badge, type BadgeFacts } from "@/lib/badges";
+import { challengesWon } from "@/lib/challenge";
 import type { Settings, WeightLog } from "@/lib/db";
 import { daysBetween, formatDay, type Day } from "@/lib/dates";
 import { markSeen } from "@/lib/entries";
@@ -34,7 +35,8 @@ function useFacts({ settings, weights, workoutDays, doneDays }: Ins): (BadgeFact
   const gratitude = useEntries("gratitude");
   const groom = useEntries("groom");
   const photos = usePhotos("progress");
-  if (!checkins || !breathe || !craving || !letter || !measure || !journal || !gratitude || !groom || !photos) return null;
+  const challenge = useEntries("challenge");
+  if (!checkins || !breathe || !craving || !letter || !measure || !journal || !gratitude || !groom || !photos || !challenge) return null;
   const sorted = [...weights].sort((a, b) => a.day.localeCompare(b.day));
   const latest = sorted.at(-1)?.weightKg;
   const sleeps = [...checkins.sleep.values()];
@@ -60,6 +62,7 @@ function useFacts({ settings, weights, workoutDays, doneDays }: Ins): (BadgeFact
     gratitude: gratitude.filter((g) => String(g.data.text ?? "").trim()).length,
     groomDays: groom.filter((g) => g.day && Array.isArray(g.data.done) && (g.data.done as unknown[]).length >= 3).length,
     bestStreak: Math.max(0, ...[...doneDays.values()].map((s) => longestRun(s))),
+    challengesWon: challengesWon(challenge),
     waterGlasses: [...checkins.water.values()].reduce((a, w) => a + w.count, 0),
     sleepAvg: sleeps.length ? sleeps.reduce((a, b) => a + b, 0) / sleeps.length : null,
     breathMin: breathe.reduce((a, b) => a + (Number(b.data.minutes) || 0), 0),

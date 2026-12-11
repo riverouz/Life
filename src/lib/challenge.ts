@@ -40,6 +40,16 @@ export function challengeFor(day: Day, swaps = 0): { challenge: Challenge; weekS
   return { challenge: CHALLENGES[i], weekStart, days: Array.from({ length: 7 }, (_, k) => addDays(weekStart, k)) };
 }
 
+/** How many saved weeks reached their challenge's goal. */
+export function challengesWon(saved: readonly { day: string | null; data: Record<string, unknown> }[]): number {
+  return saved.filter((e) => {
+    if (!e.day) return false;
+    const swaps = typeof e.data.swaps === "number" ? e.data.swaps : 0;
+    const { challenge, days } = challengeFor(e.day, swaps);
+    return ticked(e.data.days, days).length >= challenge.goal;
+  }).length;
+}
+
 /** Days ticked this week, kept to the week and without repeats. */
 export function ticked(saved: unknown, days: Day[]): Day[] {
   if (!Array.isArray(saved)) return [];

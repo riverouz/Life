@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHALLENGES, challengeFor, ticked, toggleDay } from "./challenge";
+import { CHALLENGES, challengeFor, challengesWon, ticked, toggleDay } from "./challenge";
 
 describe("weekly challenge", () => {
   it("keeps the same challenge all week and moves on next week", () => {
@@ -23,5 +23,15 @@ describe("weekly challenge", () => {
     expect(ticked([days[0], days[0], "2020-01-01", 4], days)).toEqual([days[0]]);
     expect(toggleDay([days[0]], days[0])).toEqual([]);
     expect(toggleDay([days[2]], days[0])).toEqual([days[0], days[2]]);
+  });
+});
+
+describe("challengesWon", () => {
+  it("counts the weeks that reached the goal", () => {
+    const week = challengeFor("2026-12-12");
+    const goal = week.challenge.goal;
+    const won = { day: week.weekStart, data: { days: week.days.slice(0, goal), swaps: 0 } };
+    const short = { day: challengeFor("2026-12-19").weekStart, data: { days: [challengeFor("2026-12-19").weekStart], swaps: 0 } };
+    expect(challengesWon([won, short, { day: null, data: {} }])).toBe(1);
   });
 });
