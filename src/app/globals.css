@@ -3,98 +3,131 @@
 /* Theme follows <html data-theme>, set before paint by the inline script in layout.tsx. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/*
+ * "Night & Gold". The app lives in a desert night: deep ink, a violet-teal aurora,
+ * and wedding gold as the one brand color. Light mode is "Pearl": warm white,
+ * the same gold, the same night-sky hero, so the identity never changes.
+ */
 :root {
   color-scheme: light;
-  /* Ivory paper, warm white cards, a deep emerald brand and wedding gold. */
-  --bg: #f5f1e8;
-  --card: #fffdf8;
-  --sunken: #eee8dc;
-  --line: #e2dacb;
-  --ink: #13201b;
-  --ink-2: #4c5a54;
-  --ink-3: #66706b;
-  --accent: #0e6a53;
+  --bg: #f4f1ea;
+  --bg-2: #ebe6db;
+  --card: #fffdf9;
+  --card-2: #faf6ee;
+  --glass: rgb(255 255 255 / 0.72);
+  --sunken: #ece6da;
+  --line: #e2d9c7;
+  --line-2: rgb(23 19 43 / 0.06);
+  --ink: #17132b;
+  --ink-2: #4b4660;
+  --ink-3: #6f6a82;
+  --accent: #a8721a;
   --accent-ink: #ffffff;
-  --accent-soft: #dcefe6;
-  --gold: #a87a1e;
-  --gold-soft: #f6ebd2;
-  --warm: #9c6116; /* missed day: still amber, readable on paper */
-  --warm-soft: #fbf0df;
-  --rose: #b04a6c; /* two misses: warm rose, not alarm-red */
-  --rose-soft: #f9e6ec;
-  /* One color per part of life, so a glance tells which card is which. */
-  --c-water: #1f74c7;
-  --c-water-soft: #e1eefb;
-  --c-sleep: #5550cf;
-  --c-sleep-soft: #e8e7fb;
-  --c-food: #3a8a35;
-  --c-food-soft: #e3f2df;
-  --c-mood: #c47d0e;
-  --c-mood-soft: #fcefd6;
-  --c-body: #bf5530;
-  --c-body-soft: #fae5dc;
-  --c-move: #0e6a53;
-  --c-move-soft: #dcefe6;
-  --c-mind: #9a3f92;
-  --c-mind-soft: #f5e2f2;
-  /* History heatmap: one hue, same green as the buttons. */
-  --heat-0: #ebe6dc;
-  --heat-1: #72c2ab;
-  --heat-2: #3d9d82;
-  --heat-3: #1d7a62;
-  --heat-4: #0e5644;
+  --accent-soft: #f6e9cc;
+  --accent-grad: linear-gradient(135deg, #d9a443 0%, #a8721a 100%);
+  --gold: #a8721a;
+  --gold-hi: #f3c969;
+  --gold-soft: #f6e9cc;
+  --violet: #5b4bd6;
+  --violet-soft: #e8e5fb;
+  --warm: #b0640e;
+  --warm-soft: #fbeedb;
+  --rose: #c2416d;
+  --rose-soft: #fbe5ec;
+  --c-water: #1677c9;
+  --c-water-soft: #ddeefc;
+  --c-sleep: #5b4bd6;
+  --c-sleep-soft: #e8e5fb;
+  --c-food: #2f8a4a;
+  --c-food-soft: #ddf2e3;
+  --c-mood: #c27a00;
+  --c-mood-soft: #fcefd2;
+  --c-body: #d0532c;
+  --c-body-soft: #fbe4da;
+  --c-move: #0d8a77;
+  --c-move-soft: #d6f2ec;
+  --c-mind: #b13a8e;
+  --c-mind-soft: #f8e1f1;
+  --heat-0: #e8e2d6;
+  --heat-1: #f1d595;
+  --heat-2: #e0b04f;
+  --heat-3: #b9821f;
+  --heat-4: #7a5208;
   --heat-ink-strong: #ffffff;
-  /* The hero: emerald night with a gold edge. */
-  --hero-a: #13775e;
-  --hero-b: #0a2e26;
-  --hero-glow: rgb(232 196 112 / 0.28);
-  --radius-card: 22px;
-  --radius-tile: 16px;
-  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.8) inset, 0 1px 2px rgb(19 32 27 / 0.05), 0 8px 24px rgb(19 32 27 / 0.06);
+  /* The hero is always night sky, in both themes. */
+  --hero-a: #2a1f63;
+  --hero-b: #0b0a1f;
+  --hero-c: #0e4f5c;
+  --hero-glow: rgb(243 201 105 / 0.32);
+  --hero-ink: #f8f4ea;
+  --radius-card: 26px;
+  --radius-tile: 18px;
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 1px 2px rgb(23 19 43 / 0.05), 0 12px 32px -8px rgb(23 19 43 / 0.12);
+  --shadow-pop: 0 18px 40px -12px rgb(23 19 43 / 0.3);
+  --falcon-back-a: #4a5a85;
+  --falcon-back-b: #2b3456;
+  --aurora-1: rgb(124 104 255 / 0.12);
+  --aurora-2: rgb(20 170 160 / 0.1);
+  --aurora-3: rgb(243 201 105 / 0.16);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0a0f0d;
-  --card: #141b18;
-  --sunken: #1f2824;
-  --line: #2c3833;
-  --ink: #eef3f0;
-  --ink-2: #a6b1ab;
-  --ink-3: #8f9a94;
-  --accent: #46c09f;
-  --accent-ink: #062019;
-  --accent-soft: #163b31;
-  --gold: #e3bd6a;
-  --gold-soft: #3a2f16;
-  --warm: #e5ac58;
-  --warm-soft: #33270f;
-  --rose: #ec93b0;
-  --rose-soft: #3a1d27;
-  --c-water: #6eb3f2;
-  --c-water-soft: #14283d;
-  --c-sleep: #a19dfa;
-  --c-sleep-soft: #222140;
-  --c-food: #85cf7d;
-  --c-food-soft: #19301a;
-  --c-mood: #f0b54e;
-  --c-mood-soft: #352712;
-  --c-body: #f29a77;
-  --c-body-soft: #3a2018;
-  --c-move: #46c09f;
-  --c-move-soft: #163b31;
-  --c-mind: #e08fd7;
-  --c-mind-soft: #351c33;
-  --heat-0: #1f2825;
-  --heat-1: #1f5a4c;
-  --heat-2: #2a7f6a;
-  --heat-3: #3daa8c;
-  --heat-4: #6fd6b8;
-  --heat-ink-strong: #08211b;
-  --hero-a: #0f6b55;
-  --hero-b: #06191a;
-  --hero-glow: rgb(227 189 106 / 0.2);
-  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 10px 28px rgb(0 0 0 / 0.35);
+  --bg: #07060f;
+  --bg-2: #0d0b1c;
+  --card: rgb(255 255 255 / 0.045);
+  --card-2: rgb(255 255 255 / 0.07);
+  --glass: rgb(20 17 40 / 0.72);
+  --sunken: rgb(255 255 255 / 0.06);
+  --line: rgb(255 255 255 / 0.09);
+  --line-2: rgb(255 255 255 / 0.05);
+  --ink: #f6f1e6;
+  --ink-2: #bdb6cf;
+  --ink-3: #8f88a6;
+  --accent: #f3c25a;
+  --accent-ink: #1b1305;
+  --accent-soft: rgb(243 194 90 / 0.14);
+  --accent-grad: linear-gradient(135deg, #ffe39b 0%, #f0b545 55%, #c98a22 100%);
+  --gold: #f3c25a;
+  --gold-hi: #ffe39b;
+  --gold-soft: rgb(243 194 90 / 0.14);
+  --violet: #a597ff;
+  --violet-soft: rgb(165 151 255 / 0.14);
+  --warm: #ffb65c;
+  --warm-soft: rgb(255 182 92 / 0.13);
+  --rose: #ff86ad;
+  --rose-soft: rgb(255 134 173 / 0.14);
+  --c-water: #5cc8ff;
+  --c-water-soft: rgb(92 200 255 / 0.14);
+  --c-sleep: #a597ff;
+  --c-sleep-soft: rgb(165 151 255 / 0.15);
+  --c-food: #6ee7a0;
+  --c-food-soft: rgb(110 231 160 / 0.13);
+  --c-mood: #ffc24d;
+  --c-mood-soft: rgb(255 194 77 / 0.14);
+  --c-body: #ff8a65;
+  --c-body-soft: rgb(255 138 101 / 0.14);
+  --c-move: #3ee6c8;
+  --c-move-soft: rgb(62 230 200 / 0.13);
+  --c-mind: #f78fd6;
+  --c-mind-soft: rgb(247 143 214 / 0.14);
+  --heat-0: rgb(255 255 255 / 0.06);
+  --heat-1: #4a3a17;
+  --heat-2: #8a6420;
+  --heat-3: #d39b33;
+  --heat-4: #ffe39b;
+  --heat-ink-strong: #1b1305;
+  --hero-a: #3a2a8f;
+  --hero-b: #0a0918;
+  --hero-c: #0f6070;
+  --hero-glow: rgb(243 194 90 / 0.3);
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 20px 40px -18px rgb(0 0 0 / 0.7);
+  --shadow-pop: 0 24px 48px -16px rgb(0 0 0 / 0.8);
+  --falcon-back-a: #5a6aa0;
+  --falcon-back-b: #303a63;
+  --aurora-1: rgb(124 104 255 / 0.22);
+  --aurora-2: rgb(20 190 180 / 0.13);
+  --aurora-3: rgb(243 194 90 / 0.1);
 }
 
 @theme inline {
@@ -110,6 +143,11 @@
   --color-accent-soft: var(--accent-soft);
   --color-gold: var(--gold);
   --color-gold-soft: var(--gold-soft);
+  --color-gold-hi: var(--gold-hi);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
+  --color-card-2: var(--card-2);
+  --color-hero-ink: var(--hero-ink);
   --color-warm: var(--warm);
   --color-warm-soft: var(--warm-soft);
   --color-rose: var(--rose);
@@ -139,8 +177,11 @@ html {
 
 body {
   background:
-    radial-gradient(90% 42% at 50% -12%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 68%),
+    radial-gradient(60% 40% at 0% 0%, var(--aurora-1), transparent 70%),
+    radial-gradient(50% 35% at 100% 18%, var(--aurora-2), transparent 70%),
+    radial-gradient(70% 40% at 50% 100%, var(--aurora-3), transparent 70%),
     var(--bg);
+  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font-sans);
   overscroll-behavior-y: none;
@@ -214,104 +255,199 @@ button {
   transform: scale(0.97);
 }
 
-/* Cards sit a little off the paper, so the stack reads as layers. */
+/* ---------- Surfaces ---------- */
+
+/* Cards float: soft shadow in Pearl, frosted glass at night. */
 .lift {
   box-shadow: var(--shadow-card);
+}
+.card {
+  position: relative;
+}
+[data-theme="dark"] .card {
+  backdrop-filter: blur(14px) saturate(1.25);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+}
+/* A hairline of light along the top edge, like a lit glass rim. */
+[data-theme="dark"] .card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 40%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.solid {
+  background: var(--card);
+}
+[data-theme="dark"] .solid {
+  background: #151229;
 }
 
 .hero {
   background:
-    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 58%),
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 58%),
     var(--card);
-  border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
 }
 
-/* The wedding card is the one dark panel, so the day has a point of gravity. */
+/* ---------- The night sky (hero panels) ---------- */
+
+.night {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--hero-ink);
+  background:
+    radial-gradient(80% 70% at 85% 0%, var(--hero-glow), transparent 60%),
+    radial-gradient(70% 80% at 0% 100%, color-mix(in srgb, var(--hero-c) 80%, transparent), transparent 70%),
+    radial-gradient(90% 60% at 30% 0%, color-mix(in srgb, var(--hero-a) 90%, transparent), transparent 75%),
+    var(--hero-b);
+}
+[dir="rtl"] .night {
+  background:
+    radial-gradient(80% 70% at 15% 0%, var(--hero-glow), transparent 60%),
+    radial-gradient(70% 80% at 100% 100%, color-mix(in srgb, var(--hero-c) 80%, transparent), transparent 70%),
+    radial-gradient(90% 60% at 70% 0%, color-mix(in srgb, var(--hero-a) 90%, transparent), transparent 75%),
+    var(--hero-b);
+}
+/* Stars: two layers of tiny dots that twinkle out of step. */
+.night::before,
+.night::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, #fff 60%, transparent),
+    radial-gradient(1px 1px at 28% 62%, #fff 60%, transparent),
+    radial-gradient(1.5px 1.5px at 46% 14%, #fff 60%, transparent),
+    radial-gradient(1px 1px at 63% 38%, #fff 60%, transparent),
+    radial-gradient(1px 1px at 78% 70%, #fff 60%, transparent),
+    radial-gradient(1.5px 1.5px at 90% 24%, #ffe9b0 60%, transparent),
+    radial-gradient(1px 1px at 6% 82%, #fff 60%, transparent),
+    radial-gradient(1px 1px at 54% 88%, #fff 60%, transparent);
+  opacity: 0.7;
+  animation: twinkle 4.8s ease-in-out infinite alternate;
+}
+.night::after {
+  background-image:
+    radial-gradient(1px 1px at 20% 40%, #fff 60%, transparent),
+    radial-gradient(1px 1px at 36% 8%, #fff 60%, transparent),
+    radial-gradient(1px 1px at 58% 58%, #fff 60%, transparent),
+    radial-gradient(1.5px 1.5px at 72% 12%, #fff 60%, transparent),
+    radial-gradient(1px 1px at 86% 50%, #fff 60%, transparent),
+    radial-gradient(1px 1px at 96% 86%, #fff 60%, transparent),
+    radial-gradient(1px 1px at 40% 78%, #fff 60%, transparent);
+  animation-delay: -2.4s;
+  animation-duration: 6.2s;
+}
+@keyframes twinkle {
+  from { opacity: 0.25; }
+  to { opacity: 0.85; }
+}
+
 .banner {
   border-color: transparent;
-  background:
-    radial-gradient(70% 120% at 100% 0%, var(--hero-glow), transparent 60%),
-    radial-gradient(60% 90% at 0% 100%, rgb(255 255 255 / 0.06), transparent 70%),
-    linear-gradient(160deg, var(--hero-a) 0%, var(--hero-b) 85%);
-  color: #f4faf7;
 }
-[dir="rtl"] .banner {
+.banner,
+.page-hero,
+.sheet-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--hero-ink);
   background:
-    radial-gradient(70% 120% at 0% 0%, var(--hero-glow), transparent 60%),
-    radial-gradient(60% 90% at 100% 100%, rgb(255 255 255 / 0.06), transparent 70%),
-    linear-gradient(200deg, var(--hero-a) 0%, var(--hero-b) 85%);
+    radial-gradient(80% 70% at 85% 0%, var(--hero-glow), transparent 60%),
+    radial-gradient(70% 80% at 0% 100%, color-mix(in srgb, var(--hero-c) 80%, transparent), transparent 70%),
+    radial-gradient(90% 60% at 30% 0%, color-mix(in srgb, var(--hero-a) 90%, transparent), transparent 75%),
+    var(--hero-b);
+}
+[dir="rtl"] .banner,
+[dir="rtl"] .page-hero,
+[dir="rtl"] .sheet-hero {
+  background:
+    radial-gradient(80% 70% at 15% 0%, var(--hero-glow), transparent 60%),
+    radial-gradient(70% 80% at 100% 100%, color-mix(in srgb, var(--hero-c) 80%, transparent), transparent 70%),
+    radial-gradient(90% 60% at 70% 0%, color-mix(in srgb, var(--hero-a) 90%, transparent), transparent 75%),
+    var(--hero-b);
 }
 .banner-kicker {
-  color: rgb(244 250 247 / 0.74);
-  font-size: 0.875rem;
+  color: rgb(248 244 234 / 0.66);
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 [dir="rtl"] .banner-kicker {
   letter-spacing: 0;
   text-transform: none;
+  font-size: 0.85rem;
 }
 .banner-sub,
 .banner-meta {
-  color: rgb(244 250 247 / 0.86);
+  color: rgb(248 244 234 / 0.8);
 }
 .banner-track {
-  height: 0.7rem;
+  height: 0.55rem;
   overflow: hidden;
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.22);
+  background: rgb(255 255 255 / 0.12);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.4);
 }
 .banner-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #e7fff6, #8ee0c8);
-  transition: width 700ms var(--ease-settle);
+  background: linear-gradient(90deg, #c98a22, #ffe39b);
+  box-shadow: 0 0 14px rgb(255 214 120 / 0.7);
+  transition: width 900ms var(--ease-settle);
 }
 .banner-bleed {
   margin-inline: -1rem;
-  border-radius: 0 0 32px 32px;
-  padding: 1.35rem 1.25rem 1.4rem;
-  box-shadow: 0 22px 40px rgb(18 63 54 / 0.28);
+  border-radius: 0 0 36px 36px;
+  padding: 1.25rem 1.25rem 1.5rem;
+  box-shadow: 0 30px 60px -24px rgb(20 12 60 / 0.65);
 }
-
-/* History, Workout, Weight, and Settings open with the same green bar as Today. */
 .page-hero {
   margin-inline: -1rem;
-  border-radius: 0 0 28px 28px;
-  padding: 1.55rem 1.25rem 1.2rem;
-  color: #f4faf7;
-  background:
-    radial-gradient(70% 120% at 100% 0%, var(--hero-glow), transparent 60%),
-    radial-gradient(60% 90% at 0% 100%, rgb(255 255 255 / 0.06), transparent 70%),
-    linear-gradient(160deg, var(--hero-a) 0%, var(--hero-b) 85%);
-  box-shadow: 0 18px 36px rgb(18 63 54 / 0.24);
-}
-[dir="rtl"] .page-hero {
-  background:
-    radial-gradient(70% 120% at 0% 0%, var(--hero-glow), transparent 60%),
-    radial-gradient(60% 90% at 100% 100%, rgb(255 255 255 / 0.06), transparent 70%),
-    linear-gradient(200deg, var(--hero-a) 0%, var(--hero-b) 85%);
+  border-radius: 0 0 32px 32px;
+  padding: 1.6rem 1.25rem 1.35rem;
+  box-shadow: 0 24px 50px -24px rgb(20 12 60 / 0.6);
 }
 .hero-in {
-  animation: hero-in 560ms var(--ease-settle) both;
+  animation: hero-in 640ms var(--ease-settle) both;
 }
 @keyframes hero-in {
-  from { opacity: 0; transform: translateY(18px) scale(0.97); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; transform: translateY(14px) scale(0.98); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
 }
 .ring-on-dark {
-  color: #f4faf7;
+  color: var(--hero-ink);
 }
+.gold-text {
+  background: linear-gradient(180deg, #fff3cf 0%, #ffd77a 45%, #e3a23a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.glass-chip {
+  border: 1px solid rgb(255 255 255 / 0.14);
+  background: rgb(255 255 255 / 0.08);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
 .stat-tile {
-  border-radius: 1.15rem;
+  border-radius: 1.25rem;
   border: 1px solid var(--line);
   background: var(--card);
-  padding: 0.8rem 0.85rem 0.7rem;
-  box-shadow: 0 6px 16px rgb(28 36 33 / 0.05);
-}
-[data-theme="dark"] .stat-tile {
-  box-shadow: 0 8px 18px rgb(0 0 0 / 0.28);
+  padding: 0.85rem 0.9rem 0.75rem;
+  box-shadow: var(--shadow-card);
 }
 
 .chip {
@@ -330,9 +466,45 @@ button {
 }
 .chip-on {
   border-color: transparent;
-  background: var(--accent);
+  background: var(--accent-grad);
   color: var(--accent-ink);
+  box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--accent) 70%, transparent);
 }
+
+/* Buttons that matter wear the gold. */
+.btn-gold {
+  background: var(--accent-grad);
+  color: var(--accent-ink);
+  box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--accent) 80%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.4);
+}
+
+/* Section labels: small, spaced, quiet, so cards are the loud part. */
+.section-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1.4rem 0.25rem 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.section-label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--line), transparent);
+}
+[dir="rtl"] .section-label {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 0.85rem;
+}
+[dir="rtl"] .section-label::after {
+  background: linear-gradient(270deg, var(--line), transparent);
+}
+
 .habit-sweep {
   animation: habit-sweep 520ms var(--ease-settle);
 }
@@ -351,45 +523,40 @@ button {
   animation: lead-glow 1.4s var(--ease-settle) 0.35s 1 both;
 }
 
-/* The part of the day you're in sits on a soft green field. The next tap is the one filled row. */
+/* The part of the day you're in. The next tap is the one lit row. */
 .now-panel {
   margin-top: 0.35rem;
-  border-radius: 1.35rem;
-  background: color-mix(in srgb, var(--accent) 10%, var(--card));
+  border-radius: 1.4rem;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, transparent), transparent);
   padding: 0.15rem 0.15rem 0.35rem;
 }
 .todo-row {
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.45rem;
   border: 1px solid var(--line);
   background: var(--card);
-  box-shadow: 0 6px 16px rgb(28 36 33 / 0.05);
+  box-shadow: 0 1px 0 var(--line-2);
 }
 .now-panel .todo-row {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--card) 78%, transparent);
-  box-shadow: none;
+  background: var(--card);
 }
 .row-next {
-  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
-  background: var(--card);
-  box-shadow: 0 10px 24px rgb(36 118 97 / 0.16);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background:
+    linear-gradient(120deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%),
+    var(--card);
+  box-shadow: 0 14px 30px -16px color-mix(in srgb, var(--accent) 70%, transparent);
 }
 .todo-row-done {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
-}
-[data-theme="dark"] .todo-row {
-  box-shadow: 0 8px 18px rgb(0 0 0 / 0.28);
-}
-[data-theme="dark"] .row-next {
-  box-shadow: 0 10px 24px rgb(0 0 0 / 0.4);
+  opacity: 0.72;
 }
 .todo-row.row-late {
-  box-shadow: inset 3px 0 0 var(--warm), 0 6px 16px rgb(28 36 33 / 0.05);
+  box-shadow: inset 3px 0 0 var(--warm);
 }
 [dir="rtl"] .todo-row.row-late {
-  box-shadow: inset -3px 0 0 var(--warm), 0 6px 16px rgb(28 36 33 / 0.05);
+  box-shadow: inset -3px 0 0 var(--warm);
 }
 @keyframes lead-glow {
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent); }
@@ -434,30 +601,37 @@ button {
 .journey-fill {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 62%, white));
+  background: var(--accent-grad);
   transition: width 640ms var(--ease-settle);
 }
-.journey-fill::after {
+.journey-fill::after,
+.shine::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.5), transparent);
   transform: translateX(-120%);
-  animation: sheen 1.6s var(--ease-settle) 280ms both;
+  animation: sheen 1.8s var(--ease-settle) 280ms both;
+  pointer-events: none;
+}
+.shine {
+  position: relative;
+  overflow: hidden;
 }
 @keyframes sheen {
   to { transform: translateX(120%); }
 }
 
-/* Today’s cards arrive one after another, once, when the page opens. */
+/* Cards arrive one after another, once, when the page opens. */
 .stage > * {
-  animation: rise 420ms var(--ease-settle) both;
+  animation: rise 520ms var(--ease-settle) both;
 }
-.stage > *:nth-child(2) { animation-delay: 40ms; }
-.stage > *:nth-child(3) { animation-delay: 80ms; }
-.stage > *:nth-child(4) { animation-delay: 120ms; }
-.stage > *:nth-child(5) { animation-delay: 150ms; }
-.stage > *:nth-child(n + 6) { animation-delay: 180ms; }
+.stage > *:nth-child(2) { animation-delay: 50ms; }
+.stage > *:nth-child(3) { animation-delay: 100ms; }
+.stage > *:nth-child(4) { animation-delay: 150ms; }
+.stage > *:nth-child(5) { animation-delay: 190ms; }
+.stage > *:nth-child(6) { animation-delay: 230ms; }
+.stage > *:nth-child(n + 7) { animation-delay: 260ms; }
 
 .figure-tick {
   display: inline-block;
@@ -485,7 +659,7 @@ button {
 }
 @keyframes burst {
   from { transform: scale(0.55); opacity: 0.85; }
-  to { transform: scale(1.55); opacity: 0; }
+  to { transform: scale(1.6); opacity: 0; }
 }
 
 .knob {
@@ -504,10 +678,10 @@ button {
 }
 
 .water-ring {
-  transition: stroke-dashoffset var(--motion-confirm) var(--ease-settle);
+  transition: stroke-dashoffset 700ms var(--ease-settle);
 }
 .water-pulse {
-  animation: water-pulse var(--motion-confirm) var(--ease-settle);
+  animation: water-pulse var(--motion-celebrate) var(--ease-settle);
 }
 @keyframes water-pulse {
   0% { stroke-width: 8; }
@@ -517,7 +691,7 @@ button {
 
 @keyframes pop {
   0% { transform: scale(1); }
-  40% { transform: scale(1.12); }
+  40% { transform: scale(1.14); }
   100% { transform: scale(1); }
 }
 .animate-pop {
@@ -533,11 +707,11 @@ button {
 }
 
 @keyframes toast-in {
-  from { transform: translateY(-120%); opacity: 0; }
+  from { transform: translateY(-120%) scale(0.9); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
 .animate-toast {
-  animation: toast-in var(--motion-travel) var(--ease-settle);
+  animation: toast-in 420ms cubic-bezier(0.22, 1.3, 0.36, 1);
 }
 @keyframes toast-out {
   to { transform: translateY(-120%); opacity: 0; }
@@ -547,30 +721,30 @@ button {
 }
 
 @keyframes rise {
-  from { transform: translateY(8px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
+  from { transform: translateY(14px) scale(0.985); opacity: 0; }
+  to { transform: none; opacity: 1; }
 }
 .animate-rise {
   animation: rise var(--motion-confirm) var(--ease-settle);
 }
 
 @keyframes page-forward {
-  from { opacity: 0.35; transform: translateX(28px) scale(0.985); }
+  from { opacity: 0.3; transform: translateX(32px) scale(0.98); }
   to { opacity: 1; transform: none; }
 }
 @keyframes page-back {
-  from { opacity: 0.35; transform: translateX(-28px) scale(0.985); }
+  from { opacity: 0.3; transform: translateX(-32px) scale(0.98); }
   to { opacity: 1; transform: none; }
 }
 
-/* Floating tab bar. The pill slides to the tab you picked. */
+/* ---------- Floating dock ---------- */
 .dock {
   position: fixed;
   z-index: 30;
   right: 0;
   bottom: 0;
   left: 0;
-  padding: 0 12px calc(10px + env(safe-area-inset-bottom));
+  padding: 0 14px calc(12px + env(safe-area-inset-bottom));
   pointer-events: none;
 }
 .dock-bar {
@@ -579,75 +753,77 @@ button {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   max-width: 28rem;
-  height: 68px;
+  height: 70px;
   margin: 0 auto;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
-  border-radius: 24px;
-  background: color-mix(in srgb, var(--card) 88%, transparent);
-  backdrop-filter: blur(18px) saturate(1.4);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow: 0 12px 32px rgb(28 36 33 / 0.12);
-}
-[data-theme="dark"] .dock-bar {
-  background: color-mix(in srgb, var(--card) 78%, transparent);
-  box-shadow: 0 16px 36px rgb(0 0 0 / 0.45);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 26px;
+  background: rgb(16 13 34 / 0.82);
+  backdrop-filter: blur(22px) saturate(1.6);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  box-shadow: 0 20px 44px -14px rgb(10 6 30 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 .dock-pill {
   position: absolute;
-  top: 6px;
-  bottom: 6px;
+  top: 7px;
+  bottom: 7px;
   inset-inline-start: 0;
   width: 20%;
-  transition: transform 460ms cubic-bezier(0.22, 1.15, 0.36, 1);
-}
-.dock-icon {
-  transition: transform var(--motion-confirm) var(--ease-settle);
-}
-.dock-icon-on {
-  animation: dock-hop var(--motion-confirm) var(--ease-settle);
-}
-@keyframes dock-hop {
-  0% { transform: translateY(3px) scale(0.86); }
-  55% { transform: translateY(-3px) scale(1.08); }
-  100% { transform: none; }
+  transition: transform 520ms cubic-bezier(0.22, 1.25, 0.36, 1);
 }
 .dock-pill::before {
   content: "";
   display: block;
   height: 100%;
-  margin: 0 5px;
-  border-radius: 18px;
-  background: var(--accent);
-  box-shadow: 0 8px 18px color-mix(in srgb, var(--accent) 45%, transparent);
+  margin: 0 6px;
+  border-radius: 19px;
+  background: var(--accent-grad);
+  box-shadow: 0 8px 22px -6px rgb(240 181 69 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.45);
+}
+[data-theme="light"] .dock-pill::before,
+:root:not([data-theme="dark"]) .dock-pill::before {
+  background: linear-gradient(135deg, #ffe39b 0%, #f0b545 55%, #c98a22 100%);
+}
+.dock-icon {
+  transition: transform var(--motion-confirm) var(--ease-settle);
+}
+.dock-icon-on {
+  animation: dock-hop 420ms cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+@keyframes dock-hop {
+  0% { transform: translateY(4px) scale(0.8); }
+  55% { transform: translateY(-4px) scale(1.12); }
+  100% { transform: none; }
 }
 .dock-link {
   position: relative;
   z-index: 1;
   display: flex;
-  min-height: 68px;
+  min-height: 70px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--ink-3);
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: rgb(236 230 255 / 0.55);
   transition: color var(--motion-confirm) var(--ease-settle);
 }
 .dock-link[aria-current="page"] {
-  color: var(--accent-ink);
+  color: #1b1305;
 }
 .pb-dock {
-  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  padding-bottom: calc(100px + env(safe-area-inset-bottom));
 }
 .above-dock {
-  bottom: calc(96px + env(safe-area-inset-bottom));
+  bottom: calc(100px + env(safe-area-inset-bottom));
 }
 
-/* The dim and the sheet share one travel, in and out. */
+/* ---------- Sheets ---------- */
 .sheet::backdrop {
-  background: rgb(0 0 0 / 0.4);
+  background: rgb(6 4 20 / 0.55);
+  backdrop-filter: blur(3px);
   opacity: 0;
   transition: opacity var(--motion-travel) var(--ease-settle);
 }
@@ -656,29 +832,57 @@ button {
 }
 .sheet-panel {
   transform: translateY(100%);
-  transition: transform var(--motion-travel) var(--ease-settle);
+  transition: transform 380ms cubic-bezier(0.22, 1.1, 0.36, 1);
+  background: var(--card);
+  box-shadow: 0 -20px 50px -20px rgb(0 0 0 / 0.5);
 }
-.sheet-hero {
-  color: #f4faf7;
-  background:
-    radial-gradient(70% 120% at 100% 0%, var(--hero-glow), transparent 60%),
-    radial-gradient(60% 90% at 0% 100%, rgb(255 255 255 / 0.06), transparent 70%),
-    linear-gradient(160deg, var(--hero-a) 0%, var(--hero-b) 85%);
-}
-[dir="rtl"] .sheet-hero {
-  background:
-    radial-gradient(70% 120% at 0% 0%, var(--hero-glow), transparent 60%),
-    radial-gradient(60% 90% at 100% 100%, rgb(255 255 255 / 0.06), transparent 70%),
-    linear-gradient(200deg, var(--hero-a) 0%, var(--hero-b) 85%);
+[data-theme="dark"] .sheet-panel {
+  background: #120f25;
 }
 .sheet-grab {
   width: 2.5rem;
   height: 0.25rem;
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.45);
+  background: rgb(255 255 255 / 0.4);
 }
 .sheet.sheet-in .sheet-panel {
   transform: translateY(0);
+}
+
+/* Things that float over the page need a solid face in the dark. */
+[data-theme="dark"] .float-solid {
+  background: #1a1633;
+}
+
+/* ---------- Breathing ---------- */
+.breathe-orb {
+  transition: transform var(--breath-ms, 4000ms) cubic-bezier(0.45, 0, 0.55, 1);
+}
+.ripple {
+  animation: ripple 2.4s ease-out infinite;
+}
+@keyframes ripple {
+  from { transform: scale(0.8); opacity: 0.55; }
+  to { transform: scale(1.6); opacity: 0; }
+}
+
+/* Progress rings draw on. */
+.ring-draw {
+  transition: stroke-dashoffset 1100ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.glow-gold {
+  filter: drop-shadow(0 0 10px rgb(255 211 110 / 0.55));
+}
+
+/* Countdown digits roll in. */
+.digit-roll {
+  display: inline-block;
+  animation: digit-roll 500ms cubic-bezier(0.22, 1.3, 0.36, 1);
+}
+@keyframes digit-roll {
+  from { transform: translateY(-40%); opacity: 0; filter: blur(2px); }
+  to { transform: none; opacity: 1; filter: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -703,11 +907,31 @@ button {
   .check-pop,
   .check-burst::after,
   .journey-fill::after,
+  .shine::after,
   .dock-icon-on,
   .hero-in,
   .habit-sweep,
-  .habit-lead {
-    animation: none;
+  .habit-lead,
+  .night::before,
+  .night::after,
+  .falcon-bob,
+  .falcon-shadow,
+  .falcon-blink,
+  .falcon-wing-l,
+  .falcon-wing-r,
+  .falcon-z text,
+  .falcon-sparkle path,
+  .falcon-sip,
+  .falcon-pop,
+  .wave,
+  .wave-2,
+  .bubble-rise,
+  .ripple,
+  .digit-roll {
+    animation: none !important;
+  }
+  .confetti {
+    display: none;
   }
   .stage > * {
     opacity: 1;
@@ -721,7 +945,10 @@ button {
   .dock-icon,
   .mark,
   .heat-cell,
-  .banner-fill {
+  .banner-fill,
+  .bottle-water,
+  .ring-draw,
+  .breathe-orb {
     transition: none;
   }
   .heat-on {
@@ -729,12 +956,12 @@ button {
   }
 }
 
-/* Text on a solid area color: white on paper, near-black on the lighter dark-mode tones. */
+/* Text on a solid area color. */
 .on-fill {
   color: #fff;
 }
 [data-theme="dark"] .on-fill {
-  color: #06120e;
+  color: #0b0818;
 }
 
 /* The falcon ----------------------------------------------------------------- */
@@ -805,20 +1032,34 @@ button {
 
 /* Home hero extras ------------------------------------------------------------ */
 .falcon-perch {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 7rem;
-  height: 7rem;
+  width: 7.25rem;
+  height: 7.25rem;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 50% 38%, rgb(255 255 255 / 0.26), rgb(255 255 255 / 0.08) 62%, transparent 72%);
+    radial-gradient(circle at 50% 40%, rgb(255 227 155 / 0.28), rgb(165 151 255 / 0.12) 58%, transparent 72%);
+}
+.falcon-perch::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 1px dashed rgb(255 227 155 / 0.35);
+  animation: halo-spin 24s linear infinite;
+}
+@keyframes halo-spin {
+  to { transform: rotate(360deg); }
 }
 .bubble {
   position: relative;
   padding: 0.7rem 0.9rem;
   border-radius: 18px;
-  background: rgb(255 255 255 / 0.16);
-  border: 1px solid rgb(255 255 255 / 0.18);
+  background: rgb(255 255 255 / 0.1);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   animation: bubble-in 420ms var(--ease-settle) both;
 }
 .bubble::before {
@@ -847,10 +1088,12 @@ button {
   to { opacity: 1; transform: none; }
 }
 .glass {
-  padding: 0.8rem 0.9rem;
-  border-radius: 18px;
-  background: rgb(255 255 255 / 0.12);
-  border: 1px solid rgb(255 255 255 / 0.16);
+  padding: 0.85rem 0.95rem;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.05));
+  border: 1px solid rgb(255 255 255 / 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 .chip {
   display: inline-flex;
@@ -860,7 +1103,8 @@ button {
   border-radius: 999px;
   font-size: 0.8125rem;
   font-weight: 800;
-  background: rgb(255 255 255 / 0.14);
+  background: rgb(255 255 255 / 0.12);
+  border: 1px solid rgb(255 255 255 / 0.12);
   white-space: nowrap;
 }
 .road-tick {
@@ -873,8 +1117,17 @@ button {
   border-radius: 50%;
   background: rgb(255 255 255 / 0.7);
 }
+.road-tick {
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  margin-inline-start: -3.5px;
+  background: rgb(255 255 255 / 0.35);
+  box-shadow: 0 0 0 2px rgb(10 9 24 / 0.6);
+}
 .road-tick[data-passed="1"] {
-  background: #0e6a53;
+  background: #ffe39b;
+  box-shadow: 0 0 8px rgb(255 214 120 / 0.9), 0 0 0 2px rgb(10 9 24 / 0.6);
 }
 
 /* Milestone celebration -------------------------------------------------------- */
@@ -885,7 +1138,7 @@ button {
   display: grid;
   place-items: center;
   padding: 1.25rem;
-  background: rgb(10 24 20 / 0.62);
+  background: rgb(8 6 24 / 0.7);
   backdrop-filter: blur(6px);
   animation: ms-fade 300ms ease both;
 }
@@ -897,9 +1150,13 @@ button {
   padding: 1.5rem 1.25rem 1.25rem;
   text-align: center;
   border-radius: 28px;
-  background: var(--card);
-  color: var(--ink);
-  box-shadow: 0 30px 60px rgb(0 0 0 / 0.35);
+  color: var(--hero-ink);
+  border: 1px solid rgb(255 227 155 / 0.35);
+  background:
+    radial-gradient(80% 60% at 50% 0%, rgb(243 194 90 / 0.35), transparent 70%),
+    radial-gradient(70% 80% at 0% 100%, rgb(15 96 112 / 0.6), transparent 70%),
+    linear-gradient(180deg, #2a1f63, #0b0a1f);
+  box-shadow: 0 40px 80px -20px rgb(0 0 0 / 0.7), 0 0 60px -10px rgb(243 194 90 / 0.35);
   animation: ms-pop 520ms cubic-bezier(0.22, 1.25, 0.36, 1) both;
 }
 @keyframes ms-pop { from { opacity: 0; transform: translateY(24px) scale(0.9); } to { opacity: 1; transform: none; } }
@@ -921,6 +1178,7 @@ button {
 }
 @media (prefers-reduced-motion: reduce) {
   .confetti { display: none; }
+  .falcon-perch::after { animation: none; }
   .milestone, .milestone-card, .bubble { animation: none; }
 }
 
@@ -955,3 +1213,24 @@ button {
 .wave2 { animation-duration: 4.6s; animation-direction: reverse; }
 @keyframes wave-slide { from { transform: translateX(0); } to { transform: translateX(-30px); } }
 @media (prefers-reduced-motion: reduce) { .wave { animation: none; } }
+
+/* The ring at the end of the road, and the glow on the big one. */
+.road-ring {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: -6px;
+  transform: translateY(-55%);
+  font-size: 1.05rem;
+  filter: drop-shadow(0 0 6px rgb(255 214 120 / 0.9));
+}
+.ring-glow {
+  filter: drop-shadow(0 0 14px rgb(255 214 120 / 0.75));
+  animation: ring-float 4s ease-in-out infinite;
+}
+@keyframes ring-float {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  50% { transform: translateY(-4px) rotate(6deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring-glow { animation: none; }
+}

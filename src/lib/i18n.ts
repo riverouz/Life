@@ -537,6 +537,8 @@ const COPY = {
   "hero.daysTo": { en: "days to the wedding", ar: "يوم للزفاف" },
   "hero.dayTo": { en: "day to the wedding", ar: "يوم للزفاف" },
   "hero.weeks": { en: "{weeks} wk {days} d · {date}", ar: "{weeks} أسابيع و {days} أيام · {date}" },
+  "hero.countKicker": { en: "The countdown", ar: "العدّ التنازلي" },
+  "hero.nextMs": { en: "{m}-day mark in {n} d", ar: "محطة الـ{m} يوم بعد {n} يوم" },
   "hero.settings": { en: "Settings", ar: "الإعدادات" },
   "hero.finalWeek": { en: "Final week · sleep, water, calm", ar: "آخر أسبوع · نوم وماي وهدوء" },
   "plan.goal": { en: "Goal {n} kg", ar: "الهدف {n} كغم" },

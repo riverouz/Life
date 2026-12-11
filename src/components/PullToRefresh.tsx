@@ -101,7 +101,7 @@ export function PullToRefresh() {
       role="status"
       aria-live="polite"
     >
-      <div className="grid size-11 place-items-center rounded-full bg-card text-accent shadow-lg ring-1 ring-line">
+      <div className="grid size-11 place-items-center rounded-full bg-card float-solid text-accent shadow-lg ring-1 ring-line">
         {busy ? (
           <span className="size-5 animate-spin rounded-full border-2 border-accent border-t-transparent" />
         ) : (

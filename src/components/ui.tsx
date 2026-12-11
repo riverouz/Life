@@ -95,7 +95,7 @@ export function GearLink({ className = "" }: { className?: string }) {
 
 export function PageHeader({ title, sub, right, noGear = false }: { title: string; sub?: ReactNode; right?: ReactNode; noGear?: boolean }) {
   return (
-    <header className="page-hero">
+    <header className="page-hero night">
       <div className="hero-in flex items-end justify-between gap-3">
         <div className="min-w-0">
           {sub && <p className="banner-kicker">{sub}</p>}
@@ -171,8 +171,8 @@ export function Sheet({
       onClick={(e) => e.target === ref.current && onClose()}
       className={`sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 open:flex sm:mx-auto sm:max-w-md${inView ? " sheet-in" : ""}`}
     >
-      <div className="sheet-panel pb-safe w-full overflow-hidden rounded-t-3xl bg-card text-ink">
-        <div className="sheet-hero px-5 pt-2 pb-4">
+      <div className="sheet-panel pb-safe w-full overflow-hidden rounded-t-[30px] text-ink">
+        <div className="sheet-hero night px-5 pt-2 pb-4">
           <div className="sheet-grab mx-auto mb-3" aria-hidden />
           <div className="flex items-center justify-between gap-3">
             <h2 className="min-w-0 text-xl font-bold">{title}</h2>

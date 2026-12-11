@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Settings } from "@/lib/db";
-import { daysBetween, formatDay, type Day } from "@/lib/dates";
-import { falconOutfit, isFinalWeek, milestoneMarks, weightPlan } from "@/lib/journey";
+import { daysBetween, DEFAULT_TZ, formatDay, zonedTime, type Day } from "@/lib/dates";
+import { falconOutfit, isFinalWeek, milestoneMarks, nextMilestone, weightPlan } from "@/lib/journey";
 import { FALCON_EVENT, falconLine, falconMood, reactionFor, type Reaction } from "@/lib/mascot";
 import type { Prefs } from "@/lib/prefs";
 import { useI18n } from "@/lib/useI18n";
@@ -45,6 +45,7 @@ export function HomeHero({
   const span = Math.max(1, daysBetween(settings.journeyStart, settings.weddingDate));
   const pct = Math.min(100, Math.max(0, (daysBetween(settings.journeyStart, today) / span) * 100));
   const marks = milestoneMarks(settings.journeyStart, settings.weddingDate);
+  const next = nextMilestone(left);
   const final = isFinalWeek(left, prefs.finalWeek);
   const plan = weightPlan({
     startKg: settings.startWeightKg,
@@ -91,10 +92,10 @@ export function HomeHero({
   else big = t("wedding.married");
 
   const gap = plan ? plan.deltaKg : 0;
-  const planTone = plan?.status === "behind" ? "text-[#ffd9a8]" : "text-[#b9f3dc]";
+  const planTone = plan?.status === "behind" ? "text-[#ffc58a]" : "text-[#ffe39b]";
 
   return (
-    <section className="banner banner-bleed relative overflow-hidden">
+    <section className="banner night banner-bleed relative overflow-hidden">
       <div className="hero-in">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -109,35 +110,41 @@ export function HomeHero({
 
         <div className="mt-4 flex items-center gap-3">
           <div className="falcon-perch shrink-0" aria-label={t("falcon.aria")}>
-            <Falcon mood={mood} outfit={falconOutfit(left)} size={96} hop={react?.hop ?? 0} />
+            <Falcon mood={mood} outfit={falconOutfit(left)} size={104} hop={react?.hop ?? 0} />
           </div>
           <p key={text} className="bubble min-w-0 flex-1 text-[15px] leading-snug font-semibold" role="status">
             {text}
           </p>
         </div>
 
-        <div className="mt-4 flex items-end justify-between gap-3">
+        <div className="mt-5 flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <p className="figure text-[3.4rem] leading-[0.95] font-extrabold tracking-tight">{big}</p>
-            {unit && <p className="banner-sub mt-1 text-[15px] font-semibold">{unit}</p>}
-            {left > 1 && (
-              <p className="banner-meta tabular mt-0.5 text-sm">
-                {t("hero.weeks", {
-                  weeks: Math.floor(left / 7),
-                  days: left % 7,
-                  date: formatDay(settings.weddingDate, { day: "numeric", month: "short", year: "numeric" }),
-                })}
-              </p>
-            )}
+            {unit && <p className="banner-kicker">{t("hero.countKicker")}</p>}
+            <p key={big} className={`figure gold-text digit-roll mt-1 leading-[0.85] font-extrabold tracking-[-0.05em] ${unit ? "text-[5.6rem]" : "text-[3.2rem]"}`}>
+              {big}
+            </p>
+            {unit && <p className="mt-1 text-[15px] font-bold text-[#ffe9b8]">{unit}</p>}
           </div>
-          <span className="pb-1 text-4xl" aria-hidden>
-            💍
-          </span>
+          <div className="flex shrink-0 flex-col items-end gap-2 pb-1">
+            <span className="ring-glow text-[2.6rem] leading-none" aria-hidden>
+              💍
+            </span>
+            {left > 0 && <Ticker wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} />}
+          </div>
         </div>
+        {left > 1 && (
+          <p className="banner-meta tabular mt-2 text-[13px]">
+            {t("hero.weeks", {
+              weeks: Math.floor(left / 7),
+              days: left % 7,
+              date: formatDay(settings.weddingDate, { day: "numeric", month: "short", year: "numeric" }),
+            })}
+          </p>
+        )}
 
         <div className="mt-4">
           <div
-            className="banner-track relative"
+            className="banner-track relative overflow-visible"
             role="progressbar"
             aria-label={t("wedding.aria")}
             aria-valuenow={Math.round(pct)}
@@ -148,9 +155,11 @@ export function HomeHero({
             {marks.map((m) => (
               <span key={m.m} className="road-tick" style={{ insetInlineStart: `${m.pct}%` }} data-passed={pct >= m.pct ? "1" : "0"} />
             ))}
+            <span className="road-ring" aria-hidden>💍</span>
           </div>
-          <div className="banner-meta tabular mt-2 flex justify-between gap-3 text-sm">
+          <div className="banner-meta tabular mt-2.5 flex justify-between gap-3 text-[13px]">
             <span>{pct < 1 ? t("wedding.dayOne", { n: daysBetween(settings.journeyStart, today) + 1 }) : t("wedding.pct", { n: Math.round(pct) })}</span>
+            {next && next.m > 0 && <span className="font-semibold text-[#ffe9b8]">{t("hero.nextMs", { m: next.m, n: next.inDays })}</span>}
           </div>
         </div>
 
@@ -195,5 +204,26 @@ export function HomeHero({
         )}
       </div>
     </section>
+  );
+}
+
+/** Hours, minutes and seconds to the wedding morning, ticking live. */
+function Ticker({ wedding, tz }: { wedding: Day; tz: string }) {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  if (now == null) return null;
+  const ms = Math.max(0, zonedTime(wedding, "00:00", tz).getTime() - now);
+  const h = Math.floor(ms / 3_600_000) % 24;
+  const m = Math.floor(ms / 60_000) % 60;
+  const sec = Math.floor(ms / 1000) % 60;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return (
+    <span className="glass-chip figure tabular rounded-full px-2.5 py-1 text-[13px] font-bold text-[#fff3cf]" dir="ltr" aria-hidden>
+      {pad(h)}:{pad(m)}:<span key={sec} className="digit-roll">{pad(sec)}</span>
+    </span>
   );
 }
