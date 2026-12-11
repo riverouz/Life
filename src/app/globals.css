@@ -178,15 +178,23 @@ html {
 }
 
 body {
-  background:
-    radial-gradient(60% 40% at 0% 0%, var(--aurora-1), transparent 70%),
-    radial-gradient(50% 35% at 100% 18%, var(--aurora-2), transparent 70%),
-    radial-gradient(70% 40% at 50% 100%, var(--aurora-3), transparent 70%),
-    var(--bg);
-  background-attachment: fixed;
+  background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
   overscroll-behavior-y: none;
+}
+/* The aurora sits on its own fixed layer, so scrolling never repaints it. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 40% at 0% 0%, var(--aurora-1), transparent 70%),
+    radial-gradient(50% 35% at 100% 18%, var(--aurora-2), transparent 70%),
+    radial-gradient(70% 40% at 50% 100%, var(--aurora-3), transparent 70%);
+  transform: translateZ(0);
 }
 /* Arabic reads best from its own face first (Readex Pro also has Latin, so numbers match). */
 [dir="rtl"] body {
@@ -266,22 +274,9 @@ button {
 .card {
   position: relative;
 }
-[data-theme="dark"] .card {
-  backdrop-filter: blur(14px) saturate(1.25);
-  -webkit-backdrop-filter: blur(14px) saturate(1.25);
-}
 /* A hairline of light along the top edge, like a lit glass rim. */
-[data-theme="dark"] .card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 40%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
+[data-theme="dark"] .card {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09);
 }
 .solid {
   background: var(--card);
@@ -433,8 +428,8 @@ button {
   animation: hero-in 640ms var(--ease-settle) both;
 }
 @keyframes hero-in {
-  from { opacity: 0; transform: translateY(14px) scale(0.98); filter: blur(4px); }
-  to { opacity: 1; transform: none; filter: none; }
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
 }
 .ring-on-dark {
   color: var(--hero-ink);
@@ -448,8 +443,6 @@ button {
 .glass-chip {
   border: 1px solid rgb(255 255 255 / 0.14);
   background: rgb(255 255 255 / 0.08);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 .stat-tile {
@@ -768,9 +761,7 @@ button {
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 0.1);
   border-radius: 26px;
-  background: rgb(16 13 34 / 0.82);
-  backdrop-filter: blur(22px) saturate(1.6);
-  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  background: rgb(16 13 34 / 0.96);
   box-shadow: 0 20px 44px -14px rgb(10 6 30 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 .dock-pill {
@@ -832,8 +823,7 @@ button {
 
 /* ---------- Sheets ---------- */
 .sheet::backdrop {
-  background: rgb(6 4 20 / 0.55);
-  backdrop-filter: blur(3px);
+  background: rgb(6 4 20 / 0.66);
   opacity: 0;
   transition: opacity var(--motion-travel) var(--ease-settle);
 }
@@ -891,8 +881,8 @@ button {
   animation: digit-roll 500ms cubic-bezier(0.22, 1.3, 0.36, 1);
 }
 @keyframes digit-roll {
-  from { transform: translateY(-40%); opacity: 0; filter: blur(2px); }
-  to { transform: none; opacity: 1; filter: none; }
+  from { transform: translateY(-40%); opacity: 0; }
+  to { transform: none; opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -977,9 +967,9 @@ button {
 /* The falcon ----------------------------------------------------------------- */
 .falcon {
   overflow: visible;
-  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.25));
 }
 .falcon-bob {
+  will-change: transform;
   animation: falcon-bob 3.6s ease-in-out infinite;
 }
 @keyframes falcon-bob {
@@ -998,7 +988,6 @@ button {
 .falcon-tail {
   transform-box: fill-box;
   transform-origin: 50% 0;
-  animation: falcon-tail 4.4s ease-in-out infinite;
 }
 @keyframes falcon-tail {
   0%, 100% { transform: rotate(0); }
@@ -1071,7 +1060,6 @@ button {
   inset: 6px;
   border-radius: 50%;
   border: 1px dashed rgb(255 227 155 / 0.35);
-  animation: halo-spin 24s linear infinite;
 }
 @keyframes halo-spin {
   to { transform: rotate(360deg); }
@@ -1080,10 +1068,8 @@ button {
   position: relative;
   padding: 0.7rem 0.9rem;
   border-radius: 18px;
-  background: rgb(255 255 255 / 0.1);
+  background: rgb(255 255 255 / 0.13);
   border: 1px solid rgb(255 255 255 / 0.16);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   animation: bubble-in 420ms var(--ease-settle) both;
 }
 .bubble::before {
@@ -1116,8 +1102,6 @@ button {
   border-radius: 20px;
   background: linear-gradient(180deg, rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.05));
   border: 1px solid rgb(255 255 255 / 0.14);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 .chip {
   display: inline-flex;
@@ -1162,8 +1146,7 @@ button {
   display: grid;
   place-items: center;
   padding: 1.25rem;
-  background: rgb(8 6 24 / 0.7);
-  backdrop-filter: blur(6px);
+  background: rgb(8 6 24 / 0.84);
   animation: ms-fade 300ms ease both;
 }
 @keyframes ms-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -1249,7 +1232,7 @@ button {
 }
 .ring-glow {
   filter: drop-shadow(0 0 14px rgb(255 214 120 / 0.75));
-  animation: ring-float 4s ease-in-out infinite;
+  transform: rotate(-6deg);
 }
 @keyframes ring-float {
   0%, 100% { transform: translateY(0) rotate(-6deg); }
@@ -1268,8 +1251,6 @@ button {
   border-radius: 20px;
   border: 1px solid var(--line);
   background: var(--glass);
-  backdrop-filter: blur(18px) saturate(1.4);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
   box-shadow: var(--shadow-card);
 }
 .seg-pill {
@@ -1422,7 +1403,6 @@ button {
     inset 0 -3px 6px rgb(0 0 0 / 0.25),
     inset 0 2px 3px rgb(255 255 255 / 0.6),
     0 6px 18px -6px rgb(243 194 90 / 0.8);
-  animation: medal-shine 4s ease-in-out infinite;
 }
 .medal.earned > span {
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3));
@@ -1872,7 +1852,7 @@ button {
   transform-origin: center;
 }
 @keyframes flight-bob {
-  50% { margin-top: -4px; }
+  50% { transform: translateY(-4px); }
 }
 @keyframes flight-pulse {
   50% { transform: scale(1.12); }
@@ -1927,8 +1907,7 @@ button {
   inset: 0;
   z-index: 90;
   pointer-events: none;
-  background: rgb(255 150 60 / 0.09);
-  mix-blend-mode: multiply;
+  background: rgb(255 140 50 / 0.06);
   animation: night-tint-in 4s ease both;
 }
 @keyframes night-tint-in {

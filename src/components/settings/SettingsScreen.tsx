@@ -47,7 +47,7 @@ export function SettingsScreen() {
 
   return (
     <div className="stage space-y-4">
-      <PageHeader title={t("set.title")} sub={t("set.sub")} noGear />
+      <PageHeader title={t("set.title")} noGear />
       <Segments
         value={tab}
         onChange={setTab}
@@ -93,7 +93,6 @@ export function SettingsScreen() {
             <Row label={t("set.height")}>
               <NumberField value={settings.heightCm} suffix={t("unit.cm")} min={100} max={250} step={1} onSave={(v) => v != null && updateSettings({ heightCm: v })} />
             </Row>
-            <p className="mt-2 text-sm text-ink-3">{t("set.paceHint")}</p>
           </Card>
           <Card>
             <CardTitle>{t("set.lang")}</CardTitle>
@@ -113,12 +112,10 @@ export function SettingsScreen() {
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-sm text-ink-3">{t("set.langHint")}</p>
           </Card>
           <Card>
             <CardTitle>{t("set.look")}</CardTitle>
             <ThemePicker />
-            <p className="mt-2 text-sm text-ink-3">{t("set.lookHint")}</p>
           </Card>
           </>
         )}
@@ -128,7 +125,6 @@ export function SettingsScreen() {
             <CardTitle>{t("set.habits")}</CardTitle>
             <HabitList items={lists.habits} onEdit={(h) => setSheet({ mode: "edit", habit: h })} />
             <AddButton label={t("set.addHabit")} onClick={() => setSheet({ mode: "add", kind: "habit" })} />
-            <p className="mt-3 text-sm text-ink-3">{t("set.fewer")}</p>
           </Card>
           <Card>
             <CardTitle
@@ -181,7 +177,6 @@ export function SettingsScreen() {
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-sm text-ink-3">{t("set.showsHint")}</p>
           </Card>
           <Card>
             <CardTitle>{t("set.water")}</CardTitle>
@@ -215,7 +210,6 @@ export function SettingsScreen() {
               value={settings.gymDays || ""}
               onChange={(gymDays) => updateSettings({ gymDays, ...(gymDays ? { workoutGoalDays: gymDays.length } : {}) })}
             />
-            <p className="mt-2 text-sm text-ink-3">{t("gym.pickHint")}</p>
             {!settings.gymDays && (
               <Row label={t("set.daysWeek")}>
                 <Stepper
@@ -235,7 +229,6 @@ export function SettingsScreen() {
             <Row label={t("set.enough")}>
               <Stepper value={settings.standGoal || 8} min={1} max={30} onChange={(v) => updateSettings({ standGoal: v })} />
             </Row>
-            <p className="mt-2 text-sm text-ink-3">{t("set.stoodHint")}</p>
           </Card>
           <Card>
             <CardTitle>{t("set.away")}</CardTitle>
@@ -253,7 +246,6 @@ export function SettingsScreen() {
                 className="min-h-11 rounded-xl bg-sunken px-3"
               />
             </Row>
-            <p className="mt-2 text-sm text-ink-3">{t("set.awayHint")}</p>
           </Card>
           </>
         )}
@@ -285,7 +277,6 @@ export function SettingsScreen() {
                 onChange={(v) => updateSettings({ standEveryMin: Number(v) })}
               />
             </Row>
-            <p className="mt-2 text-sm text-ink-3">{t("set.standHint")}</p>
           </Card>
             <RemindersCard />
           </>

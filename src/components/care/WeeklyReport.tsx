@@ -53,7 +53,7 @@ export function WeeklyReport({ today }: { today: Day }) {
   if (danceMin > 0) rows.push(["💃", t("dance.title"), t("dance.weekVal", { n: danceMin })]);
   return (
     <Card>
-      <CardTitle icon="📊" tone="accent" sub={t("report.sub")}>
+      <CardTitle icon="📊" tone="accent">
         {t("report.title")}
       </CardTitle>
       <div className="divide-y divide-line">

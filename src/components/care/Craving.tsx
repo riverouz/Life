@@ -51,7 +51,7 @@ export function Craving({ today }: { today: Day }) {
 
   return (
     <Card>
-      <CardTitle icon="🍫" tone="food" sub={t("crave.sub")}>
+      <CardTitle icon="🍫" tone="food">
         {t("crave.title")}
       </CardTitle>
       <Button className="w-full" onClick={begin}>

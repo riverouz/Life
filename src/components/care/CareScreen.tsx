@@ -90,7 +90,7 @@ export function CareScreen() {
   const left = daysBetween(today, settings.weddingDate);
   return (
     <div className="stage space-y-4">
-      <PageHeader title={t("care.title")} sub={t("care.sub")} />
+      <PageHeader title={t("care.title")} />
       <Segments
         value={tab}
         onChange={setTab}
@@ -112,7 +112,6 @@ export function CareScreen() {
         </button>
       </div>
       <Sheet open={editing} onClose={() => setEditing(false)} title={t("careEdit.title")}>
-        <p className="mb-3 text-[14px] leading-snug text-ink-2">{t("careEdit.lead")}</p>
         <ul className="space-y-1.5">
           {CARDS[tab].map((c) => {
             const on = !prefs.careHidden.includes(c.id);

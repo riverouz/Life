@@ -92,7 +92,7 @@ describe("cards render", () => {
     );
     expect(html).toContain("Good afternoon");
     expect(html).toContain(" · ");
-    expect(html).toContain("Summer heat");
+    expect(html).toContain("Hot day");
     expect(html).not.toMatch(/(hero|nudge|plan|wedding)\.[a-z]/);
   });
 });

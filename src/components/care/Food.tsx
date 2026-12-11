@@ -48,7 +48,6 @@ export function FastingCard() {
       <CardTitle
         icon="⏳"
         tone="food"
-        sub={t("fast.sub")}
         right={
           <button
             role="switch"
@@ -113,7 +112,6 @@ export function FastingCard() {
               className="rounded-xl border border-line bg-sunken px-3 py-2 text-ink"
             />
           </label>
-          <p className="mt-3 text-[12.5px] leading-snug text-ink-3">{t("fast.note")}</p>
         </>
       ) : (
         <p className="text-[14px] text-ink-2">{t("fast.off")}</p>
@@ -135,7 +133,7 @@ export function PortionGuide() {
   const { t } = useI18n();
   return (
     <Card>
-      <CardTitle icon="🖐️" tone="food" sub={t("portion.sub")}>
+      <CardTitle icon="🖐️" tone="food">
         {t("portion.title")}
       </CardTitle>
       <div className="grid grid-cols-2 gap-2">
@@ -150,7 +148,6 @@ export function PortionGuide() {
           </div>
         ))}
       </div>
-      <p className="mt-3 text-[12.5px] text-ink-3">{t("portion.note")}</p>
     </Card>
   );
 }
@@ -179,7 +176,7 @@ export function IraqiDishes() {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <Card>
-      <CardTitle icon="🇮🇶" tone="food" sub={t("dish.sub")}>
+      <CardTitle icon="🇮🇶" tone="food">
         {t("dish.title")}
       </CardTitle>
       <ul className="space-y-1.5">
@@ -234,7 +231,7 @@ export function FeastCard({ today }: { today: Day }) {
   };
   return (
     <Card className="feast-card">
-      <CardTitle icon="🍖" tone="food" sub={t("feast.sub")}>
+      <CardTitle icon="🍖" tone="food">
         {t("feast.title")}
       </CardTitle>
       <ol className="grid gap-2">

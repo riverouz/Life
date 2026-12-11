@@ -85,7 +85,6 @@ export function MealPhotos({ day }: { day: Day }) {
           e.target.value = "";
         }}
       />
-      <p className="mt-1.5 text-[12px] text-ink-3">{t("mealPhoto.hint")}</p>
     </div>
   );
 }

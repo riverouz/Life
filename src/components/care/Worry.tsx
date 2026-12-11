@@ -49,7 +49,7 @@ export function WorryBox({ today }: { today: Day }) {
 
   return (
     <Card>
-      <CardTitle icon="📦" tone="mood" sub={t("worry.sub")}>
+      <CardTitle icon="📦" tone="mood">
         {t("worry.title")}
       </CardTitle>
       <div className="flex gap-2">
@@ -119,7 +119,7 @@ export function GroundingCard() {
   };
   return (
     <Card className="ground-card">
-      <CardTitle icon="🌿" tone="mind" sub={t("ground.sub")}>
+      <CardTitle icon="🌿" tone="mind">
         {t("ground.title")}
       </CardTitle>
       {step < 0 ? (

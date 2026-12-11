@@ -50,7 +50,7 @@ export function SpeechCard({ today }: { today: Day }) {
 
   return (
     <Card className="overflow-hidden">
-      <CardTitle icon="🎤" tone="gold" sub={t("sp.sub")}>
+      <CardTitle icon="🎤" tone="gold">
         {t("sp.title")}
       </CardTitle>
 
@@ -161,7 +161,6 @@ function Prompter({ text, target, onDone }: { text: string; target: number; onDo
           </Button>
         )}
       </div>
-      <p className="mt-3 text-[12px] leading-snug text-ink-3">{t("sp.tip")}</p>
     </div>
   );
 }

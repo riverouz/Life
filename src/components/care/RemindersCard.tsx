@@ -22,7 +22,7 @@ export function RemindersCard() {
   ] as const;
   return (
     <Card>
-      <CardTitle icon="🔔" tone="gold" sub={t("rem.sub")}>
+      <CardTitle icon="🔔" tone="gold">
         {t("rem.title")}
       </CardTitle>
       <div className="space-y-2">

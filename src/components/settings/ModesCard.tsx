@@ -32,7 +32,7 @@ export function ModesCard() {
   };
   return (
     <Card>
-      <CardTitle icon="🎚️" tone="mind" sub={t("mode.sub")}>
+      <CardTitle icon="🎚️" tone="mind">
         {t("mode.title")}
       </CardTitle>
       <div className="grid grid-cols-2 gap-2">
@@ -100,7 +100,6 @@ export function ModesCard() {
           ))}
         </div>
       )}
-      <p className="mt-3 text-[13px] text-ink-3">{t("mode.finalHint")}</p>
     </Card>
   );
 }

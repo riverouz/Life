@@ -102,7 +102,7 @@ export function ProgressPhotos({ today, kgOn }: { today: Day; kgOn: (d: Day) => 
   return (
     <>
       <Card>
-        <CardTitle icon="📸" tone="body" sub={t("photo.sub")}>
+        <CardTitle icon="📸" tone="body">
           {t("photo.title")}
         </CardTitle>
         <div className="mb-3 grid grid-cols-3 gap-1.5" role="radiogroup">

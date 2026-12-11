@@ -71,7 +71,6 @@ export function WeightScreen() {
     <div className="stage space-y-4">
       <PageHeader
         title={t("wt.title")}
-        sub={t("wt.sub")}
         right={
           latest ? (
             <p className="figure text-end text-4xl leading-none font-bold">
@@ -215,7 +214,6 @@ export function WeightScreen() {
               ) : (
                 <p className="py-8 text-center text-ink-2">{t("wt.emptyRange")}</p>
               )}
-              {all.length < 3 && <p className="mt-2 text-sm text-ink-3">{t("wt.more")}</p>}
             </Card>
           )}
 

@@ -147,7 +147,6 @@ export function HistoryScreen() {
     <div className="stage space-y-4">
       <PageHeader
         title={t("hist.title")}
-        sub={t("hist.sub")}
         right={
           <p className="figure text-end text-4xl leading-none font-bold">
             {week.habitsPossible ? Math.round((week.habitsDone / week.habitsPossible) * 100) : 0}

@@ -65,7 +65,6 @@ export function Measurements({ today, heightCm, waists }: { today: Day; heightCm
                 {bfDelta < 0 ? "▼" : "▲"} {Math.abs(bfDelta).toFixed(1)}
               </span>
             )}
-            <p className="basis-full text-[12px] text-ink-3">{t("bf.how")}</p>
           </div>
         ) : (
           !neck && waists.length > 0 && <p className="mb-2.5 text-[12.5px] text-ink-3">{t("bf.need")}</p>
@@ -94,7 +93,6 @@ export function Measurements({ today, heightCm, waists }: { today: Day; heightCm
         <Button className="mt-3 w-full" onClick={start}>
           📏 {todayLog ? t("measure.edit") : t("measure.log")}
         </Button>
-        <p className="mt-2 text-[12.5px] text-ink-3">{t("measure.tip")}</p>
       </Card>
       <Sheet open={open} onClose={() => setOpen(false)} title={t("measure.title")}>
         <div className="grid grid-cols-2 gap-2">
@@ -116,7 +114,6 @@ export function Measurements({ today, heightCm, waists }: { today: Day; heightCm
             </label>
           ))}
         </div>
-        <p className="mt-2 text-[12.5px] text-ink-3">{t("measure.how")}</p>
         <Button className="btn-gold mt-3 w-full" onClick={save}>
           {t("measure.save")}
         </Button>

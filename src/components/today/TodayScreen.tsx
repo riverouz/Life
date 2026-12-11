@@ -10,7 +10,7 @@ import { lastSessionBefore, weekGym, workoutDays } from "@/lib/workouts";
 import { MEAL_SLOTS } from "@/lib/db";
 import { celebrationFor } from "@/lib/celebrate";
 import { isDue, scheduleOf } from "@/lib/schedule";
-import { dayIsAway, habitStats, statusLine, type HabitStats } from "@/lib/streaks";
+import { dayIsAway, habitStats, type HabitStats } from "@/lib/streaks";
 import { displayName, greetingKey, MOOD_KEYS, type Key } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { falconReact } from "@/lib/mascot";
@@ -122,7 +122,6 @@ export function TodayScreen() {
   const dueHabits = away(today) ? [] : lists.habits.filter((h) => isDue(scheduleOf(h), today));
   const doneCount = dueHabits.filter((h) => daysFor(h.id).has(today)).length;
   const total = dueHabits.length;
-  const line = t(`line.${Number(today.replaceAll("-", "")) % 7}` as Key);
   const todayWeight = weights.find((w) => w.day === today);
   const latest = weights.at(-1);
 
@@ -270,14 +269,15 @@ export function TodayScreen() {
           ...row,
           emoji: h.emoji,
           title: displayName(h.name, lang),
-          sub: statusLine(stats, lang),
+          // Only a running streak earns words under a habit.
+          sub: stats.current > 1 ? `🔥 ${stats.current}` : null,
           tone: row.done ? "accent" : TONE[stats.status],
           onTap: () => toggle(h.id, today),
         };
       }
       case "supp": {
         const s = habitById.get(row.key)!;
-        return { ...row, emoji: s.emoji, title: displayName(s.name, lang), sub: t("supp.title"), onTap: () => toggle(s.id, today) };
+        return { ...row, emoji: s.emoji, title: displayName(s.name, lang), sub: null, onTap: () => toggle(s.id, today) };
       }
       case "workout": {
         const previous = lastSessionBefore(sets, today);
@@ -361,10 +361,6 @@ export function TodayScreen() {
     };
   });
 
-  const resting = away(today) ? [] : lists.habits.filter((h) => !isDue(scheduleOf(h), today));
-  const notToday = resting.length
-    ? t("todo.notToday", { list: resting.map((h) => `${h.emoji} ${displayName(h.name, lang)}`).join(lang === "ar" ? "، " : ", ") })
-    : null;
   const closed = todos.filter((i) => i.done).length;
   const occasion = occasionOf(today);
 
@@ -421,7 +417,7 @@ export function TodayScreen() {
         items={todos}
         nowHHMM={hhmmIn(settings.timezone || DEFAULT_TZ)}
         hour={hourIn(settings.timezone || DEFAULT_TZ)}
-        notToday={notToday}
+        notToday={null}
         week={week}
         today={today}
       />
@@ -451,7 +447,6 @@ export function TodayScreen() {
       <Safe name="AppUpdateCard"><AppUpdateCard /></Safe>
       <Safe name="WatchCard"><WatchCard today={today} /></Safe>
 
-      <p className="px-2 pt-2 text-center text-sm text-ink-3">{line}</p>
 
       <SleepSheet open={sheet === "sleep"} onClose={() => setSheet(null)} day={today} sleep={checkin.sleep} fromWatch={sleepFromWatch} tz={settings.timezone || DEFAULT_TZ} />
       <MoodSheet open={sheet === "mood"} onClose={() => setSheet(null)} day={today} mood={checkin.mood} />

@@ -65,7 +65,6 @@ export function WatchSection({ tz }: { tz: string }) {
         <CardTitle>⌚ {t("watch.title")}</CardTitle>
         <p className="text-[15px] text-ink-2">{t("watch.intro")}</p>
         <p className="mt-2 text-[15px] leading-relaxed">{t("watch.reads")}</p>
-        <p className="mt-2 text-sm text-ink-3">{t("watch.never")}</p>
         <Button
           className="mt-4 w-full"
           disabled={busy}

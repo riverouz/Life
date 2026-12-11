@@ -354,7 +354,7 @@ export function DanceCard({ today }: { today: Day }) {
   };
   return (
     <Card className="dance-card">
-      <CardTitle icon="💃" tone="gold" sub={t("dance.sub")}>
+      <CardTitle icon="💃" tone="gold">
         {t("dance.title")}
       </CardTitle>
       <div className="flex items-end gap-3">

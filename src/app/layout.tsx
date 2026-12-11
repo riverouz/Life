@@ -14,6 +14,8 @@ import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/readex-pro";
 import "./globals.css";
 
+const FIRST_PAINT_CSS = 'html{background:#07060f;color:#f3efe4}html[data-theme="light"]{background:#f4f1ea;color:#17132b}';
+
 export const metadata: Metadata = {
   title: "Life",
   description: "Get ready for the wedding, one day at a time.",
@@ -33,6 +35,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  // The page canvas starts dark, before any CSS arrives (no white flash on open).
+  colorScheme: "dark",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f4f1ea" },
     { media: "(prefers-color-scheme: dark)", color: "#07060f" },
@@ -43,6 +47,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" data-theme="dark" suppressHydrationWarning className="h-full antialiased">
       <head>
+        {/* First paint is the night colour, even before the stylesheet loads. */}
+        <style dangerouslySetInnerHTML={{ __html: FIRST_PAINT_CSS }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: LOCALE_SCRIPT }} />
       </head>

@@ -59,7 +59,6 @@ export function WorkoutScreen() {
     <div className="stage space-y-4">
       <PageHeader
         title={t("work.title")}
-        sub={t("work.sub")}
         right={
           <p className="figure text-end text-4xl leading-none font-bold">
             {plan.done}
@@ -98,7 +97,6 @@ export function WorkoutScreen() {
           value={settings?.gymDays ?? ""}
           onChange={(gymDays) => updateSettings({ gymDays, ...(gymDays ? { workoutGoalDays: gymDays.length } : {}) })}
         />
-        <p className="mt-2 text-sm text-ink-3">{t("gym.pickHint")}</p>
         {!settings?.gymDays && (
         <div className="mt-4 flex items-center gap-2">
           <span className="text-sm text-ink-2">{t("work.aim")}</span>

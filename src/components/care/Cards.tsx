@@ -236,7 +236,7 @@ export function StretchCard({ today }: { today: Day }) {
   const cur = step != null ? STRETCHES[step] : null;
   return (
     <Card>
-      <CardTitle icon="🧘" tone="move" sub={t("stretch.sub")}>
+      <CardTitle icon="🧘" tone="move">
         {t("stretch.title")}
       </CardTitle>
       {cur ? (
@@ -278,7 +278,7 @@ export function MindCard({ today }: { today: Day }) {
   const shown = text ?? String(saved?.data.text ?? "");
   return (
     <Card>
-      <CardTitle icon="🧠" tone="mind" sub={t("mind.sub")}>
+      <CardTitle icon="🧠" tone="mind">
         {t("mind.title")}
       </CardTitle>
       <p className="mb-2 text-[13px] font-semibold text-ink-3">{t("energy.title")}</p>

@@ -42,3 +42,9 @@
 ## Plan
 Everything in the overnight list is done (see above). Only the two items under "Left for later" remain.
 - Sleep from the watch: a sleep of 3h+ counts as a night even if it ends after 3 PM (up to 8 PM); short ones after 3 PM stay naps. Re-reads every 3 min at most, and every 5 min while Life stays open. The sleep sheet on Today now says why last night is missing (not connected, sleep not allowed, Health Connect has nothing, or only older nights) with one button to fix or read again. Permissions are rechecked on every read (`checkAuthorization`), and `sleepSeen` in healthBridge keeps what the last sleep read found. Web only, no new APK.
+
+## Speed, first paint and fewer words (Dec 11 noon)
+- No `backdrop-filter` anywhere: blurred glass behind every card re-rendered on each scroll frame (about 10 fps on his Samsung). Glass surfaces use a more opaque fill instead. Keep it that way.
+- The body aurora is a fixed `body::before` layer, not `background-attachment: fixed`. No `mix-blend-mode` on full-screen overlays (NightTint). No `filter` inside keyframes, no endless filter or box-shadow animations, no layout properties (margin, height) in loops.
+- First paint is dark before CSS: inline `FIRST_PAINT_CSS` and `colorScheme: "dark"` in `app/layout.tsx`. The Android shell was already dark (`life_bg`, Capacitor `backgroundColor`).
+- Less text: static explanatory `sub` lines on CardTitle/PageHeader and most hint paragraphs are gone; habit rows only show a streak (`🔥 n`); the hero lost its weeks line, next-milestone line, pace hint and motto. Add new text only when it carries a number or a decision.

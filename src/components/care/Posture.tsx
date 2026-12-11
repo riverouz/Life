@@ -34,7 +34,7 @@ export function PostureCard({ today }: { today: Day }) {
 
   return (
     <Card>
-      <CardTitle icon="📷" tone="body" sub={t("posture.sub")}>
+      <CardTitle icon="📷" tone="body">
         {t("posture.title")}
       </CardTitle>
       <ol className="space-y-1.5">

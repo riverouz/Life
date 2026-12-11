@@ -141,7 +141,6 @@ export function MoodHabitsCard({
               })}
             </svg>
           </div>
-          <p className="mt-1 text-xs text-ink-3">{t("mh.legend")}</p>
         </>
       )}
 

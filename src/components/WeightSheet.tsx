@@ -116,7 +116,6 @@ function WeightForm({
         </button>
       </div>
       {!valid && <p className="text-center text-sm text-rose">{t("wt.bad")}</p>}
-      <p className="text-center text-sm text-ink-3">{t("wt.fair")}</p>
       {showWaist && (
         <label className="block">
           <span className="text-sm font-semibold text-ink-2">{t("waist.label")}</span>

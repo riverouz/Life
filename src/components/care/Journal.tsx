@@ -45,7 +45,7 @@ export function JournalCard({ today }: { today: Day }) {
 
   return (
     <Card>
-      <CardTitle icon="📓" tone="mood" sub={t("journal.sub")}>
+      <CardTitle icon="📓" tone="mood">
         {t("journal.title")}
       </CardTitle>
       <div className="grid grid-cols-5 gap-1.5">

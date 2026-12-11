@@ -24,7 +24,7 @@ export function TomorrowCard({ today, left, gymDay, count }: { today: Day; left:
   if (!items.length) return null;
   return (
     <Card className="tomorrow-card">
-      <CardTitle icon="🌅" tone="sleep" sub={t("tmr.sub")}>
+      <CardTitle icon="🌅" tone="sleep">
         {t("tmr.title")}
       </CardTitle>
       <ul className="flex flex-wrap gap-2">

@@ -28,7 +28,7 @@ export function BodyScanCard() {
   };
   return (
     <Card className="scan-card">
-      <CardTitle icon="🫧" tone="sleep" sub={t("scan.sub")}>
+      <CardTitle icon="🫧" tone="sleep">
         {t("scan.title")}
       </CardTitle>
       {step < 0 ? (
@@ -36,7 +36,6 @@ export function BodyScanCard() {
           <Button className="w-full" onClick={next}>
             {t("scan.start")}
           </Button>
-          <p className="mt-2 text-[12.5px] leading-snug text-ink-3">{t("scan.rule")}</p>
         </>
       ) : done ? (
         <div className="animate-rise text-center">

@@ -14,7 +14,7 @@ export function ReframeCard() {
   const [pick, setPick] = useState<number | null>(null);
   return (
     <Card>
-      <CardTitle icon="🔁" tone="mind" sub={t("reframe.sub")}>
+      <CardTitle icon="🔁" tone="mind">
         {t("reframe.title")}
       </CardTitle>
       <div className="flex flex-wrap gap-1.5">

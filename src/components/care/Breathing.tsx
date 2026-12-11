@@ -59,7 +59,7 @@ export function Breathing({ today }: { today: Day }) {
 
   return (
     <Card>
-      <CardTitle icon="🫧" tone="mind" sub={t("breathe.sub")}>
+      <CardTitle icon="🫧" tone="mind">
         {t("breathe.title")}
       </CardTitle>
 

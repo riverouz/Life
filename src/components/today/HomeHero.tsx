@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Settings } from "@/lib/db";
 import { daysBetween, DEFAULT_TZ, formatDay, zonedTime, type Day } from "@/lib/dates";
-import { COUNT_UNITS, countIn, falconOutfit, isFinalWeek, milestoneMarks, nextMilestone, weightPlan } from "@/lib/journey";
+import { COUNT_UNITS, countIn, falconOutfit, isFinalWeek, milestoneMarks, weightPlan } from "@/lib/journey";
 import { vibrate } from "@/lib/haptics";
 import { countWords, type Key } from "@/lib/i18n";
 import { hijriShort, occasionOf } from "@/lib/hijri";
@@ -61,7 +61,6 @@ export function HomeHero({
   const span = Math.max(1, daysBetween(settings.journeyStart, settings.weddingDate));
   const pct = Math.min(100, Math.max(0, (daysBetween(settings.journeyStart, today) / span) * 100));
   const marks = milestoneMarks(settings.journeyStart, settings.weddingDate);
-  const next = nextMilestone(left);
   const final = isFinalWeek(left, prefs.finalWeek);
   const plan = weightPlan({
     startKg: settings.startWeightKg,
@@ -139,7 +138,6 @@ export function HomeHero({
     if (joined.startsWith(`${big} `)) unit = joined.slice(big.length + 1);
   }
 
-  const gap = plan ? plan.deltaKg : 0;
   const planTone = plan?.status === "behind" ? "text-[#ffc58a]" : "text-[#ffe39b]";
 
   return (
@@ -237,13 +235,7 @@ export function HomeHero({
         </div>
         <div className="mt-2 flex items-center justify-between gap-3">
           {left > 1 ? (
-            <p className="banner-meta tabular text-[13px]">
-              {t("hero.weeks", {
-                weeks: Math.floor(left / 7),
-                days: left % 7,
-                date: formatDay(settings.weddingDate, { day: "numeric", month: "short", year: "numeric" }),
-              })}
-            </p>
+            <p className="banner-meta tabular text-[13px]">{formatDay(settings.weddingDate, { day: "numeric", month: "short", year: "numeric" })}</p>
           ) : left < 0 ? (
             <p className="banner-meta tabular text-[13px]">{t(left === -1 ? "hero.married1" : "hero.marriedN", { n: -left })}</p>
           ) : (
@@ -280,7 +272,6 @@ export function HomeHero({
           </div>
           <div className="banner-meta tabular mt-2.5 flex justify-between gap-3 text-[13px]">
             <span>{pct < 1 ? t("wedding.dayOne", { n: daysBetween(settings.journeyStart, today) + 1 }) : t("wedding.pct", { n: Math.round(pct) })}</span>
-            {next && next.m > 0 && <span className="font-semibold text-[#ffe9b8]">{t("hero.nextMs", { m: next.m, n: next.inDays })}</span>}
           </div>
         </div>
 
@@ -300,23 +291,13 @@ export function HomeHero({
                     {t(plan.status === "ahead" ? "plan.ahead" : plan.status === "behind" ? "plan.behind" : "plan.on")}
                   </span>
                 </div>
-                <p className="banner-meta mt-1.5 text-[13px] leading-snug">
-                  {plan.reached
-                    ? t("plan.reached")
-                    : plan.tooFast
-                      ? t("plan.fast")
-                      : plan.status === "behind"
-                        ? t("plan.behindHint", { n: Math.abs(gap).toFixed(1) })
-                        : plan.status === "ahead"
-                          ? t("plan.aheadHint", { n: Math.abs(gap).toFixed(1) })
-                          : t("plan.onHint", { goal: plan.goalKg })}
-                </p>
+                {/* One line only when it matters: the pace is unsafe. */}
+                {plan.tooFast && !plan.reached && <p className="banner-meta mt-1.5 text-[13px] leading-snug">{t("plan.fast")}</p>}
               </>
             ) : (
               <Link href="/settings" className="press flex items-center justify-between gap-3">
                 <span className="min-w-0">
                   <span className="block text-[15px] font-bold">{t("plan.set")}</span>
-                  <span className="banner-meta block text-[13px]">{t("plan.setSub")}</span>
                 </span>
                 <span aria-hidden className="text-xl">⚖️</span>
               </Link>
