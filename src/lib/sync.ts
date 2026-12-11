@@ -16,6 +16,7 @@ import {
   type WaterLog,
   type WeightLog,
   type DayNote,
+  type Entry,
   type WorkoutSet,
 } from "./db";
 
@@ -27,6 +28,8 @@ type Local = { updatedAt: string; dirty: 0 | 1 };
 
 interface Spec<T extends Local> {
   remote: string;
+  /** The server table may not exist yet (migration not applied): skip it instead of failing the whole sync. */
+  optional?: boolean;
   local: Table<T, string>;
   onConflict: string;
   toRemote: (l: T) => Row;
@@ -290,6 +293,22 @@ const notesSpec: Spec<DayNote> = {
   }),
 };
 
+const entriesSpec: Spec<Entry> = {
+  remote: "entries",
+  optional: true,
+  local: db.entries,
+  onConflict: "user_id,id",
+  toRemote: (e) => ({ id: e.id, kind: e.kind, day: e.day, data: e.data, deleted: e.deleted, updated_at: e.updatedAt }),
+  fromRemote: (r) => ({
+    id: r.id as string,
+    kind: r.kind as string,
+    day: (r.day as string | null) ?? null,
+    data: (r.data && typeof r.data === "object" ? r.data : {}) as Record<string, unknown>,
+    deleted: Boolean(r.deleted),
+    updatedAt: r.updated_at as string,
+  }),
+};
+
 // Order matters: parents before children (habits → habit_logs, machines → workout_sets).
 export const SPECS = [
   settingsSpec,
@@ -305,10 +324,17 @@ export const SPECS = [
   setsSpec,
   notesSpec,
   standsSpec,
+  entriesSpec,
 ] as unknown as Spec<Local>[];
 
 const PAGE = 1000;
 const cursorKey = (t: string) => `cursor:${t}`;
+
+/** PostgREST says PGRST205 (or Postgres 42P01) when a table isn't there. */
+function isMissingTable(e: unknown) {
+  const code = (e as { code?: string } | null)?.code;
+  return code === "PGRST205" || code === "42P01";
+}
 
 async function pull<T extends Local>(sb: SupabaseClient, spec: Spec<T>) {
   let cursor = (await db.meta.get(cursorKey(spec.remote)))?.value ?? "1970-01-01T00:00:00Z";
@@ -319,7 +345,10 @@ async function pull<T extends Local>(sb: SupabaseClient, spec: Spec<T>) {
       .gt("server_updated_at", cursor)
       .order("server_updated_at", { ascending: true })
       .limit(PAGE);
-    if (error) throw error;
+    if (error) {
+      if (spec.optional && isMissingTable(error)) return;
+      throw error;
+    }
     if (!data.length) return;
 
     await db.transaction("rw", spec.local, db.meta, async () => {
@@ -344,7 +373,10 @@ async function push<T extends Local>(sb: SupabaseClient, spec: Spec<T>) {
   for (let i = 0; i < rows.length; i += PAGE) {
     const batch = rows.slice(i, i + PAGE);
     const { error } = await sb.from(spec.remote).upsert(batch.map(spec.toRemote), { onConflict: spec.onConflict });
-    if (error) throw error;
+    if (error) {
+      if (spec.optional && isMissingTable(error)) return;
+      throw error;
+    }
     const keyPath = spec.local.schema.primKey.keyPath as string;
     await db.transaction("rw", spec.local, async () => {
       for (const sent of batch) {

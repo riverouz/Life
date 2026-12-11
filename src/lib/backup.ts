@@ -18,6 +18,7 @@ const TABLES = [
   "sets",
   "notes",
   "stands",
+  "entries",
 ] as const;
 type TableName = (typeof TABLES)[number];
 

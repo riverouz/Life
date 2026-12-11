@@ -6,7 +6,8 @@ import { useSyncExternalStore } from "react";
 import { liveQuery } from "dexie";
 import { listSets } from "./actions";
 import { readImported } from "./healthImport";
-import { db, type Habit, type MealQuality, type MealSlot, type Settings } from "./db";
+import { DEFAULT_PREFS, normalizePrefs, type Prefs } from "./prefs";
+import { db, type Entry, type Habit, type MealQuality, type MealSlot, type Settings } from "./db";
 import { DEFAULT_TZ, todayIn, type Day } from "./dates";
 
 function subscribeClock(cb: () => void) {
@@ -198,4 +199,22 @@ export function useSets() {
 /** What the watch imported for a day (steps, resting heart rate, sleep…). Android app only. */
 export function useImported(day: Day | null) {
   return useLiveQuery(() => (day ? readImported(day) : undefined), [day]);
+}
+
+/** Live entries of one kind, newest first. `undefined` while loading. */
+export function useEntries(kind: string): Entry[] | undefined {
+  return useLiveQuery(async () => {
+    const rows = await db.entries.where("kind").equals(kind).toArray();
+    return rows.filter((e) => !e.deleted).sort((a, b) => (b.day ?? "").localeCompare(a.day ?? "") || b.updatedAt.localeCompare(a.updatedAt));
+  }, [kind]);
+}
+
+/** Preferences (always complete: defaults fill whatever isn't saved). */
+export function usePrefs(): Prefs {
+  return (
+    useLiveQuery(async () => {
+      const e = await db.entries.get("prefs");
+      return e && !e.deleted ? normalizePrefs(e.data) : DEFAULT_PREFS;
+    }, []) ?? DEFAULT_PREFS
+  );
 }

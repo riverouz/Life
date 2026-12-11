@@ -175,6 +175,34 @@ export interface DayNote {
   dirty: Dirty;
 }
 
+/**
+ * Everything newer than the core book lives here: one table, one shape, one sync.
+ * `kind` says what it is ("measure", "journal", "drink", "craving", "prefs"…) and
+ * `data` is the kind's own little record. Delete by flag so deletes sync.
+ */
+export interface Entry {
+  id: string;
+  kind: string;
+  /** The calendar day it belongs to, when it has one. */
+  day: Day | null;
+  data: Record<string, unknown>;
+  deleted: boolean;
+  updatedAt: string;
+  dirty: Dirty;
+}
+
+/** A photo kept on this device only (never synced, never in the JSON backup). */
+export interface Photo {
+  id: string;
+  /** "progress" | "meal" */
+  kind: string;
+  day: Day;
+  /** "front" | "side" | "back" for progress; the meal slot for meals. */
+  tag: string;
+  blob: Blob;
+  at: string;
+}
+
 export interface Meta {
   key: string;
   value: string;
@@ -194,6 +222,8 @@ export type LifeDB = Dexie & {
   sets: Table<WorkoutSet, string>;
   notes: Table<DayNote, string>;
   stands: Table<StandLog, string>;
+  entries: Table<Entry, string>;
+  photos: Table<Photo, string>;
   meta: Table<Meta, string>;
 };
 
@@ -243,6 +273,7 @@ export function createDB(name = "life"): LifeDB {
     );
   db.version(5).stores({ stands: "day, dirty" });
   db.version(6).stores({ waists: "day, dirty" });
+  db.version(7).stores({ entries: "id, kind, day, dirty", photos: "id, kind, day" });
   return db;
 }
 
