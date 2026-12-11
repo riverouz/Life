@@ -9,7 +9,7 @@ export const TIPS: Record<TipTab, Tip[]> = {
     { en: "Start lunch with salad or soup. You'll eat less of the heavy part without trying.", ar: "ابدي الغدا بسلطة أو شوربة. راح تاكل أقل من الثقيل بدون ما تحس." },
     { en: "Half the plate vegetables, a quarter rice or bread, a quarter meat. Same dishes, lighter day.", ar: "نص الماعون خضرة، ربع تمن أو خبز، ربع لحم. نفس الأكل، يوم أخف." },
     { en: "Thirsty often feels like hungry. Have a glass of water and wait ten minutes.", ar: "العطش أحياناً يبين جوع. اشرب كاس ماي واستنى عشر دقايق." },
-    { en: "Protein at breakfast, like eggs or laban, keeps the afternoon snacks quiet.", ar: "البروتين بالريوك، مثل البيض أو اللبن، يسكّت جوعة العصر." },
+    { en: "Protein at breakfast, like eggs or laban, keeps the afternoon snacks quiet.", ar: "البروتين بالريوگ، مثل البيض أو اللبن، يسكّت جوعة العصر." },
     { en: "Sweet tea adds up. Try one sugar less this week, then one less again.", ar: "الچاي الحلو يتجمّع. جرّب ملعقة شكر أقل هالأسبوع، وبعدين أقل بعد." },
     { en: "Eat slowly at family dinners. Put the spoon down between bites and enjoy the talk.", ar: "اكل على راحتك بعزايم الأهل. نزّل الملعقة بين لقمة ولقمة واستانس بالسوالف." },
     { en: "Keep fruit where you can see it, and the sweets where you can't.", ar: "خلّي الفواكه قدام عينك، والحلويات بمكان ما تشوفه." },
@@ -44,8 +44,24 @@ export const TIPS: Record<TipTab, Tip[]> = {
 };
 
 /** Today's tip for a tab: steady all day, a new one tomorrow. */
-export function tipFor(tab: TipTab, day: Day): Tip {
-  const list = TIPS[tab];
+/** In Ramadan the day turns around, so food and sleep get tips of their own. */
+export const RAMADAN_TIPS: Partial<Record<TipTab, Tip[]>> = {
+  fuel: [
+    { en: "Break the fast with dates and water, pray or rest, then eat. The pause stops the iftar rush.", ar: "افطر على تمر وماي، صلّي أو ارتاح شوية، وبعدين اكل. هالوقفة تمنع هجمة الفطور." },
+    { en: "Make suhoor slow food: eggs, laban, oats or bread with cheese. It carries you to the afternoon.", ar: "خلّي السحور أكل يطوّل: بيض، لبن، شوفان أو خبز ويا جبن. يوصلك للعصر." },
+    { en: "Fried sambusa and sweets every night add up fast. Pick one night for them.", ar: "السمبوسة المقلية والحلويات كل ليلة تتجمّع بسرعة. اختار ليلة وحدة إلها." },
+    { en: "Spread the water from iftar to suhoor: a glass every hour beats a bottle at once.", ar: "وزّع الماي من الفطور للسحور: كاس كل ساعة أحسن من قنينة مرة وحدة." },
+    { en: "Salty food at suhoor means thirst all day. Go easy on pickles and cheese at night.", ar: "الأكل المالح بالسحور يعني عطش طول اليوم. خفّف الطرشي والجبن بالليل." },
+  ],
+  sleep: [
+    { en: "Sleep in two parts if you must, but keep the total near seven hours.", ar: "إذا لازم، نام على مرتين، بس خلّي المجموع قريب من سبع ساعات." },
+    { en: "A short nap after work beats a long one. Twenty minutes, then up.", ar: "غفوة قصيرة بعد الدوام أحسن من وحدة طويلة. عشرين دقيقة وگوم." },
+    { en: "Tea after taraweeh is lovely, but keep the strong ones for earlier in the night.", ar: "الچاي بعد التراويح حلو، بس خلّي الثقيل لأول الليل." },
+  ],
+};
+
+export function tipFor(tab: TipTab, day: Day, ramadan = false): Tip {
+  const list = (ramadan && RAMADAN_TIPS[tab]) || TIPS[tab];
   const n = Math.floor(Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10)) / 86_400_000);
   return list[((n % list.length) + list.length) % list.length];
 }
