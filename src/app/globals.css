@@ -2038,3 +2038,24 @@ button {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Today: the first open of the day, Saqr flies in to his perch. */
+.fly-in {
+  display: block;
+  animation: fly-in 1.2s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+@keyframes fly-in {
+  0% { transform: translate(-150px, -90px) rotate(-18deg) scale(0.55); opacity: 0; }
+  45% { opacity: 1; }
+  70% { transform: translate(6px, 4px) rotate(4deg) scale(1.04); }
+  85% { transform: translate(0, -3px) rotate(-1deg) scale(0.99); }
+  100% { transform: none; }
+}
+[dir="rtl"] .fly-in { animation-name: fly-in-rtl; }
+@keyframes fly-in-rtl {
+  0% { transform: translate(150px, -90px) rotate(18deg) scale(0.55); opacity: 0; }
+  45% { opacity: 1; }
+  70% { transform: translate(-6px, 4px) rotate(-4deg) scale(1.04); }
+  85% { transform: translate(0, -3px) rotate(1deg) scale(0.99); }
+  100% { transform: none; }
+}

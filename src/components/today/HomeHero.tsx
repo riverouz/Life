@@ -68,6 +68,20 @@ export function HomeHero({
   const [react, setReact] = useState<Bubble | null>(null);
   const [unitIdx, setUnitIdx] = useState(0);
   const [poster, setPoster] = useState(false);
+  // The first open of the day, Saqr flies in to his perch.
+  const flyKey = `life-flyin-${today}`;
+  const [flyIn] = useState(() => {
+    try {
+      return !prefs.quiet && localStorage.getItem(flyKey) !== "1";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(flyKey, "1");
+    } catch {}
+  }, [flyKey]);
   const hops = useRef(0);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => {
@@ -131,7 +145,9 @@ export function HomeHero({
               falconReact("pet");
             }}
           >
-            <Falcon mood={mood} outfit={falconOutfit(left)} size={104} hop={react?.hop ?? 0} hat={prefs.accessory} />
+            <span className={flyIn ? "fly-in" : undefined}>
+              <Falcon mood={mood} outfit={falconOutfit(left)} size={104} hop={react?.hop ?? 0} hat={prefs.accessory} />
+            </span>
           </button>
           <p key={text} className="bubble min-w-0 flex-1 text-[15px] leading-snug font-semibold" role="status">
             {text}
