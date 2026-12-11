@@ -33,6 +33,7 @@ export const ITEMS: { emoji: string; key: string; href: "/" | "/care" | "/weight
   { emoji: "🗺️", key: "flight", href: "/history", seg: ["history", "week"] },
   { emoji: "🪺", key: "nest", href: "/history", seg: ["history", "nest"] },
   { emoji: "🌙", key: "modes", href: "/settings", seg: ["settings", "you"] },
+  { emoji: "💧", key: "water", href: "/settings", seg: ["settings", "day"] },
   { emoji: "🌅", key: "evening", href: "/" },
   { emoji: "🗓️", key: "ago", href: "/" },
   { emoji: "💬", key: "nudge", href: "/" },
