@@ -122,7 +122,7 @@ export function WeightChart({ points, goalKg }: { points: Point[]; goalKg: numbe
         onPointerMove={(e) => (e.pointerType === "mouse" || e.buttons) && pick(e.clientX)}
         onPointerLeave={() => setHover(null)}
       >
-        <svg width={width} height={H} role="img" aria-label={`Weight chart, latest ${last.kg.toFixed(1)} kg, 7-day average ${last.avg.toFixed(1)} kg`}>
+        <svg width={width} height={H} role="img" aria-label={tr("wt.chartAria", { kg: last.kg.toFixed(1), avg: last.avg.toFixed(1) })}>
           {ticks.map((t) => (
             <g key={t}>
               <line x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeWidth={1} />

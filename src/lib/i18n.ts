@@ -692,6 +692,7 @@ const COPY = {
   "tag.food": { en: "Food", ar: "أكل" },
   "tag.money": { en: "Money", ar: "فلوس" },
   "tag.friends": { en: "Friends", ar: "أصدقاء" },
+  "wt.chartAria": { en: "Weight chart, latest {kg} kg, 7-day average {avg} kg", ar: "مخطط الوزن، آخر وزن {kg} كغم، ومعدل ٧ أيام {avg} كغم" },
   "journal.p1": { en: "What's one thing you're looking forward to?", ar: "شنو الشي اللي تنتظره وتحبه؟" },
   "journal.p2": { en: "What took more energy than it should have today?", ar: "شنو أخذ منك طاقة أكثر من حقه اليوم؟" },
   "journal.p3": { en: "Something small that went right…", ar: "شي صغير طلع زين…" },
