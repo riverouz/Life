@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { suggestedLitres, unitsFor } from "./waterGoal";
+import { suggestedLitres, unitsFor, waterBehind } from "./waterGoal";
 
 describe("water goal from weight", () => {
   it("is about 35 ml per kg", () => {
@@ -18,5 +18,16 @@ describe("water goal from weight", () => {
     expect(unitsFor(3.2, 250)).toBe(13);
     expect(unitsFor(3.2, 750)).toBe(4);
     expect(unitsFor(3, 0)).toBe(8);
+  });
+});
+
+describe("waterBehind", () => {
+  it("counts glasses behind an 8 AM to 8 PM pace, from two up", () => {
+    expect(waterBehind(0, 8, 7)).toBe(0);
+    expect(waterBehind(0, 8, 11)).toBe(2);
+    expect(waterBehind(1, 8, 11)).toBe(0);
+    expect(waterBehind(3, 8, 20)).toBe(5);
+    expect(waterBehind(8, 8, 23)).toBe(0);
+    expect(waterBehind(0, 0, 14)).toBe(0);
   });
 });

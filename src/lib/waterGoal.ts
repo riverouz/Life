@@ -9,3 +9,14 @@ export function unitsFor(litres: number, unitMl: number): number {
   if (!(unitMl > 0)) return 8;
   return Math.min(40, Math.max(1, Math.round((litres * 1000) / unitMl)));
 }
+
+/**
+ * How many units behind an even pace the day is: the goal spread from 8 AM to 8 PM.
+ * 0 unless two or more behind, so one slow hour doesn't nag.
+ */
+export function waterBehind(count: number, goal: number, hour: number): number {
+  if (!(goal > 0)) return 0;
+  const share = Math.min(1, Math.max(0, (hour - 8) / 12));
+  const behind = Math.floor(goal * share) - count;
+  return behind >= 2 ? behind : 0;
+}

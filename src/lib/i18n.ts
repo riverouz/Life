@@ -422,6 +422,7 @@ const COPY = {
   "todo.hours": { en: "{n} h", ar: "{n} ساعة" },
   "todo.weight": { en: "Weigh in", ar: "توزّن" },
   "todo.water": { en: "Drink your water", ar: "اشرب مايك" },
+  "todo.waterBehind": { en: "{n} behind for now", ar: "ناقصك {n} لهسه" },
   "todo.waterSub": { en: "{n} of {goal} · {have} L", ar: "{n} من {goal} · {have} لتر" },
   "todo.stand": { en: "Get up from the desk {n} times", ar: "قوم من المكتب {n} مرات" },
   "todo.standSub": { en: "{n} of {goal} so far", ar: "{n} من {goal} لحد هسه" },

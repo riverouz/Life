@@ -55,6 +55,7 @@ import { MonthRecapCard } from "./MonthRecap";
 import { Safe } from "@/components/Safe";
 import { checklist, dayScore, withModes, type ChecklistConfig, type ChecklistInput, type DayFacts, type TodoBase } from "@/lib/todo";
 import { occasionOf } from "@/lib/hijri";
+import { waterBehind } from "@/lib/waterGoal";
 
 const NO_FACTS: DayFacts = { sleep: false, weight: false, water: 0, stand: 0, meals: 0, mood: false, note: false };
 
@@ -298,16 +299,21 @@ export function TodayScreen() {
             : undefined,
         };
       }
-      case "water":
+      case "water": {
+        const behind = waterBehind(waterCount, settings.waterGoal, hourIn(settings.timezone || DEFAULT_TZ));
         return {
           ...row,
           emoji: "💧",
           title: t("todo.water"),
-          sub: t("todo.waterSub", { n: waterCount, goal: settings.waterGoal, have: ((waterCount * settings.waterUnitMl) / 1000).toFixed(1) }),
+          sub: [
+            t("todo.waterSub", { n: waterCount, goal: settings.waterGoal, have: ((waterCount * settings.waterUnitMl) / 1000).toFixed(1) }),
+            ...(behind ? [t("todo.waterBehind", { n: behind })] : []),
+          ].join(" · "),
           tone: "accent",
           onTap: () => addGlass(1),
           counter: { onMinus: () => addGlass(-1), canMinus: waterCount > 0, minusLabel: t("water.remove", { unit }), plusLabel: t("water.add", { unit }) },
         };
+      }
       case "stand":
         return {
           ...row,
