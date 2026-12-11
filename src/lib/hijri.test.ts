@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { hijriLabel, hijriOf, ramadanPhase } from "./hijri";
+import { hijriLabel, hijriOf, occasionOf, ramadanPhase } from "./hijri";
+import { addDays } from "./dates";
 
 describe("hijri", () => {
   it("reads the Umm al-Qura date", () => {
@@ -20,5 +21,18 @@ describe("hijri label", () => {
     const ar = hijriLabel("2027-03-27", "ar");
     expect(en).toMatch(/Shawwal 1448$/);
     expect(ar).toMatch(/شوال 1448$/);
+  });
+});
+
+describe("occasionOf", () => {
+  it("Fridays get their greeting, other days none", () => {
+    expect(occasionOf("2026-12-11")).toBe("friday");
+    expect(occasionOf("2026-12-12")).toBeNull();
+  });
+  it("the first of Shawwal is Eid, and Eid wins over Friday", () => {
+    let day = "2027-03-01";
+    while (hijriOf(day)?.m !== 10) day = addDays(day, 1);
+    expect(occasionOf(day)).toBe("eidFitr");
+    expect(occasionOf(addDays(day, -1))).toBe("ramadan");
   });
 });

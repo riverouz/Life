@@ -1,4 +1,4 @@
-import { addDays, type Day } from "./dates";
+import { addDays, weekday, type Day } from "./dates";
 
 /** Hijri date (Umm al-Qura), or null where the browser can't do that calendar. */
 export function hijriOf(day: Day): { y: number; m: number; d: number } | null {
@@ -51,3 +51,15 @@ export function hijriLabel(day: Day, lang: "en" | "ar"): string | null {
   if (!h || h.m < 1 || h.m > 12) return null;
   return `${h.d} ${HIJRI_MONTHS[lang][h.m - 1]} ${h.y}`;
 }
+
+export type Occasion = "eidFitr" | "eidAdha" | "ramadan" | "friday";
+
+/** A day worth its own greeting: the two Eids, Ramadan, then Fridays. Null on an ordinary day. */
+export function occasionOf(day: Day): Occasion | null {
+  const h = hijriOf(day);
+  if (h?.m === 10 && h.d <= 3) return "eidFitr";
+  if (h?.m === 12 && h.d >= 10 && h.d <= 13) return "eidAdha";
+  if (h?.m === 9) return "ramadan";
+  return weekday(day) === 5 ? "friday" : null;
+}
+

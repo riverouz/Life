@@ -54,6 +54,7 @@ import { DayDoneBurst, DayDoneWatch } from "./DayDone";
 import { MonthRecapCard } from "./MonthRecap";
 import { Safe } from "@/components/Safe";
 import { checklist, dayScore, withModes, type ChecklistConfig, type ChecklistInput, type DayFacts, type TodoBase } from "@/lib/todo";
+import { occasionOf } from "@/lib/hijri";
 
 const NO_FACTS: DayFacts = { sleep: false, weight: false, water: 0, stand: 0, meals: 0, mood: false, note: false };
 
@@ -355,6 +356,7 @@ export function TodayScreen() {
     ? t("todo.notToday", { list: resting.map((h) => `${h.emoji} ${displayName(h.name, lang)}`).join(lang === "ar" ? "، " : ", ") })
     : null;
   const closed = todos.filter((i) => i.done).length;
+  const occasion = occasionOf(today);
 
   return (
     <div className="stage space-y-4">
@@ -365,7 +367,7 @@ export function TodayScreen() {
         hour={hourIn(settings.timezone || DEFAULT_TZ)}
         score={todos.length ? closed / todos.length : 0}
         latestKg={latest?.weightKg}
-        greeting={withName(t(greetingKey(hourIn(settings.timezone || DEFAULT_TZ))), prefs.myName, lang)}
+        greeting={withName(t(occasion ? (`greet.${occasion}` as Key) : greetingKey(hourIn(settings.timezone || DEFAULT_TZ))), prefs.myName, lang)}
         dateLabel={formatDay(today, { weekday: "long", day: "numeric", month: "long" })}
         ring={<DayRing done={closed} total={todos.length} label={t(evening ? "close.evening" : "todo.title")} onDark />}
         sleep={checkin.sleep}
