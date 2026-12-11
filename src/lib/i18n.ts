@@ -1352,8 +1352,16 @@ const COPY = {
 
 export type Key = keyof typeof COPY;
 
+/** True when a key has words in both languages. Used by tests for keys built at run time. */
+export function hasCopy(key: string): boolean {
+  const entry = (COPY as Record<string, { en?: string; ar?: string }>)[key];
+  return Boolean(entry?.en && entry?.ar);
+}
+
 export function t(lang: Lang, key: Key, vars?: Record<string, string | number>): string {
-  let text: string = COPY[key][lang];
+  // A missing key should never take a whole screen down: fall back to English, then the key.
+  const entry = COPY[key] as { en: string; ar: string } | undefined;
+  let text: string = entry?.[lang] ?? entry?.en ?? key;
   if (vars) {
     for (const [name, value] of Object.entries(vars)) text = text.replaceAll(`{${name}}`, String(value));
   }
