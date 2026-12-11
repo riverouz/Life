@@ -169,3 +169,16 @@ export function pastBedtime(bedtime: string, nowMin: number): boolean {
   const toFour = (4 * 60 - bed + 1440) % 1440; // bedtime to 4 AM
   return late >= 20 && late <= toFour;
 }
+
+/**
+ * Three days in a row logged as rough or low (1–2 of 5). Today counts if logged;
+ * if not, the run is read from yesterday back, so a fresh morning doesn't hide it.
+ */
+export function heavyStretch(moods: ReadonlyMap<string, number>, today: string, add: (d: string, n: number) => string, days = 3): boolean {
+  const start = moods.has(today) ? today : add(today, -1);
+  for (let i = 0; i < days; i++) {
+    const m = moods.get(add(start, -i));
+    if (m == null || m > 2) return false;
+  }
+  return true;
+}

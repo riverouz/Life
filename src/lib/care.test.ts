@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bedtimeFor, caffeineMg, fastingState, groomDue, pastCutoff, sleepMoodLink, sleepScore, pastBedtime, sleepWeek, waterWindowOpen, windDown } from "./care";
+import { bedtimeFor, heavyStretch, caffeineMg, fastingState, groomDue, pastCutoff, sleepMoodLink, sleepScore, pastBedtime, sleepWeek, waterWindowOpen, windDown } from "./care";
 
 describe("sleep", () => {
   it("scores the night", () => {
@@ -93,5 +93,24 @@ describe("past bedtime", () => {
     expect(pastBedtime("23:00", 15 * 60)).toBe(false);
     expect(pastBedtime("00:30", 60)).toBe(true);
     expect(pastBedtime("00:30", 23 * 60)).toBe(false);
+  });
+});
+
+describe("heavy stretch", () => {
+  const add = (d: string, n: number) => {
+    const x = new Date(d + "T12:00:00Z");
+    x.setUTCDate(x.getUTCDate() + n);
+    return x.toISOString().slice(0, 10);
+  };
+  it("needs three low days in a row", () => {
+    const m = new Map([["2026-12-09", 2], ["2026-12-10", 1], ["2026-12-11", 2]]);
+    expect(heavyStretch(m, "2026-12-11", add)).toBe(true);
+    m.set("2026-12-10", 3);
+    expect(heavyStretch(m, "2026-12-11", add)).toBe(false);
+  });
+  it("reads from yesterday when today isn't logged yet", () => {
+    const m = new Map([["2026-12-08", 1], ["2026-12-09", 2], ["2026-12-10", 1]]);
+    expect(heavyStretch(m, "2026-12-11", add)).toBe(true);
+    expect(heavyStretch(new Map([["2026-12-10", 1]]), "2026-12-11", add)).toBe(false);
   });
 });

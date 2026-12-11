@@ -1922,3 +1922,8 @@ button {
   color: var(--gold);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--gold) 40%, transparent);
 }
+
+/* Today: a soft card after a heavy few days. */
+.heavy-card {
+  background: linear-gradient(160deg, color-mix(in oklab, var(--c-mood, var(--card)) 14%, var(--card)), var(--card));
+}
