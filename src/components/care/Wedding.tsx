@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { GROOM_STEPS } from "@/lib/care";
+import { danceSummary } from "@/lib/dance";
 import { daysBetween, type Day } from "@/lib/dates";
 import { newId, putEntry, removeEntry, updatePrefs } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
@@ -316,6 +317,71 @@ export function NervesCard({ left }: { left: number }) {
           </span>
         </span>
       </button>
+    </Card>
+  );
+}
+
+// --- Dance practice ------------------------------------------------------------------
+
+const DANCE_ADD = [5, 10, 15] as const;
+
+/** Log a few songs of dancing: dabke for the hall, a slow one for the first dance. It's cardio too. */
+export function DanceCard({ today }: { today: Day }) {
+  const { t } = useI18n();
+  const rows = useEntries("dance");
+  if (!rows) return null;
+  const s = danceSummary(
+    rows.map((r) => ({ day: r.day ?? "", min: Number(r.data.min) || 0 })),
+    today,
+  );
+  const max = Math.max(15, ...s.week.map((d) => d.min));
+  const add = (min: number) => {
+    vibrate("tap");
+    falconReact("log");
+    const id = `dance-${today}`;
+    void putEntry({ id, kind: "dance", day: today, data: { min: s.today + min } });
+  };
+  const undo = () => {
+    vibrate("tick");
+    if (s.today <= 5) void removeEntry(`dance-${today}`);
+    else void putEntry({ id: `dance-${today}`, kind: "dance", day: today, data: { min: s.today - 5 } });
+  };
+  return (
+    <Card className="dance-card">
+      <CardTitle icon="💃" tone="gold" sub={t("dance.sub")}>
+        {t("dance.title")}
+      </CardTitle>
+      <div className="flex items-end gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-[12px] text-ink-3">{t("dance.week")}</p>
+          <p className="text-3xl font-bold tabular">
+            {s.weekMin}
+            <span className="ms-1 text-[14px] font-semibold text-ink-3">{t("dance.min")}</span>
+          </p>
+        </div>
+        <div className="dance-bars flex h-12 items-end gap-1" aria-hidden>
+          {s.week.map((d) => (
+            <span
+              key={d.day}
+              className={`w-2.5 rounded-full ${d.day === today ? "bg-[var(--gold)]" : d.min ? "bg-[var(--c-mood)]" : "bg-[var(--line)]"}`}
+              style={{ height: `${Math.max(12, (d.min / max) * 100)}%` }}
+            />
+          ))}
+        </div>
+      </div>
+      <p className="mt-2 text-[13px] leading-snug text-ink-2">{t(`dance.lvl${s.level}` as Key, { total: s.total })}</p>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {DANCE_ADD.map((m) => (
+          <button key={m} onClick={() => add(m)} className="press rounded-2xl border border-line bg-sunken py-2.5 text-[14px] font-bold tabular">
+            +{m} {t("dance.min")}
+          </button>
+        ))}
+      </div>
+      {s.today > 0 && (
+        <button onClick={undo} className="press mt-2 text-[12.5px] font-semibold text-ink-3 underline-offset-2 hover:underline">
+          {t("dance.today", { min: s.today })} · {t("dance.undo")}
+        </button>
+      )}
     </Card>
   );
 }
