@@ -370,7 +370,7 @@ export function TodayScreen() {
       <MilestoneOverlay left={daysBetween(today, settings.weddingDate)} prefs={prefs} ready={!welcome} wedding={settings.weddingDate} />
       <WidgetSync wedding={settings.weddingDate} lang={lang} done={closed} total={todos.length} falcon={prefs.falconName || undefined} />
       <ModeChips />
-      <WhatsNew />
+      {!welcome && <WhatsNew />}
       <NewYearCard today={today} wedding={settings.weddingDate} />
       <RamadanCard today={today} wedding={settings.weddingDate} />
       <HeavyDaysCard today={today} />
