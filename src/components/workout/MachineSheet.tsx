@@ -90,7 +90,7 @@ function MachineForm({ state, existing, onDone }: { state: NonNullable<MachineSh
           </label>
           <label className="flex-1">
             <span className="sr-only">{t("mach.name")}</span>
-            <input
+            <input dir="auto"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={t("mach.ph")}

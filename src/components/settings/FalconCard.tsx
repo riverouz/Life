@@ -78,7 +78,7 @@ export function FalconCard() {
       </div>
       <label className="mt-4 block">
         <span className="mb-1 block text-[13px] font-semibold text-ink-3">{t("fal.name")}</span>
-        <input
+        <input dir="auto"
           value={draft ?? prefs.falconName}
           onChange={(e) => setDraft(e.target.value.slice(0, 20))}
           onBlur={() => {
@@ -92,7 +92,7 @@ export function FalconCard() {
       </label>
       <label className="mt-3 block">
         <span className="mb-1 block text-[13px] font-semibold text-ink-3">{t("fal.myName")}</span>
-        <input
+        <input dir="auto"
           value={mine ?? prefs.myName}
           onChange={(e) => setMine(e.target.value.slice(0, 24))}
           onBlur={() => {

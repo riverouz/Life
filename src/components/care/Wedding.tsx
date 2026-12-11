@@ -194,7 +194,7 @@ export function TimelineCard({ left }: { left: number }) {
         }}
       >
         <input type="time" value={time} onChange={(e) => setTime(e.target.value || "09:00")} className="w-[6.5rem] rounded-xl border border-line bg-sunken px-2 py-2" />
-        <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t("tl.ph")} className="min-w-0 flex-1 rounded-xl border border-line bg-sunken px-3 py-2" />
+        <input dir="auto" value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t("tl.ph")} className="min-w-0 flex-1 rounded-xl border border-line bg-sunken px-3 py-2" />
         <button type="submit" disabled={!label.trim()} className="press btn-gold rounded-xl px-4 font-bold disabled:opacity-40" aria-label={t("tl.add")}>
           +
         </button>
@@ -256,7 +256,7 @@ export function LetterCard({ today }: { today: Day }) {
       {!unlocked &&
         (writing ? (
           <>
-            <textarea
+            <textarea dir="auto"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               rows={6}

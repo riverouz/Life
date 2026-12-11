@@ -118,7 +118,7 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
           <>
             <h2 className="welcome-title">{t("wel.name")}</h2>
             <p className="welcome-body">{t("wel.nameBody")}</p>
-            <input
+            <input dir="auto"
               value={name}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && saveName()}

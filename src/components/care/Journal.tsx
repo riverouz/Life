@@ -79,7 +79,7 @@ export function JournalCard({ today }: { today: Day }) {
           );
         })}
       </div>
-      <textarea
+      <textarea dir="auto"
         value={text}
         onChange={(e) => setText(e.target.value.slice(0, 400))}
         placeholder={t(PROMPTS[Number(today.replaceAll("-", "")) % PROMPTS.length])}

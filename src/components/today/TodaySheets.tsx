@@ -196,7 +196,7 @@ function NoteForm({ day, saved, onDone }: { day: Day; saved: string; onDone: () 
       }}
       className="space-y-3"
     >
-      <textarea
+      <textarea dir="auto"
         value={text}
         maxLength={280}
         rows={3}

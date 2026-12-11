@@ -93,7 +93,7 @@ function HabitForm({ state, onDone, existing }: { state: NonNullable<HabitSheetS
           </label>
           <label className="flex-1">
             <span className="sr-only">{t("hs.name")}</span>
-            <input
+            <input dir="auto"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={kind === "supplement" ? t("hs.phSupp") : t("hs.phHabit")}

@@ -56,7 +56,7 @@ export function NewYearCard({ today, wedding }: { today: Day; wedding: Day }) {
             save();
           }}
         >
-          <input
+          <input dir="auto"
             value={text}
             onChange={(e) => setText(e.target.value)}
             maxLength={120}

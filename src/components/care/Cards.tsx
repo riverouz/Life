@@ -302,7 +302,7 @@ export function MindCard({ today }: { today: Day }) {
         })}
       </div>
       <p className="mt-4 mb-2 text-[13px] font-semibold text-ink-3">{t("grat.title")}</p>
-      <textarea
+      <textarea dir="auto"
         value={shown}
         onChange={(e) => setText(e.target.value.slice(0, 200))}
         placeholder={t("grat.ph")}

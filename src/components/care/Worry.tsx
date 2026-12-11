@@ -53,7 +53,7 @@ export function WorryBox({ today }: { today: Day }) {
         {t("worry.title")}
       </CardTitle>
       <div className="flex gap-2">
-        <input
+        <input dir="auto"
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && void add()}
