@@ -75,6 +75,12 @@ describe("counting words", () => {
     expect(countWords("8 ساعة", "ar")).toBe("8 ساعات");
     expect(countWords("3 دقائق", "ar")).toBe("3 دقايق");
     expect(countWords("12 مرات", "ar")).toBe("12 مرة");
+    expect(countWords("4 مشيات", "ar")).toBe("4 مشيات");
+    expect(countWords("1 مشيات", "ar")).toBe("1 مشية");
+    expect(countWords("6 جلسات", "ar")).toBe("6 جلسات");
+    expect(countWords("12 جلسات", "ar")).toBe("12 جلسة");
+    // A grouped number like 1,005 is left as written, not read as 5.
+    expect(countWords("1,005 خطوة", "ar")).toBe("1,005 خطوة");
     expect(t("ar", "wedding.when", { weeks: 15, days: 4, date: "x" })).toBe("15 أسبوع و4 أيام · x");
   });
   it("leaves longer words alone", () => {

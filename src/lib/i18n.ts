@@ -1469,12 +1469,13 @@ const EN_ONE: Record<string, string> = {
 const AR_PAIRS: [string, string][] = [
   ["يوم", "أيام"], ["أسبوع", "أسابيع"], ["ساعة", "ساعات"], ["دقيقة", "دقايق"], ["ليلة", "ليالي"], ["تمرين", "تمارين"],
   ["مرة", "مرات"], ["جولة", "جولات"], ["كاس", "كاسات"], ["قنينة", "قناني"], ["سجل", "سجلات"], ["صورة", "صور"], ["شهر", "أشهر"], ["عادة", "عادات"], ["جمعة", "جمعات"], ["وجبة", "وجبات"],
+  ["خطوة", "خطوات"], ["نقطة", "نقاط"], ["نبضة", "نبضات"], ["كلمة", "كلمات"], ["تغيير", "تغييرات"], ["جلسة", "جلسات"], ["مشية", "مشيات"],
 ];
 const AR_FORM = new Map<string, [string, string]>();
 for (const pair of AR_PAIRS) for (const w of pair) AR_FORM.set(w, pair);
 AR_FORM.set("دقائق", ["دقيقة", "دقايق"]);
 const EN_RE = new RegExp(`(^|[^\\d.,])1 (${Object.keys(EN_ONE).join("|")})\\b`, "g");
-const AR_RE = new RegExp(`(\\d+(?:\\.\\d+)?) (${[...AR_FORM.keys()].join("|")})(?![\\u0600-\\u06ff])`, "g");
+const AR_RE = new RegExp(`(?<![\\d.,])(\\d+(?:\\.\\d+)?) (${[...AR_FORM.keys()].join("|")})(?![\\u0600-\\u06ff])`, "g");
 
 // In Arabic text a leading minus or plus drifts to the wrong side of its number ("3−").
 // Wrapping the signed number in a left-to-right isolate keeps it reading "−3".
