@@ -41,7 +41,7 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
     setStep(n);
   };
   const saveName = () => {
-    void updatePrefs({ myName: name.trim().slice(0, 40) });
+    void updatePrefs({ myName: name.trim().slice(0, 24) });
     go(2);
   };
   const saveGoals = () => {
@@ -107,7 +107,7 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && saveName()}
               autoFocus
-              maxLength={40}
+              maxLength={24}
               autoComplete="given-name"
               placeholder={t("fal.myNamePh")}
               aria-label={t("wel.name")}

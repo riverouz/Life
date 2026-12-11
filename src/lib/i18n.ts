@@ -709,6 +709,7 @@ const COPY = {
   "wel.tip2": { en: "Tick your list on Today. Small wins add up.", ar: "علّم قائمتك باليوم. الإنجازات الصغيرة تتجمّع." },
   "wel.tip3": { en: "Care has water, sleep, food and the calm corner.", ar: "بالعناية: الماي والنوم والأكل وركن الهدوء." },
   "wel.fly": { en: "Let's fly", ar: "يلّا نطير" },
+  "fal.again": { en: "Meet {name} again", ar: "تعرّف على {name} من جديد" },
   "dance.title": { en: "Dance practice", ar: "تمرين الرگص" },
   "dance.sub": { en: "Dabke for the hall, a slow one for the first dance. Good cardio, too.", ar: "دبكة للقاعة، وحدة هادية للرگصة الأولى. وهم كارديو زين." },
   "dance.week": { en: "This week", ar: "هالأسبوع" },

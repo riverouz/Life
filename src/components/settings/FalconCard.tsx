@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { updatePrefs } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
@@ -17,6 +18,7 @@ const MOODS: FalconMood[] = ["happy", "cheer", "proud", "focus", "sleepy", "worr
 /** Name your falcon and see him move through his moods. */
 export function FalconCard() {
   const { t } = useI18n();
+  const router = useRouter();
   const prefs = usePrefs();
   const settings = useSettings();
   const today = useToday();
@@ -103,6 +105,17 @@ export function FalconCard() {
           className="min-h-12 w-full rounded-xl border border-line bg-sunken px-3 text-[16px] font-semibold"
         />
       </label>
+      <button
+        type="button"
+        className="press mt-3 text-[13.5px] font-semibold text-gold"
+        onClick={async () => {
+          vibrate("tap");
+          await updatePrefs((p) => ({ seen: p.seen.filter((s) => s !== "welcome") }));
+          router.push("/");
+        }}
+      >
+        {t("fal.again", { name: prefs.falconName.trim() || t("falcon.name") })}
+      </button>
     </Card>
   );
 }
