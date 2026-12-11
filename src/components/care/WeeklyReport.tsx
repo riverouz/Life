@@ -1,0 +1,61 @@
+"use client";
+
+import { useMemo } from "react";
+import { addDays, type Day } from "@/lib/dates";
+import { useCheckins, useEntries, useSets, useWeights } from "@/lib/hooks";
+import { weekStartOf } from "@/lib/insights";
+import { weekReport } from "@/lib/report";
+import { workoutDays } from "@/lib/workouts";
+import { useI18n } from "@/lib/useI18n";
+import { Card, CardTitle } from "../ui";
+
+/** Saturday to Friday at a glance. Shown on Today on Fridays and always in Care. */
+export function WeeklyReport({ today }: { today: Day }) {
+  const { t } = useI18n();
+  const checkins = useCheckins();
+  const weights = useWeights();
+  const sets = useSets();
+  const cravings = useEntries("craving");
+  const journal = useEntries("journal");
+  const start = weekStartOf(today);
+  const r = useMemo(() => {
+    if (!checkins || !weights || !sets) return null;
+    const inWeek = (d: Day | null) => d != null && d >= start && d <= addDays(start, 6);
+    return weekReport({
+      start,
+      sleep: checkins.sleep,
+      moods: checkins.moods,
+      water: checkins.water,
+      weights,
+      workoutDays: workoutDays(sets),
+      cravingsWon: (cravings ?? []).filter((c) => c.data.outcome === "won" && inWeek(c.day)).length,
+      journalCount: (journal ?? []).filter((j) => inWeek(j.day)).length,
+    });
+  }, [checkins, weights, sets, cravings, journal, start]);
+  if (!r) return null;
+  const none = t("report.none");
+  const rows: [string, string, string][] = [
+    ["😴", t("report.sleep"), r.sleepAvg != null ? t("report.sleepVal", { avg: r.sleepAvg, score: r.sleepScore ?? 0 }) : none],
+    ["💧", t("report.water"), t("report.waterVal", { n: r.waterDays })],
+    ["🏋️", t("report.workouts"), String(r.workouts)],
+    ["🙂", t("report.mood"), r.moodAvg != null ? t("report.moodVal", { n: r.moodAvg }) : none],
+    ["⚖️", t("report.weight"), r.weightDelta != null ? t("report.weightVal", { n: (r.weightDelta > 0 ? "+" : "") + r.weightDelta }) : none],
+    ["🍫", t("report.cravings"), String(r.cravingsWon)],
+  ];
+  return (
+    <Card>
+      <CardTitle icon="📊" tone="accent" sub={t("report.sub")}>
+        {t("report.title")}
+      </CardTitle>
+      <div className="divide-y divide-line">
+        {rows.map(([e, label, val]) => (
+          <div key={label} className="flex items-center justify-between gap-3 py-2.5 text-[15px]">
+            <span className="flex items-center gap-2.5 text-ink-2"><span aria-hidden>{e}</span>{label}</span>
+            <span className="tabular font-bold">{val}</span>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 text-[13px] text-ink-3">{t("report.note")}</p>
+    </Card>
+  );
+}

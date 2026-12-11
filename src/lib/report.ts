@@ -1,0 +1,52 @@
+import { addDays, type Day } from "./dates";
+import { sleepWeek } from "./care";
+
+export interface ReportInput {
+  /** First day of the week (Saturday). */
+  start: Day;
+  sleep: ReadonlyMap<Day, number>;
+  moods: ReadonlyMap<Day, number>;
+  water: ReadonlyMap<Day, { count: number; goal: number }>;
+  weights: readonly { day: Day; weightKg: number }[];
+  workoutDays: ReadonlySet<Day>;
+  cravingsWon: number;
+  journalCount: number;
+}
+
+export interface WeekReport {
+  sleepAvg: number | null;
+  sleepScore: number | null;
+  waterDays: number;
+  workouts: number;
+  moodAvg: number | null;
+  /** kg change across the week (negative = lost), null with fewer than 2 weigh-ins. */
+  weightDelta: number | null;
+  cravingsWon: number;
+  journalCount: number;
+}
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+export function weekReport(i: ReportInput): WeekReport {
+  const days = Array.from({ length: 7 }, (_, k) => addDays(i.start, k));
+  const sleeps = days.flatMap((d) => (i.sleep.has(d) ? [i.sleep.get(d)!] : []));
+  const moods = days.flatMap((d) => (i.moods.has(d) ? [i.moods.get(d)!] : []));
+  const sw = sleepWeek(sleeps);
+  const ws = i.weights.filter((w) => w.day >= days[0] && w.day <= days[6]).sort((a, b) => a.day.localeCompare(b.day));
+  return {
+    sleepAvg: sw?.avg ?? null,
+    sleepScore: sw?.score ?? null,
+    waterDays: days.filter((d) => {
+      const w = i.water.get(d);
+      return w != null && w.goal > 0 && w.count >= w.goal;
+    }).length,
+    workouts: days.filter((d) => i.workoutDays.has(d)).length,
+    moodAvg: moods.length ? round1(moods.reduce((a, b) => a + b, 0) / moods.length) : null,
+    weightDelta: ws.length >= 2 ? round1(ws[ws.length - 1].weightKg - ws[0].weightKg) : null,
+    cravingsWon: i.cravingsWon,
+    journalCount: i.journalCount,
+  };
+}
+
+export const JOURNAL_TAGS = ["work", "family", "wedding", "body", "sleep", "food", "money", "friends"] as const;
+export type JournalTag = (typeof JOURNAL_TAGS)[number];

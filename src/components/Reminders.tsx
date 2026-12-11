@@ -3,7 +3,10 @@
 import { useEffect } from "react";
 import { addDays, DEFAULT_TZ, zonedTime, type Day } from "@/lib/dates";
 import type { Habit } from "@/lib/db";
-import { useDoneDays, useHabits, useSettings, useToday } from "@/lib/hooks";
+import { useDoneDays, useHabits, usePrefs, useSettings, useToday } from "@/lib/hooks";
+import { db } from "@/lib/db";
+import { daysBetween } from "@/lib/dates";
+import { bedtimeFor, nowMinIn, windDown } from "@/lib/care";
 import { savePushSubscription } from "@/lib/push";
 import { standDue } from "@/lib/stand";
 import { isDue, scheduleOf } from "@/lib/schedule";
@@ -19,6 +22,7 @@ export function Reminders() {
   const settings = useSettings();
   const lists = useHabits();
   const doneDays = useDoneDays();
+  const prefs = usePrefs();
 
   useEffect(() => {
     if (!today || !settings?.remindersEnabled || !lists || !doneDays) return;
@@ -70,6 +74,40 @@ export function Reminders() {
     }, 30_000);
     return () => window.clearInterval(id);
   }, [settings?.standEveryMin, t]);
+
+  // Water every N minutes in the daytime while short of the goal; phone-away before bed.
+  useEffect(() => {
+    if (!today || !settings || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    const tz = settings.timezone || DEFAULT_TZ;
+    const left = daysBetween(today, settings.weddingDate);
+    const id = window.setInterval(() => {
+      const now = nowMinIn(tz);
+      const once = (tag: string) => {
+        try {
+          if (localStorage.getItem(tag)) return false;
+          localStorage.setItem(tag, "1");
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      if (prefs.notify.bedtime && !prefs.quiet) {
+        const w = windDown(prefs, left, now);
+        if (w.untilPhone <= 0 && w.untilPhone > -15 && once(`life-phone-${today}`)) {
+          void notify(t("ping.phone"), t("ping.phoneBody", { bed: bedtimeFor(prefs, left) }));
+        }
+      }
+      if (prefs.notify.water && !prefs.quiet && now >= 9 * 60 && now <= 21 * 60) {
+        const slot = Math.floor(now / prefs.notify.waterEveryMin);
+        const tag = `life-water-${today}-${slot}`;
+        void db.water.get(today).then((w) => {
+          const count = w?.count ?? 0;
+          if (count < settings.waterGoal && once(tag)) void notify(t("ping.water"), t("ping.waterBody", { n: count, goal: settings.waterGoal }));
+        });
+      }
+    }, 60_000);
+    return () => window.clearInterval(id);
+  }, [today, settings, prefs, t]);
 
   return null;
 }

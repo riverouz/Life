@@ -32,6 +32,7 @@ import { AppUpdateCard } from "./AppUpdateCard";
 import { WatchCard } from "./WatchCard";
 import { SaturdayCard } from "./SaturdayCard";
 import { HomeHero } from "./HomeHero";
+import { WeeklyReport } from "../care/WeeklyReport";
 import { MilestoneOverlay } from "./MilestoneOverlay";
 import { DayRing } from "./DayRing";
 import { MealsSheet, MoodSheet, NoteSheet, SleepSheet, type TodaySheet } from "./TodaySheets";
@@ -367,6 +368,8 @@ export function TodayScreen() {
         week={week}
         today={today}
       />
+
+      {weekday(today) === 5 && <WeeklyReport today={today} />}
 
       <AppUpdateCard />
       <WatchCard today={today} />

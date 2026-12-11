@@ -7,6 +7,9 @@ import { PageHeader, Skeleton } from "../ui";
 import { Breathing } from "./Breathing";
 import { DrinksCard, MindCard, StretchCard, SupplementShelf, WaterBottle, WindDownCard } from "./Cards";
 import { Craving } from "./Craving";
+import { JournalCard } from "./Journal";
+import { RemindersCard } from "./RemindersCard";
+import { WeeklyReport } from "./WeeklyReport";
 
 export function CareScreen() {
   const { t } = useI18n();
@@ -25,13 +28,16 @@ export function CareScreen() {
     <div className="stage space-y-4">
       <PageHeader title={t("care.title")} sub={t("care.sub")} />
       <WaterBottle today={today} />
+      <WeeklyReport today={today} />
       <MindCard today={today} />
+      <JournalCard today={today} />
       <Breathing today={today} />
       <WindDownCard today={today} left={left} />
       <SupplementShelf today={today} />
       <DrinksCard today={today} />
       <StretchCard today={today} />
       <Craving today={today} />
+      <RemindersCard />
     </div>
   );
 }
