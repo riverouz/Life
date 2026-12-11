@@ -46,6 +46,7 @@ public class CountdownWidget extends AppWidgetProvider {
 
         String big;
         String label;
+        boolean groom = false;
         if (wedding == null) {
             big = "💍";
             label = ar ? "افتح Life حتى يبدأ العد" : "Open Life to start the countdown";
@@ -56,6 +57,8 @@ public class CountdownWidget extends AppWidgetProvider {
             } catch (DateTimeParseException e) {
                 left = 0;
             }
+            // The last week he wears the tux, like in the app.
+            groom = left <= 7 && left >= -1;
             if (left > 1) {
                 big = String.valueOf(left);
                 label = ar ? "يوم للعرس" : "days to the wedding";
@@ -70,6 +73,7 @@ public class CountdownWidget extends AppWidgetProvider {
                 label = ar ? "متزوج" : "Married";
             }
         }
+        v.setImageViewResource(R.id.widget_falcon, groom ? R.drawable.widget_falcon_groom : R.drawable.widget_falcon);
         v.setTextViewText(R.id.widget_days, big);
         v.setTextViewText(R.id.widget_label, label);
 
