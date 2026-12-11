@@ -1215,6 +1215,7 @@ const COPY = {
   "photo.tip": { en: "Same spot, same light, same time. Once a week is plenty.", ar: "نفس المكان ونفس الضوء ونفس الوقت. مرة بالأسبوع تكفي." },
   "photo.empty": { en: "Take your first photo today. In a few weeks you'll slide between then and now.", ar: "صوّر أول صورة اليوم. بعد كم أسبوع تسحب بين قبل وهسه." },
   "photo.needTwo": { en: "One down. Take the next one on another day to compare.", ar: "وحدة خلصت. صوّر الثانية بيوم ثاني حتى تقارن." },
+  "photo.due": { en: "Last photo {n} days ago. Time for this week's, same spot and light.", ar: "آخر صورة قبل {n} يوم. هسه وقت صورة هالأسبوع، نفس المكان والضوء." },
   "photo.saved": { en: "Saved on this phone", ar: "انحفظت بالتلفون" },
   "photo.before": { en: "Before", ar: "قبل" },
   "photo.after": { en: "Now", ar: "هسه" },

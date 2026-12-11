@@ -3,7 +3,7 @@
 
 import { useRef, useState } from "react";
 import type { Photo } from "@/lib/db";
-import { formatDay, type Day } from "@/lib/dates";
+import { daysBetween, formatDay, type Day } from "@/lib/dates";
 import { vibrate } from "@/lib/haptics";
 import type { Key } from "@/lib/i18n";
 import { falconReact } from "@/lib/mascot";
@@ -82,6 +82,8 @@ export function ProgressPhotos({ today, kgOn }: { today: Day; kgOn: (d: Day) => 
   const mine = photos.filter((p) => p.tag === pose);
   const pair = beforeAfter(photos, pose);
   const takenToday = mine.some((p) => p.day === today);
+  const lastDay = photos.reduce<Day | null>((a, p) => (a == null || p.day > a ? p.day : a), null);
+  const since = lastDay ? daysBetween(lastDay, today) : null;
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -130,7 +132,9 @@ export function ProgressPhotos({ today, kgOn }: { today: Day; kgOn: (d: Day) => 
         <Button className="btn-gold mt-3 w-full" disabled={busy} onClick={() => input.current?.click()}>
           📷 {takenToday ? t("photo.again") : t("photo.take", { pose: t(`photo.${pose}` as Key) })}
         </Button>
-        <p className="mt-2 text-[12.5px] text-ink-3">{t("photo.tip")}</p>
+        <p className={`mt-2 text-[12.5px] ${since != null && since >= 7 ? "font-semibold text-gold" : "text-ink-3"}`}>
+          {since != null && since >= 7 ? t("photo.due", { n: since }) : t("photo.tip")}
+        </p>
         {mine.length > 0 && (
           <div className="mt-3 grid grid-cols-4 gap-1.5">
             {[...mine].reverse().map((p) => (
