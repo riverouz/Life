@@ -22,6 +22,7 @@ const ITEMS: { emoji: string; key: string; href: "/" | "/care" | "/weight" | "/h
   { emoji: "🫶", key: "nerves", href: "/care", seg: ["care", "groom"] },
   { emoji: "💃", key: "dance", href: "/care", seg: ["care", "groom"] },
   { emoji: "📦", key: "worry", href: "/care", seg: ["care", "mind"] },
+  { emoji: "🌿", key: "ground", href: "/care", seg: ["care", "mind"] },
   { emoji: "🎧", key: "sounds", href: "/care", seg: ["care", "sleep"] },
   { emoji: "⚖️", key: "scale", href: "/weight", seg: ["body", "weight"] },
   { emoji: "📸", key: "body", href: "/weight", seg: ["body", "photos"] },
@@ -30,6 +31,7 @@ const ITEMS: { emoji: string; key: string; href: "/" | "/care" | "/weight" | "/h
   { emoji: "🪺", key: "nest", href: "/history", seg: ["history", "nest"] },
   { emoji: "🌙", key: "modes", href: "/settings", seg: ["settings", "you"] },
   { emoji: "🌅", key: "evening", href: "/" },
+  { emoji: "🗓️", key: "ago", href: "/" },
   { emoji: "📱", key: "widget", href: "/" },
 ];
 
