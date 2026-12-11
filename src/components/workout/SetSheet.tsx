@@ -205,7 +205,7 @@ function ProgressChart({ vals, cardio }: { vals: number[]; cardio: boolean }) {
       <p className="mb-1 text-sm font-semibold tracking-wide text-ink-2 uppercase">
         {cardio ? t("work.minPer") : t("work.topPer")}
       </p>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Last ${vals.length} sessions, latest ${kg(vals[last])}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={t("work.sparkAria", { n: vals.length, v: kg(vals[last]) })}>
         <path
           d={vals.map((v, i) => `${i ? "L" : "M"}${x(i)},${y(v)}`).join("")}
           fill="none"
@@ -255,7 +255,7 @@ function Stepper({
   return (
     <div className="flex items-center gap-3">
       <span className="w-16 shrink-0 font-medium text-ink-2">{label}</span>
-      <button onClick={() => bump(-step)} aria-label={`${label} minus ${step}`} className="grid size-14 shrink-0 place-items-center rounded-2xl bg-sunken press">
+      <button onClick={() => bump(-step)} aria-label={`${label} −${step}`} className="grid size-14 shrink-0 place-items-center rounded-2xl bg-sunken press">
         <Icon name="minus" className="size-6" />
       </button>
       <label className="flex flex-1 items-baseline justify-center gap-1">
@@ -278,7 +278,7 @@ function Stepper({
         />
         {unit && <span className="text-lg font-semibold text-ink-2">{unit}</span>}
       </label>
-      <button onClick={() => bump(step)} aria-label={`${label} plus ${step}`} className="grid size-14 shrink-0 place-items-center rounded-2xl bg-sunken press">
+      <button onClick={() => bump(step)} aria-label={`${label} +${step}`} className="grid size-14 shrink-0 place-items-center rounded-2xl bg-sunken press">
         <Icon name="plus" className="size-6" />
       </button>
     </div>

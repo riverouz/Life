@@ -49,7 +49,7 @@ export function Heatmap({
               key={d}
               disabled={future}
               onClick={() => onSelect(d)}
-              aria-label={`${formatDay(d, { weekday: "long", day: "numeric", month: "long" })}: ${future ? "upcoming" : describe(d)}`}
+              aria-label={`${formatDay(d, { weekday: "long", day: "numeric", month: "long" })}: ${future ? t("hist.upcoming") : describe(d)}`}
               aria-pressed={isSel}
               title={future ? undefined : describe(d)}
               className={`heat-cell press tabular relative grid aspect-square place-items-center rounded-2xl text-sm font-semibold ${

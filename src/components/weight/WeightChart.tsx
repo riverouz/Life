@@ -10,6 +10,7 @@ const PAD = { top: 16, right: 64, bottom: 28, left: 40 };
 
 /** The waist on its own scale, so centimetres never share an axis with kilos. */
 export function WaistChart({ points }: { points: { day: Day; cm: number }[] }) {
+  const { t: tr } = useI18n();
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(340);
   useEffect(() => {
@@ -32,7 +33,7 @@ export function WaistChart({ points }: { points: { day: Day; cm: number }[] }) {
   const last = points.at(-1)!;
   return (
     <div ref={wrap}>
-      <svg width={width} height={80} role="img" aria-label={`Waist, latest ${last.cm} cm`}>
+      <svg width={width} height={80} role="img" aria-label={tr("waist.chartAria", { cm: last.cm })}>
         <path d={path} fill="none" stroke="var(--warm)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
         {points.map((p) => (
           <circle key={p.day} cx={x(p.day)} cy={y(p.cm)} r={3.5} fill="var(--warm)" stroke="var(--card)" strokeWidth={2} />
