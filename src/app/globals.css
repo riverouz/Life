@@ -1703,3 +1703,18 @@ button {
   background: linear-gradient(135deg, var(--gold-soft), transparent 75%), var(--card);
   border: 1px solid color-mix(in oklab, var(--gold) 28%, transparent);
 }
+
+/* Workout: the three training phases to the wedding. */
+.phase-step {
+  background: var(--sunken);
+  color: var(--ink-3);
+}
+.phase-step.phase-past {
+  background: var(--c-move-soft);
+  color: var(--c-move);
+}
+.phase-step.phase-now {
+  background: var(--c-move);
+  color: #04221d;
+  box-shadow: 0 8px 22px -12px var(--c-move);
+}

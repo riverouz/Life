@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Machine, WorkoutSet } from "@/lib/db";
-import { formatDay, weekday } from "@/lib/dates";
+import { daysBetween, formatDay, weekday } from "@/lib/dates";
 import { repeatSession, updateSettings } from "@/lib/actions";
 import { useMachines, useSets, useSettings, useToday } from "@/lib/hooks";
 import { mmss, stopRest, useRest } from "@/lib/restTimer";
@@ -11,6 +11,7 @@ import { GymDays } from "../GymDays";
 import { Icon } from "../Icon";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, PageHeader, Skeleton } from "../ui";
+import { PhaseCard } from "./PhaseCard";
 import { MachineSheet, MachineSuggestions, type MachineSheetState } from "./MachineSheet";
 import { RestRing } from "./RestRing";
 import { SetSheet } from "./SetSheet";
@@ -64,6 +65,8 @@ export function WorkoutScreen() {
           </p>
         }
       />
+
+      {settings && <PhaseCard left={daysBetween(today, settings.weddingDate)} />}
 
       <Card>
         <CardTitle icon="🔥" tone="move">{t("work.week")}</CardTitle>
