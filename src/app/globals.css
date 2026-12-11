@@ -2286,3 +2286,10 @@ button {
   color: var(--c-mind);
   background: color-mix(in oklab, var(--c-mind) 14%, var(--card));
 }
+
+/* Body scan: the grounding tile, in sleep colours. */
+.scan-n {
+  font-size: 1.6rem;
+  color: var(--c-sleep);
+  background: color-mix(in oklab, var(--c-sleep) 14%, var(--card));
+}

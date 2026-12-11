@@ -1,6 +1,7 @@
 "use client";
 
 import { Safe } from "@/components/Safe";
+import { BodyScanCard } from "./BodyScan";
 import { SpeechCard } from "./Speech";
 import { GroundingCard, WorryBox } from "./Worry";
 import { TipStrip } from "./Tip";
@@ -51,6 +52,7 @@ export const CARDS: Record<Tab, { id: string; emoji: string; render: (c: Ctx) =>
   sleep: [
     { id: "tip-sleep", emoji: "🦅", render: ({ today }) => <TipStrip tab="sleep" today={today} /> },
     { id: "winddown", emoji: "🌙", render: ({ today, left }) => <WindDownCard today={today} left={left} /> },
+    { id: "scan", emoji: "🫧", render: () => <BodyScanCard /> },
     { id: "sleepchart", emoji: "📈", render: ({ today }) => <SleepChart today={today} /> },
     { id: "sounds", emoji: "🎧", render: () => <SoundsCard /> },
     { id: "stretch", emoji: "🧘", render: ({ today }) => <StretchCard today={today} /> },
