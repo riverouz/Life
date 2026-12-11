@@ -16,7 +16,7 @@ export function shareCardText(left: number, date: string, lang: "en" | "ar", fal
   if (left > 1)
     return {
       big: String(left),
-      label: ar ? "يوم للعرس" : "days to the wedding",
+      label: ar ? (left >= 3 && left <= 10 ? "أيام للعرس" : "يوم للعرس") : "days to the wedding",
       date,
       line: ar ? `${name} يعد وياي 🦅` : `${name} is counting with me 🦅`,
       rtl: ar,
