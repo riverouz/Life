@@ -25,6 +25,10 @@ export const CHALLENGES: Challenge[] = [
   { id: "sleep", emoji: "🌙", goal: 5, en: { title: "In bed by your bedtime", how: "Lights off within 15 minutes of it." }, ar: { title: "بالفراش بوقت النوم", how: "طفّي الضوه خلال ربع ساعة منه." } },
   { id: "slow", emoji: "🍽️", goal: 5, en: { title: "Eat slower", how: "Put the spoon down between bites at dinner." }, ar: { title: "اكل على راحتك", how: "نزّل الخاشوكة بين لقمة ولقمة بالعشا." } },
   { id: "kind", emoji: "💌", goal: 4, en: { title: "One kind message", how: "To someone you love or a friend. Short is fine." }, ar: { title: "رسالة حلوة وحدة", how: "لشخص تحبه أو لصديق. قصيرة تكفي." } },
+  { id: "speech", emoji: "🎤", goal: 3, en: { title: "Say your speech out loud", how: "Once through, in Care under Groom. The mirror counts as an audience." }, ar: { title: "اقرا كلمتك بصوت عالي", how: "مرة وحدة، بالعناية تحت العريس. المراية تنحسب جمهور." } },
+  { id: "tall", emoji: "🧍", goal: 5, en: { title: "Stand tall", how: "Shoulders back, chin level, every time you pass a mirror." }, ar: { title: "اوگف عدل", how: "كتافك لورا وراسك مستقيم، كل ما تعبر من يم مراية." } },
+  { id: "protein", emoji: "🍳", goal: 5, en: { title: "Protein at breakfast", how: "Eggs, laban or cheese before anything sweet." }, ar: { title: "بروتين بالريوگ", how: "بيض، لبن أو جبن قبل أي شي حلو." } },
+  { id: "early", emoji: "⏰", goal: 4, en: { title: "Same wake-up time", how: "Even on Friday. Within half an hour of your usual." }, ar: { title: "نفس وقت الگعدة", how: "حتى الجمعة. خلال نص ساعة من وقتك العادي." } },
   { id: "sun", emoji: "☀️", goal: 4, en: { title: "Ten minutes of daylight", how: "Morning light helps you sleep at night." }, ar: { title: "عشر دقايق شمس", how: "ضوه الصبح يساعدك تنام بالليل." } },
 ];
 
