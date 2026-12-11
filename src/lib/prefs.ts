@@ -31,6 +31,8 @@ export interface Prefs {
   seen: string[];
   /** What you call your falcon. */
   falconName: string;
+  /** What Saqr calls you in the greeting. Empty: no name. */
+  myName: string;
   /** Wedding-day timeline: "HH:MM" + what happens. */
   timeline: { id: string; time: string; label: string }[];
   /** Grooming steps you've switched off. */
@@ -63,6 +65,7 @@ export const DEFAULT_PREFS: Prefs = {
   notify: { water: false, waterEveryMin: 90, bedtime: true, supplements: true, stretch: false },
   seen: [],
   falconName: "",
+  myName: "",
   timeline: [],
   groomOff: [],
   accessory: "none",
@@ -110,6 +113,7 @@ export function normalizePrefs(raw: unknown): Prefs {
     },
     seen: strs(r.seen, 400),
     falconName: typeof r.falconName === "string" ? r.falconName.slice(0, 20) : "",
+    myName: typeof r.myName === "string" ? r.myName.trim().slice(0, 24) : "",
     timeline: (Array.isArray(r.timeline) ? r.timeline : [])
       .map((x) => obj(x))
       .filter((x) => typeof x.id === "string" && typeof x.label === "string" && HHMM.test(String(x.time)))

@@ -23,6 +23,7 @@ export function FalconCard() {
   const [i, setI] = useState(0);
   const [hop, setHop] = useState(0);
   const [draft, setDraft] = useState<string | null>(null);
+  const [mine, setMine] = useState<string | null>(null);
   const doneDays = useDoneDays();
   const active = new Set([...(doneDays?.values() ?? [])].flatMap((s) => [...s])).size;
   const left = settings && today ? daysBetween(today, settings.weddingDate) : 999;
@@ -84,6 +85,21 @@ export function FalconCard() {
             setDraft(null);
           }}
           placeholder={t("falcon.name")}
+          className="min-h-12 w-full rounded-xl border border-line bg-sunken px-3 text-[16px] font-semibold"
+        />
+      </label>
+      <label className="mt-3 block">
+        <span className="mb-1 block text-[13px] font-semibold text-ink-3">{t("fal.myName")}</span>
+        <input
+          value={mine ?? prefs.myName}
+          onChange={(e) => setMine(e.target.value.slice(0, 24))}
+          onBlur={() => {
+            if (mine == null) return;
+            void updatePrefs({ myName: mine.trim() });
+            setMine(null);
+          }}
+          placeholder={t("fal.myNamePh")}
+          autoComplete="given-name"
           className="min-h-12 w-full rounded-xl border border-line bg-sunken px-3 text-[16px] font-semibold"
         />
       </label>

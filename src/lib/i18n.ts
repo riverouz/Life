@@ -692,6 +692,8 @@ const COPY = {
   "tag.food": { en: "Food", ar: "أكل" },
   "tag.money": { en: "Money", ar: "فلوس" },
   "tag.friends": { en: "Friends", ar: "أصدقاء" },
+  "fal.myName": { en: "What should he call you?", ar: "شنو يناديك؟" },
+  "fal.myNamePh": { en: "Your first name", ar: "اسمك" },
   "rm.kleicha": { en: "Kleicha with tea is part of it. One or two, then the tin goes back.", ar: "الكليچة ويا الچاي من العيد. وحدة أو ثنتين، وبعدين العلبة ترجع لمكانها." },
   "phase.ramadan": { en: "In Ramadan, train an hour or two after iftar, keep it a notch lighter, and sip water between sets.", ar: "برمضان، تمرّن بعد الفطور بساعة أو ساعتين، خفّفها درجة، واشرب ماي بين الجولات." },
   "badge.lighter": { en: "Lighter", ar: "أخف" },

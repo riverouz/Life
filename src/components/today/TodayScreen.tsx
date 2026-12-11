@@ -56,6 +56,15 @@ function isEvening(tz: string) {
   return hour >= 17 || hour < 5;
 }
 
+/** "Good morning" becomes "Good morning, Mohammed" once a name is set. A question keeps its mark at the end. */
+function withName(greeting: string, name: string, lang: string) {
+  const n = name.trim();
+  if (!n) return greeting;
+  const sep = lang === "ar" ? "، " : ", ";
+  const q = greeting.match(/[?؟]$/);
+  return q ? `${greeting.slice(0, -1)}${sep}${n}${q[0]}` : `${greeting}${sep}${n}`;
+}
+
 function hhmmIn(tz: string) {
   return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: tz }).format(new Date());
 }
@@ -349,7 +358,7 @@ export function TodayScreen() {
         hour={hourIn(settings.timezone || DEFAULT_TZ)}
         score={todos.length ? closed / todos.length : 0}
         latestKg={latest?.weightKg}
-        greeting={t(greetingKey(hourIn(settings.timezone || DEFAULT_TZ)))}
+        greeting={withName(t(greetingKey(hourIn(settings.timezone || DEFAULT_TZ))), prefs.myName, lang)}
         dateLabel={formatDay(today, { weekday: "long", day: "numeric", month: "long" })}
         ring={<DayRing done={closed} total={todos.length} label={t(evening ? "close.evening" : "todo.title")} onDark />}
       />
