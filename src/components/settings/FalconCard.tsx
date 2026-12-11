@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { updatePrefs } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
-import { usePrefs, useSettings, useToday } from "@/lib/hooks";
+import { useDoneDays, usePrefs, useSettings, useToday } from "@/lib/hooks";
+import { ACCESSORIES, ACCESSORY_DAYS } from "@/lib/prefs";
+import type { Key } from "@/lib/i18n";
 import { daysBetween } from "@/lib/dates";
 import { falconOutfit } from "@/lib/journey";
 import { useI18n } from "@/lib/useI18n";
@@ -21,6 +23,8 @@ export function FalconCard() {
   const [i, setI] = useState(0);
   const [hop, setHop] = useState(0);
   const [draft, setDraft] = useState<string | null>(null);
+  const doneDays = useDoneDays();
+  const active = new Set([...(doneDays?.values() ?? [])].flatMap((s) => [...s])).size;
   const left = settings && today ? daysBetween(today, settings.weddingDate) : 999;
   const name = prefs.falconName.trim() || t("falcon.name");
   return (
@@ -38,11 +42,36 @@ export function FalconCard() {
             setHop((h) => h + 1);
           }}
         >
-          <Falcon mood={MOODS[i]} outfit={falconOutfit(left)} size={96} hop={hop} />
+          <Falcon mood={MOODS[i]} outfit={falconOutfit(left)} size={96} hop={hop} hat={prefs.accessory} />
         </button>
         <p key={name} className="bubble min-w-0 flex-1 text-[14.5px] leading-snug font-semibold">
           {t("fal.hi", { name })}
         </p>
+      </div>
+      <p className="mt-4 mb-1.5 text-[13px] font-semibold text-ink-3">{t("hat.title")}</p>
+      <div className="grid grid-cols-4 gap-2">
+        {ACCESSORIES.map((a) => {
+          const need = ACCESSORY_DAYS[a];
+          const open = active >= need;
+          const on = prefs.accessory === a;
+          return (
+            <button
+              key={a}
+              type="button"
+              disabled={!open}
+              aria-pressed={on}
+              onClick={() => {
+                vibrate(open ? "tick" : "warn");
+                void updatePrefs({ accessory: a });
+                setHop((h) => h + 1);
+              }}
+              className={`hat-tile press${on ? " hat-on" : ""}${open ? "" : " hat-locked"}`}
+            >
+              <Falcon mood="idle" size={44} hat={a} />
+              <span className="text-[11px] font-bold">{open ? t(`hat.${a}` as Key) : t("hat.lock", { n: need - active })}</span>
+            </button>
+          );
+        })}
       </div>
       <label className="mt-4 block">
         <span className="mb-1 block text-[13px] font-semibold text-ink-3">{t("fal.name")}</span>

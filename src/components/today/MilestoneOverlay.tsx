@@ -61,7 +61,7 @@ export function MilestoneOverlay({ left, prefs, ready }: { left: number; prefs: 
         ))}
       </div>
       <div className="milestone-card">
-        <Falcon mood="cheer" outfit={falconOutfit(left)} size={140} hop={1} />
+        <Falcon mood="cheer" outfit={falconOutfit(left)} size={140} hop={1} hat={prefs.accessory} />
         <h2 className="figure mt-2 text-3xl font-extrabold tracking-tight">{t(`ms.${shown}.t` as Key)}</h2>
         <p className="mt-2 text-[16px] leading-relaxed text-ink-2">{t(`ms.${shown}.b` as Key)}</p>
         <button onClick={close} className="press mt-5 min-h-12 w-full rounded-2xl bg-accent px-5 font-bold on-fill">

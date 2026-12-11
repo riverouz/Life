@@ -117,7 +117,7 @@ export function HomeHero({
 
         <div className="mt-4 flex items-center gap-3">
           <div className="falcon-perch shrink-0" aria-label={t("falcon.aria")}>
-            <Falcon mood={mood} outfit={falconOutfit(left)} size={104} hop={react?.hop ?? 0} />
+            <Falcon mood={mood} outfit={falconOutfit(left)} size={104} hop={react?.hop ?? 0} hat={prefs.accessory} />
           </div>
           <p key={text} className="bubble min-w-0 flex-1 text-[15px] leading-snug font-semibold" role="status">
             {text}

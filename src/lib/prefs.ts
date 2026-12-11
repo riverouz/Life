@@ -35,7 +35,14 @@ export interface Prefs {
   timeline: { id: string; time: string; label: string }[];
   /** Grooming steps you've switched off. */
   groomOff: string[];
+  /** What the falcon wears on his head (unlocked by active days). */
+  accessory: Accessory;
 }
+
+export const ACCESSORIES = ["none", "shades", "shemagh", "crown"] as const;
+export type Accessory = (typeof ACCESSORIES)[number];
+/** Days with something done before each one unlocks. */
+export const ACCESSORY_DAYS: Record<Accessory, number> = { none: 0, shades: 3, shemagh: 7, crown: 21 };
 
 export const DEFAULT_PREFS: Prefs = {
   bedtime: "23:00",
@@ -54,6 +61,7 @@ export const DEFAULT_PREFS: Prefs = {
   falconName: "",
   timeline: [],
   groomOff: [],
+  accessory: "none",
 };
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -102,6 +110,7 @@ export function normalizePrefs(raw: unknown): Prefs {
       .slice(0, 40)
       .map((x) => ({ id: String(x.id), time: String(x.time), label: String(x.label).slice(0, 80) })),
     groomOff: strs(r.groomOff, 40),
+    accessory: (ACCESSORIES as readonly unknown[]).includes(r.accessory) ? (r.accessory as Accessory) : "none",
   };
 }
 

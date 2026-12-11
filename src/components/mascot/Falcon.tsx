@@ -4,6 +4,7 @@ import { useId } from "react";
 
 export type FalconMood = "idle" | "happy" | "cheer" | "sleepy" | "proud" | "worried" | "focus";
 export type FalconOutfit = "none" | "groom";
+export type FalconHat = "none" | "shades" | "shemagh" | "crown";
 
 // A peregrine: slate back, dark hood, white cheeks with the "tear" stripe, barred cream belly.
 const SLATE = "#62748d";
@@ -25,6 +26,7 @@ export function Falcon({
   size = 112,
   className = "",
   hop = 0,
+  hat = "none",
 }: {
   mood?: FalconMood;
   outfit?: FalconOutfit;
@@ -32,6 +34,8 @@ export function Falcon({
   className?: string;
   /** Bump to make it hop (a new number each time). */
   hop?: number;
+  /** Something on his head, earned with active days. */
+  hat?: FalconHat;
 }) {
   const uid = useId().replace(/:/g, "");
   const up = mood === "cheer";
@@ -55,6 +59,12 @@ export function Falcon({
           <stop offset="0" stopColor={SLATE} />
           <stop offset="1" stopColor={SLATE_DK} />
         </linearGradient>
+        {hat === "shemagh" && (
+          <pattern id={`${uid}s`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="6" height="6" fill="#fbf7ef" />
+            <path d="M0 3 H6 M3 0 V6" stroke="#c8323a" strokeWidth="1.4" />
+          </pattern>
+        )}
       </defs>
 
       <ellipse cx="80" cy="152" rx="32" ry="4.5" fill="#000" opacity="0.2" />
@@ -115,6 +125,7 @@ export function Falcon({
           <circle cx="78" cy="62" r="0.9" fill={GOLD_DK} />
           <circle cx="82" cy="62" r="0.9" fill={GOLD_DK} />
           {mood === "cheer" && <path d="M76 77 Q80 87 84 77 Q80 81 76 77Z" fill="#c4553f" stroke={GOLD_DK} strokeWidth="1" />}
+          {hat !== "none" && <Hat kind={hat} uid={uid} />}
         </g>
 
         {mood === "worried" && <path d="M110 38 q5 8 0 12 q-5 -4 0 -12z" fill="#8fd0f2" stroke="#4a95c6" strokeWidth="1" />}
@@ -214,6 +225,46 @@ function Tux() {
         <path d="M80 102 L93 95 Q97 102 93 109Z" fill="#0f1317" />
         <rect x="76.5" y="97.5" width="7" height="9" rx="2.4" fill="#222931" />
       </g>
+    </g>
+  );
+}
+
+/** Head pieces: sunglasses, a red shemagh with a black agal, or a gold crown. */
+function Hat({ kind, uid }: { kind: FalconHat; uid: string }) {
+  if (kind === "shades") {
+    return (
+      <g>
+        <path d="M57 50 Q57 46 61 46 H75 Q79 46 79 50 Q79 62 68 62 Q57 62 57 50Z" fill="#12161c" stroke={GOLD} strokeWidth="1.4" />
+        <path d="M81 50 Q81 46 85 46 H99 Q103 46 103 50 Q103 62 92 62 Q81 62 81 50Z" fill="#12161c" stroke={GOLD} strokeWidth="1.4" />
+        <path d="M79 50 Q80 48 81 50" stroke={GOLD} strokeWidth="1.6" fill="none" />
+        <path d="M57 49 L52 47 M103 49 L108 47" stroke={GOLD} strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M61 50 l6 -2.5 M85 50 l6 -2.5" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" opacity="0.55" />
+      </g>
+    );
+  }
+  if (kind === "crown") {
+    return (
+      <g>
+        <path d="M61 34 L62 15 L71 25 L80 10 L89 25 L98 15 L99 34Z" fill={GOLD} stroke={GOLD_DK} strokeWidth="1.6" strokeLinejoin="round" />
+        <path d="M61 34 H99" stroke={GOLD_DK} strokeWidth="2.4" />
+        <circle cx="80" cy="26" r="2.6" fill="#e8576a" />
+        <circle cx="69" cy="29" r="1.8" fill="#4aa3df" />
+        <circle cx="91" cy="29" r="1.8" fill="#4aa3df" />
+        <circle cx="62" cy="15" r="1.8" fill="#fff6d8" />
+        <circle cx="80" cy="10" r="2" fill="#fff6d8" />
+        <circle cx="98" cy="15" r="1.8" fill="#fff6d8" />
+      </g>
+    );
+  }
+  // Shemagh: cloth over the head and down both sides, held by a double black agal.
+  return (
+    <g>
+      <path d="M48 66 Q44 20 80 19 Q116 20 112 66 Q106 46 80 41 Q54 46 48 66Z" fill={`url(#${uid}s)`} stroke="#b8a98c" strokeWidth="0.8" />
+      <path d="M49 60 Q40 86 45 112 L58 106 Q51 84 55 64Z" fill={`url(#${uid}s)`} stroke="#b8a98c" strokeWidth="0.8" />
+      <path d="M111 60 Q120 86 115 112 L102 106 Q109 84 105 64Z" fill={`url(#${uid}s)`} stroke="#b8a98c" strokeWidth="0.8" />
+      <path d="M50 36 Q80 46 110 36" fill="none" stroke="#14171c" strokeWidth="3.6" strokeLinecap="round" />
+      <path d="M51 30 Q80 40 109 30" fill="none" stroke="#14171c" strokeWidth="3.6" strokeLinecap="round" />
+      <path d="M52 30 Q80 22 108 30 M51 36 Q80 28 109 36" fill="none" stroke="#14171c" strokeWidth="2.4" opacity="0.55" />
     </g>
   );
 }

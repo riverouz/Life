@@ -13,11 +13,15 @@ const ID = "whatsnew-2026-12-11";
 /** Where each new thing lives; the seg value opens the right tab there. */
 const ITEMS: { emoji: string; key: string; href: "/" | "/care" | "/weight" | "/history" | "/settings"; seg?: [string, string] }[] = [
   { emoji: "🦅", key: "falcon", href: "/settings", seg: ["settings", "you"] },
+  { emoji: "👑", key: "hats", href: "/settings", seg: ["settings", "you"] },
   { emoji: "🏆", key: "challenge", href: "/" },
   { emoji: "↗️", key: "share", href: "/" },
+  { emoji: "🔢", key: "units", href: "/" },
   { emoji: "🍽️", key: "fuel", href: "/care", seg: ["care", "fuel"] },
   { emoji: "💈", key: "groom", href: "/care", seg: ["care", "groom"] },
+  { emoji: "🎧", key: "sounds", href: "/care", seg: ["care", "sleep"] },
   { emoji: "📸", key: "body", href: "/weight", seg: ["body", "photos"] },
+  { emoji: "📏", key: "bf", href: "/weight", seg: ["body", "tape"] },
   { emoji: "🪺", key: "nest", href: "/history", seg: ["history", "nest"] },
   { emoji: "🌙", key: "modes", href: "/settings", seg: ["settings", "you"] },
   { emoji: "📱", key: "widget", href: "/" },

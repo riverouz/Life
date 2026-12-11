@@ -1607,3 +1607,25 @@ button {
   width: 10px;
   background: #ffe39b;
 }
+
+/* The falcon's wardrobe. */
+.hat-tile {
+  display: grid;
+  place-items: center;
+  gap: 0.1rem;
+  padding: 0.35rem 0.2rem 0.5rem;
+  border-radius: 1rem;
+  background: var(--sunken);
+  border: 1px solid var(--line);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.hat-on {
+  border-color: color-mix(in oklab, var(--gold) 70%, transparent);
+  background: color-mix(in oklab, var(--gold) 14%, var(--sunken));
+}
+.hat-locked {
+  opacity: 0.55;
+}
+.hat-locked svg {
+  filter: grayscale(1) brightness(0.8);
+}
