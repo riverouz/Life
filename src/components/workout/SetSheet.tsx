@@ -157,9 +157,9 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
                   type="button"
                   onClick={() => beginEdit(s)}
                   aria-pressed={editingId === s.id}
-                  className="flex min-h-12 flex-1 items-center text-left"
+                  className="flex min-h-12 flex-1 items-center text-start"
                 >
-                  <span className="mr-2 text-ink-3">{i + 1}.</span>
+                  <span className="me-2 text-ink-3">{i + 1}.</span>
                   {cardio ? `${kg(s.minutes ?? 0)} min` : `${weightLabel(s.weightKg)} × ${s.reps}`}
                 </button>
                 <button

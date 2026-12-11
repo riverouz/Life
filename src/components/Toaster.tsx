@@ -36,7 +36,7 @@ export function Toaster() {
         <button
           key={shown.id}
           onClick={dismissToast}
-          className={`night pointer-events-auto mt-3 flex max-w-md items-center gap-3 rounded-[22px] border border-[rgb(255_227_155_/_0.3)] px-4 py-3 text-left font-semibold shadow-[0_20px_40px_-12px_rgb(0_0_0_/_0.6)] ${
+          className={`night pointer-events-auto mt-3 flex max-w-md items-center gap-3 rounded-[22px] border border-[rgb(255_227_155_/_0.3)] px-4 py-3 text-start font-semibold shadow-[0_20px_40px_-12px_rgb(0_0_0_/_0.6)] ${
             leaving ? "toast-out" : "animate-toast"
           }`}
         >

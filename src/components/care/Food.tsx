@@ -57,7 +57,7 @@ export function FastingCard() {
             onClick={() => set({ on: !f.on })}
             className={`press relative h-8 w-14 shrink-0 rounded-full transition-colors ${f.on ? "bg-food" : "bg-sunken"}`}
           >
-            <span className={`knob absolute top-1 left-1 size-6 rounded-full bg-white shadow ${f.on ? "knob-on" : ""}`} />
+            <span className={`knob absolute top-1 start-1 size-6 rounded-full bg-white shadow ${f.on ? "knob-on" : ""}`} />
           </button>
         }
       >
