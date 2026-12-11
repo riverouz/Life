@@ -317,6 +317,14 @@ button {
     radial-gradient(90% 60% at 70% 0%, color-mix(in srgb, var(--hero-a) 90%, transparent), transparent 75%),
     var(--hero-b);
 }
+/* The night panels stay dark in daylight too, so their gold stays the bright night gold. */
+[data-theme="light"] :is(.night, .banner, .page-hero, .sheet-hero) {
+  --accent: #f3c25a;
+  --accent-ink: #1b1305;
+  --accent-grad: linear-gradient(135deg, #ffe39b 0%, #f0b545 55%, #c98a22 100%);
+  --gold: #f3c25a;
+  --gold-hi: #ffe39b;
+}
 /* Stars: two layers of tiny dots that twinkle out of step. */
 .night::before,
 .night::after {

@@ -304,7 +304,7 @@ function WeekStrip({ week, today }: { week: { day: Day; score: number | null; gy
           return (
             <li
               key={w.day}
-              className={`flex flex-col items-center gap-1 rounded-2xl py-1.5 ${isToday ? "bg-accent text-accent-ink shadow-[0_8px_16px_rgb(36_118_97/0.28)]" : ""} ${
+              className={`flex flex-col items-center gap-1 rounded-2xl py-1.5 ${isToday ? "bg-accent text-accent-ink shadow-[0_8px_16px_rgb(243_194_90/0.3)]" : ""} ${
                 w.gym === false && !isToday ? "opacity-40" : ""
               }`}
               aria-label={p == null ? formatDay(w.day, { weekday: "long" }) : t("todo.dayPct", { day: formatDay(w.day, { weekday: "long" }), p })}

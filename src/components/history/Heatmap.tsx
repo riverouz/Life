@@ -53,7 +53,7 @@ export function Heatmap({
               aria-pressed={isSel}
               title={future ? undefined : describe(d)}
               className={`heat-cell press tabular relative grid aspect-square place-items-center rounded-2xl text-sm font-semibold ${
-                isSel ? "heat-on bg-accent text-accent-ink shadow-[0_6px_14px_rgb(36_118_97/0.35)]" : isToday ? "ring-2 ring-accent" : ""
+                isSel ? "heat-on bg-accent text-accent-ink shadow-[0_6px_14px_rgb(243_194_90/0.4)]" : isToday ? "ring-2 ring-accent" : ""
               } ${future ? "text-ink-3/50" : ""}`}
               style={
                 isSel || lvl == null
