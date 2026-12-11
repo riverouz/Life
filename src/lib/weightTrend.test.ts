@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays, type Day } from "./dates";
 import type { WeightLog } from "./db";
-import { plateau, projectWeight, withAverage } from "./weightTrend";
+import { lostAsThing, plateau, projectWeight, withAverage } from "./weightTrend";
 
 const T = "2026-12-10";
 const W = "2027-03-27";
@@ -57,5 +57,15 @@ describe("plateau", () => {
   it("is not a plateau at the goal", () => {
     const p = withAverage(logs("2026-12-02" as Day, [80, 80.2, 79.9, 80.1, 80, 80.1, 80]));
     expect(plateau(p, today, 80)).toBeNull();
+  });
+});
+
+describe("lostAsThing", () => {
+  it("picks the biggest thing that fits", () => {
+    expect(lostAsThing(0.6)).toBeNull();
+    expect(lostAsThing(1)).toBe(1);
+    expect(lostAsThing(4.9)).toBe(3);
+    expect(lostAsThing(7.2)).toBe(7);
+    expect(lostAsThing(31)).toBe(20);
   });
 });

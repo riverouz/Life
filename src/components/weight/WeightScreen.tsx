@@ -8,7 +8,7 @@ import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, PageHeader, Skeleton } from "../ui";
 import { WeightSheet } from "../WeightSheet";
 import type { Key } from "@/lib/i18n";
-import { plateau, projectWeight, withAverage } from "@/lib/weightTrend";
+import { lostAsThing, plateau, projectWeight, withAverage } from "@/lib/weightTrend";
 import { Falcon } from "../mascot/Falcon";
 import { WaistChart, WeightChart } from "./WeightChart";
 import { Measurements } from "./Measures";
@@ -17,6 +17,7 @@ import { SuitCard } from "./Suit";
 import { Segments, useSegment } from "../Segments";
 
 const BODY_TABS = ["weight", "photos", "tape"] as const;
+const THING_EMOJI: Record<number, string> = { 1: "💧", 2: "🍗", 3: "🥔", 5: "🍚", 7: "🍉", 10: "🍚", 15: "🧳", 20: "🐑" };
 
 const RANGES = [
   { id: "1m", label: "wt.1m", days: 30 },
@@ -58,6 +59,7 @@ export function WeightScreen() {
   // Floor: the goal, or a healthy BMI of 22 if no goal is set.
   const floorKg = settings.goalWeightKg ?? 22 * (settings.heightCm / 100) ** 2;
   const projection = projectWeight(all, today, settings.weddingDate, floorKg);
+  const thing = lostAsThing(-change);
   const flat = plateau(all, today, settings.goalWeightKg ?? null);
   // A feast yesterday or the day before explains a jump on the scale.
   const feastAgo = [1, 2].find((n) => feasts?.some((e) => e.day === addDays(today, -n)));
@@ -114,6 +116,11 @@ export function WeightScreen() {
                     <Stat value={String(waists.at(-1)!.cm)} unit="cm" label={t("waist.trend")} />
                   )}
                 </dl>
+                {thing && (
+                  <p className="lost-thing mt-3">
+                    <span aria-hidden>{THING_EMOJI[thing]}</span> {t("thing.line", { thing: t(`thing.${thing}`) })}
+                  </p>
+                )}
                 {projection && (
                   <p className="mt-3 rounded-2xl bg-accent-soft px-3 py-2.5 text-[15px]">
                     {t("wt.pace", { n: Math.abs(projection.perWeek).toFixed(1) })}{" "}

@@ -81,3 +81,9 @@ export function plateau(points: Point[], today: Day, goalKg: number | null): { d
   if (Math.abs(last.avg - first.avg) >= 0.3) return null;
   return { days };
 }
+
+/** Kilos lost as something you'd have to carry. Biggest that fits; nothing under a kilo. */
+export const THINGS = [20, 15, 10, 7, 5, 3, 2, 1] as const;
+export function lostAsThing(lostKg: number): (typeof THINGS)[number] | null {
+  return THINGS.find((k) => lostKg >= k) ?? null;
+}
