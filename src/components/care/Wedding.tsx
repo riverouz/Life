@@ -7,7 +7,7 @@ import { daysBetween, type Day } from "@/lib/dates";
 import { entriesOn, newId, putEntry, removeEntry, updatePrefs } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
 import { useEntries, usePrefs, useSettings } from "@/lib/hooks";
-import type { Key } from "@/lib/i18n";
+import { countWords, type Key } from "@/lib/i18n";
 import { falconReact } from "@/lib/mascot";
 import { useI18n } from "@/lib/useI18n";
 import { Falcon } from "../mascot/Falcon";
@@ -327,7 +327,7 @@ const DANCE_ADD = [5, 10, 15] as const;
 
 /** Log a few songs of dancing: dabke for the hall, a slow one for the first dance. It's cardio too. */
 export function DanceCard({ today }: { today: Day }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const rows = useEntries("dance");
   if (!rows) return null;
   const s = danceSummary(
@@ -379,7 +379,7 @@ export function DanceCard({ today }: { today: Day }) {
       <div className="mt-3 grid grid-cols-3 gap-2">
         {DANCE_ADD.map((m) => (
           <button key={m} onClick={() => add(m)} className="press rounded-2xl border border-line bg-sunken py-2.5 text-[14px] font-bold tabular">
-            +{m} {t("dance.min")}
+            {countWords(`+${m} ${t("dance.min")}`, lang)}
           </button>
         ))}
       </div>
