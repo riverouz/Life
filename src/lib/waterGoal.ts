@@ -15,7 +15,8 @@ export function unitsFor(litres: number, unitMl: number): number {
  * 0 unless two or more behind, so one slow hour doesn't nag.
  */
 export function waterBehind(count: number, goal: number, hour: number): number {
-  if (!(goal > 0)) return 0;
+  // After 9 PM, catching up means a night of bathroom trips, so say nothing.
+  if (!(goal > 0) || hour >= 21) return 0;
   const share = Math.min(1, Math.max(0, (hour - 8) / 12));
   const behind = Math.floor(goal * share) - count;
   return behind >= 2 ? behind : 0;

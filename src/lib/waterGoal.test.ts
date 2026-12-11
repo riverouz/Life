@@ -29,5 +29,6 @@ describe("waterBehind", () => {
     expect(waterBehind(3, 8, 20)).toBe(5);
     expect(waterBehind(8, 8, 23)).toBe(0);
     expect(waterBehind(0, 0, 14)).toBe(0);
+    expect(waterBehind(0, 8, 22)).toBe(0);
   });
 });
