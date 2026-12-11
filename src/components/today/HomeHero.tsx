@@ -7,7 +7,7 @@ import { daysBetween, DEFAULT_TZ, formatDay, zonedTime, type Day } from "@/lib/d
 import { COUNT_UNITS, countIn, falconOutfit, isFinalWeek, milestoneMarks, nextMilestone, weightPlan } from "@/lib/journey";
 import { vibrate } from "@/lib/haptics";
 import type { Key } from "@/lib/i18n";
-import { FALCON_EVENT, falconLine, falconMood, reactionFor, type Reaction } from "@/lib/mascot";
+import { FALCON_EVENT, falconLine, falconMood, falconReact, reactionFor, type Reaction } from "@/lib/mascot";
 import type { Prefs } from "@/lib/prefs";
 import { useI18n } from "@/lib/useI18n";
 import { shareCardText, shareCountdown } from "@/lib/shareCard";
@@ -116,9 +116,17 @@ export function HomeHero({
         </div>
 
         <div className="mt-4 flex items-center gap-3">
-          <div className="falcon-perch shrink-0" aria-label={t("falcon.aria")}>
+          <button
+            type="button"
+            className="falcon-perch press shrink-0"
+            aria-label={t("falcon.aria")}
+            onClick={() => {
+              vibrate("tap");
+              falconReact("pet");
+            }}
+          >
             <Falcon mood={mood} outfit={falconOutfit(left)} size={104} hop={react?.hop ?? 0} hat={prefs.accessory} />
-          </div>
+          </button>
           <p key={text} className="bubble min-w-0 flex-1 text-[15px] leading-snug font-semibold" role="status">
             {text}
           </p>

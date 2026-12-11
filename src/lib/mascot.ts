@@ -59,7 +59,7 @@ export function falconLine(mood: FalconMood, lang: Lang, dayNumber: number): str
   return options[Math.abs(dayNumber) % options.length];
 }
 
-export type Reaction = "tick" | "water" | "stand" | "log" | "all" | "workout" | "breathe";
+export type Reaction = "tick" | "water" | "stand" | "log" | "all" | "workout" | "breathe" | "pet";
 
 const REACTIONS: Record<Reaction, { mood: FalconMood; en: string[]; ar: string[] }> = {
   tick: { mood: "happy", en: ["Nice!", "Got it.", "One down.", "Yes!"], ar: ["حلو!", "تمام.", "واحد خلص.", "عاش!"] },
@@ -69,6 +69,27 @@ const REACTIONS: Record<Reaction, { mood: FalconMood; en: string[]; ar: string[]
   all: { mood: "cheer", en: ["THE WHOLE LIST! 🎉", "Perfect day!"], ar: ["كل القائمة! 🎉", "يوم كامل!"] },
   workout: { mood: "proud", en: ["Strong. 💪", "That's a workout."], ar: ["قوي. 💪", "هذا تمرين."] },
   breathe: { mood: "happy", en: ["Calm.", "Good breaths."], ar: ["هدوء.", "نفس زين."] },
+  pet: {
+    mood: "cheer",
+    en: [
+      "Hey! Feathers, not a button.",
+      "That tickles. Now go drink some water.",
+      "Falcons don't do hugs. Fine, one.",
+      "I flew all the way here for this wedding. Don't make me fly back.",
+      "You tap me, I tap your goals. Deal?",
+      "Careful, I'm the best man.",
+      "Poke me once more and I'm telling everyone you skipped leg day.",
+    ],
+    ar: [
+      "هاي! ريش، مو دكمة.",
+      "كتلتني ضحك. هسه روح اشرب ماي.",
+      "الصقور ما تحضن. زين، وحدة بس.",
+      "جيت طاير للعرس، لا تخليني أرجع.",
+      "انت تدگني، وآني أدگ أهدافك. اتفقنا؟",
+      "دير بالك، آني الإشبين.",
+      "دگني مرة لخ وأگول للكل إنك ما تمرنت رجول.",
+    ],
+  },
 };
 
 export function reactionFor(kind: Reaction, lang: Lang, n: number): { mood: FalconMood; text: string } {
