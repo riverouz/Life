@@ -14,6 +14,7 @@ import { shareCardText, shareCountdown } from "@/lib/shareCard";
 import { toast } from "@/lib/toast";
 import { Falcon, type FalconMood } from "../mascot/Falcon";
 import { GearLink } from "../ui";
+import { CountdownPoster } from "./Poster";
 
 interface Bubble {
   mood: FalconMood;
@@ -65,6 +66,7 @@ export function HomeHero({
   const base = falconMood({ score, hour, left });
   const [react, setReact] = useState<Bubble | null>(null);
   const [unitIdx, setUnitIdx] = useState(0);
+  const [poster, setPoster] = useState(false);
   const hops = useRef(0);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => {
@@ -104,6 +106,7 @@ export function HomeHero({
   return (
     <section className="banner night banner-bleed relative overflow-hidden">
       <span className="shooting-star" aria-hidden />
+      {poster && <CountdownPoster wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} prefs={prefs} onClose={() => setPoster(false)} />}
       <div className="hero-in">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -168,7 +171,11 @@ export function HomeHero({
             <span className="ring-glow text-[2.6rem] leading-none" aria-hidden>
               💍
             </span>
-            {left > 0 && <Ticker wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} />}
+            {left > 0 && (
+              <button type="button" className="press" onClick={() => setPoster(true)} aria-label={t("poster.open")}>
+                <Ticker wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} />
+              </button>
+            )}
           </div>
         </div>
         <div className="mt-2 flex items-center justify-between gap-3">
