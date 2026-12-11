@@ -5,5 +5,5 @@
     <string name="package_name">app.lifehabits</string>
     <string name="custom_url_scheme">app.lifehabits</string>
     <string name="widget_name">Wedding countdown</string>
-    <string name="widget_description">Days to the wedding and today's progress</string>
+    <string name="widget_description">Days to the wedding and progress for today</string>
 </resources>
