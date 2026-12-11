@@ -692,6 +692,8 @@ const COPY = {
   "tag.food": { en: "Food", ar: "أكل" },
   "tag.money": { en: "Money", ar: "فلوس" },
   "tag.friends": { en: "Friends", ar: "أصدقاء" },
+  "kgwin.five": { en: "{n} kg down since you started. The suit is noticing!", ar: "نزلت {n} كيلو من بدايتك. البدلة دا تحس!" },
+  "kgwin.goal": { en: "Goal weight reached! Saqr is doing a victory lap.", ar: "وصلت للوزن الهدف! صقر دا يلف لفة النصر." },
   "ms.share": { en: "Share this moment", ar: "شارك هاللحظة" },
   "phase.title": { en: "Training plan to the wedding", ar: "خطة التمرين للعرس" },
   "phase.weeksLeft": { en: "{n} weeks left in this phase", ar: "باقي {n} أسابيع بهالمرحلة" },

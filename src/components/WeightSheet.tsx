@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { deleteWaist, deleteWeight, logWaist, logWeight } from "@/lib/actions";
+import { deleteWaist, deleteWeight, getSettings, logWaist, logWeight } from "@/lib/actions";
+import { kgMilestone } from "@/lib/celebrate";
+import { db } from "@/lib/db";
+import { falconReact } from "@/lib/mascot";
+import { toast } from "@/lib/toast";
 import { formatDay, type Day } from "@/lib/dates";
 import { useI18n } from "@/lib/useI18n";
 import { Icon } from "./Icon";
@@ -65,7 +69,14 @@ function WeightForm({
 
   const save = async () => {
     if (!valid || !waistOk) return;
+    const [settings, prior] = await Promise.all([getSettings(), db.weights.toArray()]);
+    const others = prior.filter((w) => !w.deleted && w.day !== day).map((w) => w.weightKg);
+    const win = kgMilestone(settings.startWeightKg, others.length ? Math.min(...others) : null, kg, settings.goalWeightKg);
     await logWeight(day, kg);
+    if (win) {
+      falconReact("all");
+      toast(win.kind === "goal" ? "🏆" : "🎉", win.kind === "goal" ? t("kgwin.goal") : t("kgwin.five", { n: win.down }), 4200);
+    }
     if (showWaist) {
       if (waistText.trim() === "") {
         if (initialWaist != null) await deleteWaist(day);

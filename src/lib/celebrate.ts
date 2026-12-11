@@ -41,3 +41,21 @@ export function celebrationFor(
   if (allDone && total > 1) return { emoji: "🎉", text: t(lang, "cheer.all") };
   return null;
 }
+
+/**
+ * A weigh-in worth a cheer: reaching the goal for the first time, or a new low that crosses
+ * another 5 kg down from the start. `prevLowest` is the lowest weight logged before this one.
+ */
+export function kgMilestone(
+  startKg: number,
+  prevLowest: number | null,
+  kg: number,
+  goalKg: number | null,
+): { kind: "goal" } | { kind: "five"; down: number } | null {
+  if (prevLowest != null && kg >= prevLowest) return null;
+  const before = prevLowest ?? startKg;
+  if (goalKg != null && kg <= goalKg && before > goalKg) return { kind: "goal" };
+  const marks = (w: number) => Math.floor((startKg - w) / 5 + 1e-9);
+  if (kg < startKg && marks(kg) > marks(before) && marks(kg) >= 1) return { kind: "five", down: marks(kg) * 5 };
+  return null;
+}
