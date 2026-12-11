@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bedtimeFor, caffeineMg, fastingState, groomDue, pastCutoff, sleepMoodLink, sleepScore, sleepWeek, waterWindowOpen, windDown } from "./care";
+import { bedtimeFor, caffeineMg, fastingState, groomDue, pastCutoff, sleepMoodLink, sleepScore, pastBedtime, sleepWeek, waterWindowOpen, windDown } from "./care";
 
 describe("sleep", () => {
   it("scores the night", () => {
@@ -81,5 +81,17 @@ describe("water reminder window", () => {
     expect(waterWindowOpen(ram, 21 * 60)).toBe(true);
     expect(waterWindowOpen(ram, 2 * 60)).toBe(true);
     expect(waterWindowOpen(ram, 3 * 60 + 20)).toBe(false);
+  });
+});
+
+describe("past bedtime", () => {
+  it("nudges after bedtime until about 4 AM", () => {
+    expect(pastBedtime("23:00", 23 * 60 + 10)).toBe(false);
+    expect(pastBedtime("23:00", 23 * 60 + 30)).toBe(true);
+    expect(pastBedtime("23:00", 60)).toBe(true);
+    expect(pastBedtime("23:00", 5 * 60)).toBe(false);
+    expect(pastBedtime("23:00", 15 * 60)).toBe(false);
+    expect(pastBedtime("00:30", 60)).toBe(true);
+    expect(pastBedtime("00:30", 23 * 60)).toBe(false);
   });
 });

@@ -161,3 +161,11 @@ export function waterWindowOpen(prefs: Pick<Prefs, "ramadan" | "iftar" | "suhoor
   const to = suhoor - 15;
   return from <= to ? nowMin >= from && nowMin <= to : nowMin >= from || nowMin <= to;
 }
+
+/** Past bedtime (by more than 20 minutes) and still before about 4 AM: time for a gentle nudge. */
+export function pastBedtime(bedtime: string, nowMin: number): boolean {
+  const bed = minutesOf(bedtime);
+  const late = (nowMin - bed + 1440) % 1440; // minutes since bedtime, wrapping midnight
+  const toFour = (4 * 60 - bed + 1440) % 1440; // bedtime to 4 AM
+  return late >= 20 && late <= toFour;
+}

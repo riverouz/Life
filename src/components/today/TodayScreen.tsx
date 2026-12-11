@@ -19,6 +19,7 @@ import { useI18n } from "@/lib/useI18n";
 import { WidgetSync } from "@/lib/widget";
 import { ChallengeCard } from "./ChallengeCard";
 import { RamadanCard } from "./RamadanCard";
+import { BedtimeNudge } from "./BedtimeNudge";
 import { WhatsNew } from "./WhatsNew";
 import { Card, CardTitle, Skeleton, vibrate } from "../ui";
 
@@ -352,6 +353,7 @@ export function TodayScreen() {
       <ModeChips />
       <WhatsNew />
       <RamadanCard today={today} wedding={settings.weddingDate} />
+      <BedtimeNudge today={today} wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} />
       {daysBetween(today, settings.weddingDate) === 0 && <WeddingDayCard tz={settings.timezone || DEFAULT_TZ} />}
 
       <SaturdayCard />
