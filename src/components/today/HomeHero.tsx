@@ -134,7 +134,12 @@ export function HomeHero({
   return (
     <section className="banner night banner-bleed relative overflow-hidden" data-sky={skyAt(hour)}>
       <span className="sky-glow" aria-hidden />
-      {skyAt(hour) === "night" && <span className="sky-moon" aria-hidden />}
+      {skyAt(hour) === "night" && (
+        <>
+          <span className="sky-moon" aria-hidden />
+          <span className="sky-shoot" aria-hidden />
+        </>
+      )}
       <span className="shooting-star" aria-hidden />
       {poster && <CountdownPoster wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} prefs={prefs} onClose={() => setPoster(false)} />}
       <div className="hero-in">

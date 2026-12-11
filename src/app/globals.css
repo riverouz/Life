@@ -2309,3 +2309,37 @@ button {
 .day-done-burst i {
   animation-iteration-count: 1;
 }
+
+/* Now and then at night, a shooting star crosses the top of the hero. */
+.sky-shoot {
+  position: absolute;
+  top: 1.4rem;
+  inset-inline-start: 12%;
+  z-index: -1;
+  width: 4.5rem;
+  height: 1.5px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgb(255 240 200 / 0), rgb(255 240 200 / 0.9));
+  opacity: 0;
+  transform: rotate(14deg) translateX(0);
+  animation: sky-shoot 11s ease-out 3s infinite;
+  pointer-events: none;
+}
+[dir="rtl"] .sky-shoot {
+  background: linear-gradient(270deg, rgb(255 240 200 / 0), rgb(255 240 200 / 0.9));
+  transform: rotate(-14deg) translateX(0);
+  animation-name: sky-shoot-rtl;
+}
+@keyframes sky-shoot {
+  0%, 88% { opacity: 0; transform: rotate(14deg) translateX(0); }
+  90% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(14deg) translateX(9rem); }
+}
+@keyframes sky-shoot-rtl {
+  0%, 88% { opacity: 0; transform: rotate(-14deg) translateX(0); }
+  90% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(-14deg) translateX(-9rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky-shoot { display: none; }
+}
