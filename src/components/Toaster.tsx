@@ -30,17 +30,12 @@ export function Toaster() {
     return () => window.clearTimeout(id);
   }, [t, shown]);
 
+  // A film lower third: a dark bar with a gold edge slides in above the tabs.
   return (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-safe">
+    <div aria-live="polite" className="above-dock pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4">
       {shown && (
-        <button
-          key={shown.id}
-          onClick={dismissToast}
-          className={`night pointer-events-auto mt-3 flex max-w-md items-center gap-3 rounded-[22px] border border-[rgb(255_227_155_/_0.3)] px-4 py-3 text-start font-semibold shadow-[0_20px_40px_-12px_rgb(0_0_0_/_0.6)] ${
-            leaving ? "toast-out" : "animate-toast"
-          }`}
-        >
-          <span className="text-2xl" aria-hidden>
+        <button key={shown.id} onClick={dismissToast} className={`lower-third pointer-events-auto text-start font-semibold ${leaving ? "lt-out" : "lt-in"}`}>
+          <span className="lt-emoji text-2xl" aria-hidden>
             {shown.emoji}
           </span>
           <span>{shown.text}</span>

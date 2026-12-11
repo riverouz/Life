@@ -70,15 +70,14 @@ export function WeightScreen() {
   return (
     <div className="stage space-y-4">
       <PageHeader
-        title={t("wt.title")}
-        right={
-          latest ? (
-            <p className="figure text-end text-4xl leading-none font-bold">
-              {latest.kg.toFixed(1)}
-              <span className="text-lg font-semibold opacity-80"> {t("unit.kg")}</span>
-            </p>
-          ) : undefined
-        }
+        title={t("nav.weight")}
+        figure={latest ? latest.kg : null}
+        decimals={1}
+        figureTail={t("unit.kg")}
+        unit={toGoal == null ? t("scene.now") : toGoal <= 0 ? t("scene.atGoal") : t("scene.toGoal", { n: toGoal.toFixed(1) })}
+        scene="body"
+        mood="proud"
+        chapterNo={4}
       />
 
       <Segments

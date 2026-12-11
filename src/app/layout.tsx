@@ -13,9 +13,13 @@ import { LOCALE_SCRIPT } from "@/lib/i18n";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/readex-pro";
+import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/reem-kufi";
+import { LogFlash } from "@/components/cinema/LogFlash";
 import "./globals.css";
+import "./cinema.css";
 
-const FIRST_PAINT_CSS = 'html{background:#07060f;color:#f3efe4}html[data-theme="light"]{background:#f4f1ea;color:#17132b}';
+const FIRST_PAINT_CSS = 'html{background:#040309;color:#f3efe4}html[data-theme="light"]{background:#f4f1ea;color:#17132b}';
 
 export const metadata: Metadata = {
   title: "Life",
@@ -40,7 +44,7 @@ export const viewport: Viewport = {
   colorScheme: "dark",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f4f1ea" },
-    { media: "(prefers-color-scheme: dark)", color: "#07060f" },
+    { media: "(prefers-color-scheme: dark)", color: "#040309" },
   ],
 };
 
@@ -80,6 +84,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </Safe>
         <Safe name="UndoBar">
           <UndoBar />
+        </Safe>
+        <Safe name="LogFlash">
+          <LogFlash />
         </Safe>
         <Safe name="NightTint">
           <NightTint />

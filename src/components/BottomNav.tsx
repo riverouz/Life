@@ -24,16 +24,19 @@ export function BottomNav() {
   return (
     <nav aria-label={t("a11y.nav")} className="dock">
       <div className="dock-bar">
-        <span className="dock-pill" style={{ transform: `translateX(${shift}%)`, opacity: found < 0 ? 0 : 1 }} />
-        {TABS.map((tab) => {
-          const active = path === tab.href;
-          return (
-            <Link key={tab.href} href={tab.href} aria-current={active ? "page" : undefined} className="dock-link">
-              <Icon name={tab.icon} className={`dock-icon size-6${active ? " dock-icon-on" : ""}`} />
-              {t(tab.label)}
-            </Link>
-          );
-        })}
+        <div className="dock-row">
+          {/* A beam of light falls on the tab you're on and glides to the next one. */}
+          <span className="dock-beam" style={{ transform: `translateX(${shift}%)`, opacity: found < 0 ? 0 : 1 }} aria-hidden />
+          {TABS.map((tab) => {
+            const active = path === tab.href;
+            return (
+              <Link key={tab.href} href={tab.href} aria-current={active ? "page" : undefined} className="dock-link">
+                <Icon name={tab.icon} className={`dock-icon size-6${active ? " dock-icon-on" : ""}`} />
+                <span className="dock-label">{t(tab.label)}</span>
+              </Link>
+            );
+          })}
+        </div>
       </div>
     </nav>
   );

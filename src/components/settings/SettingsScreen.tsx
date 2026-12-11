@@ -47,7 +47,7 @@ export function SettingsScreen() {
 
   return (
     <div className="stage space-y-4">
-      <PageHeader title={t("set.title")} noGear />
+      <PageHeader title={t("set.title")} noGear scene="settings" chapterNo={6} />
       <Segments
         value={tab}
         onChange={setTab}

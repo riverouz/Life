@@ -146,13 +146,13 @@ export function HistoryScreen() {
   return (
     <div className="stage space-y-4">
       <PageHeader
-        title={t("hist.title")}
-        right={
-          <p className="figure text-end text-4xl leading-none font-bold">
-            {week.habitsPossible ? Math.round((week.habitsDone / week.habitsPossible) * 100) : 0}
-            <span className="text-lg font-semibold opacity-80">%</span>
-          </p>
-        }
+        title={t("nav.history")}
+        figure={week.habitsPossible ? Math.round((week.habitsDone / week.habitsPossible) * 100) : 0}
+        figureTail="%"
+        unit={t("scene.week")}
+        scene="progress"
+        mood="proud"
+        chapterNo={2}
       />
 
       <Segments

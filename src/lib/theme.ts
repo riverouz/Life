@@ -2,7 +2,7 @@ export type ThemePref = "system" | "light" | "dark";
 
 const KEY = "theme";
 /** Browser bar colours: they follow the app's theme, not the phone's. */
-const DARK_BAR = "#07060f";
+const DARK_BAR = "#040309";
 const LIGHT_BAR = "#f4f1ea";
 
 /** Runs in <head> before first paint, so there's no light flash at night. */

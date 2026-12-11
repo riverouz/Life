@@ -238,6 +238,7 @@ export function HomeHero({
       onPointerLeave={() => lean(null)}
     >
       <span className="sky-stars" aria-hidden />
+      <span className="sky-rays" aria-hidden />
       <span className="sky-glow-day" aria-hidden />
       <span
         className={body.sun ? "sky-sun" : "sky-moon-disc"}
@@ -246,20 +247,20 @@ export function HomeHero({
       />
       {poster && <CountdownPoster wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} prefs={prefs} onClose={() => setPoster(false)} />}
 
-      <div className="relative z-[1]">
+      <div className="relative z-[2]">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="banner-kicker">
               {dateLabel}
               {hijriDay && <span className="opacity-75"> · {hijriDay}</span>}
             </p>
-            <p className="mt-1 text-[1.35rem] leading-tight font-extrabold tracking-tight">{greeting}</p>
+            <p className="sky-greet mt-1">{greeting}</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {left > 0 && (
               <button
                 type="button"
-                className="press grid size-11 place-items-center rounded-full bg-white/15 text-lg font-bold text-white"
+                className="scene-btn press grid size-11 place-items-center rounded-full text-lg font-bold text-white"
                 aria-label={t("share.btn")}
                 onClick={async () => {
                   vibrate("tap");
@@ -276,7 +277,7 @@ export function HomeHero({
           </div>
         </div>
 
-        <div className="mt-3">
+        <div className="sky-copy mt-4">
           {unit ? (
             <button
               type="button"
@@ -301,10 +302,12 @@ export function HomeHero({
                 setUnitIdx((i) => i + 1);
               }}
             >
-              <span key={big + countUnit} className={`figure gold-text digit-roll block leading-[0.85] font-extrabold tracking-[-0.05em] ${big.length > 3 ? "text-[4.6rem]" : "text-[6rem]"}`}>
-                {big}
+              <span className="reel-line">
+                <span key={big + countUnit} className="hero-count figure gold-text digit-roll block" data-long={big.length > 3 ? "1" : undefined}>
+                  {big}
+                </span>
               </span>
-              <span className="mt-1 flex items-center gap-2 text-[15px] font-bold text-[#ffe9b8]">
+              <span className="hero-unit mt-2 flex items-center gap-2">
                 {unit}
                 <span className="unit-dots" aria-hidden>
                   {COUNT_UNITS.map((u) => (
@@ -314,7 +317,7 @@ export function HomeHero({
               </span>
             </button>
           ) : (
-            <p key={big} className="figure gold-text digit-roll text-[3.4rem] leading-[0.9] font-extrabold tracking-[-0.05em]">
+            <p key={big} className="hero-count figure gold-text digit-roll" data-word="1">
               {big}
             </p>
           )}
@@ -370,6 +373,8 @@ export function HomeHero({
           </g>
         </svg>
         <div ref={saqr} className="saqr" id="saqr">
+          <span className="saqr-rim" aria-hidden />
+          <span className="saqr-ground" aria-hidden />
           <p key={text} className="bubble sky-bubble text-[15px] leading-snug font-semibold" role="status">
             {text}
           </p>
@@ -395,7 +400,7 @@ export function HomeHero({
             }}
           >
             <span key={roll} className={roll ? "barrel-roll" : flyIn ? "fly-in" : undefined}>
-              <Falcon mood={mood} outfit={falconOutfit(left)} size={128} hop={react?.hop ?? 0} hat={prefs.accessory} />
+              <Falcon mood={mood} outfit={falconOutfit(left)} size={150} hop={react?.hop ?? 0} hat={prefs.accessory} />
             </span>
           </button>
         </div>

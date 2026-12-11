@@ -11,7 +11,7 @@ import { MEAL_SLOTS } from "@/lib/db";
 import { celebrationFor } from "@/lib/celebrate";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { dayIsAway, habitStats, type HabitStats } from "@/lib/streaks";
-import { displayName, greetingKey, MOOD_KEYS, type Key } from "@/lib/i18n";
+import { countWords, displayName, greetingKey, MOOD_KEYS, type Key } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { flySpark } from "@/lib/spark";
 import { chime } from "@/lib/chime";
@@ -54,6 +54,7 @@ import { MonthAgoCard } from "./MonthAgo";
 import { DayDoneBurst, DayDoneWatch } from "./DayDone";
 import { MonthRecapCard } from "./MonthRecap";
 import { Safe } from "@/components/Safe";
+import { TitleSequence } from "@/components/cinema/TitleSequence";
 import { checklist, dayScore, withModes, type ChecklistConfig, type ChecklistInput, type DayFacts, type TodoBase } from "@/lib/todo";
 import { occasionOf } from "@/lib/hijri";
 import { waterBehind } from "@/lib/waterGoal";
@@ -376,6 +377,13 @@ export function TodayScreen() {
           sleep={checkin.sleep}
           water={waterCount}
           sinceWeigh={latest ? daysBetween(latest.day, today) : null}
+        />
+      </Safe>
+      <Safe name="TitleSequence">
+        <TitleSequence
+          left={daysBetween(today, settings.weddingDate)}
+          today={today}
+          unit={countWords(`${daysBetween(today, settings.weddingDate)} ${t("hero.daysTo")}`, lang).replace(/^\S+\s/, "")}
         />
       </Safe>
       {welcome && <Welcome settings={settings} prefs={prefs} today={today} />}

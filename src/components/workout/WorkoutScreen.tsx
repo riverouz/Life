@@ -59,12 +59,12 @@ export function WorkoutScreen() {
     <div className="stage space-y-4">
       <PageHeader
         title={t("work.title")}
-        right={
-          <p className="figure text-end text-4xl leading-none font-bold">
-            {plan.done}
-            <span className="text-lg font-semibold opacity-80">/{plan.goal}</span>
-          </p>
-        }
+        figure={plan.done}
+        figureTail={`/${plan.goal}`}
+        unit={t("scene.gym")}
+        scene="workout"
+        mood="focus"
+        chapterNo={3}
       />
 
       {settings && <PhaseCard left={daysBetween(today, settings.weddingDate)} ramadan={prefs.ramadan} />}

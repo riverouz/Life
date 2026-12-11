@@ -9,9 +9,10 @@ import { GroundingCard, WorryBox } from "./Worry";
 import { TipStrip } from "./Tip";
 import { daysBetween, type Day } from "@/lib/dates";
 import { useState, type ReactNode } from "react";
-import { usePrefs, useSettings, useToday } from "@/lib/hooks";
+import { useDayCheckin, usePrefs, useSettings, useToday, useWater } from "@/lib/hooks";
 import { updatePrefs } from "@/lib/entries";
-import type { Key } from "@/lib/i18n";
+import { countWords, type Key } from "@/lib/i18n";
+import { MOODS } from "@/lib/insights";
 import { useI18n } from "@/lib/useI18n";
 import { PageHeader, Sheet, Skeleton } from "../ui";
 import { Breathing } from "./Breathing";
@@ -73,9 +74,11 @@ export const CARDS: Record<Tab, { id: string; emoji: string; render: (c: Ctx) =>
 };
 
 export function CareScreen() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const today = useToday();
   const settings = useSettings();
+  const water = useWater(today);
+  const checkin = useDayCheckin(today);
   const [tab, setTab] = useSegment("care", "fuel", TABS);
   const prefs = usePrefs();
   const [editing, setEditing] = useState(false);
@@ -88,9 +91,26 @@ export function CareScreen() {
     );
   }
   const left = daysBetween(today, settings.weddingDate);
+  // The scene's number follows the tab you're on: water, last night's sleep, today's mood, the days left.
+  const careFigure = () => {
+    if (tab === "fuel") return { figure: water?.count ?? 0, figureTail: `/${water?.goal ?? settings.waterGoal}`, unit: t("scene.water"), mood: "happy" as const };
+    if (tab === "sleep") {
+      const h = checkin?.sleep;
+      return h != null ? { figure: h, decimals: Number.isInteger(h) ? 0 : 1, unit: t("scene.sleep"), mood: "sleepy" as const } : { figure: "—", unit: t("scene.sleep"), mood: "sleepy" as const };
+    }
+    if (tab === "mind") {
+      const m = checkin?.mood;
+      return { figure: m != null ? MOODS[Math.min(4, Math.max(0, Math.round(m) - 1))].emoji : "—", unit: t("scene.mood"), mood: "idle" as const };
+    }
+    return {
+      figure: Math.max(0, left),
+      unit: countWords(`${Math.max(0, left)} ${t("hero.daysTo")}`, lang).replace(/^\S+\s/, ""),
+      mood: "proud" as const,
+    };
+  };
   return (
     <div className="stage space-y-4">
-      <PageHeader title={t("care.title")} />
+      <PageHeader title={t("care.title")} scene="care" chapterNo={5} {...careFigure()} />
       <Segments
         value={tab}
         onChange={setTab}

@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useI18n } from "@/lib/useI18n";
+import { chapter as pad } from "@/lib/cinema";
 import { Icon } from "./Icon";
+import { CountUp } from "./cinema/CountUp";
+import { Falcon, type FalconMood } from "./mascot/Falcon";
 
 export { vibrate } from "@/lib/haptics";
 
@@ -75,7 +78,7 @@ export function CardTitle({ children, right, icon, tone = "accent", sub }: { chi
           </IconTile>
         )}
         <div className="min-w-0">
-          <h2 className="text-[15px] leading-tight font-bold tracking-[-0.01em] text-ink">{children}</h2>
+          <h2 className="card-title text-[15px] leading-tight font-bold tracking-[-0.01em] text-ink">{children}</h2>
           {sub && <p className="text-[13px] leading-snug text-ink-3">{sub}</p>}
         </div>
       </div>
@@ -88,25 +91,124 @@ export function CardTitle({ children, right, icon, tone = "accent", sub }: { chi
 export function GearLink({ className = "" }: { className?: string }) {
   const { t } = useI18n();
   return (
-    <Link href="/settings" aria-label={t("hero.settings")} className={`press grid size-11 shrink-0 place-items-center rounded-full bg-white/15 text-white ${className}`}>
+    <Link href="/settings" aria-label={t("hero.settings")} className={`scene-btn press grid size-11 shrink-0 place-items-center rounded-full text-white ${className}`}>
       <Icon name="gear" className="size-5" />
     </Link>
   );
 }
 
-export function PageHeader({ title, sub, right, noGear = false }: { title: string; sub?: ReactNode; right?: ReactNode; noGear?: boolean }) {
+export type SceneName = "progress" | "workout" | "body" | "care" | "settings";
+
+/** Pauses the loops inside `ref` (Saqr's breathing) while it's scrolled away or the app is hidden. */
+export function useAway(ref: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined" || typeof el.toggleAttribute !== "function") return;
+    let seen = true;
+    const sync = () => el.toggleAttribute("data-away", !seen || document.hidden);
+    const io = new IntersectionObserver(([e]) => {
+      seen = e.isIntersecting;
+      sync();
+    });
+    io.observe(el);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [ref]);
+}
+
+/**
+ * The top of every tab is a scene, not a header: full bleed, lit from above, a big number
+ * that rolls in, a ghost chapter number behind and Saqr backlit at the edge. It drifts
+ * apart in layers as you scroll (scroll-driven CSS, nothing on the main thread).
+ */
+export function PageHeader({
+  title,
+  sub,
+  right,
+  noGear = false,
+  figure,
+  decimals = 0,
+  figureTail,
+  unit,
+  scene = "progress",
+  mood,
+  chapterNo,
+}: {
+  title: string;
+  sub?: ReactNode;
+  right?: ReactNode;
+  noGear?: boolean;
+  /** The one number this tab is about. Numbers roll in; text shows as is. */
+  figure?: number | string | null;
+  decimals?: number;
+  /** Small text after the number, like "/3" or "kg". */
+  figureTail?: string;
+  /** One short line under the number. */
+  unit?: string;
+  scene?: SceneName;
+  /** Saqr's mood in this scene; leave out to keep him off stage. */
+  mood?: FalconMood;
+  chapterNo?: number;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  useAway(ref);
+  const hasFigure = figure != null && figure !== "";
   return (
-    <header className="page-hero night">
-      <div className="hero-in flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          {sub && <p className="banner-kicker">{sub}</p>}
-          <h1 className="mt-1 text-[2rem] leading-none font-bold tracking-tight">{title}</h1>
+    <header ref={ref} className="scene" data-scene={scene}>
+      <div className="scene-layer scene-par-bg" aria-hidden>
+        <span className="scene-bg" />
+        <span className="scene-dust" />
+      </div>
+      {chapterNo != null && (
+        <div className="scene-layer scene-par-ghost" aria-hidden>
+          <span className="scene-ghost">{pad(chapterNo)}</span>
         </div>
+      )}
+      {mood && (
+        <div className="scene-par-saqr" aria-hidden>
+          <div className="scene-saqr">
+            <span className="scene-rim" />
+            <Falcon mood={mood} size={168} />
+          </div>
+        </div>
+      )}
+      <div className="scene-top">
+        {hasFigure ? <h1 className="scene-kicker">{title}</h1> : <span />}
         <div className="flex shrink-0 items-center gap-2">
           {right}
           {!noGear && <GearLink />}
         </div>
       </div>
+      <div className="scene-par-copy">
+        {sub && <p className="scene-sub">{sub}</p>}
+        {hasFigure ? (
+          <>
+            <p className="scene-figure figure">
+              <span key={`${figure}|${unit ?? ""}`} className="reel-line">
+                <span className={`reel${typeof figure === "number" ? " gold-text" : ""}`}>
+                  {typeof figure === "number" ? <CountUp value={figure} decimals={decimals} /> : figure}
+                  {figureTail && <span className="scene-tail">{figureTail}</span>}
+                </span>
+              </span>
+            </p>
+            {unit && (
+              <p key={unit} className="scene-unit">
+                {unit}
+              </p>
+            )}
+          </>
+        ) : (
+          <h1 className="scene-title">
+            <span className="reel-line">
+              <span className="reel">{title}</span>
+            </span>
+          </h1>
+        )}
+      </div>
+      <span className="scene-beam" aria-hidden />
     </header>
   );
 }
