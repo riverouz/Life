@@ -28,6 +28,8 @@ export function MealPhotos({ day }: { day: Day }) {
   const photos = usePhotos("meal");
   const input = useRef<HTMLInputElement>(null);
   const [slot, setSlot] = useState<MealSlot>("breakfast");
+  // Asked in the card, not with the browser's own box (which shows the web address in the app).
+  const [ask, setAsk] = useState<MealSlot | null>(null);
   const todays = (photos ?? []).filter((p) => p.day === day);
   const bySlot = new Map(todays.map((p) => [p.tag, p]));
   return (
@@ -40,14 +42,33 @@ export function MealPhotos({ day }: { day: Day }) {
             slot={s}
             photo={bySlot.get(s)}
             onPick={() => {
-              const had = bySlot.get(s);
-              if (had && !window.confirm(t("mealPhoto.replace"))) return;
+              if (bySlot.get(s)) return setAsk(ask === s ? null : s);
+              setAsk(null);
               setSlot(s);
               input.current?.click();
             }}
           />
         ))}
       </div>
+      {ask && (
+        <div className="animate-rise mt-2 flex items-center gap-2 rounded-2xl bg-sunken p-2 ps-3" role="group">
+          <p className="min-w-0 flex-1 text-[13.5px] font-semibold">{t("mealPhoto.replace")}</p>
+          <button
+            type="button"
+            className="press min-h-10 rounded-xl bg-accent px-3 text-sm font-bold on-fill"
+            onClick={() => {
+              setSlot(ask);
+              setAsk(null);
+              input.current?.click();
+            }}
+          >
+            {t("mealPhoto.yes")}
+          </button>
+          <button type="button" className="press min-h-10 rounded-xl px-3 text-sm font-semibold text-ink-2" onClick={() => setAsk(null)}>
+            {t("mealPhoto.keep")}
+          </button>
+        </div>
+      )}
       <input
         ref={input}
         type="file"
