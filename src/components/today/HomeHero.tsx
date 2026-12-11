@@ -115,7 +115,7 @@ export function HomeHero({
 
   const feastToday = useEntries("feast")?.some((e) => e.day === today) ?? false;
   const mood = react?.mood ?? base;
-  const nudge = left > 0 ? heroNudge({ sleep, water, hour, sinceWeigh }) : null;
+  const nudge = left > 0 ? heroNudge({ sleep, water, hour, sinceWeigh, month: Number(today.slice(5, 7)), goal: settings.waterGoal }) : null;
   const text =
     react?.text ??
     (final && left > 0 ? t("hero.finalWeek") : feastToday ? t("hero.feast") : nudge ? t(nudge) : falconLine(base, lang, dayN));

@@ -709,6 +709,7 @@ const COPY = {
   "hero.roll": { en: "Wheee! Did you see that?", ar: "ووووي! شفت هاي الحركة؟" },
   "nudge.shortNight": { en: "Short night. Coffee before 2 only, and an early bed tonight.", ar: "نومك كان قليل. القهوة قبل الساعة 2 بس، ونام بدري الليلة." },
   "nudge.weigh": { en: "A few days off the scale. A quick weigh-in after the bathroom?", ar: "صارلك كم يوم بلا ميزان. توزن بسرعة بعد الحمام؟" },
+  "nudge.heat": { en: "Summer heat steals water fast. Half your glasses by now, and keep the bottle close.", ar: "حر الصيف يسحب الماي بسرعة. خلص نص كاساتك لهسه، وخلي القنينة يمك." },
   "nudge.noWater": { en: "Not a sip yet today. One glass now, then we talk.", ar: "ولا قطرة ماي لهسه. كاس واحد هسه، وبعدين نحجي." },
   "careCard.posture": { en: "Stand for the photos", ar: "وقفة الصور" },
   "posture.title": { en: "Stand for the photos", ar: "وقفة الصور" },

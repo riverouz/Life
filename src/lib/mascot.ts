@@ -121,15 +121,23 @@ export function heroNudge({
   water,
   hour,
   sinceWeigh = null,
+  month = 0,
+  goal = 0,
 }: {
   sleep: number | null;
   water: number;
   hour: number;
   /** Days since the last weigh-in, null with none. */
   sinceWeigh?: number | null;
-}): "nudge.shortNight" | "nudge.weigh" | "nudge.noWater" | null {
+  /** 1..12, for the summer heat line. */
+  month?: number;
+  /** Daily water goal in units. */
+  goal?: number;
+}): "nudge.shortNight" | "nudge.weigh" | "nudge.noWater" | "nudge.heat" | null {
   if (sleep != null && sleep > 0 && sleep < 6 && hour >= 5 && hour < 14) return "nudge.shortNight";
   if (sinceWeigh != null && sinceWeigh >= 4 && hour >= 5 && hour < 11) return "nudge.weigh";
   if (water === 0 && hour >= 11 && hour < 20) return "nudge.noWater";
+  // June to September afternoons: the heat takes water faster than you think.
+  if (month >= 6 && month <= 9 && goal > 0 && water < goal / 2 && hour >= 12 && hour < 18) return "nudge.heat";
   return null;
 }
