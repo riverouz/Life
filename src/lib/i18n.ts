@@ -884,7 +884,7 @@ const COPY = {
   "new.title": { en: "New in Life", ar: "الجديد بـ Life" },
   "new.lead": { en: "A lot changed overnight. Here is where everything lives. Tap one to go there.", ar: "تغيّرت هواية أشياء بالليل. هنا وين تلكاها. اضغط على أي وحدة وتروحلها." },
   "new.falcon": { en: "Saqr, your falcon", ar: "صقر، صقرك" },
-  "new.falcon.sub": { en: "Reacts to what you do, and to a poke. Give him a name in Settings.", ar: "يتفاعل ويا اللي تسويه، وإذا دگيته. سمّيه من الإعدادات." },
+  "new.falcon.sub": { en: "Reacts to what you do, and to a poke. In Settings, give him a name and tell him yours.", ar: "يتفاعل ويا اللي تسويه، وإذا دگيته. من الإعدادات سمّيه، وگله اسمك." },
   "new.challenge": { en: "A weekly challenge", ar: "تحدي كل أسبوع" },
   "new.challenge.sub": { en: "One small stretch goal a week, on Today.", ar: "هدف صغير كل أسبوع، بصفحة اليوم." },
   "new.share": { en: "Share the countdown", ar: "شارك العدّاد" },
