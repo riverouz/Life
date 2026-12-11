@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hijriLabel, hijriOf, occasionOf, ramadanPhase } from "./hijri";
+import { hijriLabel, hijriOf, hijriShort, occasionOf, ramadanPhase } from "./hijri";
 import { addDays } from "./dates";
 
 describe("hijri", () => {
@@ -34,5 +34,10 @@ describe("occasionOf", () => {
     while (hijriOf(day)?.m !== 10) day = addDays(day, 1);
     expect(occasionOf(day)).toBe("eidFitr");
     expect(occasionOf(addDays(day, -1))).toBe("ramadan");
+  });
+  it("gives a short hijri date with no year", () => {
+    const short = hijriShort("2026-12-11", "en");
+    expect(short).toMatch(/^\d{1,2} [A-Za-z' ]+$/);
+    expect(hijriLabel("2026-12-11", "en")?.startsWith(short ?? "x")).toBe(true);
   });
 });

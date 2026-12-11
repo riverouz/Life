@@ -7,6 +7,7 @@ import { daysBetween, DEFAULT_TZ, formatDay, zonedTime, type Day } from "@/lib/d
 import { COUNT_UNITS, countIn, falconOutfit, isFinalWeek, milestoneMarks, nextMilestone, weightPlan } from "@/lib/journey";
 import { vibrate } from "@/lib/haptics";
 import { countWords, type Key } from "@/lib/i18n";
+import { hijriShort } from "@/lib/hijri";
 import { FALCON_EVENT, falconLine, falconMood, falconReact, heroNudge, reactionFor, type Reaction } from "@/lib/mascot";
 import type { Prefs } from "@/lib/prefs";
 import { useI18n } from "@/lib/useI18n";
@@ -113,6 +114,7 @@ export function HomeHero({
     };
   }, [lang, dayN, prefs.quiet]);
 
+  const hijriDay = hijriShort(today, lang);
   const feastToday = useEntries("feast")?.some((e) => e.day === today) ?? false;
   const mood = react?.mood ?? base;
   const nudge = left > 0 ? heroNudge({ sleep, water, hour, sinceWeigh, month: Number(today.slice(5, 7)), goal: settings.waterGoal }) : null;
@@ -148,7 +150,10 @@ export function HomeHero({
       <div className="hero-in">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="banner-kicker">{dateLabel}</p>
+            <p className="banner-kicker">
+              {dateLabel}
+              {hijriDay && <span className="opacity-75"> · {hijriDay}</span>}
+            </p>
             <p className="mt-1 text-[1.9rem] leading-none font-extrabold tracking-tight">{greeting}</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">

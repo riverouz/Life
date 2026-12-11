@@ -52,6 +52,13 @@ export function hijriLabel(day: Day, lang: "en" | "ar"): string | null {
   return `${h.d} ${HIJRI_MONTHS[lang][h.m - 1]} ${h.y}`;
 }
 
+/** "18 Shawwal", for a date line where the year would crowd it. */
+export function hijriShort(day: Day, lang: "en" | "ar"): string | null {
+  const h = hijriOf(day);
+  if (!h || h.m < 1 || h.m > 12) return null;
+  return `${h.d} ${HIJRI_MONTHS[lang][h.m - 1]}`;
+}
+
 export type Occasion = "eidFitr" | "eidAdha" | "ramadan" | "friday";
 
 /** A day worth its own greeting: the two Eids, Ramadan, then Fridays. Null on an ordinary day. */
