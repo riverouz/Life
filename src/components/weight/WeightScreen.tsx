@@ -10,6 +10,11 @@ import { WeightSheet } from "../WeightSheet";
 import type { Key } from "@/lib/i18n";
 import { projectWeight, withAverage } from "@/lib/weightTrend";
 import { WaistChart, WeightChart } from "./WeightChart";
+import { Measurements } from "./Measures";
+import { ProgressPhotos } from "./Photos";
+import { Segments, useSegment } from "../Segments";
+
+const BODY_TABS = ["weight", "photos", "tape"] as const;
 
 const RANGES = [
   { id: "1m", label: "wt.1m", days: 30 },
@@ -26,6 +31,7 @@ export function WeightScreen() {
   const [range, setRange] = useState<(typeof RANGES)[number]["id"]>("3m");
   const [showAll, setShowAll] = useState(false);
   const [editing, setEditing] = useState<{ day: Day; kg: number; existing: boolean } | null>(null);
+  const [tab, setTab] = useSegment("body", "weight", BODY_TABS);
 
   if (!today || !settings || !weights || !waists) {
     return (
@@ -49,6 +55,8 @@ export function WeightScreen() {
   // Floor: the goal, or a healthy BMI of 22 if no goal is set.
   const floorKg = settings.goalWeightKg ?? 22 * (settings.heightCm / 100) ** 2;
   const projection = projectWeight(all, today, settings.weddingDate, floorKg);
+  // The weight logged closest before (or on) a day, to label photos.
+  const kgOn = (d: Day) => [...weights].filter((w) => w.day <= d).sort((x, y) => x.day.localeCompare(y.day)).at(-1)?.weightKg ?? null;
 
   return (
     <div className="stage space-y-4">
@@ -65,129 +73,146 @@ export function WeightScreen() {
         }
       />
 
-      <Card>
-        {latest ? (
+      <Segments
+        value={tab}
+        onChange={setTab}
+        items={[
+          { id: "weight", emoji: "⚖️", label: t("bodyTab.weight") },
+          { id: "photos", emoji: "📸", label: t("bodyTab.photos") },
+          { id: "tape", emoji: "📏", label: t("bodyTab.tape") },
+        ]}
+      />
+      <div key={tab} className="stage space-y-4">
+        {tab === "weight" && (
           <>
-            <dl className="grid grid-cols-2 gap-2">
-              <Stat
-                value={`${Math.abs(change) < 0.05 ? "" : change < 0 ? "−" : "+"}${Math.abs(change).toFixed(1)}`}
-                unit="kg"
-                label={t("wt.sinceLabel")}
-                good={change < -0.05}
-              />
-              {toGoal != null && (
-                <Stat
-                  value={toGoal > 0 ? toGoal.toFixed(1) : "🎉"}
-                  unit={toGoal > 0 ? "kg" : undefined}
-                  label={toGoal > 0 ? t("wt.goalLabel") : t("wt.goalHit")}
-                  good={toGoal <= 0}
-                />
-              )}
-              {bmi != null && <Stat value={bmi.toFixed(1)} label={t("wt.bmiLabel")} />}
-              {settings.showWaist !== false && waists.at(-1) && (
-                <Stat value={String(waists.at(-1)!.cm)} unit="cm" label={t("waist.trend")} />
-              )}
-            </dl>
-            {projection && (
-              <p className="mt-3 rounded-2xl bg-accent-soft px-3 py-2.5 text-[15px]">
-                {t("wt.pace", { n: Math.abs(projection.perWeek).toFixed(1) })}{" "}
-                {projection.reachesFloorOn
-                  ? t("wt.reach", {
-                      kg: projection.projected.toFixed(0),
-                      date: formatDay(projection.reachesFloorOn, { month: "long", year: "numeric" }),
-                    })
-                  : t("wt.by", {
-                      kg: projection.projected.toFixed(0),
-                      date: formatDay(settings.weddingDate, { day: "numeric", month: "long" }),
-                    })}{" "}
-                {t("wt.guess")}
-              </p>
+          <Card>
+            {latest ? (
+              <>
+                <dl className="grid grid-cols-2 gap-2">
+                  <Stat
+                    value={`${Math.abs(change) < 0.05 ? "" : change < 0 ? "−" : "+"}${Math.abs(change).toFixed(1)}`}
+                    unit="kg"
+                    label={t("wt.sinceLabel")}
+                    good={change < -0.05}
+                  />
+                  {toGoal != null && (
+                    <Stat
+                      value={toGoal > 0 ? toGoal.toFixed(1) : "🎉"}
+                      unit={toGoal > 0 ? "kg" : undefined}
+                      label={toGoal > 0 ? t("wt.goalLabel") : t("wt.goalHit")}
+                      good={toGoal <= 0}
+                    />
+                  )}
+                  {bmi != null && <Stat value={bmi.toFixed(1)} label={t("wt.bmiLabel")} />}
+                  {settings.showWaist !== false && waists.at(-1) && (
+                    <Stat value={String(waists.at(-1)!.cm)} unit="cm" label={t("waist.trend")} />
+                  )}
+                </dl>
+                {projection && (
+                  <p className="mt-3 rounded-2xl bg-accent-soft px-3 py-2.5 text-[15px]">
+                    {t("wt.pace", { n: Math.abs(projection.perWeek).toFixed(1) })}{" "}
+                    {projection.reachesFloorOn
+                      ? t("wt.reach", {
+                          kg: projection.projected.toFixed(0),
+                          date: formatDay(projection.reachesFloorOn, { month: "long", year: "numeric" }),
+                        })
+                      : t("wt.by", {
+                          kg: projection.projected.toFixed(0),
+                          date: formatDay(settings.weddingDate, { day: "numeric", month: "long" }),
+                        })}{" "}
+                    {t("wt.guess")}
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="text-ink-2">{t("wt.none")}</p>
             )}
-          </>
-        ) : (
-          <p className="text-ink-2">{t("wt.none")}</p>
-        )}
-        <Button
-          className="mt-4 w-full text-lg"
-          onClick={() => setEditing({ day: today, kg: todayLog?.weightKg ?? latest?.kg ?? settings.startWeightKg, existing: !!todayLog })}
-        >
-          <Icon name="plus" /> {todayLog ? t("wt.update") : t("wt.log")}
-        </Button>
-      </Card>
-
-      {settings.showWaist !== false && waists.length > 0 && (
-        <Card>
-          <CardTitle>{t("waist.trend")}</CardTitle>
-          <p className="figure text-4xl font-bold">
-            {waists.at(-1)!.cm}
-            <span className="text-xl text-ink-2"> cm</span>
-          </p>
-          <p className="tabular mt-1 text-[15px] text-ink-2">
-            {(() => {
-              const first = waists[0];
-              const last = waists.at(-1)!;
-              const delta = last.cm - first.cm;
-              const date = formatDay(first.day, { day: "numeric", month: "short" });
-              if (waists.length < 2) return t("waist.one");
-              if (Math.abs(delta) < 0.1) return t("waist.sinceSame", { date });
-              return t(delta < 0 ? "waist.sinceDown" : "waist.sinceUp", { n: Math.abs(delta).toFixed(1), date });
-            })()}
-          </p>
-          <WaistChart points={waists.map((w) => ({ day: w.day, cm: w.cm }))} />
-        </Card>
-      )}
-
-      {all.length > 0 && (
-        <Card>
-          <CardTitle>{t("wt.trend")}</CardTitle>
-          <div className="mb-3 flex gap-2" role="tablist" aria-label={t("wt.range")}>
-            {RANGES.map((r) => (
-              <button
-                key={r.id}
-                role="tab"
-                aria-selected={range === r.id}
-                onClick={() => setRange(r.id)}
-                className={`press min-h-10 rounded-full px-4 text-sm font-semibold ${range === r.id ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2"}`}
-              >
-                {t(r.label)}
-              </button>
-            ))}
-          </div>
-          {shown.length > 0 ? (
-            <WeightChart points={shown} goalKg={settings.goalWeightKg} />
-          ) : (
-            <p className="py-8 text-center text-ink-2">{t("wt.emptyRange")}</p>
-          )}
-          {all.length < 3 && <p className="mt-2 text-sm text-ink-3">{t("wt.more")}</p>}
-        </Card>
-      )}
-
-      {all.length > 0 && (
-        <Card>
-          <CardTitle>{t("wt.entries")}</CardTitle>
-          <ul className="space-y-2">
-            {[...all].reverse().slice(0, showAll ? undefined : 10).map((p) => (
-              <li key={p.day} className="todo-row rounded-2xl">
-                <button
-                  onClick={() => setEditing({ day: p.day, kg: p.kg, existing: true })}
-                  className="press flex min-h-14 w-full items-center justify-between gap-3 px-3 text-start"
-                >
-                  <span className="text-ink-2">{formatDay(p.day, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</span>
-                  <span className="text-end">
-                    <span className="figure block font-bold">{p.kg.toFixed(1)} kg</span>
-                    <span className="block text-sm text-ink-3">{t("wt.avg", { n: p.avg.toFixed(1) })}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          {all.length > 10 && !showAll && (
-            <Button variant="ghost" className="w-full" onClick={() => setShowAll(true)}>
-              {t("wt.showAll")} {all.length}
+            <Button
+              className="mt-4 w-full text-lg"
+              onClick={() => setEditing({ day: today, kg: todayLog?.weightKg ?? latest?.kg ?? settings.startWeightKg, existing: !!todayLog })}
+            >
+              <Icon name="plus" /> {todayLog ? t("wt.update") : t("wt.log")}
             </Button>
+          </Card>
+
+          {settings.showWaist !== false && waists.length > 0 && (
+            <Card>
+              <CardTitle>{t("waist.trend")}</CardTitle>
+              <p className="figure text-4xl font-bold">
+                {waists.at(-1)!.cm}
+                <span className="text-xl text-ink-2"> cm</span>
+              </p>
+              <p className="tabular mt-1 text-[15px] text-ink-2">
+                {(() => {
+                  const first = waists[0];
+                  const last = waists.at(-1)!;
+                  const delta = last.cm - first.cm;
+                  const date = formatDay(first.day, { day: "numeric", month: "short" });
+                  if (waists.length < 2) return t("waist.one");
+                  if (Math.abs(delta) < 0.1) return t("waist.sinceSame", { date });
+                  return t(delta < 0 ? "waist.sinceDown" : "waist.sinceUp", { n: Math.abs(delta).toFixed(1), date });
+                })()}
+              </p>
+              <WaistChart points={waists.map((w) => ({ day: w.day, cm: w.cm }))} />
+            </Card>
           )}
-        </Card>
-      )}
+
+          {all.length > 0 && (
+            <Card>
+              <CardTitle>{t("wt.trend")}</CardTitle>
+              <div className="mb-3 flex gap-2" role="tablist" aria-label={t("wt.range")}>
+                {RANGES.map((r) => (
+                  <button
+                    key={r.id}
+                    role="tab"
+                    aria-selected={range === r.id}
+                    onClick={() => setRange(r.id)}
+                    className={`press min-h-10 rounded-full px-4 text-sm font-semibold ${range === r.id ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2"}`}
+                  >
+                    {t(r.label)}
+                  </button>
+                ))}
+              </div>
+              {shown.length > 0 ? (
+                <WeightChart points={shown} goalKg={settings.goalWeightKg} />
+              ) : (
+                <p className="py-8 text-center text-ink-2">{t("wt.emptyRange")}</p>
+              )}
+              {all.length < 3 && <p className="mt-2 text-sm text-ink-3">{t("wt.more")}</p>}
+            </Card>
+          )}
+
+          {all.length > 0 && (
+            <Card>
+              <CardTitle>{t("wt.entries")}</CardTitle>
+              <ul className="space-y-2">
+                {[...all].reverse().slice(0, showAll ? undefined : 10).map((p) => (
+                  <li key={p.day} className="todo-row rounded-2xl">
+                    <button
+                      onClick={() => setEditing({ day: p.day, kg: p.kg, existing: true })}
+                      className="press flex min-h-14 w-full items-center justify-between gap-3 px-3 text-start"
+                    >
+                      <span className="text-ink-2">{formatDay(p.day, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</span>
+                      <span className="text-end">
+                        <span className="figure block font-bold">{p.kg.toFixed(1)} kg</span>
+                        <span className="block text-sm text-ink-3">{t("wt.avg", { n: p.avg.toFixed(1) })}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {all.length > 10 && !showAll && (
+                <Button variant="ghost" className="w-full" onClick={() => setShowAll(true)}>
+                  {t("wt.showAll")} {all.length}
+                </Button>
+              )}
+            </Card>
+          )}
+          </>
+        )}
+        {tab === "photos" && <ProgressPhotos today={today} kgOn={kgOn} />}
+        {tab === "tape" && <Measurements today={today} />}
+      </div>
 
       <WeightSheet
         open={!!editing}

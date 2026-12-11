@@ -1332,3 +1332,37 @@ button {
   background: #f3c25a;
   box-shadow: 0 0 12px #f3c25a;
 }
+
+/* Before and after wipe ------------------------------------------------------------- */
+.compare-top {
+  clip-path: inset(0 calc(100% - var(--pos)) 0 0);
+}
+.compare-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--pos);
+  width: 2px;
+  transform: translateX(-1px);
+  background: linear-gradient(#ffe39b, #f3c25a);
+  box-shadow: 0 0 14px rgb(243 194 90 / 0.8);
+  pointer-events: none;
+}
+.compare-knob {
+  position: absolute;
+  top: 50%;
+  left: var(--pos);
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  background: var(--accent-grad, #f3c25a);
+  color: #1b1305;
+  font-weight: 800;
+  box-shadow:
+    0 0 0 3px rgb(255 255 255 / 0.25),
+    0 8px 20px rgb(0 0 0 / 0.45);
+  pointer-events: none;
+}
