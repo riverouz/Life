@@ -1465,6 +1465,7 @@ export function t(lang: Lang, key: Key, vars?: Record<string, string | number>):
 const EN_ONE: Record<string, string> = {
   days: "day", weeks: "week", hours: "hour", minutes: "minute", nights: "night", workouts: "workout", sets: "set",
   times: "time", glasses: "glass", bottles: "bottle", entries: "entry", photos: "photo", habits: "habit", meals: "meal", reps: "rep", Fridays: "Friday",
+  steps: "step", changes: "change", words: "word", walks: "walk", sessions: "session", cravings: "craving", badges: "badge",
 };
 const AR_PAIRS: [string, string][] = [
   ["يوم", "أيام"], ["أسبوع", "أسابيع"], ["ساعة", "ساعات"], ["دقيقة", "دقايق"], ["ليلة", "ليالي"], ["تمرين", "تمارين"],

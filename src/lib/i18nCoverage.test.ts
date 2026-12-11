@@ -66,6 +66,8 @@ describe("counting words", () => {
     expect(countWords("0 of 1 days", "en")).toBe("0 of 1 day");
     expect(countWords("21 days, 11 weeks", "en")).toBe("21 days, 11 weeks");
     expect(countWords("1.1 hours", "en")).toBe("1.1 hours");
+    expect(countWords("1 walks ticked", "en")).toBe("1 walk ticked");
+    expect(countWords("1 cravings beaten", "en")).toBe("1 craving beaten");
     expect(t("en", "wedding.when", { weeks: 1, days: 1, date: "x" })).toBe("1 week, 1 day · x");
   });
   it("Arabic takes the plural from 3 to 10 and the singular otherwise", () => {
