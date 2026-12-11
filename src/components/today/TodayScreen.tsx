@@ -17,6 +17,7 @@ import { falconReact } from "@/lib/mascot";
 import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
 import { WidgetSync } from "@/lib/widget";
+import { ChallengeCard } from "./ChallengeCard";
 import { Card, CardTitle, Skeleton, vibrate } from "../ui";
 
 const TONE: Record<HabitStats["status"], Tone> = {
@@ -376,6 +377,8 @@ export function TodayScreen() {
         week={week}
         today={today}
       />
+
+      <ChallengeCard today={today} />
 
       {weekday(today) === 5 && <WeeklyReport today={today} />}
 

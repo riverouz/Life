@@ -1459,3 +1459,48 @@ button {
 .share-chip:active {
   background: rgba(255, 255, 255, 0.16);
 }
+
+/* Saqr's weekly challenge. */
+.chal-emoji {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 1rem;
+  font-size: 1.75rem;
+  background: radial-gradient(circle at 30% 25%, rgba(255, 227, 155, 0.35), rgba(243, 194, 90, 0.08));
+  border: 1px solid rgba(243, 194, 90, 0.3);
+}
+.chal-day {
+  display: grid;
+  place-items: center;
+  gap: 0.1rem;
+  flex: 1;
+  min-height: 2.9rem;
+  border-radius: 0.85rem;
+  background: var(--sunken);
+  font-weight: 800;
+  transition: background 0.25s ease, transform 0.25s ease, color 0.25s ease;
+}
+.chal-today {
+  outline: 2px solid rgba(243, 194, 90, 0.55);
+  outline-offset: -2px;
+}
+.chal-on {
+  color: #1a1206;
+  background: linear-gradient(160deg, #ffe39b, #f0b545);
+  animation: chal-pop 0.35s ease;
+}
+.chal-won {
+  border-color: rgba(243, 194, 90, 0.55);
+  box-shadow: 0 0 0 1px rgba(243, 194, 90, 0.25), 0 12px 32px -14px rgba(243, 194, 90, 0.55);
+}
+@keyframes chal-pop {
+  0% { transform: scale(0.85); }
+  60% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chal-on { animation: none; }
+}
