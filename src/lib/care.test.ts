@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bedtimeFor, caffeineMg, fastingState, groomDue, pastCutoff, sleepMoodLink, sleepScore, sleepWeek, windDown } from "./care";
+import { bedtimeFor, caffeineMg, fastingState, groomDue, pastCutoff, sleepMoodLink, sleepScore, sleepWeek, waterWindowOpen, windDown } from "./care";
 
 describe("sleep", () => {
   it("scores the night", () => {
@@ -68,5 +68,18 @@ describe("sleepMoodLink", () => {
     const sleep = new Map([["1", 8], ["2", 7.5], ["3", 7], ["4", 5], ["5", 6], ["6", 4.5], ["7", 9]]);
     const moods = new Map([["1", 4], ["2", 5], ["3", 4], ["4", 2], ["5", 3], ["6", 2]]);
     expect(sleepMoodLink(sleep, moods)).toEqual({ full: 4.3, short: 2.3, diff: 2 });
+  });
+});
+
+describe("water reminder window", () => {
+  it("is daytime normally and the night in Ramadan", () => {
+    const ram = { ramadan: true, iftar: "18:00", suhoor: "03:30" };
+    expect(waterWindowOpen({ ...ram, ramadan: false }, 12 * 60)).toBe(true);
+    expect(waterWindowOpen({ ...ram, ramadan: false }, 23 * 60)).toBe(false);
+    expect(waterWindowOpen(ram, 12 * 60)).toBe(false);
+    expect(waterWindowOpen(ram, 18 * 60 + 10)).toBe(false);
+    expect(waterWindowOpen(ram, 21 * 60)).toBe(true);
+    expect(waterWindowOpen(ram, 2 * 60)).toBe(true);
+    expect(waterWindowOpen(ram, 3 * 60 + 20)).toBe(false);
   });
 });

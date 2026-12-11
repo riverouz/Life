@@ -147,3 +147,17 @@ export function sleepMoodLink(
   const s = Math.round(avg(short) * 10) / 10;
   return { full: f, short: s, diff: Math.round((f - s) * 10) / 10 };
 }
+
+/**
+ * Whether a water reminder may go out now (minutes since midnight). Daytime normally;
+ * in Ramadan only between iftar and suhoor, never while fasting.
+ */
+export function waterWindowOpen(prefs: Pick<Prefs, "ramadan" | "iftar" | "suhoor">, nowMin: number): boolean {
+  if (!prefs.ramadan) return nowMin >= 9 * 60 && nowMin <= 21 * 60;
+  const iftar = minutesOf(prefs.iftar);
+  const suhoor = minutesOf(prefs.suhoor);
+  // After iftar (a little time to eat first) until shortly before suhoor ends.
+  const from = iftar + 30;
+  const to = suhoor - 15;
+  return from <= to ? nowMin >= from && nowMin <= to : nowMin >= from || nowMin <= to;
+}

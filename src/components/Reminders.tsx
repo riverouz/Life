@@ -6,7 +6,7 @@ import type { Habit } from "@/lib/db";
 import { useDoneDays, useHabits, usePrefs, useSettings, useToday } from "@/lib/hooks";
 import { db } from "@/lib/db";
 import { daysBetween } from "@/lib/dates";
-import { bedtimeFor, nowMinIn, windDown } from "@/lib/care";
+import { bedtimeFor, nowMinIn, waterWindowOpen, windDown } from "@/lib/care";
 import { savePushSubscription } from "@/lib/push";
 import { standDue } from "@/lib/stand";
 import { isDue, scheduleOf } from "@/lib/schedule";
@@ -97,7 +97,7 @@ export function Reminders() {
           void notify(t("ping.phone"), t("ping.phoneBody", { bed: bedtimeFor(prefs, left) }));
         }
       }
-      if (prefs.notify.water && !prefs.quiet && now >= 9 * 60 && now <= 21 * 60) {
+      if (prefs.notify.water && !prefs.quiet && waterWindowOpen(prefs, now)) {
         const slot = Math.floor(now / prefs.notify.waterEveryMin);
         const tag = `life-water-${today}-${slot}`;
         void db.water.get(today).then((w) => {
