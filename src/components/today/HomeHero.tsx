@@ -77,6 +77,9 @@ export function HomeHero({
   const [react, setReact] = useState<Bubble | null>(null);
   const [unitIdx, setUnitIdx] = useState(0);
   const [poster, setPoster] = useState(false);
+  // Seven quick taps on Saqr and he does a barrel roll.
+  const taps = useRef<number[]>([]);
+  const [roll, setRoll] = useState(0);
   // The first open of the day, Saqr flies in to his perch.
   const flyKey = `life-flyin-${today}`;
   const [flyIn] = useState(() => {
@@ -161,10 +164,21 @@ export function HomeHero({
             aria-label={t("falcon.aria")}
             onClick={() => {
               vibrate("tap");
+              const now = Date.now();
+              taps.current = [...taps.current.filter((x) => now - x < 2500), now];
+              if (taps.current.length >= 7 && !prefs.quiet) {
+                taps.current = [];
+                setRoll((n) => n + 1);
+                hops.current += 1;
+                setReact({ mood: "cheer", text: t("hero.roll"), hop: hops.current });
+                window.clearTimeout(timer.current);
+                timer.current = window.setTimeout(() => setReact(null), 3600);
+                return;
+              }
               falconReact("pet");
             }}
           >
-            <span className={flyIn ? "fly-in" : undefined}>
+            <span key={roll} className={roll ? "barrel-roll" : flyIn ? "fly-in" : undefined}>
               <Falcon mood={mood} outfit={falconOutfit(left)} size={104} hop={react?.hop ?? 0} hat={prefs.accessory} />
             </span>
           </button>

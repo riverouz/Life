@@ -1030,6 +1030,20 @@ button {
   100% { transform: translateY(0) scale(1, 1); }
 }
 
+/* Seven quick taps: Saqr does a barrel roll. */
+.barrel-roll {
+  display: inline-block;
+  animation: barrel-roll 0.9s var(--ease-settle);
+}
+@keyframes barrel-roll {
+  0% { transform: translateY(0) rotate(0deg); }
+  35% { transform: translateY(-18px) rotate(180deg) scale(1.05); }
+  100% { transform: translateY(0) rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .barrel-roll { animation: none; }
+}
+
 /* Home hero extras ------------------------------------------------------------ */
 .falcon-perch {
   position: relative;
