@@ -30,6 +30,7 @@ export const CHALLENGES: Challenge[] = [
   { id: "protein", emoji: "🍳", goal: 5, en: { title: "Protein at breakfast", how: "Eggs, laban or cheese before anything sweet." }, ar: { title: "بروتين بالريوگ", how: "بيض، لبن أو جبن قبل أي شي حلو." } },
   { id: "early", emoji: "⏰", goal: 4, en: { title: "Same wake-up time", how: "Even on Friday. Within half an hour of your usual." }, ar: { title: "نفس وقت الگعدة", how: "حتى الجمعة. خلال نص ساعة من وقتك العادي." } },
   { id: "sun", emoji: "☀️", goal: 4, en: { title: "Ten minutes of daylight", how: "Morning light helps you sleep at night." }, ar: { title: "عشر دقايق شمس", how: "ضوه الصبح يساعدك تنام بالليل." } },
+  { id: "dance", emoji: "💃", goal: 4, en: { title: "Dance one song a day", how: "Dabke in the living room counts. Log it in Care under Groom." }, ar: { title: "ارگص أغنية وحدة باليوم", how: "دبكة بالهول تنحسب. سجّلها بالعناية تحت العريس." } },
 ];
 
 /** Weeks since a fixed Saturday, so every week gets the next challenge in turn. */
