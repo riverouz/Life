@@ -8,6 +8,8 @@ import { falconOutfit, isFinalWeek, milestoneMarks, nextMilestone, weightPlan } 
 import { FALCON_EVENT, falconLine, falconMood, reactionFor, type Reaction } from "@/lib/mascot";
 import type { Prefs } from "@/lib/prefs";
 import { useI18n } from "@/lib/useI18n";
+import { shareCardText, shareCountdown } from "@/lib/shareCard";
+import { toast } from "@/lib/toast";
 import { Falcon, type FalconMood } from "../mascot/Falcon";
 import { GearLink } from "../ui";
 
@@ -132,15 +134,31 @@ export function HomeHero({
             {left > 0 && <Ticker wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} />}
           </div>
         </div>
-        {left > 1 && (
-          <p className="banner-meta tabular mt-2 text-[13px]">
-            {t("hero.weeks", {
-              weeks: Math.floor(left / 7),
-              days: left % 7,
-              date: formatDay(settings.weddingDate, { day: "numeric", month: "short", year: "numeric" }),
-            })}
-          </p>
-        )}
+        <div className="mt-2 flex items-center justify-between gap-3">
+          {left > 1 ? (
+            <p className="banner-meta tabular text-[13px]">
+              {t("hero.weeks", {
+                weeks: Math.floor(left / 7),
+                days: left % 7,
+                date: formatDay(settings.weddingDate, { day: "numeric", month: "short", year: "numeric" }),
+              })}
+            </p>
+          ) : (
+            <span />
+          )}
+          <button
+            type="button"
+            className="share-chip press"
+            onClick={async () => {
+              const date = formatDay(settings.weddingDate, { day: "numeric", month: "long", year: "numeric" });
+              const r = await shareCountdown(shareCardText(left, date, lang, prefs.falconName));
+              if (r === "saved") toast("🖼️", t("share.saved"));
+              else if (r === "failed") toast("⚠️", t("share.failed"));
+            }}
+          >
+            <span aria-hidden>↗</span> {t("share.btn")}
+          </button>
+        </div>
 
         <div className="mt-4">
           <div
