@@ -20,6 +20,7 @@ import { WidgetSync } from "@/lib/widget";
 import { ChallengeCard } from "./ChallengeCard";
 import { RamadanCard } from "./RamadanCard";
 import { BedtimeNudge } from "./BedtimeNudge";
+import { TomorrowCard } from "./TomorrowCard";
 import { WhatsNew } from "./WhatsNew";
 import { Card, CardTitle, Skeleton, vibrate } from "../ui";
 
@@ -385,6 +386,20 @@ export function TodayScreen() {
       />
 
       <ChallengeCard today={today} />
+
+      {hourIn(settings.timezone || DEFAULT_TZ) >= 18 && (() => {
+        const tomorrow = addDays(today, 1);
+        const gym = gymFor(tomorrow);
+        const count = rowsFor(tomorrow, { sleep: false, weight: false, water: 0, stand: 0, meals: 0, mood: false, note: false }).length;
+        return (
+          <TomorrowCard
+            today={today}
+            left={daysBetween(today, settings.weddingDate)}
+            gymDay={gym.plan ? gym.plan.has(weekday(tomorrow)) : null}
+            count={count}
+          />
+        );
+      })()}
 
       {weekday(today) === 5 && <WeeklyReport today={today} />}
 
