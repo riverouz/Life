@@ -76,7 +76,7 @@ export function WeightScreen() {
           latest ? (
             <p className="figure text-end text-4xl leading-none font-bold">
               {latest.kg.toFixed(1)}
-              <span className="text-lg font-semibold opacity-80"> kg</span>
+              <span className="text-lg font-semibold opacity-80"> {t("unit.kg")}</span>
             </p>
           ) : undefined
         }
@@ -100,21 +100,21 @@ export function WeightScreen() {
                 <dl className="grid grid-cols-2 gap-2">
                   <Stat
                     value={`${Math.abs(change) < 0.05 ? "" : change < 0 ? "−" : "+"}${Math.abs(change).toFixed(1)}`}
-                    unit="kg"
+                    unit={t("unit.kg")}
                     label={t("wt.sinceLabel")}
                     good={change < -0.05}
                   />
                   {toGoal != null && (
                     <Stat
                       value={toGoal > 0 ? toGoal.toFixed(1) : "🎉"}
-                      unit={toGoal > 0 ? "kg" : undefined}
+                      unit={toGoal > 0 ? t("unit.kg") : undefined}
                       label={toGoal > 0 ? t("wt.goalLabel") : t("wt.goalHit")}
                       good={toGoal <= 0}
                     />
                   )}
                   {bmi != null && <Stat value={bmi.toFixed(1)} label={t("wt.bmiLabel")} />}
                   {settings.showWaist !== false && waists.at(-1) && (
-                    <Stat value={String(waists.at(-1)!.cm)} unit="cm" label={t("waist.trend")} />
+                    <Stat value={String(waists.at(-1)!.cm)} unit={t("unit.cm")} label={t("waist.trend")} />
                   )}
                 </dl>
                 {thing && (
@@ -177,7 +177,7 @@ export function WeightScreen() {
               <CardTitle>{t("waist.trend")}</CardTitle>
               <p className="figure text-4xl font-bold">
                 {waists.at(-1)!.cm}
-                <span className="text-xl text-ink-2"> cm</span>
+                <span className="text-xl text-ink-2"> {t("unit.cm")}</span>
               </p>
               <p className="tabular mt-1 text-[15px] text-ink-2">
                 {(() => {
@@ -231,7 +231,7 @@ export function WeightScreen() {
                     >
                       <span className="text-ink-2">{formatDay(p.day, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</span>
                       <span className="text-end">
-                        <span className="figure block font-bold">{p.kg.toFixed(1)} kg</span>
+                        <span className="figure block font-bold">{p.kg.toFixed(1)} {t("unit.kg")}</span>
                         <span className="block text-sm text-ink-3">{t("wt.avg", { n: p.avg.toFixed(1) })}</span>
                       </span>
                     </button>

@@ -49,18 +49,18 @@ export function WeekCard({ week, last }: { week: WeekStats; last: WeekStats }) {
         <Tile label={t("week.sleep")} value={week.sleepAvg == null ? t("week.dash") : t("week.sleepVal", { n: week.sleepAvg.toFixed(1) })} />
         <Tile label={t("week.meals")} value={week.mealsLogged ? t("week.mealsVal", { h: week.healthyMeals, n: week.mealsLogged }) : t("week.dash")} />
         <Tile label={t("week.workouts")} value={week.workouts ? t(week.workouts === 1 ? "week.workoutVal" : "week.workoutVals", { n: week.workouts }) : t("week.dash")} />
-        <Tile label={t(weightDelta(week, last) ? "week.weightVs" : "week.weight")} value={weightDelta(week, last) ?? (week.weightAvg ? `${week.weightAvg.toFixed(1)} kg` : t("week.dash"))} />
+        <Tile label={t(weightDelta(week, last, t("unit.kg")) ? "week.weightVs" : "week.weight")} value={weightDelta(week, last, t("unit.kg")) ?? (week.weightAvg ? `${week.weightAvg.toFixed(1)} kg` : t("week.dash"))} />
       </dl>
     </Card>
   );
 }
 
 /** Week-average vs week-average: kinder (and truer) than comparing two random mornings. */
-function weightDelta(week: WeekStats, last: WeekStats): string | null {
+function weightDelta(week: WeekStats, last: WeekStats, unit: string): string | null {
   if (week.weightAvg == null || last.weightAvg == null) return null;
   const d = week.weightAvg - last.weightAvg;
-  if (Math.abs(d) < 0.05) return "± 0.0 kg";
-  return `${d < 0 ? "\u2212" : "+"}${Math.abs(d).toFixed(1)} kg`;
+  if (Math.abs(d) < 0.05) return `± 0.0 ${unit}`;
+  return `${d < 0 ? "\u2212" : "+"}${Math.abs(d).toFixed(1)} ${unit}`;
 }
 
 function Tile({ label, value }: { label: string; value: string }) {

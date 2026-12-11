@@ -71,6 +71,9 @@ const COPY = {
   "water.of": { en: "{have} of {goal} L", ar: "{have} من {goal} لتر" },
   "water.remove": { en: "Remove one {unit}", ar: "شيل {unit}" },
   "water.add": { en: "1 {unit}", ar: "1 {unit}" },
+  "unit.kg": { en: "kg", ar: "كغم" },
+  "unit.cm": { en: "cm", ar: "سم" },
+  "unit.min": { en: "min", ar: "دقيقة" },
   "unit.glass": { en: "glass", ar: "كاس" },
   "unit.bottle": { en: "bottle", ar: "قنينة" },
 

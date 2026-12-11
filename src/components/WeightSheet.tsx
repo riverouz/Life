@@ -109,7 +109,7 @@ function WeightForm({
             className="figure w-32 bg-transparent text-center text-5xl font-bold outline-none"
             style={{ fontSize: 48 }}
           />
-          <span className="text-xl font-semibold text-ink-2">kg</span>
+          <span className="text-xl font-semibold text-ink-2">{t("unit.kg")}</span>
         </label>
         <button type="button" onClick={() => nudge(0.1)} aria-label={t("wt.plus")} className="grid size-16 shrink-0 place-items-center rounded-2xl bg-sunken press">
           <Icon name="plus" className="size-6" />
@@ -128,7 +128,7 @@ function WeightForm({
               onChange={(e) => setWaistText(e.target.value)}
               className="figure min-h-12 w-full rounded-2xl bg-sunken px-4 text-2xl font-bold outline-none"
             />
-            <span className="font-semibold text-ink-2">cm</span>
+            <span className="font-semibold text-ink-2">{t("unit.cm")}</span>
           </span>
           <span className="mt-1 block text-sm text-ink-3">{t("waist.hint")}</span>
           {!waistOk && <span className="mt-1 block text-sm text-rose">{t("waist.bad")}</span>}

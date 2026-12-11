@@ -291,7 +291,7 @@ export function HomeHero({
                   <div className="min-w-0">
                     <p className="banner-kicker text-[12px]">{plan.reached ? t("plan.goal", { n: plan.goalKg }) : t("plan.week")}</p>
                     <p className="figure text-2xl leading-tight font-extrabold">
-                      {plan.reached ? `${plan.currentKg.toFixed(1)} kg` : t("plan.weekVal", { n: plan.weekTargetKg.toFixed(1) })}
+                      {plan.reached ? `${plan.currentKg.toFixed(1)} ${t("unit.kg")}` : t("plan.weekVal", { n: plan.weekTargetKg.toFixed(1) })}
                     </p>
                   </div>
                   <span className={`chip ${planTone}`}>

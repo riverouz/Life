@@ -7,7 +7,7 @@ import { formatDay, type Day } from "@/lib/dates";
 import { addRest, mmss, startRest, stopRest, useRest } from "@/lib/restTimer";
 import { kg, prefill, sessionsFor, summarize, topWeight, weightLabel } from "@/lib/workouts";
 import { Icon } from "../Icon";
-import { displayName } from "@/lib/i18n";
+import { countWords, displayName } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Sheet, vibrate } from "../ui";
 import { RestRing } from "./RestRing";
@@ -117,7 +117,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
         <Stepper label={t("work.minutes")} value={minutes} step={5} min={1} max={600} onChange={setMinutes} />
       ) : (
         <>
-          <Stepper label={t("work.weight")} unit="kg" value={weight} step={2.5} min={0} max={500} onChange={setWeight} decimals />
+          <Stepper label={t("work.weight")} unit={t("unit.kg")} value={weight} step={2.5} min={0} max={500} onChange={setWeight} decimals />
           {weight === 0 && <p className="-mt-2 text-center text-sm text-ink-3">{t("work.body")}</p>}
           <Stepper label={t("work.reps")} value={reps} step={1} min={1} max={500} onChange={setReps} />
         </>
@@ -163,7 +163,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
                   className="flex min-h-12 flex-1 items-center text-start"
                 >
                   <span className="me-2 text-ink-3">{i + 1}.</span>
-                  {cardio ? `${kg(s.minutes ?? 0)} ${lang === "ar" ? "دقيقة" : "min"}` : `${weightLabel(s.weightKg, lang)} × ${s.reps}`}
+                  {cardio ? countWords(`${kg(s.minutes ?? 0)} ${t("unit.min")}`, lang) : `${weightLabel(s.weightKg, lang)} × ${s.reps}`}
                 </button>
                 <button
                   onClick={() => deleteSet(s.id)}
@@ -222,7 +222,7 @@ function ProgressChart({ vals, cardio }: { vals: number[]; cardio: boolean }) {
         ))}
         <text x={x(last) + 9} y={y(vals[last])} dy="0.35em" fontSize={13} fontWeight={700} fill="var(--ink)">
           {kg(vals[last])}
-          {cardio ? " min" : " kg"}
+          {" "}{t(cardio ? "unit.min" : "unit.kg")}
         </text>
       </svg>
     </div>

@@ -74,12 +74,12 @@ export function SettingsScreen() {
               />
             </Row>
             <Row label={t("set.startW")}>
-              <NumberField value={settings.startWeightKg} suffix="kg" min={20} max={400} step={0.1} onSave={(v) => v != null && updateSettings({ startWeightKg: v })} />
+              <NumberField value={settings.startWeightKg} suffix={t("unit.kg")} min={20} max={400} step={0.1} onSave={(v) => v != null && updateSettings({ startWeightKg: v })} />
             </Row>
             <Row label={t("set.goalW")}>
               <NumberField
                 value={settings.goalWeightKg}
-                suffix="kg"
+                suffix={t("unit.kg")}
                 min={20}
                 max={400}
                 step={0.1}
@@ -91,7 +91,7 @@ export function SettingsScreen() {
               <Toggle label={t("waist.show")} checked={settings.showWaist !== false} onChange={(v) => updateSettings({ showWaist: v })} />
             </Row>
             <Row label={t("set.height")}>
-              <NumberField value={settings.heightCm} suffix="cm" min={100} max={250} step={1} onSave={(v) => v != null && updateSettings({ heightCm: v })} />
+              <NumberField value={settings.heightCm} suffix={t("unit.cm")} min={100} max={250} step={1} onSave={(v) => v != null && updateSettings({ heightCm: v })} />
             </Row>
             <p className="mt-2 text-sm text-ink-3">{t("set.paceHint")}</p>
           </Card>

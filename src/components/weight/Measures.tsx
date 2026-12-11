@@ -80,7 +80,7 @@ export function Measurements({ today, heightCm, waists }: { today: Day; heightCm
                 </p>
                 <p className="figure mt-1 text-[1.45rem] leading-none font-bold">
                   {c ? c.now : "–"}
-                  {c && <span className="ms-0.5 text-[11px] font-semibold text-ink-3">cm</span>}
+                  {c && <span className="ms-0.5 text-[11px] font-semibold text-ink-3">{t("unit.cm")}</span>}
                 </p>
                 {c && c.delta !== 0 && (
                   <p className={`mt-1 text-[11.5px] font-bold tabular ${c.delta < 0 ? "text-accent" : "text-ink-3"}`}>
@@ -111,7 +111,7 @@ export function Measurements({ today, heightCm, waists }: { today: Day; heightCm
                   placeholder="–"
                   className="figure w-full bg-transparent text-2xl outline-none"
                 />
-                <span className="text-sm text-ink-3">cm</span>
+                <span className="text-sm text-ink-3">{t("unit.cm")}</span>
               </span>
             </label>
           ))}

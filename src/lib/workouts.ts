@@ -1,3 +1,4 @@
+import { countWords } from "./i18n";
 import { addDays, weekday, type Day } from "./dates";
 import type { MachineKind, WorkoutSet } from "./db";
 import { weekStartOf } from "./insights";
@@ -37,7 +38,7 @@ export function lastSessionBefore(sets: WorkoutSet[], today: Day): { day: Day; s
 export const kg = (x: number) => `${Number(x.toFixed(2))}`;
 
 export function weightLabel(w: number | null, lang: "en" | "ar" = "en") {
-  return !w ? (lang === "ar" ? "وزن الجسم" : "bodyweight") : `${kg(w)} kg`;
+  return !w ? (lang === "ar" ? "وزن الجسم" : "bodyweight") : `${kg(w)} ${lang === "ar" ? "كغم" : "kg"}`;
 }
 
 /** "3 × 10 @ 30 kg", "30 kg × 10, 10, 8", "30×10 · 35×6", "25 min". */
@@ -46,7 +47,7 @@ export function summarize(sets: WorkoutSet[], kind: MachineKind, lang: "en" | "a
   if (!ss.length) return "";
   if (kind === "cardio") {
     const total = ss.reduce((t, s) => t + (s.minutes ?? 0), 0);
-    return `${kg(total)} ${lang === "ar" ? "دقيقة" : "min"}`;
+    return countWords(`${kg(total)} ${lang === "ar" ? "دقيقة" : "min"}`, lang);
   }
   const weights = new Set(ss.map((s) => s.weightKg ?? 0));
   const reps = ss.map((s) => s.reps ?? 0);
