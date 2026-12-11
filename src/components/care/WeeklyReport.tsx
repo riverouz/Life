@@ -6,7 +6,8 @@ import { useCheckins, useEntries, usePrefs, useSets, useSettings, useWeights } f
 import { drawReportCard, shareBlob } from "@/lib/shareCard";
 import { toast } from "@/lib/toast";
 import { weekStartOf } from "@/lib/insights";
-import { weekReport } from "@/lib/report";
+import { weekFocus, weekReport } from "@/lib/report";
+import type { Key } from "@/lib/i18n";
 import { workoutDays } from "@/lib/workouts";
 import { useI18n } from "@/lib/useI18n";
 import { Card, CardTitle } from "../ui";
@@ -38,6 +39,7 @@ export function WeeklyReport({ today }: { today: Day }) {
     });
   }, [checkins, weights, sets, cravings, journal, start]);
   if (!r) return null;
+  const focus = weekFocus(r);
   const none = t("report.none");
   const rows: [string, string, string][] = [
     ["😴", t("report.sleep"), r.sleepAvg != null ? t("report.sleepVal", { avg: r.sleepAvg, score: r.sleepScore ?? 0 }) : none],
@@ -63,7 +65,7 @@ export function WeeklyReport({ today }: { today: Day }) {
         ))}
       </div>
       <div className="mt-2 flex items-end justify-between gap-3">
-        <p className="text-[13px] text-ink-3">{t("report.note")}</p>
+        <p className="text-[13px] text-ink-3">{t(focus ? (`report.next.${focus}` as Key) : "report.note")}</p>
         <button
           type="button"
           className="press shrink-0 rounded-full border border-line px-3 py-1.5 text-[13px] font-bold"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lastMonth, weekReport } from "./report";
+import { lastMonth, weekFocus, weekReport } from "./report";
 
 describe("weekReport", () => {
   const base = { start: "2026-12-05", sleep: new Map(), moods: new Map(), water: new Map(), weights: [], workoutDays: new Set<string>(), cravingsWon: 0, journalCount: 0 };
@@ -51,5 +51,18 @@ describe("lastMonth", () => {
     });
     expect(r.weightDelta).toBe(-2.5);
     expect(r.workouts).toBe(2);
+  });
+});
+
+describe("weekFocus", () => {
+  const base = { sleepAvg: 7, sleepScore: 85, waterDays: 6, workouts: 3, moodAvg: null, weightDelta: null, cravingsWon: 0, journalCount: 0 };
+  it("names the weakest of sleep, water and the gym", () => {
+    expect(weekFocus({ ...base, waterDays: 2 })).toBe("water");
+    expect(weekFocus({ ...base, workouts: 1 })).toBe("workouts");
+    expect(weekFocus({ ...base, sleepScore: 40 })).toBe("sleep");
+  });
+  it("says good when all three did well, and nothing with no data", () => {
+    expect(weekFocus(base)).toBe("good");
+    expect(weekFocus({ ...base, sleepAvg: null, sleepScore: null, waterDays: 0, workouts: 0 })).toBeNull();
   });
 });

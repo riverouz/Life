@@ -50,6 +50,24 @@ export function weekReport(i: ReportInput): WeekReport {
   };
 }
 
+export type WeekFocus = "sleep" | "water" | "workouts" | "good";
+
+/**
+ * The one row to work on next week: whichever of sleep, water and the gym did worst.
+ * Sleep counts by its score, water by days on goal, the gym against three sessions.
+ * "good" when all three did well; null with nothing logged at all.
+ */
+export function weekFocus(r: WeekReport): WeekFocus | null {
+  const scores: [WeekFocus, number][] = [
+    ["water", r.waterDays / 7],
+    ["workouts", Math.min(1, r.workouts / 3)],
+  ];
+  if (r.sleepScore != null) scores.unshift(["sleep", r.sleepScore / 100]);
+  if (r.sleepScore == null && r.waterDays === 0 && r.workouts === 0) return null;
+  const [worst, score] = scores.reduce((a, b) => (b[1] < a[1] ? b : a));
+  return score >= 0.8 ? "good" : worst;
+}
+
 export const JOURNAL_TAGS = ["work", "family", "wedding", "body", "sleep", "food", "money", "friends"] as const;
 export type JournalTag = (typeof JOURNAL_TAGS)[number];
 
