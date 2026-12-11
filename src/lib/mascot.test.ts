@@ -25,4 +25,10 @@ describe("heroNudge", () => {
     expect(heroNudge({ sleep: null, water: 2, hour: 14, month: 12, goal: 8 })).toBeNull();
     expect(heroNudge({ sleep: null, water: 2, hour: 20, month: 7, goal: 8 })).toBeNull();
   });
+  it("stays quiet about water while fasting in Ramadan", () => {
+    expect(heroNudge({ sleep: null, water: 0, hour: 13, fasting: true })).toBeNull();
+    expect(heroNudge({ sleep: null, water: 2, hour: 14, month: 7, goal: 8, fasting: true })).toBeNull();
+    expect(heroNudge({ sleep: 5, water: 0, hour: 8, fasting: true })).toBeNull();
+    expect(heroNudge({ sleep: null, water: 0, hour: 7, sinceWeigh: 5, fasting: true })).toBe("nudge.weigh");
+  });
 });

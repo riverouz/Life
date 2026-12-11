@@ -7,7 +7,7 @@ import { daysBetween, DEFAULT_TZ, formatDay, zonedTime, type Day } from "@/lib/d
 import { COUNT_UNITS, countIn, falconOutfit, isFinalWeek, milestoneMarks, nextMilestone, weightPlan } from "@/lib/journey";
 import { vibrate } from "@/lib/haptics";
 import { countWords, type Key } from "@/lib/i18n";
-import { hijriShort } from "@/lib/hijri";
+import { hijriShort, occasionOf } from "@/lib/hijri";
 import { FALCON_EVENT, falconLine, falconMood, falconReact, heroNudge, reactionFor, type Reaction } from "@/lib/mascot";
 import type { Prefs } from "@/lib/prefs";
 import { useI18n } from "@/lib/useI18n";
@@ -117,7 +117,7 @@ export function HomeHero({
   const hijriDay = hijriShort(today, lang);
   const feastToday = useEntries("feast")?.some((e) => e.day === today) ?? false;
   const mood = react?.mood ?? base;
-  const nudge = left > 0 ? heroNudge({ sleep, water, hour, sinceWeigh, month: Number(today.slice(5, 7)), goal: settings.waterGoal }) : null;
+  const nudge = left > 0 ? heroNudge({ sleep, water, hour, sinceWeigh, month: Number(today.slice(5, 7)), goal: settings.waterGoal, fasting: prefs.ramadan || occasionOf(today) === "ramadan" }) : null;
   const text =
     react?.text ??
     (final && left > 0 ? t("hero.finalWeek") : feastToday ? t("hero.feast") : nudge ? t(nudge) : falconLine(base, lang, dayN));

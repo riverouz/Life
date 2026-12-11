@@ -123,6 +123,7 @@ export function heroNudge({
   sinceWeigh = null,
   month = 0,
   goal = 0,
+  fasting = false,
 }: {
   sleep: number | null;
   water: number;
@@ -133,9 +134,13 @@ export function heroNudge({
   month?: number;
   /** Daily water goal in units. */
   goal?: number;
+  /** Ramadan: no water lines while fasting. */
+  fasting?: boolean;
 }): "nudge.shortNight" | "nudge.weigh" | "nudge.noWater" | "nudge.heat" | null {
-  if (sleep != null && sleep > 0 && sleep < 6 && hour >= 5 && hour < 14) return "nudge.shortNight";
+  // The short-night line talks about coffee, so not while fasting.
+  if (!fasting && sleep != null && sleep > 0 && sleep < 6 && hour >= 5 && hour < 14) return "nudge.shortNight";
   if (sinceWeigh != null && sinceWeigh >= 4 && hour >= 5 && hour < 11) return "nudge.weigh";
+  if (fasting) return null;
   if (water === 0 && hour >= 11 && hour < 20) return "nudge.noWater";
   // June to September afternoons: the heat takes water faster than you think.
   if (month >= 6 && month <= 9 && goal > 0 && water < goal / 2 && hour >= 12 && hour < 18) return "nudge.heat";

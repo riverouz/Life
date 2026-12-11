@@ -300,7 +300,7 @@ export function TodayScreen() {
         };
       }
       case "water": {
-        const behind = waterBehind(waterCount, settings.waterGoal, hourIn(settings.timezone || DEFAULT_TZ));
+        const behind = prefs.ramadan || occasionOf(today) === "ramadan" ? 0 : waterBehind(waterCount, settings.waterGoal, hourIn(settings.timezone || DEFAULT_TZ));
         return {
           ...row,
           emoji: "💧",
