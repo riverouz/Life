@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, type Photo } from "./db";
 import type { Day } from "./dates";
@@ -40,4 +41,17 @@ export function usePhotos(kind: string): Photo[] | undefined {
     const rows = await db.photos.where("kind").equals(kind).toArray();
     return rows.sort((a, b) => a.day.localeCompare(b.day) || a.at.localeCompare(b.at));
   }, [kind]);
+}
+
+/** A blob as an <img> src, released when it's no longer shown. */
+export function useBlobUrl(blob: Blob | undefined) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!blob) return;
+    const u = URL.createObjectURL(blob);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [blob]);
+  return url;
 }

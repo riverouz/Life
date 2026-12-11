@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { setDayNote, setMeal, setMood, setSleep } from "@/lib/actions";
+import { MealPhotos } from "./MealPhotos";
 import { MEAL_SLOTS, type MealQuality, type MealSlot, type Mood } from "@/lib/db";
 import type { Day } from "@/lib/dates";
 import { MOOD_KEYS, type Key } from "@/lib/i18n";
@@ -219,6 +220,7 @@ export function MealsSheet({
         ))}
       </ul>
       <p className="mt-3 text-sm text-ink-3">{healthy >= 2 ? t("meals.goodDay") : t("meals.hint")}</p>
+      <MealPhotos day={day} />
       <Button className="mt-3 w-full" onClick={onClose}>
         {t("sheet.done")}
       </Button>

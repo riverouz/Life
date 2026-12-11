@@ -1,33 +1,20 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- photos are local blob URLs, nothing for the image optimizer to do */
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { Photo } from "@/lib/db";
 import { formatDay, type Day } from "@/lib/dates";
 import { vibrate } from "@/lib/haptics";
 import type { Key } from "@/lib/i18n";
 import { falconReact } from "@/lib/mascot";
 import { beforeAfter } from "@/lib/photoSize";
-import { addPhoto, removePhoto, usePhotos } from "@/lib/photos";
+import { addPhoto, removePhoto, useBlobUrl, usePhotos } from "@/lib/photos";
 import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, Sheet } from "../ui";
 
 const POSES = ["front", "side", "back"] as const;
 type Pose = (typeof POSES)[number];
-
-/** A blob as an <img> src, released when it's no longer shown. */
-function useBlobUrl(blob: Blob | undefined) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    if (!blob) return;
-    const u = URL.createObjectURL(blob);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setUrl(u);
-    return () => URL.revokeObjectURL(u);
-  }, [blob]);
-  return url;
-}
 
 function Thumb({ photo, onOpen }: { photo: Photo; onOpen: () => void }) {
   const url = useBlobUrl(photo.blob);
