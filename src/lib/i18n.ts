@@ -1438,8 +1438,34 @@ export function t(lang: Lang, key: Key, vars?: Record<string, string | number>):
   let text: string = entry?.[lang] ?? entry?.en ?? key;
   if (vars) {
     for (const [name, value] of Object.entries(vars)) text = text.replaceAll(`{${name}}`, String(value));
+    text = countWords(text, lang);
   }
   return text;
+}
+
+// Nouns after a number, as people say them. English: "1 day", not "1 days".
+// Arabic: the plural for 3 to 10 ("5 أيام"), the singular otherwise ("14 يوم", "1 يوم", "7.5 ساعة").
+const EN_ONE: Record<string, string> = {
+  days: "day", weeks: "week", hours: "hour", minutes: "minute", nights: "night", workouts: "workout", sets: "set",
+  times: "time", glasses: "glass", bottles: "bottle", entries: "entry", photos: "photo", habits: "habit", meals: "meal", reps: "rep",
+};
+const AR_PAIRS: [string, string][] = [
+  ["يوم", "أيام"], ["أسبوع", "أسابيع"], ["ساعة", "ساعات"], ["دقيقة", "دقايق"], ["ليلة", "ليالي"], ["تمرين", "تمارين"],
+  ["مرة", "مرات"], ["جولة", "جولات"], ["كاس", "كاسات"], ["قنينة", "قناني"], ["سجل", "سجلات"], ["صورة", "صور"], ["شهر", "أشهر"], ["عادة", "عادات"],
+];
+const AR_FORM = new Map<string, [string, string]>();
+for (const pair of AR_PAIRS) for (const w of pair) AR_FORM.set(w, pair);
+AR_FORM.set("دقائق", ["دقيقة", "دقايق"]);
+const EN_RE = new RegExp(`(^|[^\\d.,])1 (${Object.keys(EN_ONE).join("|")})\\b`, "g");
+const AR_RE = new RegExp(`(\\d+(?:\\.\\d+)?) (${[...AR_FORM.keys()].join("|")})(?![\\u0600-\\u06ff])`, "g");
+
+export function countWords(text: string, lang: Lang): string {
+  if (lang === "en") return text.replace(EN_RE, (_, before: string, word: string) => `${before}1 ${EN_ONE[word]}`);
+  return text.replace(AR_RE, (_, num: string, word: string) => {
+    const [one, many] = AR_FORM.get(word)!;
+    const n = Number(num);
+    return `${num} ${Number.isInteger(n) && n >= 3 && n <= 10 ? many : one}`;
+  });
 }
 
 const KNOWN: Record<string, string> = {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { hasCopy, quote, t } from "./i18n";
+import { countWords, hasCopy, quote, t } from "./i18n";
 import { BADGES } from "./badges";
 import { PATTERNS } from "./breathe";
 import { DRINKS, GROOM_STEPS, STRETCHES } from "./care";
@@ -57,5 +57,28 @@ describe("quote", () => {
   it("uses each language's marks", () => {
     expect(quote("hi", "en")).toBe("“hi”");
     expect(quote("هلا", "ar")).toBe("«هلا»");
+  });
+});
+
+describe("counting words", () => {
+  it("English says 1 day, not 1 days", () => {
+    expect(countWords("1 days", "en")).toBe("1 day");
+    expect(countWords("0 of 1 days", "en")).toBe("0 of 1 day");
+    expect(countWords("21 days, 11 weeks", "en")).toBe("21 days, 11 weeks");
+    expect(countWords("1.1 hours", "en")).toBe("1.1 hours");
+    expect(t("en", "wedding.when", { weeks: 1, days: 1, date: "x" })).toBe("1 week, 1 day · x");
+  });
+  it("Arabic takes the plural from 3 to 10 and the singular otherwise", () => {
+    expect(countWords("5 يوم", "ar")).toBe("5 أيام");
+    expect(countWords("14 أيام", "ar")).toBe("14 يوم");
+    expect(countWords("7.5 ساعات", "ar")).toBe("7.5 ساعة");
+    expect(countWords("8 ساعة", "ar")).toBe("8 ساعات");
+    expect(countWords("3 دقائق", "ar")).toBe("3 دقايق");
+    expect(countWords("12 مرات", "ar")).toBe("12 مرة");
+    expect(t("ar", "wedding.when", { weeks: 15, days: 4, date: "x" })).toBe("15 أسبوع و4 أيام · x");
+  });
+  it("leaves longer words alone", () => {
+    expect(countWords("5 يومين", "ar")).toBe("5 يومين");
+    expect(countWords("4 صورها", "ar")).toBe("4 صورها");
   });
 });
