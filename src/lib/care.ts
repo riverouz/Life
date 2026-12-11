@@ -124,3 +124,26 @@ export function nowMinIn(tz: string, at: Date = new Date()): number {
   const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
   return get("hour") * 60 + get("minute");
 }
+
+/**
+ * Mood on days after a full night (7 h or more) against days after a short one.
+ * Sleep is logged on the morning it ends, so it lines up with that day's mood.
+ * Needs at least three of each before it says anything.
+ */
+export function sleepMoodLink(
+  sleep: ReadonlyMap<string, number>,
+  moods: ReadonlyMap<string, number>,
+): { full: number; short: number; diff: number } | null {
+  const full: number[] = [];
+  const short: number[] = [];
+  for (const [day, h] of sleep) {
+    const m = moods.get(day);
+    if (m == null || !(h > 0)) continue;
+    (h >= 7 ? full : short).push(m);
+  }
+  if (full.length < 3 || short.length < 3) return null;
+  const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const f = Math.round(avg(full) * 10) / 10;
+  const s = Math.round(avg(short) * 10) / 10;
+  return { full: f, short: s, diff: Math.round((f - s) * 10) / 10 };
+}

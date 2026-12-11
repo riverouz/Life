@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bedtimeFor, caffeineMg, fastingState, groomDue, pastCutoff, sleepScore, sleepWeek, windDown } from "./care";
+import { bedtimeFor, caffeineMg, fastingState, groomDue, pastCutoff, sleepMoodLink, sleepScore, sleepWeek, windDown } from "./care";
 
 describe("sleep", () => {
   it("scores the night", () => {
@@ -57,5 +57,16 @@ describe("grooming", () => {
     expect(ids(3, ["haircut"], ["suit"])).not.toContain("haircut");
     expect(ids(3, ["haircut"], ["suit"])).not.toContain("suit");
     expect(ids(0)).toContain("scent");
+  });
+});
+
+describe("sleepMoodLink", () => {
+  it("waits for enough nights of each kind", () => {
+    expect(sleepMoodLink(new Map([["a", 8]]), new Map([["a", 5]]))).toBeNull();
+  });
+  it("compares mood after full and short nights", () => {
+    const sleep = new Map([["1", 8], ["2", 7.5], ["3", 7], ["4", 5], ["5", 6], ["6", 4.5], ["7", 9]]);
+    const moods = new Map([["1", 4], ["2", 5], ["3", 4], ["4", 2], ["5", 3], ["6", 2]]);
+    expect(sleepMoodLink(sleep, moods)).toEqual({ full: 4.3, short: 2.3, diff: 2 });
   });
 });

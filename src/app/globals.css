@@ -1546,3 +1546,32 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .sound-bars i { animation: none; height: 8px; }
 }
+
+/* Two weeks of sleep. */
+.sleep-band {
+  position: absolute;
+  inset-inline: 0;
+  border-radius: 0.5rem;
+  background: color-mix(in oklab, var(--c-sleep) 12%, transparent);
+  border-block: 1px dashed color-mix(in oklab, var(--c-sleep) 40%, transparent);
+}
+.sleep-bar {
+  display: block;
+  border-radius: 6px 6px 3px 3px;
+  background: var(--line);
+  transform-origin: bottom;
+  animation: sleep-grow 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.sleep-good {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--c-sleep) 75%, white), var(--c-sleep));
+}
+.sleep-short {
+  background: linear-gradient(180deg, #ffc58a, #f0a04b);
+}
+@keyframes sleep-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sleep-bar { animation: none; }
+}

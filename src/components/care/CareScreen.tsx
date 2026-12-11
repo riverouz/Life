@@ -12,6 +12,7 @@ import { WeeklyReport } from "./WeeklyReport";
 import { FastingCard, IraqiDishes, PortionGuide } from "./Food";
 import { GroomingCard, LetterCard, TimelineCard } from "./Wedding";
 import { SoundsCard } from "./Sounds";
+import { SleepChart } from "./SleepChart";
 import { Segments, useSegment } from "../Segments";
 
 const TABS = ["fuel", "mind", "sleep", "groom"] as const;
@@ -66,6 +67,7 @@ export function CareScreen() {
         {tab === "sleep" && (
           <>
             <WindDownCard today={today} left={left} />
+            <SleepChart today={today} />
             <SoundsCard />
             <StretchCard today={today} />
           </>
