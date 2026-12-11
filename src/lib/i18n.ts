@@ -692,6 +692,8 @@ const COPY = {
   "tag.food": { en: "Food", ar: "أكل" },
   "tag.money": { en: "Money", ar: "فلوس" },
   "tag.friends": { en: "Friends", ar: "أصدقاء" },
+  "new.scale": { en: "A kinder scale", ar: "ميزان أحنّ" },
+  "new.scale.sub": { en: "In Body: kilos lost as things you no longer carry, help when the scale sits still, and feast days explained.", ar: "بالجسم: الكيلوات اللي نزلت كأشياء ما تشيلها بعد، مساعدة من يوگف الميزان، وأيام العزايم مفهومة." },
   "thing.line": { en: "That's {thing} you're no longer carrying.", ar: "يعني {thing} ما تشيله بعد." },
   "thing.1": { en: "a big bottle of water", ar: "بطل ماي كبير" },
   "thing.2": { en: "a whole chicken", ar: "دجاجة كاملة" },
