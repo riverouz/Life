@@ -20,6 +20,7 @@ const ITEMS: { emoji: string; key: string; href: "/" | "/care" | "/weight" | "/h
   { emoji: "🍽️", key: "fuel", href: "/care", seg: ["care", "fuel"] },
   { emoji: "🍖", key: "feast", href: "/care", seg: ["care", "fuel"] },
   { emoji: "💈", key: "groom", href: "/care", seg: ["care", "groom"] },
+  { emoji: "🫶", key: "nerves", href: "/care", seg: ["care", "groom"] },
   { emoji: "📦", key: "worry", href: "/care", seg: ["care", "mind"] },
   { emoji: "🎧", key: "sounds", href: "/care", seg: ["care", "sleep"] },
   { emoji: "⚖️", key: "scale", href: "/weight", seg: ["body", "weight"] },

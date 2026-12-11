@@ -2015,3 +2015,15 @@ button {
   background: color-mix(in oklab, var(--gold) 12%, var(--sunken));
 }
 .lost-thing span { font-size: 20px; margin-inline-end: 4px; }
+
+/* Care, Groom: wedding nerves. */
+.nerves-card {
+  background: linear-gradient(160deg, color-mix(in oklab, var(--c-mood, var(--card)) 10%, var(--card)), var(--card));
+}
+.nerves-line {
+  border-radius: 18px;
+  padding: 14px 16px;
+  background: var(--sunken);
+  border-inline-start: 3px solid var(--gold);
+  min-height: 96px;
+}

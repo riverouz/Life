@@ -285,3 +285,37 @@ export function LetterCard({ today }: { today: Day }) {
     </Card>
   );
 }
+
+// --- Wedding nerves ---------------------------------------------------------------
+
+const NERVES = ["nerves.1", "nerves.2", "nerves.3", "nerves.4", "nerves.5"] as const;
+
+/** Calm, practical lines for the nerves. Tap through them one at a time. */
+export function NervesCard({ left }: { left: number }) {
+  const { t } = useI18n();
+  const [i, setI] = useState(0);
+  const next = () => {
+    vibrate("tick");
+    setI((n) => (n + 1) % NERVES.length);
+  };
+  return (
+    <Card className="nerves-card">
+      <CardTitle icon="🫶" tone="mood" sub={left > 0 && left <= 14 ? t("nerves.soon") : t("nerves.sub")}>
+        {t("nerves.title")}
+      </CardTitle>
+      <button onClick={next} className="press nerves-line w-full text-start" aria-live="polite">
+        <span key={i} className="block animate-rise text-[17px] leading-snug font-bold">
+          {t(NERVES[i])}
+        </span>
+        <span className="mt-2 flex items-center justify-between text-[12.5px] font-semibold text-ink-3">
+          <span>{t("nerves.next")}</span>
+          <span className="flex gap-1" aria-hidden>
+            {NERVES.map((k, n) => (
+              <span key={k} className={`size-1.5 rounded-full ${n === i ? "bg-[var(--gold)]" : "bg-[var(--line)]"}`} />
+            ))}
+          </span>
+        </span>
+      </button>
+    </Card>
+  );
+}

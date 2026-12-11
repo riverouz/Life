@@ -16,7 +16,7 @@ import { Craving } from "./Craving";
 import { JournalCard } from "./Journal";
 import { WeeklyReport } from "./WeeklyReport";
 import { FastingCard, FeastCard, IraqiDishes, PortionGuide } from "./Food";
-import { GroomingCard, LetterCard, TimelineCard } from "./Wedding";
+import { GroomingCard, LetterCard, NervesCard, TimelineCard } from "./Wedding";
 import { SoundsCard } from "./Sounds";
 import { SleepChart } from "./SleepChart";
 import { Segments, useSegment } from "../Segments";
@@ -58,6 +58,7 @@ const CARDS: Record<Tab, { id: string; emoji: string; render: (c: Ctx) => ReactN
     { id: "grooming", emoji: "💈", render: ({ today, left }) => <GroomingCard today={today} left={left} /> },
     { id: "timeline", emoji: "🗓️", render: ({ left }) => <TimelineCard left={left} /> },
     { id: "speech", emoji: "🎤", render: ({ today }) => <SpeechCard today={today} /> },
+    { id: "nerves", emoji: "🫶", render: ({ left }) => <NervesCard left={left} /> },
     { id: "letter", emoji: "💌", render: ({ today }) => <LetterCard today={today} /> },
   ],
 };
