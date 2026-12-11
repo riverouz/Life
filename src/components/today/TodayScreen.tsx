@@ -14,6 +14,7 @@ import { dayIsAway, habitStats, statusLine, type HabitStats } from "@/lib/streak
 import { displayName, greetingKey, MOOD_KEYS, type Key } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { falconReact } from "@/lib/mascot";
+import { chime } from "@/lib/chime";
 import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
 import { WidgetSync } from "@/lib/widget";
@@ -119,7 +120,9 @@ export function TodayScreen() {
     const plan = scheduleOf(habit);
     const c = celebrationFor(habit, habitStats(after, habit.startDay, today, plan, away).current, doneCount + 1 === total, total, lang);
     if (c) toast(c.emoji, c.text);
-    falconReact(doneCount + 1 === total && total > 0 ? "all" : "tick");
+    const all = doneCount + 1 === total && total > 0;
+    if (all) chime();
+    falconReact(all ? "all" : "tick");
   };
 
   const evening = isEvening(settings.timezone || DEFAULT_TZ);
