@@ -83,6 +83,15 @@ function SignIn({ pending }: { pending: number }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Supabase answers in English; say it in the app's language. The raw message goes to the console.
+  const authError = (message: string) => {
+    console.error(message);
+    if (/rate limit|too many/i.test(message)) return t("sync.tooMany");
+    if (/expired|invalid|otp/i.test(message)) return t("sync.badCode");
+    if (/fetch|network|load failed/i.test(message)) return t("sync.noNet");
+    return t("sync.failed");
+  };
+
   const send = async () => {
     const sb = getSupabase();
     if (!sb) return;
@@ -90,7 +99,7 @@ function SignIn({ pending }: { pending: number }) {
     setError(null);
     const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
     setBusy(false);
-    if (error) setError(/rate limit/i.test(error.message) ? t("sync.tooMany") : error.message);
+    if (error) setError(authError(error.message));
     else setStep("code");
   };
 
@@ -101,7 +110,7 @@ function SignIn({ pending }: { pending: number }) {
     setError(null);
     const { error } = await sb.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
     setBusy(false);
-    if (error) setError(error.message);
+    if (error) setError(authError(error.message));
   };
 
   const signInWithLink = async () => {
@@ -113,7 +122,7 @@ function SignIn({ pending }: { pending: number }) {
     setError(null);
     const { error } = await sb.auth.verifyOtp({ token_hash: token.hash, type: token.type });
     setBusy(false);
-    if (error) setError(error.message);
+    if (error) setError(authError(error.message));
   };
 
   return (
