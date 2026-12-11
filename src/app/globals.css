@@ -1672,3 +1672,28 @@ button {
   color: var(--gold);
   background: color-mix(in oklab, var(--gold) 16%, transparent);
 }
+
+/* Now and then a shooting star crosses the Today banner. */
+.shooting-star {
+  position: absolute;
+  top: 14%;
+  left: 62%;
+  width: 90px;
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 243, 207, 0.95), rgba(255, 243, 207, 0));
+  transform: rotate(-24deg) translateX(0);
+  transform-origin: left center;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  animation: shooting 13s ease-in 3s infinite;
+}
+@keyframes shooting {
+  0%, 92% { opacity: 0; transform: rotate(-24deg) translateX(0); }
+  93% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(-24deg) translateX(-180px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shooting-star { display: none; }
+}

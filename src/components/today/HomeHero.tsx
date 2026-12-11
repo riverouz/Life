@@ -103,6 +103,7 @@ export function HomeHero({
 
   return (
     <section className="banner night banner-bleed relative overflow-hidden">
+      <span className="shooting-star" aria-hidden />
       <div className="hero-in">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">

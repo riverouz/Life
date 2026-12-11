@@ -10,7 +10,7 @@ import { useI18n } from "@/lib/useI18n";
 import { vibrate } from "@/lib/haptics";
 import { Falcon } from "../mascot/Falcon";
 
-const CONFETTI = ["#f0bb3c", "#0e6a53", "#e8728a", "#4aa3df", "#9b7fe0", "#ff9a4a"];
+const CONFETTI = ["#f2c75c", "#fff0b8", "#ff86ad", "#5cc8ff", "#a597ff", "#ffb65c"];
 
 /** A full-screen cheer for 100, 50, 30, 7, 1 and 0 days to go. Quiet mode skips it. */
 export function MilestoneOverlay({ left, prefs, ready }: { left: number; prefs: Prefs; ready: boolean }) {
