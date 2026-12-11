@@ -1825,3 +1825,28 @@ button {
   background: radial-gradient(120% 140% at 100% 0%, #2a2366 0%, #110e2e 55%, #07060f 100%);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07), 0 18px 40px -24px rgb(0 0 0 / 0.9);
 }
+
+/* History: Saqr's flight from the first day to the wedding. */
+.flight-label {
+  fill: var(--ink-3);
+  font-size: 10px;
+  font-weight: 600;
+}
+.flight-bird {
+  width: 48px;
+  animation: flight-bob 3.2s ease-in-out infinite;
+}
+.flight-goal {
+  animation: flight-pulse 2.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes flight-bob {
+  50% { margin-top: -4px; }
+}
+@keyframes flight-pulse {
+  50% { transform: scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flight-bird, .flight-goal { animation: none; }
+}

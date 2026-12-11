@@ -15,6 +15,7 @@ import { Icon } from "../Icon";
 import { Card, CardTitle, PageHeader, Skeleton, vibrate } from "../ui";
 import { Heatmap, type HeatLevel } from "./Heatmap";
 import { MoodHabitsCard } from "./MoodHabitsCard";
+import { FlightPath } from "./FlightPath";
 import { WeekCard } from "./WeekCard";
 import { Nest, YearCard } from "./Nest";
 import { Segments, useSegment } from "../Segments";
@@ -167,6 +168,7 @@ export function HistoryScreen() {
       <div key={tab} className="stage space-y-4">
         {tab === "week" && (
           <>
+          <FlightPath start={settings.journeyStart} wedding={settings.weddingDate} today={today} />
           <WeekCard week={week} last={lastWeek} />
             <YearCard settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} />
           {settings.showMood && (

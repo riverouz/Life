@@ -692,6 +692,8 @@ const COPY = {
   "tag.food": { en: "Food", ar: "أكل" },
   "tag.money": { en: "Money", ar: "فلوس" },
   "tag.friends": { en: "Friends", ar: "أصدقاء" },
+  "flight.title": { en: "Saqr's flight", ar: "طيران صقر" },
+  "flight.sub": { en: "Day {d} of {total}, {pct}% of the way", ar: "اليوم {d} من {total}، قطعنا {pct}٪ من الطريق" },
   "bed.title": { en: "It's past bedtime ({time})", ar: "عدّى وقت النوم ({time})" },
   "bed.body": { en: "Whatever's left can wait for tomorrow. Sleep is on the list too.", ar: "اللي باقي يصبر لباجر. النوم هم من القائمة." },
   "bed.go": { en: "Going to sleep", ar: "رايح أنام" },

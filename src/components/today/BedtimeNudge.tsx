@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { bedtimeFor, nowMinIn, pastBedtime } from "@/lib/care";
-import { daysBetween, type Day } from "@/lib/dates";
+import { addDays, daysBetween, type Day } from "@/lib/dates";
 import { vibrate } from "@/lib/haptics";
 import { usePrefs } from "@/lib/hooks";
 import { useI18n } from "@/lib/useI18n";
 import { Falcon } from "../mascot/Falcon";
 import { Button } from "../ui";
 
-/** Opened the app well past bedtime: a gentle word from a sleepy Saqr. Once a night. */
+/** Opened the app well past bedtime: a gentle word from a sleepy Saqr. Once a night, even if the app is reopened. */
 export function BedtimeNudge({ today, wedding, tz }: { today: Day; wedding: Day; tz: string }) {
   const { t } = useI18n();
   const prefs = usePrefs();
@@ -22,13 +22,15 @@ export function BedtimeNudge({ today, wedding, tz }: { today: Day; wedding: Day;
     return () => window.clearInterval(id);
   }, [tz]);
   const bed = bedtimeFor(prefs, daysBetween(today, wedding));
-  const key = `life-bednudge-${today}`;
-  const dismissed = gone || (typeof window !== "undefined" && sessionStorage.getItem(key) === "1");
+  // One night runs from evening to about 4 AM, so after midnight it still counts as yesterday's.
+  const night = now != null && now < 240 ? addDays(today, -1) : today;
+  const key = `life-bednudge-${night}`;
+  const dismissed = gone || (typeof window !== "undefined" && localStorage.getItem(key) === "1");
   if (now == null || prefs.quiet || dismissed || !pastBedtime(bed, now)) return null;
   const close = (sleep: boolean) => {
     vibrate(sleep ? "done" : "tap");
     try {
-      sessionStorage.setItem(key, "1");
+      localStorage.setItem(key, "1");
     } catch {}
     setGone(true);
   };

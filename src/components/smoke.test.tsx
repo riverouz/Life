@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { TipStrip } from "./care/Tip";
+import { FlightPath } from "./history/FlightPath";
 import { PhaseCard } from "./workout/PhaseCard";
 
 // Server-renders small cards that take plain props, to catch crashes and missing copy.
@@ -17,5 +18,11 @@ describe("cards render", () => {
       const html = renderToStaticMarkup(<TipStrip tab={tab} today="2026-12-11" />);
       expect(html).toContain("Saqr&#x27;s tip");
     }
+  });
+  it("flight path from start to the wedding", () => {
+    const html = renderToStaticMarkup(<FlightPath start="2026-12-01" wedding="2027-03-27" today="2026-12-11" />);
+    expect(html).toContain("Day 11 of 116");
+    expect(html).not.toContain("flight.");
+    expect(renderToStaticMarkup(<FlightPath start="2027-03-27" wedding="2027-03-27" today="2026-12-11" />)).toBe("");
   });
 });
