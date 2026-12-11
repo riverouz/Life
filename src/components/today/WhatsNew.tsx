@@ -22,6 +22,7 @@ const ITEMS: { emoji: string; key: string; href: "/" | "/care" | "/weight" | "/h
   { emoji: "💈", key: "groom", href: "/care", seg: ["care", "groom"] },
   { emoji: "🫶", key: "nerves", href: "/care", seg: ["care", "groom"] },
   { emoji: "💃", key: "dance", href: "/care", seg: ["care", "groom"] },
+  { emoji: "📷", key: "posture", href: "/care", seg: ["care", "groom"] },
   { emoji: "📦", key: "worry", href: "/care", seg: ["care", "mind"] },
   { emoji: "🌿", key: "ground", href: "/care", seg: ["care", "mind"] },
   { emoji: "🔁", key: "reframe", href: "/care", seg: ["care", "mind"] },

@@ -3,6 +3,7 @@
 import { Safe } from "@/components/Safe";
 import { BodyScanCard } from "./BodyScan";
 import { ReframeCard } from "./Reframe";
+import { PostureCard } from "./Posture";
 import { SpeechCard } from "./Speech";
 import { GroundingCard, WorryBox } from "./Worry";
 import { TipStrip } from "./Tip";
@@ -65,6 +66,7 @@ export const CARDS: Record<Tab, { id: string; emoji: string; render: (c: Ctx) =>
     { id: "timeline", emoji: "🗓️", render: ({ left }) => <TimelineCard left={left} /> },
     { id: "speech", emoji: "🎤", render: ({ today }) => <SpeechCard today={today} /> },
     { id: "nerves", emoji: "🫶", render: ({ left }) => <NervesCard left={left} /> },
+    { id: "posture", emoji: "📷", render: () => <PostureCard /> },
     { id: "dance", emoji: "💃", render: ({ today }) => <DanceCard today={today} /> },
     { id: "letter", emoji: "💌", render: ({ today }) => <LetterCard today={today} /> },
   ],
