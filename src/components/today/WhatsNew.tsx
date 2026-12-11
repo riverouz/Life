@@ -1,12 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getPrefs, markSeen } from "@/lib/entries";
 import type { Key } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { Falcon } from "../mascot/Falcon";
-import { Sheet } from "../ui";
+import { Sheet, SheetLink } from "../ui";
 
 const ID = "whatsnew-2026-12-11";
 
@@ -74,9 +73,9 @@ export function WhatsNew() {
           <ul className="space-y-1.5">
             {ITEMS.filter((item) => item.href === g.href).map((item) => (
               <li key={item.key}>
-                <Link
+                <SheetLink
                   href={item.href}
-                  onClick={() => {
+                  onLeave={() => {
                     if (item.seg) {
                       try {
                         sessionStorage.setItem(`seg-${item.seg[0]}`, item.seg[1]);
@@ -93,7 +92,7 @@ export function WhatsNew() {
                     <span className="block text-[15px] font-bold">{t(`new.${item.key}` as Key)}</span>
                     <span className="block text-[13px] text-ink-2">{t(`new.${item.key}.sub` as Key)}</span>
                   </span>
-                </Link>
+                </SheetLink>
               </li>
             ))}
           </ul>

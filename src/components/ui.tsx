@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useI18n } from "@/lib/useI18n";
 import { Icon } from "./Icon";
 
@@ -127,6 +128,56 @@ export function Button({ variant = "primary", className = "", ...props }: BtnPro
 }
 
 /** Bottom sheet built on <dialog>: focus trap, Esc and backdrop-close for free. */
+// --- Back button closes sheets -------------------------------------------------------
+// An open sheet adds a history entry, so the phone's back button (and the browser's)
+// closes the sheet instead of leaving the page. Closing it any other way takes that entry back off.
+
+let sheetSeq = 0;
+let backPending = false;
+let afterPop: (() => void) | null = null;
+if (typeof window !== "undefined") {
+  window.addEventListener("popstate", () => {
+    backPending = false;
+    const go = afterPop;
+    afterPop = null;
+    go?.();
+  });
+}
+
+/** Take the top sheet entry off history. True if one is (or is already being) taken off. */
+function popSheetEntry(): boolean {
+  if (backPending) return true;
+  if (typeof window === "undefined" || !(window.history.state as { lifeSheet?: number } | null)?.lifeSheet) return false;
+  backPending = true;
+  window.history.back();
+  return true;
+}
+
+/** Leave a sheet for another page: take its history entry off first, then go. */
+export function leaveSheet(go: () => void) {
+  if (popSheetEntry()) afterPop = go;
+  else go();
+}
+
+/** A link inside a sheet: runs onLeave (close the sheet), then navigates once the sheet's entry is gone. */
+export function SheetLink({ href, onLeave, className, children }: { href: string; onLeave: () => void; className?: string; children: ReactNode }) {
+  const router = useRouter();
+  return (
+    <Link
+      href={href}
+      className={className}
+      onClick={(e: MouseEvent<HTMLAnchorElement>) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        e.preventDefault();
+        onLeave();
+        leaveSheet(() => router.push(href));
+      }}
+    >
+      {children}
+    </Link>
+  );
+}
+
 export function Sheet({
   open,
   onClose,
@@ -142,6 +193,33 @@ export function Sheet({
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [present, setPresent] = useState(false);
+  const onCloseRef = useRef(onClose);
+  const pushed = useRef<number | null>(null);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+  useEffect(() => {
+    if (!open) {
+      const tok = pushed.current;
+      pushed.current = null;
+      if (tok != null && (window.history.state as { lifeSheet?: number } | null)?.lifeSheet === tok) popSheetEntry();
+      return;
+    }
+    const tok = ++sheetSeq;
+    try {
+      window.history.pushState({ ...(window.history.state ?? {}), lifeSheet: tok }, "");
+      pushed.current = tok;
+    } catch {
+      return;
+    }
+    const onPop = () => {
+      if (pushed.current !== tok || (window.history.state as { lifeSheet?: number } | null)?.lifeSheet === tok) return;
+      pushed.current = null;
+      onCloseRef.current();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [open]);
   const [inView, setInView] = useState(false);
   useEffect(() => {
     const d = ref.current;

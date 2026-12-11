@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { getSettings, setDayNote, setMeal, setMood, setSleep, updateSettings } from "@/lib/actions";
 import { addDays } from "@/lib/dates";
@@ -13,7 +12,7 @@ import { MOOD_KEYS, type Key } from "@/lib/i18n";
 import { MOODS } from "@/lib/insights";
 import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
-import { Button, Sheet, vibrate } from "../ui";
+import { Button, Sheet, SheetLink, vibrate } from "../ui";
 
 // The check-in pieces of Today, each in its own sheet so the list stays a list.
 
@@ -124,10 +123,10 @@ export function MoodSheet({ open, onClose, day, mood }: { open: boolean; onClose
                   ["🎧", "help.sounds", "sleep"],
                 ] as const
               ).map(([emoji, key, seg]) => (
-                <Link
+                <SheetLink
                   key={key}
                   href="/care"
-                  onClick={() => {
+                  onLeave={() => {
                     try {
                       sessionStorage.setItem("seg-care", seg);
                     } catch {}
@@ -139,7 +138,7 @@ export function MoodSheet({ open, onClose, day, mood }: { open: boolean; onClose
                     {emoji}
                   </span>
                   {t(key)}
-                </Link>
+                </SheetLink>
               ))}
             </div>
           )}
