@@ -1421,3 +1421,9 @@ button {
     animation: none;
   }
 }
+
+/* A speech bubble sitting on a plain card rather than the night sky. */
+.card .bubble {
+  background: var(--sunken);
+  border-color: var(--line);
+}

@@ -38,6 +38,7 @@ import { DayRing } from "./DayRing";
 import { MealsSheet, MoodSheet, NoteSheet, SleepSheet, type TodaySheet } from "./TodaySheets";
 import { TodoList, type Tone, type TodoItem } from "./TodoList";
 import { ModeChips } from "../settings/ModesCard";
+import { WeddingDayCard } from "./WeddingDay";
 import { checklist, dayScore, withModes, type ChecklistConfig, type ChecklistInput, type DayFacts, type TodoBase } from "@/lib/todo";
 
 const NO_FACTS: DayFacts = { sleep: false, weight: false, water: 0, stand: 0, meals: 0, mood: false, note: false };
@@ -344,6 +345,7 @@ export function TodayScreen() {
       />
       <MilestoneOverlay left={daysBetween(today, settings.weddingDate)} prefs={prefs} ready />
       <ModeChips />
+      {daysBetween(today, settings.weddingDate) === 0 && <WeddingDayCard tz={settings.timezone || DEFAULT_TZ} />}
 
       <SaturdayCard />
 

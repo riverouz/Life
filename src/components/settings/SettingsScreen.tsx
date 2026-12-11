@@ -17,6 +17,7 @@ import { BackupSection } from "./BackupSection";
 import { WatchSection } from "./WatchSection";
 import { HabitSheet, type HabitSheetState } from "./HabitSheet";
 import { ModesCard } from "./ModesCard";
+import { FalconCard } from "./FalconCard";
 import { RemindersCard } from "../care/RemindersCard";
 import { Segments, useSegment } from "../Segments";
 
@@ -57,6 +58,7 @@ export function SettingsScreen() {
       <div key={tab} className="stage space-y-4">
         {tab === "you" && (
           <>
+            <FalconCard />
             <ModesCard />
           <Card>
             <CardTitle>{t("set.goals")}</CardTitle>

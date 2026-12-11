@@ -211,8 +211,9 @@ export function HomeHero({
 function Ticker({ wedding, tz }: { wedding: Day; tz: string }) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
-    setNow(Date.now());
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    const tick = () => setNow(Date.now());
+    tick();
+    const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
   }, []);
   if (now == null) return null;

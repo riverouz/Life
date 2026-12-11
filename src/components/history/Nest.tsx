@@ -117,7 +117,7 @@ export function Nest(props: Ins) {
   return (
     <Card>
       <CardTitle icon="🪺" tone="gold" sub={t("nest.sub", { n: earned, total: list.length })}>
-        {t("nest.title")}
+        {t("nest.title", { name: prefs.falconName.trim() || t("falcon.name") })}
       </CardTitle>
       <div className="grid grid-cols-5 gap-2">
         {list.map((b) => (
