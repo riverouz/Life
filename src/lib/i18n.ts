@@ -74,6 +74,7 @@ const COPY = {
   "unit.kg": { en: "kg", ar: "كغم" },
   "unit.cm": { en: "cm", ar: "سم" },
   "unit.min": { en: "min", ar: "دقيقة" },
+  "unit.l": { en: "L", ar: "لتر" },
   "unit.glass": { en: "glass", ar: "كاس" },
   "unit.bottle": { en: "bottle", ar: "قنينة" },
 

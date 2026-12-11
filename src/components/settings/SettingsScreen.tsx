@@ -204,7 +204,7 @@ export function SettingsScreen() {
                 min={1}
                 max={40}
                 onChange={(v) => updateSettings({ waterGoal: v })}
-                suffix={`= ${((settings.waterGoal * settings.waterUnitMl) / 1000).toFixed(1)} L`}
+                suffix={`= ${((settings.waterGoal * settings.waterUnitMl) / 1000).toFixed(1)} ${t("unit.l")}`}
               />
             </Row>
             <WaterHint kg={latestKg ?? settings.startWeightKg} goal={settings.waterGoal} unitMl={settings.waterUnitMl} bottle={settings.waterUnit === "bottle"} />

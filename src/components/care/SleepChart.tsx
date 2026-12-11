@@ -36,7 +36,7 @@ export function SleepChart({ today }: { today: Day }) {
                 <span
                   className={`sleep-bar${h > 0 ? (good ? " sleep-good" : " sleep-short") : ""}`}
                   style={{ height: h > 0 ? `${(Math.min(h, TOP) / TOP) * 100}%` : "4%", animationDelay: `${i * 25}ms` }}
-                  title={h > 0 ? `${formatDay(d, { weekday: "short", day: "numeric" })} · ${h} h` : undefined}
+                  title={h > 0 ? `${formatDay(d, { weekday: "short", day: "numeric" })} · ${t("week.sleepVal", { n: h })}` : undefined}
                 />
               </span>
             );

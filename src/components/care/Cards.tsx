@@ -129,7 +129,7 @@ export function WindDownCard({ today, left }: { today: Day; left: number }) {
           <p>
             <span className="text-ink-3">{t("wind.last")} </span>
             <span className="figure font-extrabold text-sleep">{t("wind.score", { n: sleepScore(last) })}</span>
-            <span className="text-ink-3"> · {last} h</span>
+            <span className="text-ink-3"> · {t("week.sleepVal", { n: last })}</span>
           </p>
         ) : (
           <p className="text-ink-3">{t("wind.noSleep")}</p>
