@@ -56,3 +56,9 @@ The owner wants Life to feel alive and interactive, not a page to read. Keep bui
 - Finishing something sends a gold spark to Saqr and he reacts when it lands (`lib/spark.ts flySpark`, WAAPI, transform and opacity only).
 - Performance rules for every new screen: animate only transform and opacity; at most one continuous loop on screen (Saqr's breathing), paused when the sky is off screen or the app is hidden (`data-away`); no backdrop-filter (the dock had an inline one, removed), no filter or blur; respect reduced motion (rules at the end of `globals.css`).
 - Next for this direction: bring the same feel to Progress, Workout, Body and Care (bold tiles, hold or swipe in place of plain buttons, Saqr reacting), and fewer elements per screen.
+
+## Design direction: cinema (Dec 12)
+User picked "bold and cinematic". Every tab opens on a full-bleed scene: lit backdrop per tab (`data-scene`), a ghost chapter number, Saqr lit from behind, one huge condensed figure (Archivo, `--font-figure`), a short unit line. Arabic titles stay in Readex Pro.
+- Styles: `src/app/cinema.css` (loaded after globals.css). Helpers: `src/lib/cinema.ts`. Components: `src/components/cinema/` (CountUp, LogFlash, TitleSequence). Scene header is `PageHeader` in `ui.tsx` (props `figure`, `unit`, `scene`, `mood`, `chapterNo`).
+- Motion: opening titles once a day on Today (skipped in quiet mode, reduced motion, before onboarding; tap to skip), a curtain wipe between tabs (PageEnter), a light sweep or flare on every log (LogFlash, listens to FALCON_EVENT), lower-third toasts, a lit dock beam under the active tab, scroll parallax via `animation-timeline` inside `@supports`.
+- Rules kept: transform/opacity only, no blur/backdrop-filter, reduced motion hides curtain/flash/titles. First paint is #040309.
