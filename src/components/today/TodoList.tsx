@@ -219,7 +219,7 @@ function Row({
           shownDone ? "text-ink-3 line-through decoration-2 decoration-accent/60" : ""
         }`}
       >
-        {item.title}
+        <bdi>{item.title}</bdi>
       </span>
       {item.sub && <span className={`line-clamp-2 block text-sm ${shownDone ? "text-ink-3" : TONE[item.tone ?? "muted"]}`}>{item.sub}</span>}
     </span>
