@@ -13,6 +13,9 @@ import { JOURNAL_TAGS } from "@/lib/report";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle } from "../ui";
 
+/** A different question each day, as the hint in the empty box. */
+const PROMPTS = ["journal.ph", "journal.p1", "journal.p2", "journal.p3", "journal.p4", "journal.p5", "journal.p6", "journal.p7"] as const;
+
 /** Mood, a few tags and a line or two. The chart shows the last two weeks of moods. */
 export function JournalCard({ today }: { today: Day }) {
   const { t } = useI18n();
@@ -79,7 +82,7 @@ export function JournalCard({ today }: { today: Day }) {
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value.slice(0, 400))}
-        placeholder={t("journal.ph")}
+        placeholder={t(PROMPTS[Number(today.replaceAll("-", "")) % PROMPTS.length])}
         rows={2}
         className="mt-3 w-full resize-none rounded-2xl border border-line bg-sunken p-3 text-[16px] outline-none focus:border-mood"
       />
