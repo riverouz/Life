@@ -23,7 +23,7 @@ export function BottomNav() {
 
   return (
     <nav aria-label={t("a11y.nav")} className="dock">
-      <div className="dock-bar" style={{ backdropFilter: "blur(18px) saturate(1.4)", WebkitBackdropFilter: "blur(18px) saturate(1.4)" }}>
+      <div className="dock-bar">
         <span className="dock-pill" style={{ transform: `translateX(${shift}%)`, opacity: found < 0 ? 0 : 1 }} />
         {TABS.map((tab) => {
           const active = path === tab.href;

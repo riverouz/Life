@@ -1,51 +1,57 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { toast } from "@/lib/toast";
 import { formatDay, type Day } from "@/lib/dates";
-import type { Key } from "@/lib/i18n";
-import { groupByPart, isLate, partNow, splitTodos, type DayPart, type TodoBase } from "@/lib/todo";
+import { vibrate } from "@/lib/haptics";
+import { groupByPart, isLate, partNow, splitTodos, type TodoBase, type TodoKind } from "@/lib/todo";
 import { useI18n } from "@/lib/useI18n";
 import { Icon } from "../Icon";
-import { Card, CardTitle, TONE_FILL, TONE_TILE, type Tone as AreaTone } from "../ui";
-import type { TodoKind } from "@/lib/todo";
 
-/** Each kind of row wears its area's color. */
-const KIND_TONE: Record<TodoKind, AreaTone> = {
-  sleep: "sleep",
-  weight: "body",
-  habit: "accent",
-  supp: "gold",
-  workout: "move",
-  water: "water",
-  stand: "move",
-  meals: "food",
-  mood: "mood",
-  note: "mind",
+/** Each kind of tile wears its area's colour. */
+const KIND_HUE: Record<TodoKind, string> = {
+  sleep: "var(--c-sleep)",
+  weight: "var(--c-body)",
+  habit: "var(--accent)",
+  supp: "var(--gold)",
+  workout: "var(--c-move)",
+  water: "var(--c-water)",
+  stand: "var(--c-move)",
+  meals: "var(--c-food)",
+  mood: "var(--c-mood)",
+  note: "var(--c-mind)",
 };
 
 export type Tone = "accent" | "muted" | "warm" | "rose";
-const TONE: Record<Tone, string> = { accent: "text-accent", muted: "text-ink-3", warm: "text-warm", rose: "text-rose" };
 
 export interface TodoItem extends TodoBase {
   emoji: string;
   title: string;
   sub?: string | null;
   tone?: Tone;
-  /** Tick it (or, for a count, add one). */
-  onTap: () => void;
+  /** Tick it (or, for a count, add one). Gets the tile so a spark can fly from it. */
+  onTap: (from?: HTMLElement) => void;
   /** A second tap, such as copying the last workout onto today. */
   side?: { label: string; onTap: () => void };
-  /** Running counts (water, stands) get − and + instead of a single tick. */
-  counter?: { onMinus: () => void; canMinus: boolean; minusLabel: string; plusLabel: string };
+  /** Running counts (water, stands): tap adds one, a sideways swipe takes one back. */
+  counter?: { onMinus: () => void; canMinus: boolean; minusLabel: string; plusLabel: string; frac?: number };
 }
 
-/** How long a fresh tick stays put (so you see it land) before it drops into Done. */
-const LINGER_MS = 700;
-const SHOW_DONE_KEY = "life-todo-show-done";
+/** How long a fresh tick stays put (so you see it land) before it moves to the shelf. */
+const LINGER_MS = 650;
+/** How long you hold a habit to finish it. */
+const HOLD_MS = 420;
+const HINT_KEY = "life-hold-hint";
 
-const PART_KEY: Record<DayPart, Key> = { morning: "todo.part.morning", day: "todo.part.day", evening: "todo.part.evening" };
+/** Habits and supplements are held to finish; everything else is a tap. */
+function holds(item: TodoItem) {
+  return (item.kind === "habit" || item.kind === "supp") && !item.counter;
+}
 
+/**
+ * Today as a deck of bold tiles. The next thing up is wide, the rest sit two by two,
+ * and finished ones turn into gold coins on a shelf. Habits fill as you hold them.
+ */
 export function TodoList({
   items,
   nowHHMM,
@@ -64,24 +70,8 @@ export function TodoList({
 }) {
   const { t } = useI18n();
   const [lingering, setLingering] = useState<ReadonlySet<string>>(new Set());
-  // Remembered across visits: some like to see what's done, some like it out of the way.
-  const [showDone, setShowDone] = useState(() => {
-    try {
-      return localStorage.getItem(SHOW_DONE_KEY) !== "0";
-    } catch {
-      return true;
-    }
-  });
-  const toggleDone = () => {
-    setShowDone((v) => {
-      try {
-        localStorage.setItem(SHOW_DONE_KEY, v ? "0" : "1");
-      } catch {}
-      return !v;
-    });
-  };
 
-  const tap = (item: TodoItem) => {
+  const fire = (item: TodoItem, el?: HTMLElement) => {
     if (!item.done) {
       setLingering((s) => new Set(s).add(item.key));
       window.setTimeout(
@@ -94,17 +84,21 @@ export function TodoList({
         LINGER_MS,
       );
     }
-    item.onTap();
+    item.onTap(el);
   };
 
-  const { open, done } = splitTodos(items.map((i) => (lingering.has(i.key) ? { ...i, done: false, shownDone: i.done } : i)));
-  const groups = groupByPart(open);
+  const shown = items.map((i) => (lingering.has(i.key) ? { ...i, done: false, shownDone: i.done } : i));
+  const { open, done } = splitTodos(shown);
+  // The next thing to do: the first open one in the part of the day we're in, else the first open one.
   const now = partNow(hour);
+  const ordered = groupByPart(open).flatMap((g) => g.items);
+  const lead = ordered.find((i) => groupByPart([i])[0]?.part === now) ?? ordered[0];
+  const rest = ordered.filter((i) => i !== lead);
   const total = items.length;
   const finished = items.filter((i) => i.done).length;
   const allDone = total > 0 && finished === total;
 
-  // Cheer the moment the last row gets ticked (not when you open an already-finished day).
+  // Cheer the moment the last one gets finished (not when you open an already-finished day).
   const wasAllDone = useRef<boolean | null>(null);
   useEffect(() => {
     if (wasAllDone.current === false && allDone) toast("🎉", t("todo.cheer"), 3200);
@@ -112,175 +106,254 @@ export function TodoList({
   }, [allDone, t]);
 
   return (
-    <Card id="todo">
-      <CardTitle
-        right={
-          <span className="tabular text-sm font-semibold text-ink-2">
-            {finished}/{total}
-          </span>
-        }
-      >
-        {t("todo.title")}
-      </CardTitle>
-      <div className="mb-3 h-2.5 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-valuenow={finished} aria-valuemin={0} aria-valuemax={total} aria-label={t("todo.title")}>
-        <div className="journey-fill h-full rounded-full" style={{ width: `${total ? (finished / total) * 100 : 0}%` }} />
-      </div>
+    <section id="todo" aria-label={t("todo.title")} className="deck">
+      <header className="mb-3 flex items-baseline justify-between px-1">
+        <h2 className="text-[1.35rem] font-extrabold tracking-tight">{t("todo.title")}</h2>
+        <span className="figure tabular text-[1.35rem] font-extrabold">
+          <span className="text-accent">{finished}</span>
+          <span className="text-ink-3">/{total}</span>
+        </span>
+      </header>
 
       {open.length === 0 ? (
-        <p className="py-2 text-[15px] font-semibold text-accent">{t("todo.allDone")}</p>
+        <p className="deck-done-line">{t("todo.allDone")}</p>
       ) : (
-        groups.map((g) => {
-          const current = g.part === now;
-          return (
-          <section key={g.part} aria-label={t(PART_KEY[g.part])} className={current ? "now-panel" : undefined}>
-            {groups.length > 1 && (
-              <h3 className="mt-2.5 mb-1 flex items-center gap-1.5 px-2 text-[13px] font-bold text-ink-2">
-                {t(PART_KEY[g.part])}
-                {current && <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold text-accent-ink normal-case">{t("todo.now")}</span>}
-              </h3>
-            )}
-            <ul>
-              {g.items.map((item, index) => (
-                <Row
-                  key={item.key}
-                  item={item}
-                  shownDone={(item as { shownDone?: boolean }).shownDone ?? item.done}
-                  late={isLate(item, nowHHMM)}
-                  featured={current && index === 0}
-                  onTap={() => tap(item)}
-                />
-              ))}
-            </ul>
-          </section>
-          );
-        })
+        <ul className="grid grid-cols-2 gap-2.5">
+          {lead && <Tile key={lead.key} item={lead} wide late={isLate(lead, nowHHMM)} onFire={(el) => fire(lead, el)} />}
+          {rest.map((item) => (
+            <Tile key={item.key} item={item} late={isLate(item, nowHHMM)} onFire={(el) => fire(item, el)} />
+          ))}
+        </ul>
       )}
 
       {done.length > 0 && (
-        <>
-          <button
-            type="button"
-            onClick={toggleDone}
-            aria-expanded={showDone}
-            className="press mt-2 flex min-h-10 w-full items-center gap-1 px-1 text-[13px] font-bold text-ink-3"
-          >
-            {t("todo.doneN", { n: done.length })}
-            <Icon name={showDone ? "up" : "down"} className="size-4" />
-          </button>
-          {showDone && (
-            <ul className="-mx-2">
-              {done.map((item) => (
-                <Row key={item.key} item={item} shownDone late={false} onTap={() => tap(item)} />
-              ))}
-            </ul>
-          )}
-        </>
+        <div className="mt-4">
+          <p className="mb-2 px-1 text-[13px] font-bold text-ink-3">{t("todo.doneN", { n: done.length })}</p>
+          <ul className="flex flex-wrap gap-2">
+            {done.map((item) => (
+              <Coin key={item.key} item={item} onFire={(el) => fire(item, el)} />
+            ))}
+          </ul>
+        </div>
       )}
 
       {notToday && <p className="mt-3 px-1 text-sm text-ink-3">{notToday}</p>}
 
       <WeekStrip week={week} today={today} />
-    </Card>
+    </section>
   );
 }
 
-function Row({
-  item,
-  shownDone,
-  late,
-  featured,
-  onTap,
-}: {
-  item: TodoItem;
-  shownDone: boolean;
-  late: boolean;
-  featured?: boolean;
-  onTap: () => void;
-}) {
-  // Animate only ticks that happen while you watch, not rows that load already done.
-  const [loadedDone] = useState(shownDone);
-  const pop = shownDone && !loadedDone;
+/**
+ * Press handling shared by tiles and coins: hold to finish (with a fill you can feel),
+ * tap for everything else, and a sideways swipe to take one back on a count.
+ */
+function usePress(item: TodoItem, onFire: (el: HTMLElement) => void) {
+  const { t } = useI18n();
+  const ref = useRef<HTMLButtonElement>(null);
+  const [holding, setHolding] = useState(false);
+  const [pop, setPop] = useState(0);
+  const [nudge, setNudge] = useState(0);
+  const timer = useRef<number | undefined>(undefined);
+  const start = useRef<{ x: number; y: number; at: number } | null>(null);
+  const fired = useRef(false);
+  const lastDown = useRef(0);
+  const hold = holds(item);
 
-  const box = (
-    <span
-      className={`mark grid shrink-0 place-items-center rounded-full border-2 ${featured ? "size-9" : "size-8"} ${
-        shownDone ? "border-accent bg-accent text-accent-ink" : late ? "border-warm text-transparent" : "border-line text-transparent"
-      }${pop ? " check-pop check-burst" : ""}`}
-      aria-hidden
-    >
-      <Icon name="check" draw={shownDone} className="size-4" />
-    </span>
-  );
+  useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  const text = (
-    <span className="min-w-0 flex-1">
-      <span
-        className={`block leading-snug font-semibold transition-colors ${featured ? "text-[18px]" : "text-[16px]"} ${
-          shownDone ? "text-ink-3 line-through decoration-2 decoration-accent/60" : ""
-        }`}
-      >
-        <bdi>{item.title}</bdi>
-      </span>
-      {item.sub && <span className={`line-clamp-2 block text-sm ${shownDone ? "text-ink-3" : TONE[item.tone ?? "muted"]}`}>{item.sub}</span>}
-    </span>
-  );
+  const finish = () => {
+    const el = ref.current;
+    setHolding(false);
+    setPop((n) => n + 1);
+    vibrate(item.done ? "tick" : "done");
+    if (el) onFire(el);
+  };
 
-  const emoji = (
-    <span className={`grid shrink-0 place-items-center rounded-xl ${TONE_TILE[KIND_TONE[item.kind]]} ${featured ? "size-12 text-2xl" : "size-10 text-xl"} ${shownDone ? "opacity-60 saturate-50" : ""}`} aria-hidden>
-      {item.emoji}
-    </span>
-  );
+  const cancel = () => {
+    window.clearTimeout(timer.current);
+    setHolding(false);
+  };
 
-  if (item.counter) {
-    const c = item.counter;
-    return (
-      <li className={`todo-row flex items-center gap-1 rounded-2xl px-2${shownDone ? " todo-row-done" : ""}${featured ? " row-next" : ""}${late ? " row-late" : ""}${pop ? " habit-sweep" : ""}`}>
-        <button type="button" onClick={onTap} aria-label={c.plusLabel} className={`press flex min-w-0 flex-1 items-center gap-3 py-1 text-start ${featured ? "min-h-[4.75rem]" : "min-h-[4.25rem]"}`}>
-          {box}
-          {emoji}
-          {text}
-        </button>
-        <button
-          type="button"
-          onClick={c.onMinus}
-          disabled={!c.canMinus}
-          aria-label={c.minusLabel}
-          className="press grid size-10 shrink-0 place-items-center rounded-xl bg-sunken text-ink-2 disabled:opacity-30"
-        >
-          <Icon name="minus" className="size-4" />
-        </button>
-        <button
-          type="button"
-          onClick={onTap}
-          aria-label={c.plusLabel}
-          className={`press grid size-10 shrink-0 place-items-center rounded-xl on-fill ${TONE_FILL[KIND_TONE[item.kind]]}`}
-        >
-          <Icon name="plus" className="size-4" />
-        </button>
-      </li>
-    );
-  }
+  const onPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0) return;
+    lastDown.current = Date.now();
+    start.current = { x: e.clientX, y: e.clientY, at: Date.now() };
+    fired.current = false;
+    if (!hold) return;
+    vibrate("tick");
+    setHolding(true);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      fired.current = true;
+      finish();
+    }, HOLD_MS);
+  };
+
+  const onPointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const s = start.current;
+    if (!s) return;
+    const dx = e.clientX - s.x;
+    const dy = e.clientY - s.y;
+    if (hold && Math.hypot(dx, dy) > 12) {
+      cancel();
+      start.current = null;
+    }
+    // A sideways swipe on a count pours one back out.
+    if (item.counter && Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      start.current = null;
+      fired.current = true;
+      if (item.counter.canMinus) {
+        vibrate("tick");
+        setNudge((n) => n + 1);
+        item.counter.onMinus();
+      }
+    }
+  };
+
+  const onPointerUp = () => {
+    const s = start.current;
+    start.current = null;
+    if (!hold) return;
+    if (fired.current) return;
+    cancel();
+    fired.current = true;
+    // A quick tap on a habit: a wobble, and (twice ever) a word on how it works.
+    if (s && Date.now() - s.at < 300) {
+      setNudge((n) => n + 1);
+      try {
+        const n = Number(localStorage.getItem(HINT_KEY) ?? "0");
+        if (n < 2) {
+          localStorage.setItem(HINT_KEY, String(n + 1));
+          toast("✋", t("today.holdHint"));
+        }
+      } catch {}
+    }
+  };
+
+  const onClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (hold) {
+      // Keyboard, switch access and screen readers have no hold: their click finishes straight away.
+      if (e.detail === 0 || Date.now() - lastDown.current > 1500) finish();
+      return;
+    }
+    if (fired.current) {
+      fired.current = false;
+      return;
+    }
+    vibrate(item.counter ? "tap" : "tick");
+    setPop((n) => n + 1);
+    onFire(e.currentTarget);
+  };
+
+  return {
+    ref,
+    holding,
+    pop,
+    nudge,
+    props: {
+      ref,
+      onPointerDown,
+      onPointerMove,
+      onPointerUp,
+      onPointerCancel: () => {
+        start.current = null;
+        cancel();
+      },
+      onPointerLeave: () => {
+        if (hold && !fired.current) cancel();
+      },
+      onClick,
+      onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+    },
+  };
+}
+
+function Tile({ item, wide = false, late, onFire }: { item: TodoItem; wide?: boolean; late: boolean; onFire: (el: HTMLElement) => void }) {
+  const { t } = useI18n();
+  const shownDone = (item as { shownDone?: boolean }).shownDone ?? item.done;
+  const p = usePress(item, onFire);
+  const hold = holds(item);
+  const level = item.counter ? Math.min(1, Math.max(0, item.counter.frac ?? 0)) : 0;
+  const style = { "--hue": KIND_HUE[item.kind], "--level": String(level) } as CSSProperties;
+  const label = hold ? `${item.title}. ${t(shownDone ? "today.holdUndo" : "today.holdHint")}` : item.counter ? `${item.title}. ${item.counter.plusLabel}` : item.title;
 
   return (
-    <li className={`todo-row flex items-center gap-1 rounded-2xl px-2${shownDone ? " todo-row-done" : ""}${featured ? " row-next" : ""}${late ? " row-late" : ""}${pop ? " habit-sweep" : ""}`}>
+    <li className={wide ? "col-span-2" : undefined}>
+      <div className="relative">
+        <button
+          type="button"
+          {...p.props}
+          aria-label={label}
+          aria-pressed={hold ? shownDone : undefined}
+          className={`tile${wide ? " tile-wide" : ""}`}
+          data-holding={p.holding ? "1" : "0"}
+          data-done={shownDone ? "1" : "0"}
+          data-late={late ? "1" : "0"}
+          data-count={item.counter ? "1" : "0"}
+          style={style}
+        >
+          {item.counter && <span className="tile-liquid" aria-hidden />}
+          {hold && <span className="tile-fill" aria-hidden />}
+          <span key={`p${p.pop}`} className={`tile-body${p.pop ? " tile-pop" : ""}`}>
+            <span key={`n${p.nudge}`} className={`tile-top${p.nudge ? " tile-nudge" : ""}`}>
+              <span className="tile-emoji" aria-hidden>
+                {item.emoji}
+              </span>
+              {shownDone ? (
+                <span className="tile-check" aria-hidden>
+                  <Icon name="check" draw className="size-4" />
+                </span>
+              ) : item.time ? (
+                <span className="tile-time tabular">{item.time}</span>
+              ) : item.counter ? (
+                <span className="tile-plus" aria-hidden>
+                  <Icon name="plus" className="size-4" />
+                </span>
+              ) : null}
+            </span>
+            <span className="tile-title">
+              <bdi>{item.title}</bdi>
+            </span>
+            {item.sub && <span className="tile-sub">{item.sub}</span>}
+          </span>
+        </button>
+        {item.counter && (
+          <button type="button" className="sr-only" onClick={item.counter.onMinus} disabled={!item.counter.canMinus}>
+            {item.counter.minusLabel}
+          </button>
+        )}
+        {item.side && !shownDone && (
+          <button type="button" onClick={item.side.onTap} className="tile-side press">
+            {item.side.label}
+          </button>
+        )}
+      </div>
+    </li>
+  );
+}
+
+/** A finished item: a gold coin. Hold a habit's coin to undo it; tap the others to open them. */
+function Coin({ item, onFire }: { item: TodoItem; onFire: (el: HTMLElement) => void }) {
+  const { t } = useI18n();
+  const p = usePress(item, onFire);
+  const hold = holds(item);
+  return (
+    <li>
       <button
         type="button"
-        onClick={onTap}
-        aria-pressed={shownDone}
-        className={`press flex min-w-0 flex-1 items-center gap-3 py-1 text-start ${featured ? "min-h-[4.75rem]" : "min-h-[4.25rem]"}`}
+        {...p.props}
+        className="coin"
+        data-holding={p.holding ? "1" : "0"}
+        aria-label={hold ? `${item.title}. ${t("today.holdUndo")}` : item.title}
+        aria-pressed={hold ? true : undefined}
+        title={item.title}
       >
-        {box}
-        {emoji}
-        {text}
-        {item.time && (
-          <span className={`tabular shrink-0 text-sm font-semibold ${shownDone ? "text-ink-3" : late ? "text-warm" : "text-ink-2"}`}>{item.time}</span>
-        )}
+        {hold && <span className="coin-drain" aria-hidden />}
+        <span key={`n${p.nudge}`} className={p.nudge ? "tile-nudge" : undefined} aria-hidden>
+          {item.emoji}
+        </span>
       </button>
-      {item.side && !shownDone && (
-        <button type="button" onClick={item.side.onTap} className="press min-h-10 shrink-0 rounded-xl bg-accent px-3 text-sm font-semibold text-accent-ink">
-          {item.side.label}
-        </button>
-      )}
     </li>
   );
 }
@@ -295,7 +368,7 @@ function WeekStrip({ week, today }: { week: { day: Day; score: number | null; gy
   if (!past.length) return null;
   const pct = Math.round((past.reduce((sum, w) => sum + (w.score ?? 0), 0) / past.length) * 100);
   return (
-    <div className="mt-4 border-t border-line pt-3">
+    <div className="mt-5">
       <p className="mb-2 px-1 text-[13px] font-bold text-ink-2">{t("todo.week", { p: pct })}</p>
       <ol className="grid grid-cols-7 gap-1">
         {week.map((w) => {
@@ -304,7 +377,7 @@ function WeekStrip({ week, today }: { week: { day: Day; score: number | null; gy
           return (
             <li
               key={w.day}
-              className={`flex flex-col items-center gap-1 rounded-2xl py-1.5 ${isToday ? "bg-accent text-accent-ink shadow-[0_8px_16px_rgb(243_194_90/0.3)]" : ""} ${
+              className={`flex flex-col items-center gap-1 rounded-2xl py-1.5 ${isToday ? "bg-accent text-accent-ink" : ""} ${
                 w.gym === false && !isToday ? "opacity-40" : ""
               }`}
               aria-label={p == null ? formatDay(w.day, { weekday: "long" }) : t("todo.dayPct", { day: formatDay(w.day, { weekday: "long" }), p })}
@@ -322,15 +395,11 @@ function WeekStrip({ week, today }: { week: { day: Day; score: number | null; gy
                     strokeLinecap="round"
                     strokeDasharray={RING_C}
                     strokeDashoffset={RING_C * (1 - w.score)}
-                    className="water-ring"
                   />
                 )}
                 {w.score === 1 && <circle cx="16" cy="16" r="6" fill={isToday ? "#f4faf7" : "var(--accent)"} />}
               </svg>
-              <span className={`text-[11px] font-semibold ${isToday ? "text-accent-ink" : "text-ink-3"}`}>
-                {formatDay(w.day, { weekday: "narrow" })}
-              </span>
-              <span className={`size-1.5 rounded-full ${w.gym === false ? "bg-transparent" : isToday ? "bg-white" : "bg-accent"}`} aria-hidden />
+              <span className={`text-[11px] font-semibold ${isToday ? "text-accent-ink" : "text-ink-3"}`}>{formatDay(w.day, { weekday: "narrow" })}</span>
             </li>
           );
         })}

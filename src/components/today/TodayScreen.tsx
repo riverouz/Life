@@ -13,7 +13,7 @@ import { isDue, scheduleOf } from "@/lib/schedule";
 import { dayIsAway, habitStats, type HabitStats } from "@/lib/streaks";
 import { displayName, greetingKey, MOOD_KEYS, type Key } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
-import { falconReact } from "@/lib/mascot";
+import { flySpark } from "@/lib/spark";
 import { chime } from "@/lib/chime";
 import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
@@ -24,7 +24,7 @@ import { BedtimeNudge } from "./BedtimeNudge";
 import { TomorrowCard } from "./TomorrowCard";
 import { HeavyDaysCard } from "./HeavyDays";
 import { WHATS_NEW_ID, WhatsNew } from "./WhatsNew";
-import { Card, CardTitle, Skeleton, vibrate } from "../ui";
+import { Card, CardTitle, Skeleton } from "../ui";
 
 const TONE: Record<HabitStats["status"], Tone> = {
   "done-today": "accent",
@@ -43,7 +43,6 @@ import { SaturdayCard } from "./SaturdayCard";
 import { HomeHero } from "./HomeHero";
 import { WeeklyReport } from "../care/WeeklyReport";
 import { MilestoneOverlay } from "./MilestoneOverlay";
-import { DayRing } from "./DayRing";
 import { MealsSheet, MoodSheet, NoteSheet, SleepSheet, type TodaySheet } from "./TodaySheets";
 import { TodoList, type Tone, type TodoItem } from "./TodoList";
 import { ModeChips } from "../settings/ModesCard";
@@ -59,11 +58,6 @@ import { occasionOf } from "@/lib/hijri";
 import { waterBehind } from "@/lib/waterGoal";
 
 const NO_FACTS: DayFacts = { sleep: false, weight: false, water: 0, stand: 0, meals: 0, mood: false, note: false };
-
-function isEvening(tz: string) {
-  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: tz }).format(new Date()));
-  return hour >= 17 || hour < 5;
-}
 
 /** "Good morning" becomes "Good morning, Mohammed" once a name is set. A question keeps its mark at the end. */
 function withName(greeting: string, name: string, lang: string) {
@@ -125,8 +119,7 @@ export function TodayScreen() {
   const todayWeight = weights.find((w) => w.day === today);
   const latest = weights.at(-1);
 
-  const toggle = async (id: string, day: Day) => {
-    vibrate();
+  const toggle = async (id: string, day: Day, from?: HTMLElement) => {
     const wasDone = daysFor(id).has(day);
     const nowDone = await toggleHabit(id, day);
     const habit = lists.habits.find((h) => h.id === id);
@@ -141,17 +134,15 @@ export function TodayScreen() {
     if (c) toast(c.emoji, c.text);
     const all = doneCount + 1 === total && total > 0;
     if (all) chime();
-    falconReact(all ? "all" : "tick");
+    flySpark(from, all ? "all" : "tick");
   };
 
-  const evening = isEvening(settings.timezone || DEFAULT_TZ);
   const sleepFromWatch = watchDay?.sleep != null && watchDay.sleep === checkin.sleep;
   const waterCount = water?.count ?? 0;
   const standCount = stand?.count ?? 0;
   const unit = settings.waterUnit === "glass" ? t("unit.glass") : t("unit.bottle");
-  const addGlass = (d: number) => {
-    vibrate(d < 0 ? "tick" : "tap");
-    if (d > 0) falconReact("water");
+  const addGlass = (d: number, from?: HTMLElement) => {
+    if (d > 0) flySpark(from, "water");
     void (async () => {
       const after = await addWater(today, d);
       if (after === waterCount) return;
@@ -160,9 +151,8 @@ export function TodayScreen() {
       });
     })();
   };
-  const addStandUp = (d: number) => {
-    vibrate(d > 0 ? "tap" : "tick");
-    if (d > 0) falconReact("stand");
+  const addStandUp = (d: number, from?: HTMLElement) => {
+    if (d > 0) flySpark(from, "stand");
     void (async () => {
       const after = await addStand(today, d);
       if (after === standCount) return;
@@ -272,12 +262,12 @@ export function TodayScreen() {
           // Only a running streak earns words under a habit.
           sub: stats.current > 1 ? `🔥 ${stats.current}` : null,
           tone: row.done ? "accent" : TONE[stats.status],
-          onTap: () => toggle(h.id, today),
+          onTap: (el) => toggle(h.id, today, el),
         };
       }
       case "supp": {
         const s = habitById.get(row.key)!;
-        return { ...row, emoji: s.emoji, title: displayName(s.name, lang), sub: null, onTap: () => toggle(s.id, today) };
+        return { ...row, emoji: s.emoji, title: displayName(s.name, lang), sub: null, onTap: (el) => toggle(s.id, today, el) };
       }
       case "workout": {
         const previous = lastSessionBefore(sets, today);
@@ -314,8 +304,8 @@ export function TodayScreen() {
             ...(behind ? [t("todo.waterBehind", { n: behind })] : []),
           ].join(" · "),
           tone: "accent",
-          onTap: () => addGlass(1),
-          counter: { onMinus: () => addGlass(-1), canMinus: waterCount > 0, minusLabel: t("water.remove", { unit }), plusLabel: t("water.add", { unit }) },
+          onTap: (el) => addGlass(1, el),
+          counter: { onMinus: () => addGlass(-1), canMinus: waterCount > 0, minusLabel: t("water.remove", { unit }), plusLabel: t("water.add", { unit }), frac: settings.waterGoal ? waterCount / settings.waterGoal : 0 },
         };
       }
       case "stand":
@@ -325,8 +315,8 @@ export function TodayScreen() {
           title: t("todo.stand", { n: cfg.standGoal }),
           sub: t("todo.standSub", { n: standCount, goal: cfg.standGoal }),
           tone: "accent",
-          onTap: () => addStandUp(1),
-          counter: { onMinus: () => addStandUp(-1), canMinus: standCount > 0, minusLabel: t("stand.remove"), plusLabel: t("stand.add") },
+          onTap: (el) => addStandUp(1, el),
+          counter: { onMinus: () => addStandUp(-1), canMinus: standCount > 0, minusLabel: t("stand.remove"), plusLabel: t("stand.add"), frac: standCount / cfg.standGoal },
         };
       case "meals":
         return {
@@ -375,7 +365,7 @@ export function TodayScreen() {
         latestKg={latest?.weightKg}
         greeting={withName(t(occasion ? (`greet.${occasion}` as Key) : greetingKey(hourIn(settings.timezone || DEFAULT_TZ))), prefs.myName, lang)}
         dateLabel={formatDay(today, { weekday: "long", day: "numeric", month: "long" })}
-        ring={<DayRing done={closed} total={todos.length} label={t(evening ? "close.evening" : "todo.title")} onDark />}
+        stars={todos.map((i) => i.done)}
         sleep={checkin.sleep}
         water={waterCount}
         sinceWeigh={latest ? daysBetween(latest.day, today) : null}

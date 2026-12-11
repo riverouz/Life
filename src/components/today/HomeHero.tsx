@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Settings } from "@/lib/db";
-import { daysBetween, DEFAULT_TZ, formatDay, zonedTime, type Day } from "@/lib/dates";
-import { COUNT_UNITS, countIn, falconOutfit, isFinalWeek, milestoneMarks, weightPlan } from "@/lib/journey";
+import { daysBetween, DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
+import { COUNT_UNITS, countIn, falconOutfit, isFinalWeek, weightPlan } from "@/lib/journey";
 import { vibrate } from "@/lib/haptics";
 import { countWords, type Key } from "@/lib/i18n";
 import { hijriShort, occasionOf } from "@/lib/hijri";
@@ -24,7 +24,37 @@ interface Bubble {
   hop: number;
 }
 
-/** The top of Today: the date, the countdown, the falcon, the road, and the weight plan. */
+export type Sky = "dawn" | "day" | "dusk" | "night";
+
+/** The sky follows the clock: a warm horizon at dawn and dusk, blue by day, stars at night. */
+export function skyAt(hour: number): Sky {
+  if (hour >= 5 && hour < 8) return "dawn";
+  if (hour >= 8 && hour < 16) return "day";
+  if (hour >= 16 && hour < 19) return "dusk";
+  return "night";
+}
+
+/** Where the sun (6 to 18) or the moon (18 to 6) sits on its arc, in percent of the scene. */
+export function bodyAt(hour: number, minute = 30): { sun: boolean; x: number; y: number } {
+  const h = hour + minute / 60;
+  const sun = h >= 6 && h < 18;
+  const t = sun ? (h - 6) / 12 : ((h + 6) % 24) / 12;
+  return { sun, x: 8 + 84 * t, y: 62 - 50 * Math.sin(Math.PI * t) };
+}
+
+/** One star per item on today's list, on an arc over Saqr. Pure, so it can be tested. */
+export function constellation(n: number): { x: number; y: number }[] {
+  return Array.from({ length: n }, (_, i) => {
+    const t = n === 1 ? 0.5 : i / (n - 1);
+    const jitter = ((i * 37) % 11) - 5;
+    return { x: Math.round(24 + 312 * t), y: Math.round(96 - 70 * Math.sin(Math.PI * t) + jitter) };
+  });
+}
+
+/**
+ * The top of Today: a living sky. It follows the clock, lights one star for each thing
+ * you finish, glows warmer as the day fills up, and Saqr sits on the horizon reacting to you.
+ */
 export function HomeHero({
   settings,
   prefs,
@@ -34,7 +64,7 @@ export function HomeHero({
   latestKg,
   greeting,
   dateLabel,
-  ring,
+  stars = [],
   sleep = null,
   water = 0,
   sinceWeigh = null,
@@ -48,7 +78,10 @@ export function HomeHero({
   latestKg?: number;
   greeting: string;
   dateLabel: string;
-  ring: ReactNode;
+  /** Kept for older callers; the sky shows progress as stars now. */
+  ring?: ReactNode;
+  /** One entry per item on today's list: true once it's done. */
+  stars?: boolean[];
   /** Last night's hours, if logged. */
   sleep?: number | null;
   /** Today's water count. */
@@ -56,11 +89,10 @@ export function HomeHero({
   /** Days since the last weigh-in, null with none. */
   sinceWeigh?: number | null;
 }) {
-  const { t, lang } = useI18n();
+  const { t, lang, dir } = useI18n();
   const left = daysBetween(today, settings.weddingDate);
   const span = Math.max(1, daysBetween(settings.journeyStart, settings.weddingDate));
   const pct = Math.min(100, Math.max(0, (daysBetween(settings.journeyStart, today) / span) * 100));
-  const marks = milestoneMarks(settings.journeyStart, settings.weddingDate);
   const final = isFinalWeek(left, prefs.finalWeek);
   const plan = weightPlan({
     startKg: settings.startWeightKg,
@@ -70,6 +102,16 @@ export function HomeHero({
     wedding: settings.weddingDate,
     currentKg: latestKg ?? null,
   });
+  const sky = skyAt(hour);
+  const [minute, setMinute] = useState(30);
+  useEffect(() => {
+    // The sun moves with the real clock, checked once a minute (no animation loop).
+    const tick = () => setMinute(new Date().getMinutes());
+    tick();
+    const id = window.setInterval(tick, 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  const body = bodyAt(hour, minute);
 
   // The falcon's mood follows the day; a tap on something makes it react for a few seconds.
   const dayN = Number(today.replaceAll("-", ""));
@@ -114,6 +156,47 @@ export function HomeHero({
     };
   }, [lang, dayN, prefs.quiet, fasting]);
 
+  // Saqr's only loop (his breathing) stops while the sky is scrolled away or the app is hidden.
+  const scene = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = scene.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    let seen = true;
+    const sync = () => el.toggleAttribute("data-away", !seen || document.hidden);
+    const io = new IntersectionObserver(([e]) => {
+      seen = e.isIntersecting;
+      sync();
+    });
+    io.observe(el);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
+
+  // Drag a finger across the sky and Saqr leans to watch it.
+  const saqr = useRef<HTMLDivElement>(null);
+  const frame = useRef(0);
+  const lean = (clientX: number | null) => {
+    const el = saqr.current;
+    if (!el) return;
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => {
+      if (clientX == null) {
+        el.style.setProperty("--lean", "0deg");
+        return;
+      }
+      const r = el.getBoundingClientRect();
+      const off = (clientX - (r.left + r.width / 2)) / Math.max(1, window.innerWidth / 2);
+      el.style.setProperty("--lean", `${Math.max(-1, Math.min(1, off)) * 12}deg`);
+    });
+  };
+
+  // Hold the big number to open the live countdown.
+  const holdTimer = useRef<number | undefined>(undefined);
+  const held = useRef(false);
+
   const hijriDay = hijriShort(today, lang);
   const feastToday = useEntries("feast")?.some((e) => e.day === today) ?? false;
   const mood = react?.mood ?? base;
@@ -138,34 +221,163 @@ export function HomeHero({
     if (joined.startsWith(`${big} `)) unit = joined.slice(big.length + 1);
   }
 
-  const planTone = plan?.status === "behind" ? "text-[#ffc58a]" : "text-[#ffe39b]";
+  const points = constellation(stars.length);
+  const litCount = stars.filter(Boolean).length;
+  // The scene is drawn left to right; in Arabic the first star sits on the right.
+  const px = (x: number) => (dir === "rtl" ? 360 - x : x);
 
   return (
-    <section className="banner night banner-bleed relative overflow-hidden" data-sky={skyAt(hour)}>
-      <span className="sky-glow" aria-hidden />
-      {skyAt(hour) === "night" && <span className="sky-moon" aria-hidden />}
-      <span className="shooting-star" aria-hidden />
+    <section
+      ref={scene}
+      className="sky relative overflow-hidden"
+      data-sky={sky}
+      style={{ "--glow": String(Math.min(1, Math.max(0, score))) } as CSSProperties}
+      onPointerMove={(e) => e.buttons && e.pointerType !== "mouse" && lean(e.clientX)}
+      onPointerUp={() => lean(null)}
+      onPointerCancel={() => lean(null)}
+      onPointerLeave={() => lean(null)}
+    >
+      <span className="sky-stars" aria-hidden />
+      <span className="sky-glow-day" aria-hidden />
+      <span
+        className={body.sun ? "sky-sun" : "sky-moon-disc"}
+        style={{ insetInlineStart: `${dir === "rtl" ? 100 - body.x : body.x}%`, top: `${body.y}%` }}
+        aria-hidden
+      />
       {poster && <CountdownPoster wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} prefs={prefs} onClose={() => setPoster(false)} />}
-      <div className="hero-in">
+
+      <div className="relative z-[1]">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="banner-kicker">
               {dateLabel}
               {hijriDay && <span className="opacity-75"> · {hijriDay}</span>}
             </p>
-            <p className="mt-1 text-[1.9rem] leading-none font-extrabold tracking-tight">{greeting}</p>
+            <p className="mt-1 text-[1.35rem] leading-tight font-extrabold tracking-tight">{greeting}</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {ring}
-            <GearLink className="self-start" />
+            {left > 0 && (
+              <button
+                type="button"
+                className="press grid size-11 place-items-center rounded-full bg-white/15 text-lg font-bold text-white"
+                aria-label={t("share.btn")}
+                onClick={async () => {
+                  vibrate("tap");
+                  const date = formatDay(settings.weddingDate, { day: "numeric", month: "long", year: "numeric" });
+                  const r = await shareCountdown(shareCardText(left, date, lang, prefs.falconName));
+                  if (r === "saved") toast("🖼️", t("share.saved"));
+                  else if (r === "failed") toast("⚠️", t("share.failed"));
+                }}
+              >
+                <span aria-hidden>↗</span>
+              </button>
+            )}
+            <GearLink />
           </div>
         </div>
 
-        <div className="mt-4 flex items-center gap-3">
+        <div className="mt-3">
+          {unit ? (
+            <button
+              type="button"
+              className="count-btn block text-start"
+              aria-label={t("hero.unitTap")}
+              onPointerDown={() => {
+                held.current = false;
+                window.clearTimeout(holdTimer.current);
+                holdTimer.current = window.setTimeout(() => {
+                  held.current = true;
+                  vibrate("confirm");
+                  setPoster(true);
+                }, 550);
+              }}
+              onPointerUp={() => window.clearTimeout(holdTimer.current)}
+              onPointerCancel={() => window.clearTimeout(holdTimer.current)}
+              onPointerLeave={() => window.clearTimeout(holdTimer.current)}
+              onContextMenu={(e) => e.preventDefault()}
+              onClick={() => {
+                if (held.current) return;
+                vibrate("tick");
+                setUnitIdx((i) => i + 1);
+              }}
+            >
+              <span key={big + countUnit} className={`figure gold-text digit-roll block leading-[0.85] font-extrabold tracking-[-0.05em] ${big.length > 3 ? "text-[4.6rem]" : "text-[6rem]"}`}>
+                {big}
+              </span>
+              <span className="mt-1 flex items-center gap-2 text-[15px] font-bold text-[#ffe9b8]">
+                {unit}
+                <span className="unit-dots" aria-hidden>
+                  {COUNT_UNITS.map((u) => (
+                    <i key={u} data-on={u === countUnit ? "1" : "0"} />
+                  ))}
+                </span>
+              </span>
+            </button>
+          ) : (
+            <p key={big} className="figure gold-text digit-roll text-[3.4rem] leading-[0.9] font-extrabold tracking-[-0.05em]">
+              {big}
+            </p>
+          )}
+          {left > 0 && (
+            <button type="button" className="sr-only" onClick={() => setPoster(true)}>
+              {t("poster.open")}
+            </button>
+          )}
+          {left >= 0 &&
+            (plan ? (
+              <p className="mt-3 flex flex-wrap items-center gap-2">
+                <span className={`sky-chip ${plan.status === "behind" ? "text-[#ffc58a]" : "text-[#ffe39b]"}`}>
+                  {plan.reached ? "✓" : plan.status === "ahead" ? "▲" : plan.status === "behind" ? "▼" : "●"}{" "}
+                  {plan.reached ? `${plan.currentKg.toFixed(1)} ${t("unit.kg")}` : t("plan.weekVal", { n: plan.weekTargetKg.toFixed(1) })}
+                  <span className="opacity-70">· {t(plan.status === "ahead" ? "plan.ahead" : plan.status === "behind" ? "plan.behind" : "plan.on")}</span>
+                </span>
+                {plan.tooFast && !plan.reached && <span className="sky-chip text-[#ffc58a]">{t("plan.fast")}</span>}
+              </p>
+            ) : (
+              <Link href="/settings" className="sky-chip press mt-3 inline-flex text-[#ffe39b]">
+                ⚖️ {t("plan.set")}
+              </Link>
+            ))}
+        </div>
+      </div>
+
+      {/* The scene: today's constellation, Saqr on the horizon, the land. */}
+      <div className="sky-scene">
+        {stars.length > 0 && (
+          <svg className="sky-constellation" viewBox="0 0 360 130" role="img" aria-label={`${litCount}/${stars.length}`}>
+            {points.map((p, i) => {
+              const q = points[i + 1];
+              if (!q || !stars[i] || !stars[i + 1]) return null;
+              return <line key={`l${i}`} className="cline" x1={px(p.x)} y1={p.y} x2={px(q.x)} y2={q.y} />;
+            })}
+            {points.map((p, i) => (
+              <g key={i} className="cstar" data-lit={stars[i] ? "1" : "0"} transform={`translate(${px(p.x)} ${p.y})`}>
+                <circle className="cstar-halo" r="9" />
+                <circle className="cstar-core" r="3.4" />
+              </g>
+            ))}
+          </svg>
+        )}
+        <svg className="sky-land" viewBox="0 0 400 80" preserveAspectRatio="none" aria-hidden>
+          <path d="M0 52 Q60 30 130 46 T260 40 T400 48 V80 H0Z" className="land-far" />
+          <path d="M0 64 Q90 48 190 60 T400 58 V80 H0Z" className="land-near" />
+          {/* palms */}
+          <g className="land-near">
+            <path d="M48 62 q2 -16 -2 -30 h3 q3 14 2 30z" />
+            <path d="M47 33 q-12 -4 -20 4 q10 -2 19 -1z M48 32 q10 -8 22 -3 q-12 0 -20 4z M47 33 q-6 -9 -16 -9 q9 3 14 10z M48 32 q6 -10 16 -9 q-9 3 -14 10z" />
+            <path d="M352 60 q1 -12 -1 -22 h2.5 q2 10 1 22z" />
+            <path d="M351 39 q-9 -3 -15 3 q8 -2 14 -1z M352 38 q8 -6 17 -2 q-9 0 -15 3z M351 39 q-4 -7 -12 -7 q7 2 10 8z" />
+          </g>
+        </svg>
+        <div ref={saqr} className="saqr" id="saqr">
+          <p key={text} className="bubble sky-bubble text-[15px] leading-snug font-semibold" role="status">
+            {text}
+          </p>
           <button
             type="button"
-            className="falcon-perch press shrink-0"
+            className="saqr-btn"
             aria-label={t("falcon.aria")}
+            onPointerDown={(e) => lean(e.clientX)}
             onClick={() => {
               vibrate("tap");
               const now = Date.now();
@@ -183,158 +395,23 @@ export function HomeHero({
             }}
           >
             <span key={roll} className={roll ? "barrel-roll" : flyIn ? "fly-in" : undefined}>
-              <Falcon mood={mood} outfit={falconOutfit(left)} size={104} hop={react?.hop ?? 0} hat={prefs.accessory} />
+              <Falcon mood={mood} outfit={falconOutfit(left)} size={128} hop={react?.hop ?? 0} hat={prefs.accessory} />
             </span>
           </button>
-          <p key={text} className="bubble min-w-0 flex-1 text-[15px] leading-snug font-semibold" role="status">
-            {text}
-          </p>
         </div>
+      </div>
 
-        <div className="mt-5 flex items-end justify-between gap-3">
-          <div className="min-w-0">
-            {unit && <p className="banner-kicker">{t("hero.countKicker")}</p>}
-            {unit ? (
-              <button
-                type="button"
-                className="block text-start"
-                aria-label={t("hero.unitTap")}
-                onClick={() => {
-                  vibrate("tick");
-                  setUnitIdx((i) => i + 1);
-                }}
-              >
-                <span key={big + countUnit} className={`figure gold-text digit-roll mt-1 block leading-[0.85] font-extrabold tracking-[-0.05em] ${big.length > 3 ? "text-[4.4rem]" : "text-[5.6rem]"}`}>
-                  {big}
-                </span>
-                <span className="mt-1 block text-[15px] font-bold text-[#ffe9b8]">
-                  {unit}
-                  <span className="unit-dots" aria-hidden>
-                    {COUNT_UNITS.map((u) => (
-                      <i key={u} data-on={u === countUnit ? "1" : "0"} />
-                    ))}
-                  </span>
-                </span>
-              </button>
-            ) : (
-              <p key={big} className="figure gold-text digit-roll mt-1 text-[3.2rem] leading-[0.85] font-extrabold tracking-[-0.05em]">
-                {big}
-              </p>
-            )}
-          </div>
-          <div className="flex shrink-0 flex-col items-end gap-2 pb-1">
-            <span className="ring-glow text-[2.6rem] leading-none" aria-hidden>
-              💍
-            </span>
-            {left > 0 && (
-              <button type="button" className="press" onClick={() => setPoster(true)} aria-label={t("poster.open")}>
-                <Ticker wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} />
-              </button>
-            )}
-          </div>
-        </div>
-        <div className="mt-2 flex items-center justify-between gap-3">
-          {left > 1 ? (
-            <p className="banner-meta tabular text-[13px]">{formatDay(settings.weddingDate, { day: "numeric", month: "short", year: "numeric" })}</p>
-          ) : left < 0 ? (
-            <p className="banner-meta tabular text-[13px]">{t(left === -1 ? "hero.married1" : "hero.marriedN", { n: -left })}</p>
-          ) : (
-            <span />
-          )}
-          <button
-            type="button"
-            className="share-chip press"
-            onClick={async () => {
-              const date = formatDay(settings.weddingDate, { day: "numeric", month: "long", year: "numeric" });
-              const r = await shareCountdown(shareCardText(left, date, lang, prefs.falconName));
-              if (r === "saved") toast("🖼️", t("share.saved"));
-              else if (r === "failed") toast("⚠️", t("share.failed"));
-            }}
-          >
-            <span aria-hidden>↗</span> {t("share.btn")}
-          </button>
-        </div>
-
-        <div className="mt-4">
-          <div
-            className="banner-track relative overflow-visible"
-            role="progressbar"
-            aria-label={t("wedding.aria")}
-            aria-valuenow={Math.round(pct)}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            <div className="banner-fill" style={{ width: `${Math.max(pct, 2)}%` }} />
-            {marks.map((m) => (
-              <span key={m.m} className="road-tick" style={{ insetInlineStart: `${m.pct}%` }} data-passed={pct >= m.pct ? "1" : "0"} />
-            ))}
-            <span className="road-ring" aria-hidden>💍</span>
-          </div>
-          <div className="banner-meta tabular mt-2.5 flex justify-between gap-3 text-[13px]">
-            <span>{pct < 1 ? t("wedding.dayOne", { n: daysBetween(settings.journeyStart, today) + 1 }) : t("wedding.pct", { n: Math.round(pct) })}</span>
-          </div>
-        </div>
-
-        {left >= 0 && (
-          <div className="glass mt-3">
-            {plan ? (
-              <>
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="banner-kicker text-[12px]">{plan.reached ? t("plan.goal", { n: plan.goalKg }) : t("plan.week")}</p>
-                    <p className="figure text-2xl leading-tight font-extrabold">
-                      {plan.reached ? `${plan.currentKg.toFixed(1)} ${t("unit.kg")}` : t("plan.weekVal", { n: plan.weekTargetKg.toFixed(1) })}
-                    </p>
-                  </div>
-                  <span className={`chip ${planTone}`}>
-                    {plan.reached ? "✓" : plan.status === "ahead" ? "▲" : plan.status === "behind" ? "▼" : "●"}{" "}
-                    {t(plan.status === "ahead" ? "plan.ahead" : plan.status === "behind" ? "plan.behind" : "plan.on")}
-                  </span>
-                </div>
-                {/* One line only when it matters: the pace is unsafe. */}
-                {plan.tooFast && !plan.reached && <p className="banner-meta mt-1.5 text-[13px] leading-snug">{t("plan.fast")}</p>}
-              </>
-            ) : (
-              <Link href="/settings" className="press flex items-center justify-between gap-3">
-                <span className="min-w-0">
-                  <span className="block text-[15px] font-bold">{t("plan.set")}</span>
-                </span>
-                <span aria-hidden className="text-xl">⚖️</span>
-              </Link>
-            )}
-          </div>
-        )}
+      <div
+        className="sky-journey"
+        role="progressbar"
+        aria-label={t("wedding.aria")}
+        aria-valuetext={t("wedding.pct", { n: Math.round(pct) })}
+        aria-valuenow={Math.round(pct)}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <span style={{ transform: `scaleX(${Math.max(pct, 2) / 100})` }} />
       </div>
     </section>
-  );
-}
-
-/** The hero sky follows the clock: a warm horizon at dawn and dusk, a sun glow by day, a moon at night. */
-function skyAt(hour: number): "dawn" | "day" | "dusk" | "night" {
-  if (hour >= 5 && hour < 8) return "dawn";
-  if (hour >= 8 && hour < 16) return "day";
-  if (hour >= 16 && hour < 19) return "dusk";
-  return "night";
-}
-
-/** Hours, minutes and seconds to the wedding morning, ticking live. */
-function Ticker({ wedding, tz }: { wedding: Day; tz: string }) {
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    const tick = () => setNow(Date.now());
-    tick();
-    const id = window.setInterval(tick, 1000);
-    return () => window.clearInterval(id);
-  }, []);
-  if (now == null) return null;
-  const ms = Math.max(0, zonedTime(wedding, "00:00", tz).getTime() - now);
-  const h = Math.floor(ms / 3_600_000) % 24;
-  const m = Math.floor(ms / 60_000) % 60;
-  const sec = Math.floor(ms / 1000) % 60;
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return (
-    <span className="glass-chip figure tabular rounded-full px-2.5 py-1 text-[13px] font-bold text-[#fff3cf]" dir="ltr" aria-hidden>
-      {pad(h)}:{pad(m)}:<span key={sec} className="digit-roll">{pad(sec)}</span>
-    </span>
   );
 }
