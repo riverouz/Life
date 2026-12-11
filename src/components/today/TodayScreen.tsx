@@ -50,6 +50,7 @@ import { NewYearCard } from "./NewYearCard";
 import { WeddingDayCard } from "./WeddingDay";
 import { useWelcomeDue, Welcome } from "./Welcome";
 import { MonthAgoCard } from "./MonthAgo";
+import { MonthRecapCard } from "./MonthRecap";
 import { Safe } from "@/components/Safe";
 import { checklist, dayScore, withModes, type ChecklistConfig, type ChecklistInput, type DayFacts, type TodoBase } from "@/lib/todo";
 
@@ -408,6 +409,7 @@ export function TodayScreen() {
 
       <Safe name="ChallengeCard"><ChallengeCard today={today} /></Safe>
       <Safe name="MonthAgoCard"><MonthAgoCard today={today} /></Safe>
+      <Safe name="MonthRecap"><MonthRecapCard today={today} /></Safe>
 
       {hourIn(settings.timezone || DEFAULT_TZ) >= 18 && (() => {
         const tomorrow = addDays(today, 1);

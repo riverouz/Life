@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { weekReport } from "./report";
+import { lastMonth, weekReport } from "./report";
 
 describe("weekReport", () => {
   const base = { start: "2026-12-05", sleep: new Map(), moods: new Map(), water: new Map(), weights: [], workoutDays: new Set<string>(), cravingsWon: 0, journalCount: 0 };
@@ -22,5 +22,34 @@ describe("weekReport", () => {
     expect(r.workouts).toBe(2);
     expect(r.weightDelta).toBe(-0.8);
     expect(r.cravingsWon).toBe(2);
+  });
+});
+
+describe("lastMonth", () => {
+  it("covers the whole of last month in the first three days", () => {
+    expect(lastMonth("2027-03-02")).toEqual({ start: "2027-02-01", length: 28, key: "2027-02" });
+    expect(lastMonth("2027-01-01")).toEqual({ start: "2026-12-01", length: 31, key: "2026-12" });
+    expect(lastMonth("2027-01-04")).toBeNull();
+  });
+
+  it("feeds a month-long report", () => {
+    const span = lastMonth("2027-01-02")!;
+    const r = weekReport({
+      start: span.start,
+      length: span.length,
+      sleep: new Map(),
+      moods: new Map(),
+      water: new Map(),
+      weights: [
+        { day: "2026-12-01", weightKg: 104 },
+        { day: "2026-12-31", weightKg: 101.5 },
+        { day: "2027-01-01", weightKg: 90 },
+      ],
+      workoutDays: new Set(["2026-12-05", "2026-12-30", "2027-01-01"]),
+      cravingsWon: 0,
+      journalCount: 0,
+    });
+    expect(r.weightDelta).toBe(-2.5);
+    expect(r.workouts).toBe(2);
   });
 });

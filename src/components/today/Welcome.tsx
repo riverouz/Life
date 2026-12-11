@@ -125,7 +125,7 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
             <p className="welcome-body">{t("wel.goalsBody")}</p>
             <label className="welcome-field">
               <span>{t("set.wedding")}</span>
-              <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="welcome-input" />
+              <input type="date" value={date} min={today} onChange={(e) => e.target.value && setDate(e.target.value)} className="welcome-input" />
             </label>
             <label className="welcome-field">
               <span>
