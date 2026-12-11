@@ -17,7 +17,7 @@ const config: CapacitorConfig = {
     errorPath: "offline.html",
   },
   android: {
-    backgroundColor: "#f6f5f1",
+    backgroundColor: "#07060f",
     // Lets the site tell it's inside the app (before the Capacitor bridge is ready)
     // and which build it is, so it can offer a newer one.
     appendUserAgent: `LifeAndroid/${appVersion.android}`,

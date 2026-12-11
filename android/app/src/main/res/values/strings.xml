@@ -2,8 +2,11 @@
 <resources>
     <string name="app_name">Life</string>
     <string name="title_activity_main">Life</string>
-    <string name="package_name">app.lifehabits</string>
-    <string name="custom_url_scheme">app.lifehabits</string>
+    <string name="package_name" translatable="false">app.lifehabits</string>
+    <string name="custom_url_scheme" translatable="false">app.lifehabits</string>
     <string name="widget_name">Wedding countdown</string>
     <string name="widget_description">Days to the wedding and progress for today</string>
+    <string name="shortcut_water">Add water</string>
+    <string name="shortcut_weight">Log weight</string>
+    <string name="shortcut_breathe">Breathe</string>
 </resources>

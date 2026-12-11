@@ -4,6 +4,7 @@ import { Reminders } from "@/components/Reminders";
 import { BottomNav } from "@/components/BottomNav";
 import { PageEnter } from "@/components/PageEnter";
 import { PullToRefresh } from "@/components/PullToRefresh";
+import { QuickLaunch } from "@/components/QuickLaunch";
 import { Toaster } from "@/components/Toaster";
 import { UndoBar } from "@/components/UndoBar";
 import { LOCALE_SCRIPT } from "@/lib/i18n";
@@ -14,7 +15,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Life",
-  description: "Tiny habits, one tap at a time.",
+  description: "Get ready for the wedding, one day at a time.",
   applicationName: "Life",
   appleWebApp: { capable: true, title: "Life", statusBarStyle: "default" },
   formatDetection: { telephone: false },
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full">
         <Boot />
+        <QuickLaunch />
         <Reminders />
         <PullToRefresh />
         <main className="pt-safe pb-dock mx-auto w-full max-w-md px-4">

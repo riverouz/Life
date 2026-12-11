@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Life</string>
+    <string name="title_activity_main">Life</string>
+    <string name="widget_name">العد للعرس</string>
+    <string name="widget_description">كم يوم باقي للعرس وإنجاز اليوم</string>
+    <string name="shortcut_water">زيد ماي</string>
+    <string name="shortcut_weight">سجّل الوزن</string>
+    <string name="shortcut_breathe">تنفّس</string>
+</resources>

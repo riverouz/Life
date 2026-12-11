@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the app icon. Each one opens the app with an action the site acts on. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="water"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_water"
+        android:shortcutShortLabel="@string/shortcut_water">
+        <intent
+            android:action="app.lifehabits.QUICK_WATER"
+            android:targetPackage="app.lifehabits"
+            android:targetClass="app.lifehabits.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="weight"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_weight"
+        android:shortcutShortLabel="@string/shortcut_weight">
+        <intent
+            android:action="app.lifehabits.QUICK_WEIGHT"
+            android:targetPackage="app.lifehabits"
+            android:targetClass="app.lifehabits.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="breathe"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_breathe"
+        android:shortcutShortLabel="@string/shortcut_breathe">
+        <intent
+            android:action="app.lifehabits.QUICK_BREATHE"
+            android:targetPackage="app.lifehabits"
+            android:targetClass="app.lifehabits.MainActivity" />
+    </shortcut>
+</shortcuts>

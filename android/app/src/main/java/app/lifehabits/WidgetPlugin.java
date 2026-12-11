@@ -8,6 +8,7 @@ import android.util.Base64;
 import androidx.core.content.FileProvider;
 import java.io.File;
 import java.io.FileOutputStream;
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -16,6 +17,33 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 /** Lets the site hand the home screen widget its numbers. Only what the widget shows is kept. */
 @CapacitorPlugin(name = "LifeWidget")
 public class WidgetPlugin extends Plugin {
+
+    /** Which launcher shortcut opened the app (water, weight, breathe), until the site takes it. */
+    private static String pending = null;
+    private static WidgetPlugin live = null;
+    private static final String QUICK = "app.lifehabits.QUICK_";
+
+    @Override
+    public void load() {
+        live = this;
+    }
+
+    /** Called by the activity for its launch intent and every new one. */
+    static void offerLaunch(Intent intent) {
+        if (intent == null || intent.getAction() == null || !intent.getAction().startsWith(QUICK)) return;
+        String q = intent.getAction().substring(QUICK.length()).toLowerCase(java.util.Locale.ROOT);
+        if (!q.matches("water|weight|breathe")) return;
+        pending = q;
+        if (live != null) live.notifyListeners("quick", new JSObject());
+    }
+
+    @PluginMethod
+    public void takeLaunch(PluginCall call) {
+        JSObject out = new JSObject();
+        if (pending != null) out.put("q", pending);
+        pending = null;
+        call.resolve(out);
+    }
 
     @PluginMethod
     public void update(PluginCall call) {

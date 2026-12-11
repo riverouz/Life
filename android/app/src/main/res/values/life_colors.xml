@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Same as the site's background, so launch and the system bar edges don't flash white. -->
-    <color name="life_bg">#F6F5F1</color>
+    <color name="life_bg">#07060F</color>
 </resources>
