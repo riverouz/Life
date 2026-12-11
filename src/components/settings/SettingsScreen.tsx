@@ -436,13 +436,14 @@ function Segmented<T extends string>({ value, options, onChange }: { value: T; o
 }
 
 function Stepper({ value, min, max, onChange, suffix }: { value: number; min: number; max: number; onChange: (v: number) => void; suffix?: string }) {
+  const { t } = useI18n();
   return (
     <div className="flex items-center gap-2">
-      <button onClick={() => onChange(Math.max(min, value - 1))} aria-label="Decrease" className="press grid size-11 place-items-center rounded-xl bg-sunken">
+      <button onClick={() => onChange(Math.max(min, value - 1))} aria-label={t("a11y.less")} className="press grid size-11 place-items-center rounded-xl bg-sunken">
         <Icon name="minus" />
       </button>
       <span className="tabular min-w-6 text-center text-lg font-bold">{value}</span>
-      <button onClick={() => onChange(Math.min(max, value + 1))} aria-label="Increase" className="press grid size-11 place-items-center rounded-xl bg-sunken">
+      <button onClick={() => onChange(Math.min(max, value + 1))} aria-label={t("a11y.more")} className="press grid size-11 place-items-center rounded-xl bg-sunken">
         <Icon name="plus" />
       </button>
       {suffix && <span className="tabular text-sm text-ink-2">{suffix}</span>}

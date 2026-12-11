@@ -78,7 +78,7 @@ function MachineForm({ state, existing, onDone }: { state: NonNullable<MachineSh
       >
         <div className="flex gap-2">
           <label className="w-20">
-            <span className="sr-only">Emoji</span>
+            <span className="sr-only">{t("a11y.emoji")}</span>
             <input
               value={emoji}
               onChange={(e) => setEmoji(e.target.value)}

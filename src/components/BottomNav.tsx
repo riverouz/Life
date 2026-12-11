@@ -22,7 +22,7 @@ export function BottomNav() {
   const shift = (dir === "rtl" ? -index : index) * 100;
 
   return (
-    <nav aria-label="Main" className="dock">
+    <nav aria-label={t("a11y.nav")} className="dock">
       <div className="dock-bar" style={{ backdropFilter: "blur(18px) saturate(1.4)", WebkitBackdropFilter: "blur(18px) saturate(1.4)" }}>
         <span className="dock-pill" style={{ transform: `translateX(${shift}%)`, opacity: found < 0 ? 0 : 1 }} />
         {TABS.map((tab) => {
