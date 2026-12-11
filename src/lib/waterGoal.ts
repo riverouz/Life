@@ -1,7 +1,7 @@
 /** About 35 ml of water per kg a day, kept between 2 and 4.5 litres. */
 export function suggestedLitres(kg: number): number | null {
   if (!Number.isFinite(kg) || kg < 30 || kg > 300) return null;
-  return Math.min(4.5, Math.max(2, Math.round(kg * 0.35) / 10));
+  return Math.min(4.5, Math.max(2, Math.round((kg * 35) / 100) / 10));
 }
 
 /** How many glasses or bottles make that many litres. */
