@@ -46,7 +46,22 @@ export function Boot() {
     void navigator.storage?.persist?.().catch(() => {});
 
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {});
+      const sw = navigator.serviceWorker;
+      // A new worker took over from an old one: reload once so the new build runs, not the old one.
+      const hadController = !!sw.controller;
+      sw.addEventListener("controllerchange", () => {
+        if (!hadController) return;
+        try {
+          if (sessionStorage.getItem("life-sw-reloaded")) return;
+          sessionStorage.setItem("life-sw-reloaded", "1");
+        } catch {
+          return;
+        }
+        window.location.reload();
+      });
+      sw.register("/sw.js", { scope: "/", updateViaCache: "none" })
+        .then((reg) => reg.update())
+        .catch(() => {});
     }
 
     const media = matchMedia("(prefers-color-scheme: dark)");

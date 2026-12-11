@@ -8,6 +8,7 @@ import { NightTint } from "@/components/NightTint";
 import { QuickLaunch } from "@/components/QuickLaunch";
 import { Toaster } from "@/components/Toaster";
 import { UndoBar } from "@/components/UndoBar";
+import { Safe } from "@/components/Safe";
 import { LOCALE_SCRIPT } from "@/lib/i18n";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "@fontsource-variable/plus-jakarta-sans";
@@ -53,17 +54,36 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: LOCALE_SCRIPT }} />
       </head>
       <body className="min-h-full">
-        <Boot />
-        <QuickLaunch />
-        <Reminders />
-        <PullToRefresh />
+        {/* Each piece of the frame is caught on its own: one breaking can't take the whole app down. */}
+        <Safe name="Boot">
+          <Boot />
+        </Safe>
+        <Safe name="QuickLaunch">
+          <QuickLaunch />
+        </Safe>
+        <Safe name="Reminders">
+          <Reminders />
+        </Safe>
+        <Safe name="PullToRefresh">
+          <PullToRefresh />
+        </Safe>
         <main className="pt-safe pb-dock mx-auto w-full max-w-md px-4">
-          <PageEnter>{children}</PageEnter>
+          <Safe name="PageEnter" fallback={children}>
+            <PageEnter>{children}</PageEnter>
+          </Safe>
         </main>
-        <BottomNav />
-        <Toaster />
-        <UndoBar />
-        <NightTint />
+        <Safe name="BottomNav">
+          <BottomNav />
+        </Safe>
+        <Safe name="Toaster">
+          <Toaster />
+        </Safe>
+        <Safe name="UndoBar">
+          <UndoBar />
+        </Safe>
+        <Safe name="NightTint">
+          <NightTint />
+        </Safe>
       </body>
     </html>
   );
