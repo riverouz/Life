@@ -16,6 +16,10 @@ import { Card, CardTitle, PageHeader, Skeleton, vibrate } from "../ui";
 import { Heatmap, type HeatLevel } from "./Heatmap";
 import { MoodHabitsCard } from "./MoodHabitsCard";
 import { WeekCard } from "./WeekCard";
+import { Nest, YearCard } from "./Nest";
+import { Segments, useSegment } from "../Segments";
+
+const HIST_TABS = ["week", "month", "streaks", "nest"] as const;
 
 /** Workouts aren't a daily habit, but "did I move today?" still belongs in the mood comparison. */
 const WORKOUT_ID = "__workout";
@@ -59,6 +63,7 @@ export function HistoryScreen() {
   const [month, setMonth] = useState<Day | null>(null);
   const [filter, setFilter] = useState<string>("all");
   const [selected, setSelected] = useState<Day | null>(null);
+  const [tab, setTab] = useSegment("history", "week", HIST_TABS);
 
   if (!today || !settings || !lists || !doneDays || !checkins || !sets || !machines || !weightLogs) {
     return (
@@ -149,143 +154,163 @@ export function HistoryScreen() {
         }
       />
 
-      <WeekCard week={week} last={lastWeek} />
-
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label="Filter by habit">
-        {[{ id: "all", emoji: "✨", name: t("hist.all") } as const, ...tracked.map((h) => ({ ...h, name: displayName(h.name, lang) }))].map((h) => (
-          <button
-            key={h.id}
-            role="tab"
-            aria-selected={filter === h.id}
-            onClick={() => setFilter(h.id)}
-            className={`press min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold whitespace-nowrap ${
-              filter === h.id ? "border-transparent bg-accent text-accent-ink" : "border-line bg-card text-ink-2"
-            }`}
-          >
-            {h.emoji} {h.name}
-          </button>
-        ))}
-      </div>
-
-      <Card>
-        <div className="mb-3 flex items-center justify-between">
-          <button
-            onClick={() => setMonth(addMonths(shown, -1))}
-            disabled={shown <= firstMonth}
-            aria-label="Previous month"
-            className="press grid size-11 place-items-center rounded-full bg-sunken disabled:opacity-30"
-          >
-            <Icon name="chevronLeft" />
-          </button>
-          <h2 className="text-lg font-bold">{formatDay(shown, { month: "long", year: "numeric" })}</h2>
-          <button
-            onClick={() => setMonth(addMonths(shown, 1))}
-            disabled={shown >= monthStart(today)}
-            aria-label="Next month"
-            className="press grid size-11 place-items-center rounded-full bg-sunken disabled:opacity-30"
-          >
-            <Icon name="chevronRight" />
-          </button>
-        </div>
-        <Heatmap
-          month={shown}
-          today={today}
-          selected={sel}
-          levelOf={levelOf}
-          describe={(d) => {
-            const { eligible, done } = dayInfo(d);
-            return eligible ? `${done} of ${eligible} done` : "not tracked";
-          }}
-          onSelect={setSelected}
-        />
-      </Card>
-
-      <Card>
-        <CardTitle>{sel === today ? "Today" : formatDay(sel, { weekday: "long", day: "numeric", month: "long" })}</CardTitle>
-        {notes?.get(sel) && <p className="mb-2 text-[15px]">{notes.get(sel)}</p>}
-        {selHabits.length === 0 ? (
-          notes?.get(sel) ? null : <p className="text-ink-2">Nothing tracked yet on this day.</p>
-        ) : (
+      <Segments
+        value={tab}
+        onChange={setTab}
+        items={[
+          { id: "week", emoji: "📈", label: t("histTab.week") },
+          { id: "month", emoji: "🗓️", label: t("histTab.month") },
+          { id: "streaks", emoji: "🔗", label: t("histTab.streaks") },
+          { id: "nest", emoji: "🪺", label: t("histTab.nest") },
+        ]}
+      />
+      <div key={tab} className="stage space-y-4">
+        {tab === "week" && (
           <>
-            {sel !== today && <p className="mb-2 text-sm text-ink-3">Forgot to log? Tap to fix it.</p>}
-            {(checkins.moods.has(sel) || checkins.sleep.has(sel) || checkins.meals.some((m) => m.day === sel)) && (
-              <p className="mb-2 text-sm text-ink-2">{describeDay(sel, { withHabits: false, withWorkout: false })}</p>
+          <WeekCard week={week} last={lastWeek} />
+            <YearCard settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} />
+          {settings.showMood && (
+            <MoodHabitsCard
+              from={chartFrom}
+              today={today}
+              moods={checkins.moods}
+              levelOf={allLevelOf}
+              describe={describeDay}
+              lifts={lifts}
+            />
+          )}
+          </>
+        )}
+        {tab === "month" && (
+          <>
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label={t("hist.filter")}>
+            {[{ id: "all", emoji: "✨", name: t("hist.all") } as const, ...tracked.map((h) => ({ ...h, name: displayName(h.name, lang) }))].map((h) => (
+              <button
+                key={h.id}
+                role="tab"
+                aria-selected={filter === h.id}
+                onClick={() => setFilter(h.id)}
+                className={`press min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold whitespace-nowrap ${
+                  filter === h.id ? "border-transparent bg-accent text-accent-ink shadow-[0_6px_16px_-6px_rgb(243_194_90/0.7)]" : "border-line bg-card text-ink-2"
+                }`}
+              >
+                {h.emoji} {h.name}
+              </button>
+            ))}
+          </div>
+          <Card>
+            <div className="mb-3 flex items-center justify-between">
+              <button
+                onClick={() => setMonth(addMonths(shown, -1))}
+                disabled={shown <= firstMonth}
+                aria-label={t("hist.prev")}
+                className="press grid size-11 place-items-center rounded-full bg-sunken disabled:opacity-30"
+              >
+                <Icon name="chevronLeft" />
+              </button>
+              <h2 className="text-lg font-bold">{formatDay(shown, { month: "long", year: "numeric" })}</h2>
+              <button
+                onClick={() => setMonth(addMonths(shown, 1))}
+                disabled={shown >= monthStart(today)}
+                aria-label={t("hist.next")}
+                className="press grid size-11 place-items-center rounded-full bg-sunken disabled:opacity-30"
+              >
+                <Icon name="chevronRight" />
+              </button>
+            </div>
+            <Heatmap
+              month={shown}
+              today={today}
+              selected={sel}
+              levelOf={levelOf}
+              describe={(d) => {
+                const { eligible, done } = dayInfo(d);
+                return eligible ? t("hist.doneOf", { done, n: eligible }) : t("hist.notTracked");
+              }}
+              onSelect={setSelected}
+            />
+          </Card>
+          <Card>
+            <CardTitle>{sel === today ? t("hist.today") : formatDay(sel, { weekday: "long", day: "numeric", month: "long" })}</CardTitle>
+            {notes?.get(sel) && <p className="mb-2 text-[15px]">{notes.get(sel)}</p>}
+            {selHabits.length === 0 ? (
+              notes?.get(sel) ? null : <p className="text-ink-2">{t("hist.nothing")}</p>
+            ) : (
+              <>
+                {sel !== today && <p className="mb-2 text-sm text-ink-3">{t("hist.fix")}</p>}
+                {(checkins.moods.has(sel) || checkins.sleep.has(sel) || checkins.meals.some((m) => m.day === sel)) && (
+                  <p className="mb-2 text-sm text-ink-2">{describeDay(sel, { withHabits: false, withWorkout: false })}</p>
+                )}
+                {selWorkout && <p className="tabular mb-2 text-sm text-ink-2">{selWorkout}</p>}
+                <ul className="space-y-2">
+                  {selHabits.map((h) => {
+                    const done = daysFor(h.id).has(sel);
+                    return (
+                      <li key={h.id} className={`todo-row rounded-2xl${done ? " todo-row-done" : ""}`}>
+                        <button
+                          onClick={() => {
+                            vibrate();
+                            void toggleHabit(h.id, sel);
+                          }}
+                          aria-pressed={done}
+                          className="press flex min-h-14 w-full items-center gap-3 px-3 text-start"
+                        >
+                          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sunken text-xl" aria-hidden>
+                            {h.emoji}
+                          </span>
+                          <span className={`flex-1 font-semibold ${done ? "text-ink-3 line-through decoration-2 decoration-accent/60" : ""}`}>
+                            {displayName(h.name, lang)}
+                          </span>
+                          <span
+                            className={`grid size-8 shrink-0 place-items-center rounded-full border-2 ${
+                              done ? "border-accent bg-accent text-accent-ink" : "border-line text-transparent"
+                            }`}
+                          >
+                            <Icon name="check" draw={done} className="size-5" />
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
             )}
-            {selWorkout && <p className="tabular mb-2 text-sm text-ink-2">{selWorkout}</p>}
-            <ul className="space-y-2">
-              {selHabits.map((h) => {
-                const done = daysFor(h.id).has(sel);
+          </Card>
+          </>
+        )}
+        {tab === "streaks" && (
+          <>
+          <Card>
+            <CardTitle>{t("hist.streaks")}</CardTitle>
+            <ul className="space-y-3">
+              {tracked.map((h) => {
+                const s = habitStats(daysFor(h.id), h.startDay, today, scheduleOf(h), away);
                 return (
-                  <li key={h.id} className={`todo-row rounded-2xl${done ? " todo-row-done" : ""}`}>
-                    <button
-                      onClick={() => {
-                        vibrate();
-                        void toggleHabit(h.id, sel);
-                      }}
-                      aria-pressed={done}
-                      className="press flex min-h-14 w-full items-center gap-3 px-3 text-start"
-                    >
-                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sunken text-xl" aria-hidden>
-                        {h.emoji}
-                      </span>
-                      <span className={`flex-1 font-semibold ${done ? "text-ink-3 line-through decoration-2 decoration-accent/60" : ""}`}>
-                        {displayName(h.name, lang)}
-                      </span>
-                      <span
-                        className={`grid size-8 shrink-0 place-items-center rounded-full border-2 ${
-                          done ? "border-accent bg-accent text-accent-ink" : "border-line text-transparent"
-                        }`}
-                      >
-                        <Icon name="check" draw={done} className="size-5" />
-                      </span>
-                    </button>
+                  <li key={h.id} className="todo-row rounded-2xl p-3">
+                    <p className="mb-2 font-semibold">
+                      <span aria-hidden>{h.emoji}</span> {displayName(h.name, lang)}
+                    </p>
+                    <dl className="grid grid-cols-3 gap-2">
+                      <Stat label={t("hist.current")} value={t("hist.days", { n: s.current })} />
+                      <Stat label={t("hist.best")} value={t("hist.days", { n: s.best })} />
+                      <Stat label={t("hist.d30")} value={`${Math.round(s.last30 * 100)}%`} />
+                    </dl>
                   </li>
                 );
               })}
             </ul>
+            <p className="mt-3 text-sm text-ink-3">{t("hist.streakNote")}</p>
+          </Card>
+          <Moments
+            habits={tracked}
+            daysFor={daysFor}
+            today={today}
+            away={away}
+          />
           </>
         )}
-      </Card>
-
-      {settings.showMood && (
-        <MoodHabitsCard
-          from={chartFrom}
-          today={today}
-          moods={checkins.moods}
-          levelOf={allLevelOf}
-          describe={describeDay}
-          lifts={lifts}
-        />
-      )}
-
-      <Card>
-        <CardTitle>{t("hist.streaks")}</CardTitle>
-        <ul className="space-y-3">
-          {tracked.map((h) => {
-            const s = habitStats(daysFor(h.id), h.startDay, today, scheduleOf(h), away);
-            return (
-              <li key={h.id} className="todo-row rounded-2xl p-3">
-                <p className="mb-2 font-semibold">
-                  <span aria-hidden>{h.emoji}</span> {displayName(h.name, lang)}
-                </p>
-                <dl className="grid grid-cols-3 gap-2">
-                  <Stat label={t("hist.current")} value={t("hist.days", { n: s.current })} />
-                  <Stat label={t("hist.best")} value={t("hist.days", { n: s.best })} />
-                  <Stat label={t("hist.d30")} value={`${Math.round(s.last30 * 100)}%`} />
-                </dl>
-              </li>
-            );
-          })}
-        </ul>
-        <p className="mt-3 text-sm text-ink-3">{t("hist.streakNote")}</p>
-      </Card>
-
-      <Moments
-        habits={tracked}
-        daysFor={daysFor}
-        today={today}
-        away={away}
-      />
+        {tab === "nest" && <Nest settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} />}
+      </div>
     </div>
   );
 }

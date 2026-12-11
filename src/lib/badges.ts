@@ -1,0 +1,74 @@
+import { addDays, type Day } from "./dates";
+
+/** Everything the badges look at, already counted. */
+export interface BadgeFacts {
+  weighIns: number;
+  /** Kilos down from the starting weight (0 if up). */
+  lostKg: number;
+  workouts: number;
+  /** Days the water goal was met. */
+  waterDays: Iterable<Day>;
+  /** Days with 7 hours of sleep or more. */
+  goodSleepDays: Iterable<Day>;
+  breaths: number;
+  cravingsBeaten: number;
+  letters: number;
+  photos: number;
+  measures: number;
+  journal: number;
+  gratitude: number;
+  groomDays: number;
+  /** The longest run any habit has had. */
+  bestStreak: number;
+}
+
+type Rule = { id: string; emoji: string; target: number; have: (f: BadgeFacts) => number };
+
+/** Longest run of consecutive days in a set. */
+export function longestRun(days: Iterable<Day>): number {
+  const set = new Set(days);
+  let best = 0;
+  for (const d of set) {
+    if (set.has(addDays(d, -1))) continue;
+    let n = 1;
+    while (set.has(addDays(d, n))) n++;
+    best = Math.max(best, n);
+  }
+  return best;
+}
+
+export const BADGES: readonly Rule[] = [
+  { id: "firstWeigh", emoji: "⚖️", target: 1, have: (f) => f.weighIns },
+  { id: "lost2", emoji: "🪶", target: 2, have: (f) => f.lostKg },
+  { id: "lost5", emoji: "🦅", target: 5, have: (f) => f.lostKg },
+  { id: "lost10", emoji: "👑", target: 10, have: (f) => f.lostKg },
+  { id: "water7", emoji: "💧", target: 7, have: (f) => longestRun(f.waterDays) },
+  { id: "sleep7", emoji: "🌙", target: 7, have: (f) => longestRun(f.goodSleepDays) },
+  { id: "gym10", emoji: "🏋️", target: 10, have: (f) => f.workouts },
+  { id: "gym30", emoji: "🔥", target: 30, have: (f) => f.workouts },
+  { id: "streak21", emoji: "🔗", target: 21, have: (f) => f.bestStreak },
+  { id: "breathe10", emoji: "🫧", target: 10, have: (f) => f.breaths },
+  { id: "crave5", emoji: "🛡️", target: 5, have: (f) => f.cravingsBeaten },
+  { id: "journal7", emoji: "📓", target: 7, have: (f) => f.journal },
+  { id: "grateful14", emoji: "🙏", target: 14, have: (f) => f.gratitude },
+  { id: "groom14", emoji: "✨", target: 14, have: (f) => f.groomDays },
+  { id: "photo", emoji: "📸", target: 1, have: (f) => f.photos },
+  { id: "tape", emoji: "📏", target: 1, have: (f) => f.measures },
+  { id: "letter", emoji: "💌", target: 1, have: (f) => f.letters },
+];
+
+export interface Badge {
+  id: string;
+  emoji: string;
+  have: number;
+  target: number;
+  earned: boolean;
+}
+
+/** Every badge with how close it is, earned ones first. */
+export function badgeList(f: BadgeFacts): Badge[] {
+  return BADGES.map((b) => {
+    const have = Math.max(0, b.have(f));
+    return { id: b.id, emoji: b.emoji, have: Math.min(have, b.target), target: b.target, earned: have >= b.target };
+  }).sort((a, b) => Number(b.earned) - Number(a.earned) || b.have / b.target - a.have / a.target);
+}
