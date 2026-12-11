@@ -1,6 +1,7 @@
 "use client";
 
 import { SpeechCard } from "./Speech";
+import { TipStrip } from "./Tip";
 import { daysBetween } from "@/lib/dates";
 import { useSettings, useToday } from "@/lib/hooks";
 import { useI18n } from "@/lib/useI18n";
@@ -46,6 +47,7 @@ export function CareScreen() {
         ]}
       />
       <div key={tab} className="stage space-y-4">
+        <TipStrip tab={tab} today={today} />
         {tab === "fuel" && (
           <>
             <WaterBottle today={today} />

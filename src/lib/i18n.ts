@@ -692,6 +692,7 @@ const COPY = {
   "tag.food": { en: "Food", ar: "أكل" },
   "tag.money": { en: "Money", ar: "فلوس" },
   "tag.friends": { en: "Friends", ar: "أصدقاء" },
+  "tip.kicker": { en: "Saqr's tip:", ar: "نصيحة صقر:" },
   "suit.title": { en: "Suit fitting", ar: "قياس البدلة" },
   "suit.sub": { en: "Add the date and I'll watch the scale so it still fits on the day", ar: "ضيف الموعد وآني أراقب الميزان حتى تبقى قياسها يوم العرس" },
   "suit.on": { en: "Fitting on {date}", ar: "القياس يوم {date}" },

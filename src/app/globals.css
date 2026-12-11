@@ -1697,3 +1697,9 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .shooting-star { display: none; }
 }
+
+/* Saqr's tip of the day on Care. */
+.tip-strip {
+  background: linear-gradient(135deg, var(--gold-soft), transparent 75%), var(--card);
+  border: 1px solid color-mix(in oklab, var(--gold) 28%, transparent);
+}
