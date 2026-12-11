@@ -30,7 +30,7 @@ export function Icon({ name, className = "size-5", draw = false }: { name: IconN
       strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={className}
+      className={name === "chevronLeft" || name === "chevronRight" ? `${className} flip-rtl` : className}
       aria-hidden
     >
       <path d={PATHS[name]} pathLength={draw ? 1 : undefined} className={draw ? "check-draw" : undefined} />
