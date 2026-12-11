@@ -23,6 +23,10 @@
 - Then: weight plateau card and kilos-as-things (`weightTrend.ts plateau`, `lostAsThing`), feast plan (`care/Food.tsx FeastCard`, kind `feast`, explains the scale for two days), New Year card for the wedding year (`journey.ts weddingYearStarting`, kind `promise`, also shown in the year review), speech pace (`speech.ts paceOf`), four more weekly challenges, gym hints and set summaries in Arabic, RTL and Iraqi wording fixes.
 - After that: first-open welcome (`today/Welcome.tsx`, `prefs.seen` holds `welcome`; Settings > You can replay it), nerves card, dance practice (kind `dance`, `lib/dance.ts`, also in the weekly report), sick-day button on low moods (sets away for today), hero sky by hour (`data-sky` on the hero), Saqr flies in on the first open of the day, journal question of the day, a month ago card (`lib/onThisDay.ts`), Arabic names for starter supplements and machines everywhere, reminder notifications in the app language.
 - Back button: `useBackClose` in `components/ui.tsx` pushes a history entry (`lifeSheet`) while a sheet, the poster or a milestone is open, so back closes it; links inside sheets use `SheetLink`/`leaveSheet` so the entry comes off before navigating. In the Android app this works with the default back key (no @capacitor/app needed).
+- Safety nets: `app/error.tsx` and `app/not-found.tsx` (Saqr, both languages); `components/Safe.tsx` wraps each optional card on Today and Care so one broken card hides itself; `t()` falls back to English, then the key, instead of throwing; `lib/i18nCoverage.test.ts` checks every key built at run time, Western digits and no Persian letters.
+- Offline: `public/sw.js` keeps every screen (test in `lib/serviceWorker.test.ts`; add new routes to `PAGES` and bump `VERSION`).
+- Backups carry photos as base64 under `photos`; restore adds each photo once by id.
+- Month recap on the 1st to 3rd (`today/MonthRecap.tsx`, `lastMonth` in `lib/report.ts`). Welcome asks today's weight (optional) and uses it as `startWeightKg` when there are no weigh-ins.
 
 ## Left for later
 - Wedding prep checklist (user said later), prayer-time anchors (skipped on purpose).
