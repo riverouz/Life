@@ -2300,3 +2300,12 @@ button {
     animation: none;
   }
 }
+
+/* All done today: a light burst over the screen. */
+.day-done-burst {
+  position: fixed;
+  z-index: 60;
+}
+.day-done-burst i {
+  animation-iteration-count: 1;
+}

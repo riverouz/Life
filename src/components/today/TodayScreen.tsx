@@ -50,6 +50,7 @@ import { NewYearCard } from "./NewYearCard";
 import { WeddingDayCard } from "./WeddingDay";
 import { useWelcomeDue, Welcome } from "./Welcome";
 import { MonthAgoCard } from "./MonthAgo";
+import { DayDoneBurst, DayDoneWatch } from "./DayDone";
 import { MonthRecapCard } from "./MonthRecap";
 import { Safe } from "@/components/Safe";
 import { checklist, dayScore, withModes, type ChecklistConfig, type ChecklistInput, type DayFacts, type TodoBase } from "@/lib/todo";
@@ -374,6 +375,8 @@ export function TodayScreen() {
       {welcome && <Welcome settings={settings} prefs={prefs} today={today} />}
       {/* A milestone waits for the welcome and the what's new sheet, so two overlays never stack. */}
       <MilestoneOverlay left={daysBetween(today, settings.weddingDate)} prefs={prefs} ready={!welcome && prefs.seen.includes(WHATS_NEW_ID)} wedding={settings.weddingDate} />
+      <DayDoneWatch done={closed} total={todos.length} today={today} />
+      <DayDoneBurst quiet={prefs.quiet} />
       <WidgetSync wedding={settings.weddingDate} lang={lang} done={closed} total={todos.length} falcon={prefs.falconName || undefined} />
       <ModeChips />
       {!welcome && <Safe name="WhatsNew"><WhatsNew /></Safe>}
