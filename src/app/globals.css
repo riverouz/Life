@@ -1659,3 +1659,16 @@ button {
   background: var(--gold);
   color: #1a1405;
 }
+
+/* Suit fitting: kilos since the fitting in a small dial. */
+.suit-dial {
+  border: 3px solid currentColor;
+}
+.suit-ok {
+  color: var(--c-food);
+  background: var(--c-food-soft);
+}
+.suit-warn {
+  color: var(--gold);
+  background: color-mix(in oklab, var(--gold) 16%, transparent);
+}

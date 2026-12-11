@@ -12,6 +12,7 @@ import { projectWeight, withAverage } from "@/lib/weightTrend";
 import { WaistChart, WeightChart } from "./WeightChart";
 import { Measurements } from "./Measures";
 import { ProgressPhotos } from "./Photos";
+import { SuitCard } from "./Suit";
 import { Segments, useSegment } from "../Segments";
 
 const BODY_TABS = ["weight", "photos", "tape"] as const;
@@ -211,7 +212,12 @@ export function WeightScreen() {
           </>
         )}
         {tab === "photos" && <ProgressPhotos today={today} kgOn={kgOn} />}
-        {tab === "tape" && <Measurements today={today} heightCm={settings.heightCm} waists={waists ?? []} />}
+        {tab === "tape" && (
+          <>
+            <Measurements today={today} heightCm={settings.heightCm} waists={waists ?? []} />
+            <SuitCard today={today} wedding={settings.weddingDate} />
+          </>
+        )}
       </div>
 
       <WeightSheet
