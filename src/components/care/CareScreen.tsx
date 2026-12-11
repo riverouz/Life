@@ -8,7 +8,6 @@ import { Breathing } from "./Breathing";
 import { DrinksCard, MindCard, StretchCard, SupplementShelf, WaterBottle, WindDownCard } from "./Cards";
 import { Craving } from "./Craving";
 import { JournalCard } from "./Journal";
-import { RemindersCard } from "./RemindersCard";
 import { WeeklyReport } from "./WeeklyReport";
 import { FastingCard, IraqiDishes, PortionGuide } from "./Food";
 import { GroomingCard, LetterCard, TimelineCard } from "./Wedding";
@@ -67,7 +66,6 @@ export function CareScreen() {
           <>
             <WindDownCard today={today} left={left} />
             <StretchCard today={today} />
-            <RemindersCard />
           </>
         )}
         {tab === "groom" && (

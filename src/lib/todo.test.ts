@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checklist, dayScore, groupByPart, isLate, partNow, partOf, splitTodos, type ChecklistInput, type TodoBase } from "./todo";
+import { checklist, dayScore, withModes, groupByPart, isLate, partNow, partOf, splitTodos, type ChecklistInput, type TodoBase } from "./todo";
 
 const item = (key: string, kind: TodoBase["kind"], extra: Partial<TodoBase> = {}): TodoBase => ({ key, kind, done: false, ...extra });
 
@@ -90,5 +90,17 @@ describe("a day's checklist", () => {
     expect(checklist({ ...base, restDay: true }).some((r) => r.key === "workout")).toBe(false);
     expect(checklist({ ...base, restDay: true, trained: true }).find((r) => r.key === "workout")?.done).toBe(true);
     expect(dayScore([])).toBe(0);
+  });
+
+  it("travel drops the gym, stands and supplements; Ramadan counts two meals", () => {
+    const keys = checklist(withModes(base, { travel: true, ramadan: false })).map((r) => r.key);
+    expect(keys).not.toContain("workout");
+    expect(keys).not.toContain("stand");
+    expect(keys).not.toContain("vitd");
+    expect(keys).toContain("water");
+    const two = { ...base, facts: { ...base.facts, meals: 2 } };
+    expect(checklist(two).find((r) => r.key === "meals")?.done).toBe(false);
+    expect(checklist(withModes(two, { travel: false, ramadan: true })).find((r) => r.key === "meals")?.done).toBe(true);
+    expect(withModes(base, { travel: false, ramadan: false })).toBe(base);
   });
 });

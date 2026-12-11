@@ -8,9 +8,15 @@ import { getSupabase } from "@/lib/supabase";
 import { syncOnce } from "@/lib/sync";
 import { setSyncRunner, setSyncState } from "@/lib/syncStatus";
 import { applyTheme } from "@/lib/theme";
+import { setHapticsQuiet } from "@/lib/haptics";
+import { usePrefs } from "@/lib/hooks";
 
 /** App-wide side effects: seed local data, service worker, theme, sync loop. */
 export function Boot() {
+  // Quiet mode silences every buzz in the app.
+  const quiet = usePrefs().quiet;
+  useEffect(() => setHapticsQuiet(quiet), [quiet]);
+
   // Android app only: read the watch (via Health Connect) on open and whenever Life comes back.
   useEffect(() => {
     if (!isNativeApp()) return;

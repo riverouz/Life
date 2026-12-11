@@ -37,7 +37,8 @@ import { MilestoneOverlay } from "./MilestoneOverlay";
 import { DayRing } from "./DayRing";
 import { MealsSheet, MoodSheet, NoteSheet, SleepSheet, type TodaySheet } from "./TodaySheets";
 import { TodoList, type Tone, type TodoItem } from "./TodoList";
-import { checklist, dayScore, type ChecklistConfig, type DayFacts, type TodoBase } from "@/lib/todo";
+import { ModeChips } from "../settings/ModesCard";
+import { checklist, dayScore, withModes, type ChecklistConfig, type ChecklistInput, type DayFacts, type TodoBase } from "@/lib/todo";
 
 const NO_FACTS: DayFacts = { sleep: false, weight: false, water: 0, stand: 0, meals: 0, mood: false, note: false };
 
@@ -157,7 +158,7 @@ export function TodayScreen() {
   const gymFor = (d: Day) => weekGym(d, trained, settings.gymDays || "", cfg.workoutGoal);
   const rowsFor = (d: Day, facts: DayFacts) => {
     const gym = gymFor(d);
-    return checklist({
+    const input: ChecklistInput = {
       cfg,
       facts,
       habits: away(d)
@@ -170,7 +171,9 @@ export function TodayScreen() {
       trained: trained.has(d),
       trainedWeekSoFar: gym.done,
       restDay: gym.plan != null && !gym.plan.has(weekday(d)),
-    });
+    };
+    // Modes describe right now, so they reshape today only and leave past days as they were.
+    return checklist(d === today ? withModes(input, { travel: prefs.travel, ramadan: prefs.ramadan }) : input);
   };
 
   const mealsLogged = MEAL_SLOTS.filter((slot) => checkin.meals[slot]).length;
@@ -290,8 +293,8 @@ export function TodayScreen() {
       case "meals":
         return {
           ...row,
-          emoji: "🍽️",
-          title: t("todo.meals"),
+          emoji: prefs.ramadan ? "🌙" : "🍽️",
+          title: prefs.ramadan ? t("todo.mealsRamadan", { s: prefs.suhoor, i: prefs.iftar }) : t("todo.meals"),
           sub: mealsLogged
             ? t("todo.mealsSub", { n: mealsLogged, healthy: MEAL_SLOTS.filter((slot) => checkin.meals[slot] === "healthy").length })
             : null,
@@ -340,6 +343,7 @@ export function TodayScreen() {
         ring={<DayRing done={closed} total={todos.length} label={t(evening ? "close.evening" : "todo.title")} onDark />}
       />
       <MilestoneOverlay left={daysBetween(today, settings.weddingDate)} prefs={prefs} ready />
+      <ModeChips />
 
       <SaturdayCard />
 

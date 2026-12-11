@@ -92,6 +92,8 @@ export interface ChecklistConfig {
   waterGoal: number;
   standGoal: number;
   workoutGoal: number;
+  /** Meals that count as a full day (3, or 2 in Ramadan: suhoor and iftar). */
+  mealsGoal?: number;
 }
 
 /** Everything logged on one day, reduced to what the list needs. */
@@ -135,10 +137,21 @@ export function checklist(input: ChecklistInput): TodoBase[] {
   if (askWorkout) rows.push({ key: "workout", kind: "workout", done: input.trained });
   rows.push({ key: "water", kind: "water", done: facts.water >= cfg.waterGoal });
   if (cfg.showStands) rows.push({ key: "stand", kind: "stand", done: facts.stand >= cfg.standGoal });
-  if (cfg.showMeals) rows.push({ key: "meals", kind: "meals", done: facts.meals >= 3 });
+  if (cfg.showMeals) rows.push({ key: "meals", kind: "meals", done: facts.meals >= (cfg.mealsGoal ?? 3) });
   if (cfg.showMood) rows.push({ key: "mood", kind: "mood", done: facts.mood });
   if (cfg.showNotes) rows.push({ key: "note", kind: "note", done: facts.note });
   return rows;
+}
+
+/**
+ * Today's modes reshape the list. Travelling drops the gym, stands and supplements so a trip
+ * doesn't read as a bad day. Ramadan counts two meals (suhoor and iftar) as a full day.
+ */
+export function withModes(input: ChecklistInput, modes: { travel: boolean; ramadan: boolean }): ChecklistInput {
+  let out = input;
+  if (modes.travel) out = { ...out, supplements: [], restDay: true, cfg: { ...out.cfg, showStands: false } };
+  if (modes.ramadan) out = { ...out, cfg: { ...out.cfg, mealsGoal: 2 } };
+  return out;
 }
 
 /** Share of a day's list that got done, 0..1. */
