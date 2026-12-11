@@ -2,7 +2,7 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { useRef, useState } from "react";
-import { backupFileName, BackupError, exportBackup, importBackup, lastBackupAt } from "@/lib/backup";
+import { backupFileName, exportBackup, importBackup, lastBackupAt } from "@/lib/backup";
 import { daysBetween, formatDay, todayIn } from "@/lib/dates";
 import { useSyncState } from "@/lib/syncStatus";
 import { useI18n } from "@/lib/useI18n";
@@ -41,7 +41,8 @@ export function BackupSection() {
       }
       setMsg({ ok: true, text: t("data.ready") });
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof Error ? e.message : t("data.fail") });
+      console.error(e);
+      setMsg({ ok: false, text: t("data.fail") });
     } finally {
       setBusy(false);
     }
@@ -61,7 +62,9 @@ export function BackupSection() {
           : t("data.same"),
       });
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof BackupError ? e.message : t("data.bad") });
+      // Always in the app's language; the error itself is English and only for the console.
+      console.error(e);
+      setMsg({ ok: false, text: t("data.bad") });
     } finally {
       setBusy(false);
       if (file.current) file.current.value = "";
