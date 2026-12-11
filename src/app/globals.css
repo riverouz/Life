@@ -1967,3 +1967,42 @@ button {
   border: 1px dashed color-mix(in oklab, var(--gold) 55%, transparent);
   background: color-mix(in oklab, var(--gold) 7%, transparent);
 }
+
+/* Today, New Year's Eve into the wedding year. */
+.newyear-year {
+  display: flex;
+  gap: 2px;
+  margin: 2px 0 4px;
+  font-size: 3.4rem;
+  line-height: 1;
+  font-weight: 800;
+  direction: ltr;
+  justify-content: flex-start;
+}
+[dir="rtl"] .newyear-year { justify-content: flex-end; }
+.newyear-year span {
+  background: linear-gradient(180deg, #fff3cf, var(--gold) 55%, #b9822a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 14px rgb(243 194 90 / 0.35));
+  animation: ny-drop 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+@keyframes ny-drop {
+  from { transform: translateY(-18px) scale(0.8); opacity: 0; }
+}
+.newyear-input {
+  background: rgb(255 255 255 / 0.1);
+  border: 1px solid rgb(255 227 155 / 0.3);
+  color: inherit;
+}
+.newyear-input::placeholder { color: rgb(255 255 255 / 0.55); }
+.newyear-promise {
+  border-radius: 16px;
+  padding: 10px 14px;
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid rgb(255 227 155 / 0.25);
+}
+@media (prefers-reduced-motion: reduce) {
+  .newyear-year span { animation: none; }
+}

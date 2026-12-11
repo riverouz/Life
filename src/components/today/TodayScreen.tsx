@@ -46,6 +46,7 @@ import { DayRing } from "./DayRing";
 import { MealsSheet, MoodSheet, NoteSheet, SleepSheet, type TodaySheet } from "./TodaySheets";
 import { TodoList, type Tone, type TodoItem } from "./TodoList";
 import { ModeChips } from "../settings/ModesCard";
+import { NewYearCard } from "./NewYearCard";
 import { WeddingDayCard } from "./WeddingDay";
 import { checklist, dayScore, withModes, type ChecklistConfig, type ChecklistInput, type DayFacts, type TodoBase } from "@/lib/todo";
 
@@ -366,6 +367,7 @@ export function TodayScreen() {
       <WidgetSync wedding={settings.weddingDate} lang={lang} done={closed} total={todos.length} falcon={prefs.falconName || undefined} />
       <ModeChips />
       <WhatsNew />
+      <NewYearCard today={today} wedding={settings.weddingDate} />
       <RamadanCard today={today} wedding={settings.weddingDate} />
       <HeavyDaysCard today={today} />
       <BedtimeNudge today={today} wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} />

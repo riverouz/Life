@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { falconLine, falconMood, reactionFor } from "./mascot";
-import { countIn, falconOutfit, isFinalWeek, milestoneDue, milestoneMarks, milestonesPassed, nextMilestone, phaseOf, weightPlan } from "./journey";
+import { countIn, falconOutfit, isFinalWeek, milestoneDue, milestoneMarks, milestonesPassed, nextMilestone, phaseOf, weightPlan, weddingYearStarting } from "./journey";
 
 describe("phases", () => {
   it("names the road", () => {
@@ -143,5 +143,18 @@ describe("countIn", () => {
   it("never goes negative after the wedding", () => {
     expect(countIn("meals", "2027-04-01", "2027-03-27", 3)).toBe(0);
     expect(countIn("fridays", "2027-04-01", "2027-03-27", 3)).toBe(0);
+  });
+});
+
+describe("weddingYearStarting", () => {
+  it("shows on New Year's Eve before the wedding year", () => {
+    expect(weddingYearStarting("2026-12-31", "2027-03-27")).toBe(2027);
+    expect(weddingYearStarting("2027-01-03", "2027-03-27")).toBe(2027);
+  });
+  it("stays away the rest of the time", () => {
+    expect(weddingYearStarting("2026-12-30", "2027-03-27")).toBeNull();
+    expect(weddingYearStarting("2027-01-04", "2027-03-27")).toBeNull();
+    expect(weddingYearStarting("2025-12-31", "2027-03-27")).toBeNull();
+    expect(weddingYearStarting("2027-01-01", "2027-01-01")).toBeNull();
   });
 });

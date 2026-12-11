@@ -166,3 +166,12 @@ export function countIn(unit: CountUnit, today: Day, wedding: Day, workoutsPerWe
     }
   }
 }
+
+/** New Year's Eve and the first three days of January, when the wedding falls in the year that's starting. */
+export function weddingYearStarting(today: Day, wedding: Day): number | null {
+  const [y, m, d] = today.split("-").map(Number);
+  const wy = Number(wedding.slice(0, 4));
+  if (m === 12 && d === 31 && wy === y + 1 && wedding > today) return wy;
+  if (m === 1 && d <= 3 && wy === y && wedding > today) return wy;
+  return null;
+}
