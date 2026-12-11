@@ -7,14 +7,14 @@ import { vibrate } from "@/lib/haptics";
 import { useEntries } from "@/lib/hooks";
 import type { Key } from "@/lib/i18n";
 import { falconReact } from "@/lib/mascot";
-import { measureChange, MEASURES, type Measure } from "@/lib/measures";
+import { measureChange, MEASURES, navyBodyFat, type Measure } from "@/lib/measures";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, Sheet } from "../ui";
 
 const EMOJI: Record<Measure, string> = { chest: "🫁", shoulders: "🤵", hips: "🍑", arm: "💪", thigh: "🦵", neck: "👔" };
 
 /** Tape-measure numbers. The suit fits the cm, not the kg. */
-export function Measurements({ today }: { today: Day }) {
+export function Measurements({ today, heightCm, waists }: { today: Day; heightCm: number; waists: readonly { day: Day; cm: number }[] }) {
   const { t } = useI18n();
   const rows = useEntries("measure");
   const [open, setOpen] = useState(false);
@@ -22,6 +22,12 @@ export function Measurements({ today }: { today: Day }) {
   if (!rows) return null;
   const logs = rows.map((r) => ({ day: r.day ?? "", data: r.data as Partial<Record<Measure, number>> }));
   const todayLog = logs.find((l) => l.day === today);
+  // Body fat from the tape: neck from here, waist from the weigh-in log.
+  const neck = measureChange(logs, "neck");
+  const firstNeck = neck ? neck.now - neck.delta : null;
+  const bfNow = neck && waists.length ? navyBodyFat(waists[waists.length - 1].cm, neck.now, heightCm) : null;
+  const bfFirst = firstNeck != null && waists.length ? navyBodyFat(waists[0].cm, firstNeck, heightCm) : null;
+  const bfDelta = bfNow != null && bfFirst != null ? Math.round((bfNow - bfFirst) * 10) / 10 : 0;
   const start = () => {
     setDraft(Object.fromEntries(MEASURES.map((m) => [m, todayLog?.data[m] != null ? String(todayLog.data[m]) : ""])));
     setOpen(true);
@@ -44,6 +50,25 @@ export function Measurements({ today }: { today: Day }) {
         <CardTitle icon="📏" tone="body" sub={logs.length ? t("measure.subLast", { date: formatDay(logs[0].day, { day: "numeric", month: "short" }) }) : t("measure.sub")}>
           {t("measure.title")}
         </CardTitle>
+        {bfNow != null ? (
+          <div className="bf-row mb-2.5">
+            <div className="min-w-0">
+              <p className="text-[12.5px] font-semibold text-ink-3">{t("bf.title")}</p>
+              <p className="figure text-[1.9rem] leading-none font-extrabold">
+                {bfNow.toFixed(1)}
+                <span className="ms-0.5 text-base font-bold text-ink-3">%</span>
+              </p>
+            </div>
+            {bfDelta !== 0 && (
+              <span className={`chip tabular ${bfDelta < 0 ? "text-accent" : "text-ink-3"}`}>
+                {bfDelta < 0 ? "▼" : "▲"} {Math.abs(bfDelta).toFixed(1)}
+              </span>
+            )}
+            <p className="basis-full text-[12px] text-ink-3">{t("bf.how")}</p>
+          </div>
+        ) : (
+          !neck && waists.length > 0 && <p className="mb-2.5 text-[12.5px] text-ink-3">{t("bf.need")}</p>
+        )}
         <div className="grid grid-cols-3 gap-1.5">
           {MEASURES.map((m) => {
             const c = measureChange(logs, m);

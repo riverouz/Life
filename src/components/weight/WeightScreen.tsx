@@ -211,7 +211,7 @@ export function WeightScreen() {
           </>
         )}
         {tab === "photos" && <ProgressPhotos today={today} kgOn={kgOn} />}
-        {tab === "tape" && <Measurements today={today} />}
+        {tab === "tape" && <Measurements today={today} heightCm={settings.heightCm} waists={waists ?? []} />}
       </div>
 
       <WeightSheet

@@ -13,3 +13,14 @@ export function measureChange(
   const now = have[have.length - 1].data[m]!;
   return { now, delta: Math.round((now - first) * 10) / 10 };
 }
+
+/**
+ * Body fat estimate from the tape (the U.S. Navy method, men's version, in cm).
+ * Rough (a few points either way) but it moves with real fat loss, which the scale doesn't always show.
+ */
+export function navyBodyFat(waistCm: number, neckCm: number, heightCm: number): number | null {
+  if (!(waistCm > neckCm) || !(neckCm > 0) || !(heightCm > 100)) return null;
+  const bf = 495 / (1.0324 - 0.19077 * Math.log10(waistCm - neckCm) + 0.15456 * Math.log10(heightCm)) - 450;
+  if (!Number.isFinite(bf) || bf < 3 || bf > 60) return null;
+  return Math.round(bf * 10) / 10;
+}
