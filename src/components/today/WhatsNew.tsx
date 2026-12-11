@@ -35,6 +35,7 @@ const ITEMS: { emoji: string; key: string; href: "/" | "/care" | "/weight" | "/h
   { emoji: "🌙", key: "modes", href: "/settings", seg: ["settings", "you"] },
   { emoji: "🌅", key: "evening", href: "/" },
   { emoji: "🗓️", key: "ago", href: "/" },
+  { emoji: "💬", key: "nudge", href: "/" },
   { emoji: "📱", key: "widget", href: "/" },
 ];
 

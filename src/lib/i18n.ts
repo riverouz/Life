@@ -825,6 +825,8 @@ const COPY = {
   "new.posture.sub": { en: "Four cues and a one-minute wall stand. In Care > Groom.", ar: "أربع نصايح ووقفة دقيقة على الحايط. بالعناية > العريس." },
   "new.ground": { en: "Back to the room", ar: "ارجع للمكان" },
   "new.ground.sub": { en: "In Care, under Mind: a one-minute 5-4-3-2-1 for racing thoughts.", ar: "بالعناية، تحت البال: 5-4-3-2-1 بدقيقة وحدة للأفكار اللي تركض." },
+  "new.nudge": { en: "Saqr notices your day", ar: "صقر ينتبه ليومك" },
+  "new.nudge.sub": { en: "A short night, no water by noon or days off the scale: his bubble says something useful.", ar: "نوم قليل، ماكو ماي لحد الظهر، أو أيام بلا ميزان: فقاعته تگول شي يفيد." },
   "new.ago": { en: "A month ago today", ar: "قبل شهر من اليوم" },
   "new.ago.sub": { en: "On Today, now and then: the kilos you've left behind and what you wrote back then.", ar: "باليوم، بين فترة وفترة: الكيلوات اللي خلّيتها وراك وشنو كتبت وقتها." },
   "new.scale": { en: "A kinder scale", ar: "ميزان أحنّ" },
