@@ -37,6 +37,8 @@ export interface Prefs {
   groomOff: string[];
   /** What the falcon wears on his head (unlocked by active days). */
   accessory: Accessory;
+  /** Care cards you've hidden ("tip", "speech", ...). */
+  careHidden: string[];
 }
 
 export const ACCESSORIES = ["none", "shades", "shemagh", "crown"] as const;
@@ -62,6 +64,7 @@ export const DEFAULT_PREFS: Prefs = {
   timeline: [],
   groomOff: [],
   accessory: "none",
+  careHidden: [],
 };
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -111,6 +114,7 @@ export function normalizePrefs(raw: unknown): Prefs {
       .map((x) => ({ id: String(x.id), time: String(x.time), label: String(x.label).slice(0, 80) })),
     groomOff: strs(r.groomOff, 40),
     accessory: (ACCESSORIES as readonly unknown[]).includes(r.accessory) ? (r.accessory as Accessory) : "none",
+    careHidden: strs(r.careHidden, 40),
   };
 }
 
