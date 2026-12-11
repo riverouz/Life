@@ -16,6 +16,7 @@ import { DEFAULT_SETTINGS } from "@/lib/actions";
 import { DEFAULT_PREFS } from "@/lib/prefs";
 import { t as tr, type Key } from "@/lib/i18n";
 import { CARDS } from "./care/CareScreen";
+import { HomeHero } from "./today/HomeHero";
 
 // Server-renders small cards that take plain props, to catch crashes and missing copy.
 describe("cards render", () => {
@@ -72,5 +73,26 @@ describe("cards render", () => {
     for (const item of WHATS_NEW_ITEMS) {
       expect(hasCopy(`new.${item.key}`) && hasCopy(`new.${item.key}.sub`), item.key).toBe(true);
     }
+  });
+  it("the hero renders with the countdown, the Hijri date and a summer water line", () => {
+    const html = renderToStaticMarkup(
+      <HomeHero
+        settings={{ ...DEFAULT_SETTINGS, journeyStart: "2026-12-01", updatedAt: "", dirty: 0 }}
+        prefs={DEFAULT_PREFS}
+        today="2026-07-15"
+        hour={14}
+        score={0.4}
+        latestKg={90}
+        greeting="Good afternoon"
+        dateLabel="Wednesday, 15 July"
+        ring={null}
+        sleep={7}
+        water={1}
+      />,
+    );
+    expect(html).toContain("Good afternoon");
+    expect(html).toContain(" · ");
+    expect(html).toContain("Summer heat");
+    expect(html).not.toMatch(/(hero|nudge|plan|wedding)\.[a-z]/);
   });
 });
