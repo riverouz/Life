@@ -4,13 +4,15 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { formatDay, zonedTime, type Day } from "@/lib/dates";
 import { vibrate } from "@/lib/haptics";
+import { hijriLabel } from "@/lib/hijri";
 import type { Prefs } from "@/lib/prefs";
 import { useI18n } from "@/lib/useI18n";
 import { Falcon } from "../mascot/Falcon";
 
 /** Full-screen live countdown: days, hours, minutes, seconds to the wedding day. */
 export function CountdownPoster({ wedding, tz, prefs, onClose }: { wedding: Day; tz: string; prefs: Prefs; onClose: () => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const hijri = hijriLabel(wedding, lang);
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     const tick = () => setNow(Date.now());
@@ -49,6 +51,7 @@ export function CountdownPoster({ wedding, tz, prefs, onClose }: { wedding: Day;
           ))}
         </div>
         <p className="poster-date">{formatDay(wedding, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
+        {hijri && <p className="poster-hijri">{hijri}</p>}
         <button
           className="press poster-close"
           onClick={() => {

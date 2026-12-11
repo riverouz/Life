@@ -39,3 +39,15 @@ export function ramadanPhase(day: Day): RamadanPhase | null {
   }
   return null;
 }
+
+const HIJRI_MONTHS = {
+  en: ["Muharram", "Safar", "Rabi al-Awwal", "Rabi al-Thani", "Jumada al-Ula", "Jumada al-Akhira", "Rajab", "Shaban", "Ramadan", "Shawwal", "Dhu al-Qadah", "Dhu al-Hijjah"],
+  ar: ["محرم", "صفر", "ربيع الأول", "ربيع الثاني", "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"],
+} as const;
+
+/** "18 Shawwal 1448", or null where the calendar isn't available. Approximate: sightings can differ by a day. */
+export function hijriLabel(day: Day, lang: "en" | "ar"): string | null {
+  const h = hijriOf(day);
+  if (!h || h.m < 1 || h.m > 12) return null;
+  return `${h.d} ${HIJRI_MONTHS[lang][h.m - 1]} ${h.y}`;
+}

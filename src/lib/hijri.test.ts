@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hijriOf, ramadanPhase } from "./hijri";
+import { hijriLabel, hijriOf, ramadanPhase } from "./hijri";
 
 describe("hijri", () => {
   it("reads the Umm al-Qura date", () => {
@@ -11,5 +11,14 @@ describe("hijri", () => {
     expect(ramadanPhase("2027-02-20")).toEqual({ phase: "during", day: 13, year: 1448 });
     expect(ramadanPhase("2027-03-10")).toEqual({ phase: "eid", year: 1448 });
     expect(ramadanPhase("2027-03-20")).toBeNull();
+  });
+});
+
+describe("hijri label", () => {
+  it("names the month in both languages", () => {
+    const en = hijriLabel("2027-03-27", "en");
+    const ar = hijriLabel("2027-03-27", "ar");
+    expect(en).toMatch(/Shawwal 1448$/);
+    expect(ar).toMatch(/شوال 1448$/);
   });
 });
