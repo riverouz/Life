@@ -49,6 +49,7 @@ import { ModeChips } from "../settings/ModesCard";
 import { NewYearCard } from "./NewYearCard";
 import { WeddingDayCard } from "./WeddingDay";
 import { useWelcomeDue, Welcome } from "./Welcome";
+import { MonthAgoCard } from "./MonthAgo";
 import { checklist, dayScore, withModes, type ChecklistConfig, type ChecklistInput, type DayFacts, type TodoBase } from "@/lib/todo";
 
 const NO_FACTS: DayFacts = { sleep: false, weight: false, water: 0, stand: 0, meals: 0, mood: false, note: false };
@@ -373,6 +374,7 @@ export function TodayScreen() {
       <NewYearCard today={today} wedding={settings.weddingDate} />
       <RamadanCard today={today} wedding={settings.weddingDate} />
       <HeavyDaysCard today={today} />
+      <MonthAgoCard today={today} />
       <BedtimeNudge today={today} wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} />
       {daysBetween(today, settings.weddingDate) === 0 && <WeddingDayCard tz={settings.timezone || DEFAULT_TZ} />}
 
