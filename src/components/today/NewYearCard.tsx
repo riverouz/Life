@@ -6,12 +6,13 @@ import { putEntry } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
 import { useEntries } from "@/lib/hooks";
 import { weddingYearStarting } from "@/lib/journey";
+import { quote } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { Falcon } from "../mascot/Falcon";
 
 /** New Year's Eve into the wedding year: the year in gold, and one promise to keep in it. */
 export function NewYearCard({ today, wedding }: { today: Day; wedding: Day }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const year = weddingYearStarting(today, wedding);
   const promises = useEntries("promise");
   const [text, setText] = useState("");
@@ -45,7 +46,7 @@ export function NewYearCard({ today, wedding }: { today: Day; wedding: Day }) {
       {saved ? (
         <p className="newyear-promise mt-4">
           <span className="block text-[12px] font-semibold opacity-75">{t("ny.yours")}</span>
-          <span className="block text-[16px] font-bold">“{saved}”</span>
+          <span className="block text-[16px] font-bold">{quote(saved, lang)}</span>
         </p>
       ) : (
         <form

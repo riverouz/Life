@@ -1414,6 +1414,11 @@ const COPY = {
 
 export type Key = keyof typeof COPY;
 
+/** Wraps quoted words in the quote marks each language uses: “ ” in English, « » in Arabic. */
+export function quote(text: string, lang: Lang): string {
+  return lang === "ar" ? `«${text}»` : `“${text}”`;
+}
+
 /** True when a key has words in both languages. Used by tests for keys built at run time. */
 export function hasCopy(key: string): boolean {
   const entry = (COPY as Record<string, { en?: string; ar?: string }>)[key];

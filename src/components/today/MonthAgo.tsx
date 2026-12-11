@@ -4,13 +4,14 @@ import { useMemo, useState } from "react";
 import { formatDay, type Day } from "@/lib/dates";
 import { useEntries, useNotes, useWeights } from "@/lib/hooks";
 import { lookBack } from "@/lib/onThisDay";
+import { quote } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { Falcon } from "../mascot/Falcon";
 import { Card } from "../ui";
 
 /** A month ago today: how far you've come and what you wrote then. Only when there's something kind to show. */
 export function MonthAgoCard({ today }: { today: Day }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const weights = useWeights();
   const journal = useEntries("journal");
   const notes = useNotes();
@@ -46,7 +47,7 @@ export function MonthAgoCard({ today }: { today: Day }) {
           {r.note && (
             <blockquote className="monthago-quote mt-2 text-[14.5px] leading-snug text-ink-2">
               <span className="block text-[12px] font-semibold text-ink-3">{t("ago.wrote")}</span>
-              “{r.note}”
+              {quote(r.note, lang)}
             </blockquote>
           )}
         </div>

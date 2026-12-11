@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { vibrate } from "@/lib/haptics";
-import type { Key } from "@/lib/i18n";
+import { quote, type Key } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { Card, CardTitle } from "../ui";
 
@@ -10,7 +10,7 @@ import { Card, CardTitle } from "../ui";
 export const REFRAMES = [1, 2, 3, 4, 5, 6].map((n) => ({ q: `reframe.q${n}` as Key, a: `reframe.a${n}` as Key }));
 
 export function ReframeCard() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [pick, setPick] = useState<number | null>(null);
   return (
     <Card>
@@ -29,7 +29,7 @@ export function ReframeCard() {
             }}
             className={`press rounded-full px-3 py-2 text-start text-[13.5px] leading-snug font-semibold ${pick === i ? "bg-mind on-fill" : "bg-sunken text-ink-2"}`}
           >
-            “{t(r.q)}”
+            {quote(t(r.q), lang)}
           </button>
         ))}
       </div>

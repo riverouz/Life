@@ -8,7 +8,7 @@ import { daysBetween, formatDay, type Day } from "@/lib/dates";
 import { markSeen } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
 import { useCheckins, useEntries, usePrefs } from "@/lib/hooks";
-import type { Key } from "@/lib/i18n";
+import { quote, type Key } from "@/lib/i18n";
 import { falconReact } from "@/lib/mascot";
 import { usePhotos } from "@/lib/photos";
 import { toast } from "@/lib/toast";
@@ -161,7 +161,7 @@ export function Nest(props: Ins) {
 
 /** The journey so far, told in big numbers. Turns into the full year in review on the wedding day. */
 export function YearCard(props: Ins) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const facts = useFacts(props);
   const promise = useEntries("promise")?.[0]?.data.text as string | undefined;
   if (!facts) return null;
@@ -198,7 +198,7 @@ export function YearCard(props: Ins) {
       {promise && (
         <p className="newyear-promise mt-4">
           <span className="block text-[12px] font-semibold opacity-75">{t("ny.yours")}</span>
-          <span className="block text-[15px] font-bold">“{promise}”</span>
+          <span className="block text-[15px] font-bold">{quote(promise, lang)}</span>
         </p>
       )}
     </section>

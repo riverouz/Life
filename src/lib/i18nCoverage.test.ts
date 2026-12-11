@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { hasCopy, t } from "./i18n";
+import { hasCopy, quote, t } from "./i18n";
 import { BADGES } from "./badges";
 import { PATTERNS } from "./breathe";
 import { DRINKS, GROOM_STEPS, STRETCHES } from "./care";
@@ -50,5 +50,12 @@ describe("Arabic text", () => {
 
   it("uses Arabic letters, not the Persian ی and ک", () => {
     for (const f of files) expect(f).not.toMatch(/[یک]/);
+  });
+});
+
+describe("quote", () => {
+  it("uses each language's marks", () => {
+    expect(quote("hi", "en")).toBe("“hi”");
+    expect(quote("هلا", "ar")).toBe("«هلا»");
   });
 });

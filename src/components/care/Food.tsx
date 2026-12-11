@@ -6,7 +6,7 @@ import { DEFAULT_TZ, type Day } from "@/lib/dates";
 import { putEntry, removeEntry, updatePrefs } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
 import { useEntries, usePrefs, useSettings } from "@/lib/hooks";
-import type { Key } from "@/lib/i18n";
+import { quote, type Key } from "@/lib/i18n";
 import type { Prefs } from "@/lib/prefs";
 import { shiftTime } from "@/lib/prefs";
 import { useI18n } from "@/lib/useI18n";
@@ -224,7 +224,7 @@ const FEAST_STEPS = [
 
 /** An عزيمة plan: enjoy the night without undoing the week. Marking it explains tomorrow's scale. */
 export function FeastCard({ today }: { today: Day }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const feasts = useEntries("feast");
   const mine = feasts?.find((e) => e.day === today);
   const toggle = () => {
@@ -247,7 +247,7 @@ export function FeastCard({ today }: { today: Day }) {
       </ol>
       <p className="feast-say mt-3">
         <span className="block text-[12px] font-semibold text-ink-3">{t("feast.sayLabel")}</span>
-        <span className="block text-[15px] font-bold">“{t("feast.say")}”</span>
+        <span className="block text-[15px] font-bold">{quote(t("feast.say"), lang)}</span>
       </p>
       <button
         onClick={toggle}
