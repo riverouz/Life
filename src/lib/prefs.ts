@@ -39,6 +39,8 @@ export interface Prefs {
   accessory: Accessory;
   /** Care cards you've hidden ("tip", "speech", ...). */
   careHidden: string[];
+  /** After bedtime, warm the whole screen a little so late scrolling is gentler. */
+  nightTint: boolean;
 }
 
 export const ACCESSORIES = ["none", "shades", "shemagh", "crown"] as const;
@@ -65,6 +67,7 @@ export const DEFAULT_PREFS: Prefs = {
   groomOff: [],
   accessory: "none",
   careHidden: [],
+  nightTint: true,
 };
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -115,6 +118,7 @@ export function normalizePrefs(raw: unknown): Prefs {
     groomOff: strs(r.groomOff, 40),
     accessory: (ACCESSORIES as readonly unknown[]).includes(r.accessory) ? (r.accessory as Accessory) : "none",
     careHidden: strs(r.careHidden, 40),
+    nightTint: bool(r.nightTint, DEFAULT_PREFS.nightTint),
   };
 }
 

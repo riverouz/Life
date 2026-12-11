@@ -4,6 +4,7 @@ import { Reminders } from "@/components/Reminders";
 import { BottomNav } from "@/components/BottomNav";
 import { PageEnter } from "@/components/PageEnter";
 import { PullToRefresh } from "@/components/PullToRefresh";
+import { NightTint } from "@/components/NightTint";
 import { QuickLaunch } from "@/components/QuickLaunch";
 import { Toaster } from "@/components/Toaster";
 import { UndoBar } from "@/components/UndoBar";
@@ -56,6 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <BottomNav />
         <Toaster />
         <UndoBar />
+        <NightTint />
       </body>
     </html>
   );

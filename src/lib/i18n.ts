@@ -692,6 +692,8 @@ const COPY = {
   "tag.food": { en: "Food", ar: "أكل" },
   "tag.money": { en: "Money", ar: "فلوس" },
   "tag.friends": { en: "Friends", ar: "أصدقاء" },
+  "tint.title": { en: "Warm screen after bedtime", ar: "شاشة دافية بعد وقت النوم" },
+  "tint.sub": { en: "A soft amber glow so a late look at the phone keeps you sleepy.", ar: "ضوء خفيف مايل للبرتقالي، حتى لو باوعت بالموبايل متأخر يبقى النعاس." },
   "careCard.worry": { en: "Worry box", ar: "صندوق الهموم" },
   "worry.title": { en: "Worry box", ar: "صندوق الهموم" },
   "worry.sub": { en: "Write it down, lock it, look again tomorrow.", ar: "اكتبه، اقفل عليه، وارجعله باجر." },

@@ -15,7 +15,7 @@ import {
   type Drink,
 } from "@/lib/care";
 import { addDays, DEFAULT_TZ, type Day } from "@/lib/dates";
-import { putEntry, removeEntry } from "@/lib/entries";
+import { putEntry, removeEntry, updatePrefs } from "@/lib/entries";
 import { useCheckins, useDoneDays, useEntries, useHabits, usePrefs, useSettings, useWater } from "@/lib/hooks";
 import { vibrate } from "@/lib/haptics";
 import type { Key } from "@/lib/i18n";
@@ -134,6 +134,22 @@ export function WindDownCard({ today, left }: { today: Day; left: number }) {
         )}
         {week && week.nights > 1 && <p className="mt-1 text-ink-3">{t("wind.week", { avg: week.avg, score: week.score, debt: week.debt })}</p>}
       </div>
+      <button
+        role="switch"
+        aria-checked={prefs.nightTint}
+        onClick={() => {
+          vibrate("tick");
+          void updatePrefs((p) => ({ nightTint: !p.nightTint }));
+        }}
+        className="press mt-3 flex w-full items-center gap-3 rounded-2xl bg-sunken px-3 py-2.5 text-start"
+      >
+        <span className="text-xl" aria-hidden>🕯️</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[14px] font-semibold">{t("tint.title")}</span>
+          <span className="block text-[12.5px] text-ink-3">{t("tint.sub")}</span>
+        </span>
+        <span className={`care-switch ${prefs.nightTint ? "on" : ""}`} aria-hidden />
+      </button>
     </Card>
   );
 }

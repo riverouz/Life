@@ -49,6 +49,8 @@ describe("prefs", () => {
       fasting: { window: "16:8" },
     });
     expect(normalizePrefs(null)).toEqual(DEFAULT_PREFS);
+    expect(normalizePrefs({ nightTint: false }).nightTint).toBe(false);
+    expect(normalizePrefs({ nightTint: "no" }).nightTint).toBe(true);
   });
 
   it("merges updates and remembers what was celebrated once", async () => {

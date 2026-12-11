@@ -1890,3 +1890,17 @@ button {
   transform: translateY(-28px) scale(0.92) rotate(-3deg);
   opacity: 0;
 }
+
+/* Past bedtime: an amber wash over everything, above the app but never in the way. */
+.night-tint {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  background: rgb(255 150 60 / 0.09);
+  mix-blend-mode: multiply;
+  animation: night-tint-in 4s ease both;
+}
+@keyframes night-tint-in {
+  from { opacity: 0; }
+}
