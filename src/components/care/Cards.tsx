@@ -21,7 +21,8 @@ import { vibrate } from "@/lib/haptics";
 import type { Key } from "@/lib/i18n";
 import { falconReact } from "@/lib/mascot";
 import { useI18n } from "@/lib/useI18n";
-import { Button, Card, CardTitle } from "../ui";
+import { LOW, readStock, servingsLeft } from "@/lib/supply";
+import { Button, Card, CardTitle, Sheet } from "../ui";
 
 // --- Water bottle ---------------------------------------------------------------
 
@@ -310,11 +311,17 @@ export function MindCard({ today }: { today: Day }) {
 // --- Supplement shelf ----------------------------------------------------------
 
 export function SupplementShelf({ today }: { today: Day }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const settings = useSettings();
   const lists = useHabits();
   const done = useDoneDays();
-  if (!settings || !lists || !done) return null;
+  const stocks = useEntries("stock");
+  const [supplyOpen, setSupplyOpen] = useState(false);
+  if (!settings || !lists || !done || !stocks) return null;
+  const left = (id: string) => {
+    const st = readStock(stocks.find((e) => e.id === `stock-${id}`)?.data);
+    return st ? servingsLeft(st, done.get(id)) : null;
+  };
   const supps = lists.supplements;
   const taken = supps.filter((s) => done.get(s.id)?.has(today)).length;
   const span = (id: string) => {
@@ -338,6 +345,7 @@ export function SupplementShelf({ today }: { today: Day }) {
           {supps.map((s) => {
             const on = done.get(s.id)?.has(today) ?? false;
             const streak = span(s.id);
+            const rest = left(s.id);
             return (
               <button
                 key={s.id}
@@ -352,13 +360,71 @@ export function SupplementShelf({ today }: { today: Day }) {
                 <span className="text-3xl" aria-hidden>{s.emoji}</span>
                 <span className="line-clamp-2 leading-tight">{s.name}</span>
                 {streak > 1 && <span className="tabular text-[11px] opacity-80">🔥 {streak}</span>}
+                {rest !== null && (
+                  <span className={`supply-pill tabular ${rest <= LOW ? "supply-low" : ""}`}>{t("supply.left", { n: rest })}</span>
+                )}
                 {on && <span className="absolute top-1.5 end-2 text-sm" aria-hidden>✓</span>}
               </button>
             );
           })}
         </div>
       )}
+      {settings.supplementsEnabled && supps.some((s) => (left(s.id) ?? LOW + 1) <= LOW) && (
+        <p className="mt-3 rounded-2xl bg-gold-soft px-3 py-2 text-[13px] leading-snug text-gold">
+          {t("supply.low", {
+            names: supps
+              .filter((s) => (left(s.id) ?? LOW + 1) <= LOW)
+              .map((s) => s.name)
+              .join(lang === "ar" ? "، " : ", "),
+          })}
+        </p>
+      )}
+      {settings.supplementsEnabled && supps.length > 0 && (
+        <button className="mt-3 text-[13px] font-semibold text-ink-3" onClick={() => setSupplyOpen(true)}>
+          📦 {t("supply.open")}
+        </button>
+      )}
+      <Sheet open={supplyOpen} onClose={() => setSupplyOpen(false)} title={t("supply.title")}>
+        <p className="mb-3 text-[14px] leading-snug text-ink-2">{t("supply.lead")}</p>
+        <ul className="space-y-2">
+          {supps.map((s) => (
+            <SupplyRow key={s.id} name={s.name} emoji={s.emoji} id={s.id} today={today} left={left(s.id)} />
+          ))}
+        </ul>
+      </Sheet>
     </Card>
   );
 }
 
+
+/** One supplement in the supply sheet: type how many servings are in the tub now. */
+function SupplyRow({ id, name, emoji, today, left }: { id: string; name: string; emoji: string; today: Day; left: number | null }) {
+  const { t } = useI18n();
+  const [value, setValue] = useState(left === null ? "" : String(left));
+  const save = () => {
+    const n = Math.round(Number(value));
+    if (!value.trim() || !Number.isFinite(n) || n <= 0) {
+      if (left !== null) void removeEntry(`stock-${id}`);
+      return;
+    }
+    if (n === left) return;
+    vibrate("tap");
+    void putEntry({ id: `stock-${id}`, kind: "stock", day: today, data: { count: Math.min(n, 999), since: today } });
+  };
+  return (
+    <li className="flex items-center gap-3 rounded-2xl bg-sunken p-3">
+      <span className="text-2xl" aria-hidden>{emoji}</span>
+      <span className="min-w-0 flex-1 truncate font-semibold">{name}</span>
+      <input
+        inputMode="numeric"
+        value={value}
+        onChange={(e) => setValue(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
+        onBlur={save}
+        placeholder="0"
+        aria-label={t("supply.aria", { name })}
+        className="figure w-16 rounded-xl border border-line bg-transparent px-2 py-1 text-center text-lg outline-none focus:border-gold"
+      />
+      <span className="w-16 text-[12px] text-ink-3">{t("supply.unit")}</span>
+    </li>
+  );
+}
