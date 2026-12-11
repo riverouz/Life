@@ -6,7 +6,7 @@ import { putEntry } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
 import { useEntries } from "@/lib/hooks";
 import { falconReact } from "@/lib/mascot";
-import { clock, practiceSummary, readingSeconds, speechFit, wordCount, type Practice } from "@/lib/speech";
+import { clock, paceOf, practiceSummary, readingSeconds, speechFit, type Practice, wordCount } from "@/lib/speech";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, Sheet } from "../ui";
 
@@ -26,6 +26,7 @@ export function SpeechCard({ today }: { today: Day }) {
   const est = readingSeconds(text);
   const fit = speechFit(est);
   const sum = practiceSummary(runs, est);
+  const pace = sum.count ? paceOf(sum.last, est) : null;
 
   const save = (next: { text?: string; runs?: Practice[] }) =>
     putEntry({ id: ID, kind: "speech", day: today, data: { text, runs, ...next } });
@@ -101,6 +102,7 @@ export function SpeechCard({ today }: { today: Day }) {
           <p className={`mt-3 text-[13px] leading-snug ${fit === "good" ? "text-ink-2" : "text-gold"}`}>
             {sum.ready ? t("sp.ready") : t(`sp.fit.${fit}` as const)}
           </p>
+          {pace && pace !== "good" && <p className="mt-1 text-[13px] leading-snug text-ink-2">{t(`sp.pace.${pace}` as const)}</p>}
           <div className="mt-3 flex gap-2">
             <Button variant="soft" className="flex-1" onClick={startEdit}>
               ✏️ {t("sp.edit")}

@@ -44,3 +44,13 @@ export function practiceSummary(runs: Practice[], target: number) {
   const steady = recent.length === 3 && Math.max(...recent.map((r) => r.secs)) - Math.min(...recent.map((r) => r.secs)) <= 20;
   return { count: runs.length, last, best, ready: runs.length >= 5 && steady };
 }
+
+/** How the last run's pace compares with a calm reading: rushing is the usual nerves. */
+export type Pace = "fast" | "good" | "slow";
+export function paceOf(secs: number, estimate: number): Pace | null {
+  if (secs <= 0 || estimate <= 0) return null;
+  const r = secs / estimate;
+  if (r < 0.8) return "fast";
+  if (r > 1.4) return "slow";
+  return "good";
+}

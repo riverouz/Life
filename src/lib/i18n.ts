@@ -692,6 +692,8 @@ const COPY = {
   "tag.food": { en: "Food", ar: "أكل" },
   "tag.money": { en: "Money", ar: "فلوس" },
   "tag.friends": { en: "Friends", ar: "أصدقاء" },
+  "sp.pace.fast": { en: "That last run was quick. Nerves speed everyone up; breathe at each full stop.", ar: "آخر مرة كانت سريعة. التوتر يسرّع الكل؛ تنفّس عند كل نقطة." },
+  "sp.pace.slow": { en: "That last run was long. Fine for practice, but a little brisker keeps the room with you.", ar: "آخر مرة طوّلت. للتمرين عادي، بس أسرع شوية يخلّي القاعة وياك." },
   "fal.myName": { en: "What should he call you?", ar: "شنو يناديك؟" },
   "fal.myNamePh": { en: "Your first name", ar: "اسمك" },
   "rm.kleicha": { en: "Kleicha with tea is part of it. One or two, then the tin goes back.", ar: "الكليچة ويا الچاي من العيد. وحدة أو ثنتين، وبعدين العلبة ترجع لمكانها." },
