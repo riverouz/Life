@@ -20,6 +20,7 @@
 - Android (app-version.json = 10, release android-10): `CountdownWidget` + `WidgetPlugin` ("LifeWidget": update, shareImage, takeLaunch), launcher shortcuts (`res/xml/shortcuts.xml`, actions `app.lifehabits.QUICK_*`, handled by `components/QuickLaunch.tsx`), night and gold icon and splash (rendered from the Falcon SVG).
 - Every native change needs a bump in `app-version.json`; CI publishes `android-N` once.
 - Later additions: `BedtimeNudge` + `NightTint` (`care.ts pastBedtime`, pref `nightTint`), `TomorrowCard` (`lib/tomorrow.ts`, after 6 PM), `HeavyDaysCard` (`care.ts heavyStretch`), worry box (`care/Worry.tsx`, kinds `worry` and `worry-gone` for the badge), `history/FlightPath.tsx` (`lib/flight.ts`), Ramadan tips (`tips.ts RAMADAN_TIPS`), supplement timing (`lib/suppTips.ts`), chime on all habits (`lib/chime.ts`), pref `myName` for the greeting, Hijri date on the poster (`hijri.ts hijriLabel`).
+- Then: weight plateau card and kilos-as-things (`weightTrend.ts plateau`, `lostAsThing`), feast plan (`care/Food.tsx FeastCard`, kind `feast`, explains the scale for two days), New Year card for the wedding year (`journey.ts weddingYearStarting`, kind `promise`, also shown in the year review), speech pace (`speech.ts paceOf`), four more weekly challenges, gym hints and set summaries in Arabic, RTL and Iraqi wording fixes.
 
 ## Left for later
 - Wedding prep checklist (user said later), prayer-time anchors (skipped on purpose).
