@@ -320,7 +320,7 @@ function HabitList({ items, onEdit }: { items: Habit[]; onEdit: (h: Habit) => vo
               {h.emoji}
             </span>
             <span className="min-w-0">
-              <span className="block font-semibold">{displayName(h.name, lang)}</span>
+              <span className="block font-semibold"><bdi>{displayName(h.name, lang)}</bdi></span>
               {formatSchedule(h, lang) && <span className="block text-sm text-ink-3">{formatSchedule(h, lang)}</span>}
             </span>
           </button>
@@ -356,7 +356,7 @@ function ArchivedHabits({ items }: { items: Habit[] }) {
         {items.map((h) => (
           <li key={h.id} className="todo-row flex min-h-14 items-center justify-between gap-3 rounded-2xl px-3">
             <span className="font-semibold text-ink-2">
-              {h.emoji} {displayName(h.name, lang)}
+              {h.emoji} <bdi>{displayName(h.name, lang)}</bdi>
             </span>
             <button onClick={() => updateHabit(h.id, { archived: false })} className="press min-h-10 rounded-xl bg-accent-soft px-3 font-semibold text-accent">
               {t("set.restore")}

@@ -155,7 +155,7 @@ export function WorkoutScreen() {
                   <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sunken text-xl" aria-hidden>
                     {m.emoji}
                   </span>
-                  <span className="min-w-0 flex-1 font-semibold">{displayName(m.name, lang)}</span>
+                  <span className="min-w-0 flex-1 font-semibold"><bdi>{displayName(m.name, lang)}</bdi></span>
                   <span className="tabular text-end text-sm font-semibold">{summarize(todaySets.filter((s) => s.machineId === id), m.kind, lang)}</span>
                 </li>
               );
@@ -214,7 +214,7 @@ export function WorkoutScreen() {
                     const m = byId.get(id);
                     return m ? (
                       <p key={id} className="tabular text-[15px] text-ink-2">
-                        {m.emoji} {displayName(m.name, lang)}: {summarize(daySets.filter((s) => s.machineId === id), m.kind, lang)}
+                        {m.emoji} <bdi>{displayName(m.name, lang)}</bdi>: {summarize(daySets.filter((s) => s.machineId === id), m.kind, lang)}
                       </p>
                     ) : null;
                   })}
@@ -288,7 +288,7 @@ function MachineTile({ machine, sets, today, onOpen }: { machine: Machine; sets:
           </span>
           {record && <span className="btn-gold rounded-full px-2 py-1 text-xs font-bold">🏆 {t("gym.pr")}</span>}
         </span>
-        <span className="leading-tight font-semibold">{displayName(machine.name, lang)}</span>
+        <span className="leading-tight font-semibold"><bdi>{displayName(machine.name, lang)}</bdi></span>
         <span className="tabular text-xs text-ink-2">
           {todays
             ? machine.kind === "cardio"

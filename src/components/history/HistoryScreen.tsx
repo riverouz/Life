@@ -262,7 +262,7 @@ export function HistoryScreen() {
                             {h.emoji}
                           </span>
                           <span className={`flex-1 font-semibold ${done ? "text-ink-3 line-through decoration-2 decoration-accent/60" : ""}`}>
-                            {displayName(h.name, lang)}
+                            <bdi>{displayName(h.name, lang)}</bdi>
                           </span>
                           <span
                             className={`grid size-8 shrink-0 place-items-center rounded-full border-2 ${
@@ -291,7 +291,7 @@ export function HistoryScreen() {
                 return (
                   <li key={h.id} className="todo-row rounded-2xl p-3">
                     <p className="mb-2 font-semibold">
-                      <span aria-hidden>{h.emoji}</span> {displayName(h.name, lang)}
+                      <span aria-hidden>{h.emoji}</span> <bdi>{displayName(h.name, lang)}</bdi>
                     </p>
                     <dl className="grid grid-cols-3 gap-2">
                       <Stat label={t("hist.current")} value={t("hist.days", { n: s.current })} />

@@ -152,7 +152,7 @@ export function MoodHabitsCard({
             return (
               <li key={l.habit.id} className="rounded-2xl bg-sunken p-3 text-[15px]">
                 <p className="font-semibold">
-                  <span aria-hidden>{l.habit.emoji}</span> {displayName(l.habit.name, lang)}
+                  <span aria-hidden>{l.habit.emoji}</span> <bdi>{displayName(l.habit.name, lang)}</bdi>
                 </p>
                 <p className="tabular text-ink-2">
                   {Math.abs(diff) < 0.3 ? (

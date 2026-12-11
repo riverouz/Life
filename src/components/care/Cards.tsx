@@ -376,7 +376,7 @@ export function SupplementShelf({ today }: { today: Day }) {
                 className={`press relative flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl p-2 text-center text-[12px] font-semibold ${on ? "bg-body text-white on-fill" : "bg-body-soft text-body"}`}
               >
                 <span className="text-3xl" aria-hidden>{s.emoji}</span>
-                <span className="line-clamp-2 leading-tight">{displayName(s.name, lang)}</span>
+                <span className="line-clamp-2 leading-tight"><bdi>{displayName(s.name, lang)}</bdi></span>
                 {streak > 1 && <span className="tabular text-[11px] opacity-80">🔥 {streak}</span>}
                 {rest !== null && (
                   <span className={`supply-pill tabular ${rest <= LOW ? "supply-low" : ""}`}>{t("supply.left", { n: rest })}</span>
@@ -413,7 +413,7 @@ export function SupplementShelf({ today }: { today: Day }) {
                 <li key={s.id} className="flex gap-2 text-[13.5px] leading-snug">
                   <span aria-hidden>{s.emoji}</span>
                   <span>
-                    <span className="font-semibold">{displayName(s.name, lang)}: </span>
+                    <span className="font-semibold"><bdi>{displayName(s.name, lang)}</bdi>: </span>
                     <span className="text-ink-2">{lang === "ar" ? tip.ar : tip.en}</span>
                   </span>
                 </li>

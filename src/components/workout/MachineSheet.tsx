@@ -40,7 +40,7 @@ export function MachineSuggestions({ existing, onAdded }: { existing: Machine[];
           <span className="text-2xl" aria-hidden>
             {s.emoji}
           </span>
-          {displayName(s.name, lang)}
+          <bdi>{displayName(s.name, lang)}</bdi>
         </button>
       ))}
     </div>

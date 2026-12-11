@@ -67,7 +67,7 @@ function HabitForm({ state, onDone, existing }: { state: NonNullable<HabitSheetS
                 }}
                 className="min-h-11 rounded-full border border-line px-4 font-medium press"
               >
-                {s.emoji} {displayName(s.name, lang)}
+                {s.emoji} <bdi>{displayName(s.name, lang)}</bdi>
               </button>
             ))}
           </div>
