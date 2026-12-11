@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { FeastCard, IraqiDishes, PortionGuide } from "./care/Food";
 import { TipStrip } from "./care/Tip";
 import { NervesCard } from "./care/Wedding";
+import { GroundingCard } from "./care/Worry";
 import { FlightPath } from "./history/FlightPath";
 import { PhaseCard } from "./workout/PhaseCard";
 import { Welcome } from "./today/Welcome";
@@ -36,9 +37,10 @@ describe("cards render", () => {
       renderToStaticMarkup(<PortionGuide />),
       renderToStaticMarkup(<IraqiDishes />),
       renderToStaticMarkup(<NervesCard left={10} />),
+      renderToStaticMarkup(<GroundingCard />),
     ]) {
       expect(html.length).toBeGreaterThan(100);
-      expect(html).not.toMatch(/(feast|nerves|portion|dish)\.[a-z]/);
+      expect(html).not.toMatch(/(feast|nerves|portion|dish|ground)\.[a-z]/);
     }
   });
   it("welcome opens on the hello step", () => {

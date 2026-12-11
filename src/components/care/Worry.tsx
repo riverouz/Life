@@ -98,3 +98,61 @@ export function WorryBox({ today }: { today: Day }) {
     </Card>
   );
 }
+
+const GROUND = [
+  { n: 5, key: "ground.see", emoji: "👀" },
+  { n: 4, key: "ground.touch", emoji: "✋" },
+  { n: 3, key: "ground.hear", emoji: "👂" },
+  { n: 2, key: "ground.smell", emoji: "👃" },
+  { n: 1, key: "ground.taste", emoji: "👅" },
+] as const;
+
+/** 5-4-3-2-1: back into the room when the head runs ahead. One sense at a time, tap to move on. */
+export function GroundingCard() {
+  const { t } = useI18n();
+  const [step, setStep] = useState(-1);
+  const done = step >= GROUND.length;
+  const next = () => {
+    vibrate(step + 1 >= GROUND.length ? "done" : "tick");
+    if (step + 1 >= GROUND.length) falconReact("breathe");
+    setStep((s) => s + 1);
+  };
+  return (
+    <Card className="ground-card">
+      <CardTitle icon="🌿" tone="mind" sub={t("ground.sub")}>
+        {t("ground.title")}
+      </CardTitle>
+      {step < 0 ? (
+        <Button className="w-full" onClick={next}>
+          {t("ground.start")}
+        </Button>
+      ) : done ? (
+        <div className="animate-rise text-center">
+          <p className="text-[17px] leading-snug font-bold">{t("ground.done")}</p>
+          <button type="button" className="press mt-2 text-[13px] font-semibold text-ink-3" onClick={() => setStep(-1)}>
+            {t("ground.again")}
+          </button>
+        </div>
+      ) : (
+        <button type="button" onClick={next} className="press w-full text-start" aria-live="polite">
+          <span key={step} className="flex animate-rise items-center gap-3">
+            <span className="ground-n figure tabular" aria-hidden>
+              {GROUND[step].n}
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[17px] leading-snug font-bold">
+                {GROUND[step].emoji} {t(GROUND[step].key)}
+              </span>
+              <span className="mt-1 block text-[12.5px] font-semibold text-ink-3">{t("ground.tap")}</span>
+            </span>
+          </span>
+          <span className="mt-3 flex gap-1" aria-hidden>
+            {GROUND.map((g, i) => (
+              <span key={g.key} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-[var(--c-mind,var(--gold))]" : "bg-[var(--line)]"}`} />
+            ))}
+          </span>
+        </button>
+      )}
+    </Card>
+  );
+}

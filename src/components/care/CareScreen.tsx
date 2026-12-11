@@ -1,7 +1,7 @@
 "use client";
 
 import { SpeechCard } from "./Speech";
-import { WorryBox } from "./Worry";
+import { GroundingCard, WorryBox } from "./Worry";
 import { TipStrip } from "./Tip";
 import { daysBetween, type Day } from "@/lib/dates";
 import { Fragment, useState, type ReactNode } from "react";
@@ -43,6 +43,7 @@ const CARDS: Record<Tab, { id: string; emoji: string; render: (c: Ctx) => ReactN
     { id: "journal", emoji: "📓", render: ({ today }) => <JournalCard today={today} /> },
     { id: "breathe", emoji: "🌬️", render: ({ today }) => <Breathing today={today} /> },
     { id: "worry", emoji: "📦", render: ({ today }) => <WorryBox today={today} /> },
+    { id: "ground", emoji: "🌿", render: () => <GroundingCard /> },
     { id: "craving", emoji: "🍫", render: ({ today }) => <Craving today={today} /> },
     { id: "report", emoji: "📊", render: ({ today }) => <WeeklyReport today={today} /> },
   ],

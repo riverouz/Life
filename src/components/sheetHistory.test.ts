@@ -37,9 +37,8 @@ describe("sheets and the back button", () => {
     leaveSheet(go);
     leaveSheet(go); // a second call while the first back is pending doesn't go back twice
     expect(go).not.toHaveBeenCalled();
-    await new Promise((r) => setTimeout(r, 10));
+    await vi.waitFor(() => expect(go).toHaveBeenCalledTimes(1));
     expect(w.depth()).toBe(0);
-    expect(go).toHaveBeenCalledTimes(1);
     vi.unstubAllGlobals();
   });
   it("with no sheet entry it just goes", async () => {
