@@ -7,6 +7,7 @@ import type { Key } from "@/lib/i18n";
 import type { Prefs } from "@/lib/prefs";
 import { updatePrefs } from "@/lib/entries";
 import { useI18n } from "@/lib/useI18n";
+import { useBackClose } from "../ui";
 import { vibrate } from "@/lib/haptics";
 import { formatDay } from "@/lib/dates";
 import { shareCardText, shareCountdown } from "@/lib/shareCard";
@@ -50,6 +51,12 @@ export function MilestoneOverlay({ left, prefs, ready, wedding }: { left: number
       })),
     [],
   );
+
+  useBackClose(shown != null, () => {
+    if (shown == null) return;
+    void markSeen(milestoneId(shown));
+    setShown(null);
+  });
 
   useEffect(() => {
     if (shown == null) return;

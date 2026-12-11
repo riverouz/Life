@@ -179,6 +179,41 @@ export function SheetLink({ href, onLeave, className, children }: { href: string
   );
 }
 
+/** While open, the back button closes this instead of leaving the page. */
+export function useBackClose(open: boolean, onClose: () => void) {
+  const onCloseRef = useRef(onClose);
+  const pushed = useRef<number | null>(null);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+  useEffect(() => {
+    if (!open) return;
+    const tok = ++sheetSeq;
+    try {
+      window.history.pushState({ ...(window.history.state ?? {}), lifeSheet: tok }, "");
+      pushed.current = tok;
+    } catch {
+      return;
+    }
+    const onPop = () => {
+      if (pushed.current !== tok || (window.history.state as { lifeSheet?: number } | null)?.lifeSheet === tok) return;
+      pushed.current = null;
+      onCloseRef.current();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      if (pushed.current !== tok) return; // already closed by the back button
+      pushed.current = null;
+      // Closed (or gone) some other way: take our entry off, unless we opened again straight away.
+      window.setTimeout(() => {
+        if (pushed.current != null) return;
+        if ((window.history.state as { lifeSheet?: number } | null)?.lifeSheet === tok) popSheetEntry();
+      }, 0);
+    };
+  }, [open]);
+}
+
 export function Sheet({
   open,
   onClose,
@@ -194,33 +229,7 @@ export function Sheet({
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [present, setPresent] = useState(false);
-  const onCloseRef = useRef(onClose);
-  const pushed = useRef<number | null>(null);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  });
-  useEffect(() => {
-    if (!open) {
-      const tok = pushed.current;
-      pushed.current = null;
-      if (tok != null && (window.history.state as { lifeSheet?: number } | null)?.lifeSheet === tok) popSheetEntry();
-      return;
-    }
-    const tok = ++sheetSeq;
-    try {
-      window.history.pushState({ ...(window.history.state ?? {}), lifeSheet: tok }, "");
-      pushed.current = tok;
-    } catch {
-      return;
-    }
-    const onPop = () => {
-      if (pushed.current !== tok || (window.history.state as { lifeSheet?: number } | null)?.lifeSheet === tok) return;
-      pushed.current = null;
-      onCloseRef.current();
-    };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, [open]);
+  useBackClose(open, onClose);
   const [inView, setInView] = useState(false);
   useEffect(() => {
     const d = ref.current;

@@ -7,6 +7,7 @@ import { vibrate } from "@/lib/haptics";
 import { hijriLabel } from "@/lib/hijri";
 import type { Prefs } from "@/lib/prefs";
 import { useI18n } from "@/lib/useI18n";
+import { useBackClose } from "../ui";
 import { Falcon } from "../mascot/Falcon";
 
 /** Full-screen live countdown: days, hours, minutes, seconds to the wedding day. */
@@ -14,6 +15,7 @@ export function CountdownPoster({ wedding, tz, prefs, onClose }: { wedding: Day;
   const { t, lang } = useI18n();
   const hijri = hijriLabel(wedding, lang);
   const [now, setNow] = useState<number | null>(null);
+  useBackClose(true, onClose);
   useEffect(() => {
     const tick = () => setNow(Date.now());
     tick();
