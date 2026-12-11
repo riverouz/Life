@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { hasCopy, t } from "./i18n";
 import { BADGES } from "./badges";
 import { PATTERNS } from "./breathe";
@@ -35,5 +36,18 @@ describe("keys built at run time", () => {
 
   it("a missing key falls back instead of crashing", () => {
     expect(t("ar", "no.such.key" as never)).toBe("no.such.key");
+  });
+});
+
+describe("Arabic text", () => {
+  // Read the source so every string is checked, including ones no test renders.
+  const files = ["src/lib/i18n.ts", "src/lib/challenge.ts", "src/lib/tips.ts"].map((f) => readFileSync(f, "utf8"));
+
+  it("uses Western digits, like the dates and numbers on screen", () => {
+    for (const f of files) expect(f).not.toMatch(/[٠-٩۰-۹]/);
+  });
+
+  it("uses Arabic letters, not the Persian ی and ک", () => {
+    for (const f of files) expect(f).not.toMatch(/[یک]/);
   });
 });
