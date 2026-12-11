@@ -4,6 +4,8 @@ import { FeastCard, IraqiDishes, PortionGuide } from "./care/Food";
 import { TipStrip } from "./care/Tip";
 import { NervesCard } from "./care/Wedding";
 import { GroundingCard } from "./care/Worry";
+import { ITEMS as WHATS_NEW_ITEMS } from "./today/WhatsNew";
+import { hasCopy } from "@/lib/i18n";
 import { BodyScanCard } from "./care/BodyScan";
 import { ReframeCard } from "./care/Reframe";
 import { PostureCard } from "./care/Posture";
@@ -64,6 +66,11 @@ describe("cards render", () => {
       for (const c of list) {
         for (const lang of ["en", "ar"] as const) expect(tr(lang, `careCard.${c.id}` as Key)).toBeTruthy();
       }
+    }
+  });
+  it("every what's new item has words in both languages", () => {
+    for (const item of WHATS_NEW_ITEMS) {
+      expect(hasCopy(`new.${item.key}`) && hasCopy(`new.${item.key}.sub`), item.key).toBe(true);
     }
   });
 });
