@@ -10,11 +10,17 @@ import { Craving } from "./Craving";
 import { JournalCard } from "./Journal";
 import { RemindersCard } from "./RemindersCard";
 import { WeeklyReport } from "./WeeklyReport";
+import { FastingCard, IraqiDishes, PortionGuide } from "./Food";
+import { GroomingCard, LetterCard, TimelineCard } from "./Wedding";
+import { Segments, useSegment } from "../Segments";
+
+const TABS = ["fuel", "mind", "sleep", "groom"] as const;
 
 export function CareScreen() {
   const { t } = useI18n();
   const today = useToday();
   const settings = useSettings();
+  const [tab, setTab] = useSegment("care", "fuel", TABS);
   if (!today || !settings) {
     return (
       <div className="space-y-4 pt-6" aria-busy>
@@ -27,17 +33,51 @@ export function CareScreen() {
   return (
     <div className="stage space-y-4">
       <PageHeader title={t("care.title")} sub={t("care.sub")} />
-      <WaterBottle today={today} />
-      <WeeklyReport today={today} />
-      <MindCard today={today} />
-      <JournalCard today={today} />
-      <Breathing today={today} />
-      <WindDownCard today={today} left={left} />
-      <SupplementShelf today={today} />
-      <DrinksCard today={today} />
-      <StretchCard today={today} />
-      <Craving today={today} />
-      <RemindersCard />
+      <Segments
+        value={tab}
+        onChange={setTab}
+        items={[
+          { id: "fuel", emoji: "💧", label: t("seg.fuel") },
+          { id: "mind", emoji: "🧠", label: t("seg.mind") },
+          { id: "sleep", emoji: "🌙", label: t("seg.sleep") },
+          { id: "groom", emoji: "🤵", label: t("seg.groom") },
+        ]}
+      />
+      <div key={tab} className="stage space-y-4">
+        {tab === "fuel" && (
+          <>
+            <WaterBottle today={today} />
+            <SupplementShelf today={today} />
+            <DrinksCard today={today} />
+            <FastingCard />
+            <PortionGuide />
+            <IraqiDishes />
+          </>
+        )}
+        {tab === "mind" && (
+          <>
+            <MindCard today={today} />
+            <JournalCard today={today} />
+            <Breathing today={today} />
+            <Craving today={today} />
+            <WeeklyReport today={today} />
+          </>
+        )}
+        {tab === "sleep" && (
+          <>
+            <WindDownCard today={today} left={left} />
+            <StretchCard today={today} />
+            <RemindersCard />
+          </>
+        )}
+        {tab === "groom" && (
+          <>
+            <GroomingCard today={today} left={left} />
+            <TimelineCard left={left} />
+            <LetterCard today={today} />
+          </>
+        )}
+      </div>
     </div>
   );
 }

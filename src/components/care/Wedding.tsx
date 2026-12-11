@@ -1,0 +1,287 @@
+"use client";
+
+import { useState } from "react";
+import { GROOM_STEPS } from "@/lib/care";
+import { daysBetween, type Day } from "@/lib/dates";
+import { newId, putEntry, removeEntry, updatePrefs } from "@/lib/entries";
+import { vibrate } from "@/lib/haptics";
+import { useEntries, usePrefs, useSettings } from "@/lib/hooks";
+import type { Key } from "@/lib/i18n";
+import { falconReact } from "@/lib/mascot";
+import { useI18n } from "@/lib/useI18n";
+import { Falcon } from "../mascot/Falcon";
+import { Button, Card, CardTitle } from "../ui";
+
+// --- Daily grooming routine -----------------------------------------------------------
+
+const ROUTINE = {
+  am: [
+    { id: "wash", emoji: "🫧" },
+    { id: "moist", emoji: "🧴" },
+    { id: "spf", emoji: "☀️" },
+  ],
+  pm: [
+    { id: "cleanse", emoji: "🧼" },
+    { id: "night", emoji: "🌙" },
+    { id: "floss", emoji: "🦷" },
+  ],
+} as const;
+
+function Tick({ on, emoji, label, onClick }: { on: boolean; emoji: string; label: string; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-pressed={on}
+      className={`press flex min-h-[4.5rem] flex-col items-center justify-center gap-1 rounded-2xl border text-[12.5px] leading-tight font-semibold ${
+        on ? "border-transparent bg-mind on-fill" : "border-line bg-card text-ink-2"
+      }`}
+    >
+      <span className={`text-xl ${on ? "animate-pop" : ""}`} aria-hidden>
+        {on ? "✓" : emoji}
+      </span>
+      {label}
+    </button>
+  );
+}
+
+export function GroomingCard({ today, left }: { today: Day; left: number }) {
+  const { t } = useI18n();
+  const prefs = usePrefs();
+  const rows = useEntries("groom");
+  const dayId = `groom-${today}`;
+  const doneToday = new Set(((rows ?? []).find((e) => e.id === dayId)?.data.done as string[] | undefined) ?? []);
+  const doneSteps = new Set(((rows ?? []).find((e) => e.id === "groom-steps")?.data.done as string[] | undefined) ?? []);
+  const toggle = (id: string, set: Set<string>, entryId: string, day: Day | null) => {
+    vibrate("tap");
+    const next = new Set(set);
+    if (next.has(id)) next.delete(id);
+    else {
+      next.add(id);
+      falconReact("tick");
+    }
+    void putEntry({ id: entryId, kind: "groom", day, data: { done: [...next] } });
+  };
+  const all = [...ROUTINE.am, ...ROUTINE.pm];
+  const n = all.filter((s) => doneToday.has(s.id)).length;
+  const steps = GROOM_STEPS.filter((s) => !prefs.groomOff.includes(s.id));
+  const soon = left >= 0 ? steps : [];
+
+  return (
+    <Card>
+      <CardTitle icon="✨" tone="mind" sub={t("groom.sub", { n, total: all.length })}>
+        {t("groom.title")}
+      </CardTitle>
+      {(["am", "pm"] as const).map((part) => (
+        <div key={part} className="mb-3 last:mb-0">
+          <p className="mb-1.5 text-[12px] font-bold tracking-wide text-ink-3 uppercase">{t(`groom.${part}` as Key)}</p>
+          <div className="grid grid-cols-3 gap-1.5">
+            {ROUTINE[part].map((s) => (
+              <Tick key={s.id} on={doneToday.has(s.id)} emoji={s.emoji} label={t(`groom.r.${s.id}` as Key)} onClick={() => toggle(s.id, doneToday, dayId, today)} />
+            ))}
+          </div>
+        </div>
+      ))}
+      {soon.length > 0 && (
+        <div className="mt-4 rounded-2xl border border-gold/30 bg-gold-soft p-3">
+          <p className="mb-2 text-[13px] font-bold text-gold">{t("groom.countdown")}</p>
+          <ul className="space-y-1.5">
+            {soon.map((s) => {
+              const on = doneSteps.has(s.id);
+              const inDays = left - s.daysBefore;
+              return (
+                <li key={s.id}>
+                  <button onClick={() => toggle(s.id, doneSteps, "groom-steps", null)} className="press flex w-full items-center gap-3 text-start" aria-pressed={on}>
+                    <span className={`grid size-7 shrink-0 place-items-center rounded-full border-2 text-xs ${on ? "border-gold bg-gold on-fill" : "border-gold/50"}`}>{on ? "✓" : ""}</span>
+                    <span className="text-lg" aria-hidden>{s.emoji}</span>
+                    <span className={`min-w-0 flex-1 text-[14px] font-semibold ${on ? "text-ink-3 line-through" : ""}`}>{t(`groom.s.${s.id}` as Key)}</span>
+                    <span className="text-[12px] font-semibold text-ink-3 tabular">
+                      {inDays > 0 ? t("groom.inDays", { n: inDays }) : t("groom.now")}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-2 text-[12px] text-ink-3">{t("groom.hide")}</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {GROOM_STEPS.map((s) => {
+              const off = prefs.groomOff.includes(s.id);
+              return (
+                <button
+                  key={s.id}
+                  onClick={() => void updatePrefs((p) => ({ groomOff: off ? p.groomOff.filter((x) => x !== s.id) : [...p.groomOff, s.id] }))}
+                  className={`press rounded-full px-2.5 py-1 text-[12px] font-semibold ${off ? "bg-sunken text-ink-3 line-through" : "bg-card text-ink-2 border border-line"}`}
+                >
+                  {s.emoji} {t(`groom.s.${s.id}` as Key)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+// --- Wedding-day timeline ----------------------------------------------------------------
+
+const STARTER: { time: string; label: Key }[] = [
+  { time: "08:00", label: "tl.s.wake" },
+  { time: "08:30", label: "tl.s.breakfast" },
+  { time: "11:00", label: "tl.s.barber" },
+  { time: "14:00", label: "tl.s.rest" },
+  { time: "16:30", label: "tl.s.dress" },
+  { time: "17:30", label: "tl.s.photos" },
+  { time: "19:00", label: "tl.s.party" },
+];
+
+export function TimelineCard({ left }: { left: number }) {
+  const { t } = useI18n();
+  const prefs = usePrefs();
+  const [time, setTime] = useState("09:00");
+  const [label, setLabel] = useState("");
+  const items = [...prefs.timeline].sort((a, b) => a.time.localeCompare(b.time));
+  const add = (tm: string, lb: string) => {
+    if (!lb.trim()) return;
+    vibrate("confirm");
+    void updatePrefs((p) => ({ timeline: [...p.timeline, { id: newId(), time: tm, label: lb.trim().slice(0, 80) }] }));
+  };
+  const remove = (id: string) => {
+    vibrate("tick");
+    void updatePrefs((p) => ({ timeline: p.timeline.filter((x) => x.id !== id) }));
+  };
+  return (
+    <Card>
+      <CardTitle icon="🕰️" tone="gold" sub={left > 0 ? t("tl.sub", { n: left }) : t("tl.subDay")}>
+        {t("tl.title")}
+      </CardTitle>
+      {items.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-line p-3 text-center">
+          <p className="text-[14px] text-ink-2">{t("tl.empty")}</p>
+          <Button
+            className="btn-gold mt-3 w-full"
+            onClick={() => {
+              vibrate("confirm");
+              void updatePrefs({ timeline: STARTER.map((s) => ({ id: newId(), time: s.time, label: t(s.label) })) });
+            }}
+          >
+            {t("tl.starter")}
+          </Button>
+        </div>
+      ) : (
+        <ol className="relative ms-3 border-s-2 border-gold/40 ps-5">
+          {items.map((it) => (
+            <li key={it.id} className="relative mb-3 last:mb-0">
+              <span className="absolute -start-[1.72rem] top-1.5 size-3 rounded-full bg-gold shadow-[0_0_10px_rgb(243_194_90/0.8)]" aria-hidden />
+              <div className="flex items-start gap-3">
+                <span className="figure w-12 shrink-0 text-[15px] text-gold tabular" dir="ltr">{it.time}</span>
+                <span className="min-w-0 flex-1 text-[15px] font-semibold">{it.label}</span>
+                <button onClick={() => remove(it.id)} aria-label={t("tl.remove")} className="press -mt-1 grid size-8 place-items-center rounded-full text-ink-3">
+                  ×
+                </button>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+      <form
+        className="mt-4 flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          add(time, label);
+          setLabel("");
+        }}
+      >
+        <input type="time" value={time} onChange={(e) => setTime(e.target.value || "09:00")} className="w-[6.5rem] rounded-xl border border-line bg-sunken px-2 py-2" />
+        <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t("tl.ph")} className="min-w-0 flex-1 rounded-xl border border-line bg-sunken px-3 py-2" />
+        <button type="submit" disabled={!label.trim()} className="press btn-gold rounded-xl px-4 font-bold disabled:opacity-40" aria-label={t("tl.add")}>
+          +
+        </button>
+      </form>
+    </Card>
+  );
+}
+
+// --- Letter to the groom (opens on the wedding morning) -------------------------------------
+
+export function LetterCard({ today }: { today: Day }) {
+  const { t } = useI18n();
+  const settings = useSettings();
+  const letters = useEntries("letter");
+  const [draft, setDraft] = useState("");
+  const [writing, setWriting] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  if (!settings || !letters) return null;
+  const left = daysBetween(today, settings.weddingDate);
+  const unlocked = left <= 0;
+  const seal = () => {
+    if (!draft.trim()) return;
+    vibrate("done");
+    falconReact("log");
+    void putEntry({ kind: "letter", day: today, data: { text: draft.trim().slice(0, 4000) } });
+    setDraft("");
+    setWriting(false);
+  };
+  return (
+    <Card className="overflow-hidden">
+      <CardTitle icon="💌" tone="rose" sub={unlocked ? t("letter.open") : t("letter.sub", { n: left })}>
+        {t("letter.title")}
+      </CardTitle>
+      {letters.length > 0 && (
+        <div className="mb-3 grid grid-cols-3 gap-2">
+          {letters.map((l, i) => (
+            <button
+              key={l.id}
+              disabled={!unlocked}
+              onClick={() => setOpenId(openId === l.id ? null : l.id)}
+              className="envelope press relative grid aspect-[4/3] place-items-center rounded-xl"
+              aria-label={unlocked ? t("letter.read") : t("letter.sealed")}
+              style={{ animationDelay: `${i * 60}ms` }}
+            >
+              <span className="text-2xl" aria-hidden>{unlocked ? "💌" : "🔒"}</span>
+              <span className="absolute bottom-1 text-[10px] font-semibold text-ink-3 tabular">{l.day}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {openId && unlocked && (
+        <div className="animate-rise mb-3 rounded-2xl border border-rose/30 bg-rose-soft p-4">
+          <p className="text-[15px] leading-relaxed whitespace-pre-wrap">{String(letters.find((l) => l.id === openId)?.data.text ?? "")}</p>
+          <button className="mt-2 text-[12px] text-ink-3" onClick={() => void removeEntry(openId)}>
+            {t("letter.delete")}
+          </button>
+        </div>
+      )}
+      {!unlocked &&
+        (writing ? (
+          <>
+            <textarea
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              rows={6}
+              autoFocus
+              placeholder={t("letter.ph")}
+              className="w-full resize-none rounded-2xl border border-line bg-sunken p-3 text-[16px] leading-relaxed outline-none focus:border-rose"
+            />
+            <div className="mt-2 flex gap-2">
+              <Button variant="soft" className="flex-1" onClick={() => setWriting(false)}>
+                {t("letter.cancel")}
+              </Button>
+              <Button className="btn-gold flex-1" disabled={!draft.trim()} onClick={seal}>
+                🔒 {t("letter.seal")}
+              </Button>
+            </div>
+            <p className="mt-2 text-[12px] text-ink-3">{t("letter.warn")}</p>
+          </>
+        ) : (
+          <div className="flex items-center gap-3">
+            <Falcon mood="proud" size={56} />
+            <p className="min-w-0 flex-1 text-[14px] leading-snug text-ink-2">{letters.length ? t("letter.more", { n: letters.length }) : t("letter.empty")}</p>
+            <Button className="btn-gold shrink-0" onClick={() => setWriting(true)}>
+              ✍️ {t("letter.write")}
+            </Button>
+          </div>
+        ))}
+    </Card>
+  );
+}
