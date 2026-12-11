@@ -21,11 +21,12 @@
   --ink: #17132b;
   --ink-2: #4b4660;
   --ink-3: #66617a;
-  --accent: #a8721a;
+  --accent: #966412;
   --accent-ink: #ffffff;
   --accent-soft: #f6e9cc;
-  --accent-grad: linear-gradient(135deg, #d9a443 0%, #a8721a 100%);
-  --gold: #a8721a;
+  --accent-grad: linear-gradient(135deg, #a06c1a 0%, #86570c 100%);
+  /* Gold is a shade deep in daylight so white button text stays easy to read (4.5:1). */
+  --gold: #966412;
   --gold-hi: #f3c969;
   --gold-soft: #f6e9cc;
   --violet: #5b4bd6;
