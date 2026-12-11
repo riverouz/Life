@@ -33,6 +33,14 @@ const ITEMS: { emoji: string; key: string; href: "/" | "/care" | "/weight" | "/h
   { emoji: "📱", key: "widget", href: "/" },
 ];
 
+const GROUPS: { href: (typeof ITEMS)[number]["href"]; label: Key }[] = [
+  { href: "/", label: "nav.today" },
+  { href: "/care", label: "nav.care" },
+  { href: "/weight", label: "nav.weight" },
+  { href: "/history", label: "nav.history" },
+  { href: "/settings", label: "nav.settings" },
+];
+
 let checked = false;
 
 /** Once, after the big update: what's new and where to find it. */
@@ -59,32 +67,37 @@ export function WhatsNew() {
         <Falcon mood="cheer" size={72} hop={1} />
         <p className="text-[15px] leading-snug text-ink-2">{t("new.lead")}</p>
       </div>
-      <ul className="mt-4 space-y-1.5">
-        {ITEMS.map((item) => (
-          <li key={item.key}>
-            <Link
-              href={item.href}
-              onClick={() => {
-                if (item.seg) {
-                  try {
-                    sessionStorage.setItem(`seg-${item.seg[0]}`, item.seg[1]);
-                  } catch {}
-                }
-                close();
-              }}
-              className="press flex items-center gap-3 rounded-2xl bg-sunken px-3 py-2.5"
-            >
-              <span className="text-2xl" aria-hidden>
-                {item.emoji}
-              </span>
-              <span className="min-w-0">
-                <span className="block text-[15px] font-bold">{t(`new.${item.key}` as Key)}</span>
-                <span className="block text-[13px] text-ink-2">{t(`new.${item.key}.sub` as Key)}</span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {GROUPS.map((g) => (
+        <section key={g.href} className="mt-4">
+          <h3 className="mb-1.5 px-1 text-[12px] font-bold tracking-wide text-[var(--gold)] uppercase">{t(g.label)}</h3>
+          <ul className="space-y-1.5">
+            {ITEMS.filter((item) => item.href === g.href).map((item) => (
+              <li key={item.key}>
+                <Link
+                  href={item.href}
+                  onClick={() => {
+                    if (item.seg) {
+                      try {
+                        sessionStorage.setItem(`seg-${item.seg[0]}`, item.seg[1]);
+                      } catch {}
+                    }
+                    close();
+                  }}
+                  className="press flex items-center gap-3 rounded-2xl bg-sunken px-3 py-2.5"
+                >
+                  <span className="text-2xl" aria-hidden>
+                    {item.emoji}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[15px] font-bold">{t(`new.${item.key}` as Key)}</span>
+                    <span className="block text-[13px] text-ink-2">{t(`new.${item.key}.sub` as Key)}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
       <button type="button" onClick={close} className="press mt-4 min-h-12 w-full rounded-2xl bg-accent px-5 font-bold text-accent-ink">
         {t("new.go")}
       </button>
