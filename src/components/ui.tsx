@@ -140,7 +140,8 @@ if (typeof window !== "undefined") {
     backPending = false;
     const go = afterPop;
     afterPop = null;
-    go?.();
+    // After the router has handled this same popstate, so the new page isn't undone by it.
+    if (go) window.setTimeout(go, 0);
   });
 }
 
