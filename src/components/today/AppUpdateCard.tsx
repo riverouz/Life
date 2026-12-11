@@ -27,7 +27,7 @@ export function AppUpdateCard() {
         rel="noreferrer"
         className="mt-2 inline-flex min-h-11 items-center font-semibold text-accent"
       >
-        {t("update.get")} →
+        {t("update.get")} <span aria-hidden className="flip-rtl ms-1 inline-block">→</span>
       </a>
     </Card>
   );

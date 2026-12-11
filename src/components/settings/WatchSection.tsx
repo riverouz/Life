@@ -41,7 +41,7 @@ export function WatchSection({ tz }: { tz: string }) {
         <CardTitle>⌚ {t("watch.title")}</CardTitle>
         <p className="text-[15px] text-ink-2">{t("watch.webBody")}</p>
         <a href={ANDROID_RELEASES_URL} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center font-semibold text-accent">
-          {t("watch.webHow")} →
+          {t("watch.webHow")} <span aria-hidden className="flip-rtl ms-1 inline-block">→</span>
         </a>
       </Card>
     );

@@ -61,7 +61,7 @@ export function WeddingDayCard({ tz }: { tz: string }) {
         }}
         className="press mt-4 flex items-center justify-between rounded-2xl bg-rose-soft px-4 py-3 font-bold text-rose">
         <span>💌 {t("wd.letters")}</span>
-        <span aria-hidden>→</span>
+        <span aria-hidden className="flip-rtl inline-block">→</span>
       </Link>
     </Card>
   );
