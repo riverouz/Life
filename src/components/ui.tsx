@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "@/lib/useI18n";
 import { Icon } from "./Icon";
@@ -82,7 +83,17 @@ export function CardTitle({ children, right, icon, tone = "accent", sub }: { chi
   );
 }
 
-export function PageHeader({ title, sub, right }: { title: string; sub?: ReactNode; right?: ReactNode }) {
+/** The way into Settings, now that it no longer has a tab of its own. */
+export function GearLink({ className = "" }: { className?: string }) {
+  const { t } = useI18n();
+  return (
+    <Link href="/settings" aria-label={t("hero.settings")} className={`press grid size-11 shrink-0 place-items-center rounded-full bg-white/15 text-white ${className}`}>
+      <Icon name="gear" className="size-5" />
+    </Link>
+  );
+}
+
+export function PageHeader({ title, sub, right, noGear = false }: { title: string; sub?: ReactNode; right?: ReactNode; noGear?: boolean }) {
   return (
     <header className="page-hero">
       <div className="hero-in flex items-end justify-between gap-3">
@@ -90,7 +101,10 @@ export function PageHeader({ title, sub, right }: { title: string; sub?: ReactNo
           {sub && <p className="banner-kicker">{sub}</p>}
           <h1 className="mt-1 text-[2rem] leading-none font-bold tracking-tight">{title}</h1>
         </div>
-        {right}
+        <div className="flex shrink-0 items-center gap-2">
+          {right}
+          {!noGear && <GearLink />}
+        </div>
       </div>
     </header>
   );

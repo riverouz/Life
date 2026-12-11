@@ -37,7 +37,7 @@ export function SettingsScreen() {
 
   return (
     <div className="stage space-y-4">
-      <PageHeader title={t("set.title")} sub={t("set.sub")} />
+      <PageHeader title={t("set.title")} sub={t("set.sub")} noGear />
 
       <Card>
         <CardTitle>{t("set.lang")}</CardTitle>

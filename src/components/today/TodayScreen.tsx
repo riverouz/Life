@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { addStand, addWater, deleteSet, repeatSession, toggleHabit, updateSettings } from "@/lib/actions";
 import { addDays, daysBetween, DEFAULT_TZ, formatDay, weekday, type Day } from "@/lib/dates";
-import { EMPTY_DAYS, useDayCheckin, useDoneDays, useHabits, useDayFacts, useImported, useMachines, useNotes, useSets, useSettings, useStand, useToday, useWater, useWaists, useWeights } from "@/lib/hooks";
+import { EMPTY_DAYS, usePrefs, useDayCheckin, useDoneDays, useHabits, useDayFacts, useImported, useMachines, useNotes, useSets, useSettings, useStand, useToday, useWater, useWaists, useWeights } from "@/lib/hooks";
 import { MOODS, weekStartOf } from "@/lib/insights";
 import { lastSessionBefore, weekGym, workoutDays } from "@/lib/workouts";
 import { MEAL_SLOTS } from "@/lib/db";
@@ -13,6 +13,7 @@ import { isDue, scheduleOf } from "@/lib/schedule";
 import { dayIsAway, habitStats, statusLine, type HabitStats } from "@/lib/streaks";
 import { displayName, greetingKey, MOOD_KEYS, type Key } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
+import { falconReact } from "@/lib/mascot";
 import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
 import { Card, CardTitle, Skeleton, vibrate } from "../ui";
@@ -30,7 +31,8 @@ import { WeightSheet } from "../WeightSheet";
 import { AppUpdateCard } from "./AppUpdateCard";
 import { WatchCard } from "./WatchCard";
 import { SaturdayCard } from "./SaturdayCard";
-import { CountdownCard } from "./CountdownCard";
+import { HomeHero } from "./HomeHero";
+import { MilestoneOverlay } from "./MilestoneOverlay";
 import { DayRing } from "./DayRing";
 import { MealsSheet, MoodSheet, NoteSheet, SleepSheet, type TodaySheet } from "./TodaySheets";
 import { TodoList, type Tone, type TodoItem } from "./TodoList";
@@ -55,6 +57,7 @@ export function TodayScreen() {
   const { lang, t } = useI18n();
   const today = useToday();
   const settings = useSettings();
+  const prefs = usePrefs();
   const lists = useHabits();
   const doneDays = useDoneDays();
   const weights = useWeights();
@@ -106,6 +109,7 @@ export function TodayScreen() {
     const plan = scheduleOf(habit);
     const c = celebrationFor(habit, habitStats(after, habit.startDay, today, plan, away).current, doneCount + 1 === total, total, lang);
     if (c) toast(c.emoji, c.text);
+    falconReact(doneCount + 1 === total && total > 0 ? "all" : "tick");
   };
 
   const evening = isEvening(settings.timezone || DEFAULT_TZ);
@@ -115,6 +119,7 @@ export function TodayScreen() {
   const unit = settings.waterUnit === "glass" ? t("unit.glass") : t("unit.bottle");
   const addGlass = (d: number) => {
     vibrate(d < 0 ? "tick" : "tap");
+    if (d > 0) falconReact("water");
     void (async () => {
       const after = await addWater(today, d);
       if (after === waterCount) return;
@@ -125,6 +130,7 @@ export function TodayScreen() {
   };
   const addStandUp = (d: number) => {
     vibrate(d > 0 ? "tap" : "tick");
+    if (d > 0) falconReact("stand");
     void (async () => {
       const after = await addStand(today, d);
       if (after === standCount) return;
@@ -321,14 +327,18 @@ export function TodayScreen() {
 
   return (
     <div className="stage space-y-4">
-      <CountdownCard
+      <HomeHero
         settings={settings}
+        prefs={prefs}
         today={today}
+        hour={hourIn(settings.timezone || DEFAULT_TZ)}
+        score={todos.length ? closed / todos.length : 0}
         latestKg={latest?.weightKg}
         greeting={t(greetingKey(hourIn(settings.timezone || DEFAULT_TZ)))}
         dateLabel={formatDay(today, { weekday: "long", day: "numeric", month: "long" })}
         ring={<DayRing done={closed} total={todos.length} label={t(evening ? "close.evening" : "todo.title")} onDark />}
       />
+      <MilestoneOverlay left={daysBetween(today, settings.weddingDate)} prefs={prefs} ready />
 
       <SaturdayCard />
 

@@ -736,3 +736,216 @@ button {
 [data-theme="dark"] .on-fill {
   color: #06120e;
 }
+
+/* The falcon ----------------------------------------------------------------- */
+.falcon {
+  overflow: visible;
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.25));
+}
+.falcon-bob {
+  animation: falcon-bob 3.6s ease-in-out infinite;
+}
+@keyframes falcon-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+.falcon-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: falcon-blink 5.2s infinite;
+}
+@keyframes falcon-blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.12); }
+}
+.falcon-tail {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: falcon-tail 4.4s ease-in-out infinite;
+}
+@keyframes falcon-tail {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(3deg); }
+}
+.falcon-wing-flap {
+  animation: falcon-flap 0.7s ease-in-out infinite alternate;
+}
+.falcon-wing-r {
+  animation-direction: alternate-reverse;
+}
+@keyframes falcon-flap {
+  from { transform: rotate(-7deg); }
+  to { transform: rotate(7deg); }
+}
+.falcon-zz {
+  animation: falcon-zz 2.6s ease-in-out infinite;
+}
+@keyframes falcon-zz {
+  0%, 100% { transform: translateY(0); opacity: 0.55; }
+  50% { transform: translateY(-5px); opacity: 1; }
+}
+.falcon-spark {
+  animation: falcon-spark 1.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes falcon-spark {
+  0%, 100% { transform: scale(0.8); opacity: 0.6; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+.falcon[data-hop]:not([data-hop="0"]) {
+  animation: falcon-hop 0.55s var(--ease-settle);
+}
+@keyframes falcon-hop {
+  0% { transform: translateY(0) scale(1, 1); }
+  25% { transform: translateY(2px) scale(1.06, 0.92); }
+  55% { transform: translateY(-14px) scale(0.96, 1.06); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+
+/* Home hero extras ------------------------------------------------------------ */
+.falcon-perch {
+  display: grid;
+  place-items: center;
+  width: 7rem;
+  height: 7rem;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 38%, rgb(255 255 255 / 0.26), rgb(255 255 255 / 0.08) 62%, transparent 72%);
+}
+.bubble {
+  position: relative;
+  padding: 0.7rem 0.9rem;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 0.16);
+  border: 1px solid rgb(255 255 255 / 0.18);
+  animation: bubble-in 420ms var(--ease-settle) both;
+}
+.bubble::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -6px;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  background: inherit;
+  border: inherit;
+  border-width: 0 0 1px 1px;
+  transform: rotate(45deg);
+}
+[dir="rtl"] .bubble::before {
+  border-width: 1px 1px 0 0;
+}
+@keyframes bubble-in {
+  from { opacity: 0; transform: translateX(-8px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+[dir="rtl"] .bubble { animation-name: bubble-in-rtl; }
+@keyframes bubble-in-rtl {
+  from { opacity: 0; transform: translateX(8px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.glass {
+  padding: 0.8rem 0.9rem;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 0.12);
+  border: 1px solid rgb(255 255 255 / 0.16);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  background: rgb(255 255 255 / 0.14);
+  white-space: nowrap;
+}
+.road-tick {
+  position: absolute;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin-top: -2px;
+  margin-inline-start: -2px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.7);
+}
+.road-tick[data-passed="1"] {
+  background: #0e6a53;
+}
+
+/* Milestone celebration -------------------------------------------------------- */
+.milestone {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgb(10 24 20 / 0.62);
+  backdrop-filter: blur(6px);
+  animation: ms-fade 300ms ease both;
+}
+@keyframes ms-fade { from { opacity: 0; } to { opacity: 1; } }
+.milestone-card {
+  position: relative;
+  width: 100%;
+  max-width: 22rem;
+  padding: 1.5rem 1.25rem 1.25rem;
+  text-align: center;
+  border-radius: 28px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 30px 60px rgb(0 0 0 / 0.35);
+  animation: ms-pop 520ms cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+@keyframes ms-pop { from { opacity: 0; transform: translateY(24px) scale(0.9); } to { opacity: 1; transform: none; } }
+.milestone-card .falcon { margin-inline: auto; display: block; }
+.confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.confetti i {
+  position: absolute;
+  top: -5%;
+  border-radius: 2px;
+  opacity: 0;
+  animation-name: confetti-fall;
+  animation-timing-function: cubic-bezier(0.3, 0.5, 0.6, 1);
+  animation-fill-mode: both;
+  animation-iteration-count: 2;
+}
+@keyframes confetti-fall {
+  0% { opacity: 1; transform: translateY(0) rotate(0); }
+  100% { opacity: 0.9; transform: translateY(110vh) rotate(540deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confetti { display: none; }
+  .milestone, .milestone-card, .bubble { animation: none; }
+}
+
+/* Breathing -------------------------------------------------------------------- */
+.breath-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 15rem;
+}
+.breath-orb {
+  position: absolute;
+  width: 13rem;
+  height: 13rem;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c-mind) 55%, white), var(--c-mind) 70%);
+  box-shadow: 0 0 60px color-mix(in srgb, var(--c-mind) 45%, transparent);
+  opacity: 0.92;
+}
+.breath-label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  color: #fff;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.25);
+}

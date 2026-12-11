@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 
-const ORDER = ["/", "/history", "/workout", "/weight", "/settings"];
+const ORDER = ["/", "/history", "/workout", "/weight", "/care", "/settings"];
 
 /** Pages slide with the tab you picked. Reduce Motion keeps them still. */
 export function PageEnter({ children }: { children: ReactNode }) {
