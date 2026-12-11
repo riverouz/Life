@@ -157,7 +157,7 @@ export function PortionGuide() {
 
 // --- Lighter Iraqi dishes ------------------------------------------------------------
 
-const DISHES = ["dolma", "tashreeb", "quzi", "kubba", "masgouf", "bamya", "tepsi", "kahi", "samoon"] as const;
+const DISHES = ["dolma", "tashreeb", "quzi", "kubba", "masgouf", "bamya", "tepsi", "kahi", "samoon", "kebab", "shawarma", "biryani", "pacha"] as const;
 const DISH_EMOJI: Record<(typeof DISHES)[number], string> = {
   dolma: "🫑",
   tashreeb: "🍲",
@@ -168,6 +168,10 @@ const DISH_EMOJI: Record<(typeof DISHES)[number], string> = {
   tepsi: "🍆",
   kahi: "🥐",
   samoon: "🥖",
+  kebab: "🍢",
+  shawarma: "🌯",
+  biryani: "🍛",
+  pacha: "🍲",
 };
 
 export function IraqiDishes() {
