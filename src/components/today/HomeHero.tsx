@@ -14,6 +14,7 @@ import { shareCardText, shareCountdown } from "@/lib/shareCard";
 import { toast } from "@/lib/toast";
 import { Falcon, type FalconMood } from "../mascot/Falcon";
 import { GearLink } from "../ui";
+import { useEntries } from "@/lib/hooks";
 import { CountdownPoster } from "./Poster";
 
 interface Bubble {
@@ -86,8 +87,9 @@ export function HomeHero({
     };
   }, [lang, dayN, prefs.quiet]);
 
+  const feastToday = useEntries("feast")?.some((e) => e.day === today) ?? false;
   const mood = react?.mood ?? base;
-  const text = react?.text ?? (final && left > 0 ? t("hero.finalWeek") : falconLine(base, lang, dayN));
+  const text = react?.text ?? (final && left > 0 ? t("hero.finalWeek") : feastToday ? t("hero.feast") : falconLine(base, lang, dayN));
 
   let big: string;
   let unit: string | null = null;

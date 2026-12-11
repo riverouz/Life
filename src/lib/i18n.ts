@@ -692,6 +692,7 @@ const COPY = {
   "tag.food": { en: "Food", ar: "أكل" },
   "tag.money": { en: "Money", ar: "فلوس" },
   "tag.friends": { en: "Friends", ar: "أصدقاء" },
+  "hero.feast": { en: "Feast tonight? Enjoy it. One plate, then a walk.", ar: "عزيمة الليلة؟ استانس. ماعون واحد، وبعدين مشية." },
   "nerves.title": { en: "Wedding nerves", ar: "توتّر العرس" },
   "nerves.sub": { en: "For the days it all feels like a lot", ar: "للأيام اللي كلشي يبين هواية" },
   "nerves.soon": { en: "Two weeks to go. Feeling it is normal.", ar: "باقي أسبوعين. طبيعي تحس بيها." },
