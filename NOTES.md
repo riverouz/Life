@@ -31,6 +31,10 @@
 - Settings > Day suggests a water goal from the latest weight (`lib/waterGoal.ts`, about 35 ml per kg, 2 to 4.5 L).
 - `app/global-error.tsx` covers a crash in the root layout with its own inline styles.
 - Hero bubble nudges (`mascot.ts heroNudge`), confetti when every row is done (`today/DayDone.tsx`, once a day), seven quick taps on Saqr for a barrel roll.
+- `heroNudge` also has a summer-afternoon water line (June to September) and stays quiet about water and coffee while fasting (`prefs.ramadan` or a Ramadan date); the water row adds "N behind" from `waterGoal.ts waterBehind` (8 AM to 8 PM pace), also off while fasting.
+- Units in Arabic come from i18n (`unit.kg`, `unit.cm`, `unit.min`, `unit.l`); never hard-code "kg" in a component.
+- Light theme: tone colours and gold are deep enough for 4.5:1 text; `.night`, `.banner`, `.page-hero` and `.sheet-hero` stay dark in both themes, so they get the bright night gold back. `theme.ts` sets the browser bar colour from the app theme.
+- Today's date line shows the Hijri day (`hijri.ts hijriShort`). A global reduce-motion rule at the end of `globals.css` stops loops and slides.
 
 ## Left for later
 - Wedding prep checklist (user said later), prayer-time anchors (skipped on purpose).
