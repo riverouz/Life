@@ -113,7 +113,7 @@ export function JournalCard({ today }: { today: Day }) {
               {Array.isArray(e.data.tags) && e.data.tags.length > 0 && (
                 <p className="text-[12px] text-ink-3">{(e.data.tags as string[]).map((x) => t(`tag.${x}` as Key)).join(" · ")}</p>
               )}
-              {typeof e.data.text === "string" && e.data.text && <p className="mt-1 text-ink-2">{e.data.text}</p>}
+              {typeof e.data.text === "string" && e.data.text && <p dir="auto" className="mt-1 text-ink-2">{e.data.text}</p>}
             </div>
           ))}
         </div>

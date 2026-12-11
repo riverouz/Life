@@ -247,7 +247,7 @@ export function LetterCard({ today }: { today: Day }) {
       )}
       {openId && unlocked && (
         <div className="animate-rise mb-3 rounded-2xl border border-rose/30 bg-rose-soft p-4">
-          <p className="text-[15px] leading-relaxed whitespace-pre-wrap">{String(letters.find((l) => l.id === openId)?.data.text ?? "")}</p>
+          <p dir="auto" className="text-[15px] leading-relaxed whitespace-pre-wrap">{String(letters.find((l) => l.id === openId)?.data.text ?? "")}</p>
           <button className="mt-2 text-[12px] text-ink-3" onClick={() => void removeEntry(openId)}>
             {t("letter.delete")}
           </button>

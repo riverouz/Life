@@ -81,7 +81,7 @@ export function WorryBox({ today }: { today: Day }) {
             const w = e.data as Worry;
             return (
               <div key={e.id} className={`worry-note rounded-2xl bg-sunken p-3${leaving === e.id ? " worry-gone" : ""}`}>
-                <p className="text-[15px] leading-snug">{w.text}</p>
+                <p dir="auto" className="text-[15px] leading-snug">{w.text}</p>
                 <div className="mt-2 flex gap-2">
                   <Button className="btn-gold flex-1" onClick={() => letGo(e.id)}>
                     {t("worry.go")}
