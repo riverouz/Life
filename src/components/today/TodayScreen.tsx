@@ -347,7 +347,7 @@ export function TodayScreen() {
         dateLabel={formatDay(today, { weekday: "long", day: "numeric", month: "long" })}
         ring={<DayRing done={closed} total={todos.length} label={t(evening ? "close.evening" : "todo.title")} onDark />}
       />
-      <MilestoneOverlay left={daysBetween(today, settings.weddingDate)} prefs={prefs} ready />
+      <MilestoneOverlay left={daysBetween(today, settings.weddingDate)} prefs={prefs} ready wedding={settings.weddingDate} />
       <WidgetSync wedding={settings.weddingDate} lang={lang} done={closed} total={todos.length} falcon={prefs.falconName || undefined} />
       <ModeChips />
       <WhatsNew />

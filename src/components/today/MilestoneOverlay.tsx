@@ -8,13 +8,16 @@ import type { Prefs } from "@/lib/prefs";
 import { updatePrefs } from "@/lib/entries";
 import { useI18n } from "@/lib/useI18n";
 import { vibrate } from "@/lib/haptics";
+import { formatDay } from "@/lib/dates";
+import { shareCardText, shareCountdown } from "@/lib/shareCard";
+import { toast } from "@/lib/toast";
 import { Falcon } from "../mascot/Falcon";
 
 const CONFETTI = ["#f2c75c", "#fff0b8", "#ff86ad", "#5cc8ff", "#a597ff", "#ffb65c"];
 
 /** A full-screen cheer for 100, 50, 30, 7, 1 and 0 days to go. Quiet mode skips it. */
-export function MilestoneOverlay({ left, prefs, ready }: { left: number; prefs: Prefs; ready: boolean }) {
-  const { t } = useI18n();
+export function MilestoneOverlay({ left, prefs, ready, wedding }: { left: number; prefs: Prefs; ready: boolean; wedding?: string }) {
+  const { t, lang } = useI18n();
   const due = ready ? milestoneDue(left, prefs.seen) : null;
   const [shown, setShown] = useState<number | null>(null);
 
@@ -67,6 +70,19 @@ export function MilestoneOverlay({ left, prefs, ready }: { left: number; prefs: 
         <button onClick={close} className="press mt-5 min-h-12 w-full rounded-2xl bg-accent px-5 font-bold on-fill">
           {t("ms.close", { name: prefs.falconName.trim() || t("falcon.name") })}
         </button>
+        {wedding && (
+          <button
+            onClick={async () => {
+              const date = formatDay(wedding, { day: "numeric", month: "long", year: "numeric" });
+              const r = await shareCountdown(shareCardText(left, date, lang, prefs.falconName));
+              if (r === "saved") toast("🖼️", t("share.saved"));
+              else if (r === "failed") toast("⚠️", t("share.failed"));
+            }}
+            className="press mt-2 min-h-11 w-full rounded-2xl px-5 text-[15px] font-semibold text-ink-2"
+          >
+            ↗ {t("ms.share")}
+          </button>
+        )}
       </div>
     </div>
   );

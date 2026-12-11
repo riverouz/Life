@@ -692,6 +692,7 @@ const COPY = {
   "tag.food": { en: "Food", ar: "أكل" },
   "tag.money": { en: "Money", ar: "فلوس" },
   "tag.friends": { en: "Friends", ar: "أصدقاء" },
+  "ms.share": { en: "Share this moment", ar: "شارك هاللحظة" },
   "phase.title": { en: "Training plan to the wedding", ar: "خطة التمرين للعرس" },
   "phase.weeksLeft": { en: "{n} weeks left in this phase", ar: "باقي {n} أسابيع بهالمرحلة" },
   "phase.weekLeft": { en: "Last week of this phase", ar: "آخر أسبوع بهالمرحلة" },
