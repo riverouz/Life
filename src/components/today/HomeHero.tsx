@@ -6,7 +6,7 @@ import type { Settings } from "@/lib/db";
 import { daysBetween, DEFAULT_TZ, formatDay, zonedTime, type Day } from "@/lib/dates";
 import { COUNT_UNITS, countIn, falconOutfit, isFinalWeek, milestoneMarks, nextMilestone, weightPlan } from "@/lib/journey";
 import { vibrate } from "@/lib/haptics";
-import type { Key } from "@/lib/i18n";
+import { countWords, type Key } from "@/lib/i18n";
 import { FALCON_EVENT, falconLine, falconMood, falconReact, heroNudge, reactionFor, type Reaction } from "@/lib/mascot";
 import type { Prefs } from "@/lib/prefs";
 import { useI18n } from "@/lib/useI18n";
@@ -130,6 +130,11 @@ export function HomeHero({
   } else if (left === 1) big = t("wedding.tomorrow");
   else if (left === 0) big = t("wedding.today");
   else big = t("wedding.married");
+  if (unit) {
+    // The number and its word sit on separate lines, but still count together: 8 أسابيع, 15 أسبوع, 1 week.
+    const joined = countWords(`${big} ${unit}`, lang);
+    if (joined.startsWith(`${big} `)) unit = joined.slice(big.length + 1);
+  }
 
   const gap = plan ? plan.deltaKg : 0;
   const planTone = plan?.status === "behind" ? "text-[#ffc58a]" : "text-[#ffe39b]";

@@ -1447,11 +1447,11 @@ export function t(lang: Lang, key: Key, vars?: Record<string, string | number>):
 // Arabic: the plural for 3 to 10 ("5 أيام"), the singular otherwise ("14 يوم", "1 يوم", "7.5 ساعة").
 const EN_ONE: Record<string, string> = {
   days: "day", weeks: "week", hours: "hour", minutes: "minute", nights: "night", workouts: "workout", sets: "set",
-  times: "time", glasses: "glass", bottles: "bottle", entries: "entry", photos: "photo", habits: "habit", meals: "meal", reps: "rep",
+  times: "time", glasses: "glass", bottles: "bottle", entries: "entry", photos: "photo", habits: "habit", meals: "meal", reps: "rep", Fridays: "Friday",
 };
 const AR_PAIRS: [string, string][] = [
   ["يوم", "أيام"], ["أسبوع", "أسابيع"], ["ساعة", "ساعات"], ["دقيقة", "دقايق"], ["ليلة", "ليالي"], ["تمرين", "تمارين"],
-  ["مرة", "مرات"], ["جولة", "جولات"], ["كاس", "كاسات"], ["قنينة", "قناني"], ["سجل", "سجلات"], ["صورة", "صور"], ["شهر", "أشهر"], ["عادة", "عادات"],
+  ["مرة", "مرات"], ["جولة", "جولات"], ["كاس", "كاسات"], ["قنينة", "قناني"], ["سجل", "سجلات"], ["صورة", "صور"], ["شهر", "أشهر"], ["عادة", "عادات"], ["جمعة", "جمعات"], ["وجبة", "وجبات"],
 ];
 const AR_FORM = new Map<string, [string, string]>();
 for (const pair of AR_PAIRS) for (const w of pair) AR_FORM.set(w, pair);

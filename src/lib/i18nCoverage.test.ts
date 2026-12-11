@@ -82,3 +82,12 @@ describe("counting words", () => {
     expect(countWords("4 صورها", "ar")).toBe("4 صورها");
   });
 });
+
+describe("hero units count with the big number", () => {
+  it("weeks and Fridays", () => {
+    expect(countWords("8 أسبوع للعرس", "ar")).toBe("8 أسابيع للعرس");
+    expect(countWords("15 أسبوع للعرس", "ar")).toBe("15 أسبوع للعرس");
+    expect(countWords("4 جمعة باقية قبله", "ar")).toBe("4 جمعات باقية قبله");
+    expect(countWords("1 Fridays left before it", "en")).toBe("1 Friday left before it");
+  });
+});
