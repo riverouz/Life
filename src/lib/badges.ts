@@ -22,6 +22,7 @@ export interface BadgeFacts {
   bestStreak: number;
   /** Weekly challenges won. */
   challengesWon: number;
+  speechRuns: number;
 }
 
 type Rule = { id: string; emoji: string; target: number; have: (f: BadgeFacts) => number };
@@ -59,6 +60,7 @@ export const BADGES: readonly Rule[] = [
   { id: "letter", emoji: "💌", target: 1, have: (f) => f.letters },
   { id: "chal1", emoji: "🏆", target: 1, have: (f) => f.challengesWon },
   { id: "chal4", emoji: "🎖️", target: 4, have: (f) => f.challengesWon },
+  { id: "mic", emoji: "🎤", target: 5, have: (f) => f.speechRuns },
 ];
 
 export interface Badge {
