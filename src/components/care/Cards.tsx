@@ -24,6 +24,7 @@ import { falconReact } from "@/lib/mascot";
 import { useI18n } from "@/lib/useI18n";
 import { LOW, readStock, servingsLeft } from "@/lib/supply";
 import { Button, Card, CardTitle, Sheet } from "../ui";
+import { readNum } from "@/lib/num";
 
 // --- Water bottle ---------------------------------------------------------------
 
@@ -440,7 +441,7 @@ function SupplyRow({ id, name, emoji, today, left }: { id: string; name: string;
   const { t } = useI18n();
   const [value, setValue] = useState(left === null ? "" : String(left));
   const save = () => {
-    const n = Math.round(Number(value));
+    const n = Math.round(readNum(value));
     if (!value.trim() || !Number.isFinite(n) || n <= 0) {
       if (left !== null) void removeEntry(`stock-${id}`);
       return;

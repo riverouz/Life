@@ -11,6 +11,7 @@ import { displayName } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Sheet, vibrate } from "../ui";
 import { RestRing } from "./RestRing";
+import { readNum } from "@/lib/num";
 
 export function SetSheet({
   machine,
@@ -271,7 +272,7 @@ function Stepper({
           }}
           onChange={(e) => setText(e.target.value)}
           onBlur={() => {
-            const n = Number((text ?? "").replace(",", "."));
+            const n = readNum(text ?? "");
             if (text != null && Number.isFinite(n)) onChange(clamp(decimals ? n : Math.round(n)));
             setText(null);
           }}

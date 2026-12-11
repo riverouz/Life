@@ -10,6 +10,7 @@ import { falconReact } from "@/lib/mascot";
 import { measureChange, MEASURES, navyBodyFat, type Measure } from "@/lib/measures";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, Sheet } from "../ui";
+import { readNum } from "@/lib/num";
 
 const EMOJI: Record<Measure, string> = { chest: "🫁", shoulders: "🤵", hips: "🍑", arm: "💪", thigh: "🦵", neck: "👔" };
 
@@ -35,7 +36,7 @@ export function Measurements({ today, heightCm, waists }: { today: Day; heightCm
   const save = () => {
     const data: Partial<Record<Measure, number>> = {};
     for (const m of MEASURES) {
-      const v = Number(String(draft[m] ?? "").replace(",", "."));
+      const v = readNum(String(draft[m] ?? ""));
       if (Number.isFinite(v) && v >= 10 && v <= 250) data[m] = Math.round(v * 10) / 10;
     }
     if (!Object.keys(data).length) return setOpen(false);

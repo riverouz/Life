@@ -8,6 +8,7 @@ import { pendingCount } from "@/lib/sync";
 import { requestSync, useSyncState } from "@/lib/syncStatus";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle } from "../ui";
+import { normalizeNum } from "@/lib/num";
 
 function ago(iso: string, tr: (key: "ago.now" | "ago.min" | "ago.h", vars?: { n: number }) => string) {
   const s = Math.round((Date.now() - Date.parse(iso)) / 1000);
@@ -156,7 +157,7 @@ function SignIn({ pending }: { pending: number }) {
             pattern="[0-9]*"
             maxLength={10}
             value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+            onChange={(e) => setCode(normalizeNum(e.target.value).replace(/\D/g, ""))}
             placeholder="123456"
             className="tabular min-h-14 w-full rounded-2xl border border-line bg-sunken px-4 text-center text-2xl tracking-[0.4em]"
           />

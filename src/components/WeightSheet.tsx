@@ -10,6 +10,7 @@ import { formatDay, type Day } from "@/lib/dates";
 import { useI18n } from "@/lib/useI18n";
 import { Icon } from "./Icon";
 import { Button, Sheet, vibrate } from "./ui";
+import { readNum } from "@/lib/num";
 
 /** Pre-filled with your last weight; nudge with ± or type. One tap to save. */
 export function WeightSheet({
@@ -55,7 +56,7 @@ function WeightForm({
   const { t } = useI18n();
   const [text, setText] = useState(initialKg.toFixed(1));
   const [waistText, setWaistText] = useState(initialWaist != null ? String(initialWaist) : "");
-  const kg = Number(text.replace(",", "."));
+  const kg = readNum(text);
   const valid = Number.isFinite(kg) && kg >= 20 && kg <= 400;
 
   const nudge = (d: number) => {
@@ -64,7 +65,7 @@ function WeightForm({
     setText((Math.round((base + d) * 10) / 10).toFixed(1));
   };
 
-  const waist = Number(waistText.replace(",", "."));
+  const waist = readNum(waistText);
   const waistOk = waistText.trim() === "" || (Number.isFinite(waist) && waist >= 40 && waist <= 200);
 
   const save = async () => {

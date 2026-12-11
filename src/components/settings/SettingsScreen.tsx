@@ -20,6 +20,7 @@ import { ModesCard } from "./ModesCard";
 import { FalconCard } from "./FalconCard";
 import { RemindersCard } from "../care/RemindersCard";
 import { Segments, useSegment } from "../Segments";
+import { normalizeNum } from "@/lib/num";
 
 const SET_TABS = ["you", "day", "alerts", "data"] as const;
 
@@ -483,7 +484,7 @@ function NumberInput({
 }) {
   const [text, setText] = useState(value == null ? "" : String(value));
   const commit = () => {
-    const t = text.trim().replace(",", ".");
+    const t = normalizeNum(text);
     if (t === "" && placeholder) return onSave(null);
     const n = Number(t);
     if (Number.isFinite(n) && n >= min && n <= max) onSave(Number((Math.round(n / step) * step).toFixed(2)));

@@ -15,6 +15,7 @@ import { normalizePrefs, type Prefs } from "@/lib/prefs";
 import { useI18n } from "@/lib/useI18n";
 import { Falcon } from "../mascot/Falcon";
 import { WHATS_NEW_ID } from "./WhatsNew";
+import { readNum } from "@/lib/num";
 
 const SEEN = "welcome";
 
@@ -47,8 +48,8 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
     go(2);
   };
   const saveGoals = () => {
-    const kg = Number(goal.replace(",", "."));
-    const now = Number(nowKg.replace(",", "."));
+    const kg = readNum(goal);
+    const now = readNum(nowKg);
     const nowOk = nowKg.trim() !== "" && Number.isFinite(now) && now >= 20 && now <= 400;
     const rounded = Math.round(now * 10) / 10;
     void (async () => {
@@ -166,7 +167,7 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
                   inputMode="decimal"
                   value={goal}
                   onChange={(e) => setGoal(e.target.value.replace(/[^\d.,]/g, "").slice(0, 5))}
-                  placeholder={String(Math.round((Number(nowKg.replace(",", ".")) || settings.startWeightKg) * 0.9))}
+                  placeholder={String(Math.round((readNum(nowKg) || settings.startWeightKg) * 0.9))}
                   className="welcome-input pe-12"
                 />
                 <span className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-[15px] font-bold opacity-70">kg</span>
