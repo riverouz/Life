@@ -38,6 +38,7 @@ function useFacts({ settings, weights, workoutDays, doneDays }: Ins): (BadgeFact
   const challenge = useEntries("challenge");
   const speech = useEntries("speech");
   const worryGone = useEntries("worry-gone");
+  const dance = useEntries("dance");
   if (!checkins || !breathe || !craving || !letter || !measure || !journal || !gratitude || !groom || !photos || !challenge || !speech) return null;
   const sorted = [...weights].sort((a, b) => a.day.localeCompare(b.day));
   const latest = sorted.at(-1)?.weightKg;
@@ -67,6 +68,7 @@ function useFacts({ settings, weights, workoutDays, doneDays }: Ins): (BadgeFact
     challengesWon: challengesWon(challenge),
     speechRuns: speech.reduce((a, e) => a + (Array.isArray(e.data.runs) ? e.data.runs.length : 0), 0),
     worriesLetGo: worryGone?.length ?? 0,
+    danceMin: (dance ?? []).reduce((a, d) => a + (Number(d.data.min) || 0), 0),
     waterGlasses: [...checkins.water.values()].reduce((a, w) => a + w.count, 0),
     sleepAvg: sleeps.length ? sleeps.reduce((a, b) => a + b, 0) / sleeps.length : null,
     breathMin: breathe.reduce((a, b) => a + (Number(b.data.minutes) || 0), 0),
