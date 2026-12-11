@@ -79,6 +79,10 @@ const REACTIONS: Record<Reaction, { mood: FalconMood; en: string[]; ar: string[]
       "You tap me, I tap your goals. Deal?",
       "Careful, I'm the best man.",
       "Poke me once more and I'm telling everyone you skipped leg day.",
+      "Easy, these feathers are for the wedding photos.",
+      "Did you drink water, or are you just here to poke me?",
+      "Tap me again and I'll tell your mother-in-law about the kleicha.",
+      "I'm a falcon, not a button. Okay, I live in a phone. Still.",
     ],
     ar: [
       "هاي! ريش، مو دكمة.",
@@ -88,6 +92,10 @@ const REACTIONS: Record<Reaction, { mood: FalconMood; en: string[]; ar: string[]
       "انت تدگني، وآني أدگ أهدافك. اتفقنا؟",
       "دير بالك، آني الإشبين.",
       "دگني مرة لخ وأگول للكل إنك ما تمرنت رجول.",
+      "على كيفك، هالريش للصور مال العرس.",
+      "شربت ماي لو بس جاي تدگني؟",
+      "دگني مرة ثانية وأگول لحماتك عن الكليچة.",
+      "آني صقر، مو دكمة. زين، ساكن بموبايل. بس هم.",
     ],
   },
 };
