@@ -51,6 +51,17 @@ export function MilestoneOverlay({ left, prefs, ready, wedding }: { left: number
     [],
   );
 
+  useEffect(() => {
+    if (shown == null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      void markSeen(milestoneId(shown));
+      setShown(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [shown]);
+
   if (shown == null) return null;
   const close = () => {
     void markSeen(milestoneId(shown));
@@ -67,7 +78,7 @@ export function MilestoneOverlay({ left, prefs, ready, wedding }: { left: number
         <Falcon mood="cheer" outfit={falconOutfit(left)} size={140} hop={1} hat={prefs.accessory} />
         <h2 className="figure mt-2 text-3xl font-extrabold tracking-tight">{t(`ms.${shown}.t` as Key)}</h2>
         <p className="mt-2 text-[16px] leading-relaxed text-ink-2">{t(`ms.${shown}.b` as Key)}</p>
-        <button onClick={close} className="press mt-5 min-h-12 w-full rounded-2xl bg-accent px-5 font-bold on-fill">
+        <button autoFocus onClick={close} className="press mt-5 min-h-12 w-full rounded-2xl bg-accent px-5 font-bold on-fill">
           {t("ms.close", { name: prefs.falconName.trim() || t("falcon.name") })}
         </button>
         {wedding && (

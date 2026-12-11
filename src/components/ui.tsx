@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "@/lib/useI18n";
 import { Icon } from "./Icon";
 
@@ -140,6 +140,7 @@ export function Sheet({
 }) {
   const { t } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   const [present, setPresent] = useState(false);
   const [inView, setInView] = useState(false);
   useEffect(() => {
@@ -167,6 +168,7 @@ export function Sheet({
   return (
     <dialog
       ref={ref}
+      aria-labelledby={titleId}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       className={`sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 open:flex sm:mx-auto sm:max-w-md${inView ? " sheet-in" : ""}`}
@@ -175,7 +177,7 @@ export function Sheet({
         <div className="sheet-hero night px-5 pt-2 pb-4">
           <div className="sheet-grab mx-auto mb-3" aria-hidden />
           <div className="flex items-center justify-between gap-3">
-            <h2 className="min-w-0 text-xl font-bold">{title}</h2>
+            <h2 id={titleId} className="min-w-0 text-xl font-bold">{title}</h2>
             <button onClick={onClose} aria-label={t("close.aria")} className="press grid size-11 shrink-0 place-items-center rounded-full bg-white/15 text-white">
               <Icon name="close" />
             </button>
