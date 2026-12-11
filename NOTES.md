@@ -21,11 +21,10 @@
 - Every native change needs a bump in `app-version.json`; CI publishes `android-N` once.
 - Later additions: `BedtimeNudge` + `NightTint` (`care.ts pastBedtime`, pref `nightTint`), `TomorrowCard` (`lib/tomorrow.ts`, after 6 PM), `HeavyDaysCard` (`care.ts heavyStretch`), worry box (`care/Worry.tsx`, kinds `worry` and `worry-gone` for the badge), `history/FlightPath.tsx` (`lib/flight.ts`), Ramadan tips (`tips.ts RAMADAN_TIPS`), supplement timing (`lib/suppTips.ts`), chime on all habits (`lib/chime.ts`), pref `myName` for the greeting, Hijri date on the poster (`hijri.ts hijriLabel`).
 - Then: weight plateau card and kilos-as-things (`weightTrend.ts plateau`, `lostAsThing`), feast plan (`care/Food.tsx FeastCard`, kind `feast`, explains the scale for two days), New Year card for the wedding year (`journey.ts weddingYearStarting`, kind `promise`, also shown in the year review), speech pace (`speech.ts paceOf`), four more weekly challenges, gym hints and set summaries in Arabic, RTL and Iraqi wording fixes.
+- After that: first-open welcome (`today/Welcome.tsx`, `prefs.seen` holds `welcome`; Settings > You can replay it), nerves card, dance practice (kind `dance`, `lib/dance.ts`, also in the weekly report), sick-day button on low moods (sets away for today), hero sky by hour (`data-sky` on the hero), Saqr flies in on the first open of the day, journal question of the day, a month ago card (`lib/onThisDay.ts`), Arabic names for starter supplements and machines everywhere, reminder notifications in the app language.
 
 ## Left for later
 - Wedding prep checklist (user said later), prayer-time anchors (skipped on purpose).
 
-## Plan (overnight, reduced scope)
-Done: redesign tokens, falcon, countdown + milestones, weight pace, water bottle, supplement shelf, sleep score, cravings.
-Left tonight: mood journal (tags + chart), reminders (water/bedtime/supplements), Friday weekly report. Then stop and report.
-Later: photos, measurements, modes (Ramadan/travel/final week UI), fasting UI, portions/dishes, grooming, timeline, letter, year review, badges, widget, APK bump to 7.
+## Plan
+Everything in the overnight list is done (see above). Only the two items under "Left for later" remain.
