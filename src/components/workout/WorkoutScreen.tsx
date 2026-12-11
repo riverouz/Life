@@ -19,7 +19,7 @@ import { SetSheet } from "./SetSheet";
 const DAY_LETTERS = ["S", "S", "M", "T", "W", "T", "F"]; // Sat-first
 
 export function WorkoutScreen() {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const today = useToday();
   const settings = useSettings();
   const prefs = usePrefs();
@@ -155,7 +155,7 @@ export function WorkoutScreen() {
                     {m.emoji}
                   </span>
                   <span className="min-w-0 flex-1 font-semibold">{m.name}</span>
-                  <span className="tabular text-end text-sm font-semibold">{summarize(todaySets.filter((s) => s.machineId === id), m.kind)}</span>
+                  <span className="tabular text-end text-sm font-semibold">{summarize(todaySets.filter((s) => s.machineId === id), m.kind, lang)}</span>
                 </li>
               );
             })}
@@ -213,7 +213,7 @@ export function WorkoutScreen() {
                     const m = byId.get(id);
                     return m ? (
                       <p key={id} className="tabular text-[15px] text-ink-2">
-                        {m.emoji} {m.name}: {summarize(daySets.filter((s) => s.machineId === id), m.kind)}
+                        {m.emoji} {m.name}: {summarize(daySets.filter((s) => s.machineId === id), m.kind, lang)}
                       </p>
                     ) : null;
                   })}
@@ -270,7 +270,7 @@ function MachineTile({ machine, sets, today, onOpen }: { machine: Machine; sets:
   const sessions = sessionsFor(sets, machine.id);
   const todays = sessions.find((s) => s.day === today);
   const last = sessions.find((s) => s.day < today);
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const best = machine.kind === "strength" ? sessions.reduce((m, s) => Math.max(m, topWeight(s.sets)), 0) : 0;
   const record = machine.kind === "strength" && isRecordToday(sessions, today);
   return (
@@ -294,7 +294,7 @@ function MachineTile({ machine, sets, today, onOpen }: { machine: Machine; sets:
               ? t("work.todaySets", { n: todays.sets.length })
               : t(todays.sets.length === 1 ? "work.todaySet" : "work.todaySetsN", { n: todays.sets.length })
             : last
-              ? `${formatDay(last.day, { weekday: "short" })} · ${summarize(last.sets, machine.kind)}${best > 0 ? ` · ${t("work.best", { n: kg(best) })}` : ""}`
+              ? `${formatDay(last.day, { weekday: "short" })} · ${summarize(last.sets, machine.kind, lang)}${best > 0 ? ` · ${t("work.best", { n: kg(best) })}` : ""}`
               : best > 0
                 ? t("work.best", { n: kg(best) })
                 : t("work.notYet")}

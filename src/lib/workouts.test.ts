@@ -19,6 +19,10 @@ describe("summarize", () => {
     expect(summarize([set(T, { reps: 15, weightKg: 0 }), set(T, { reps: 15, weightKg: 0 })], "strength")).toBe("2 × 15 @ bodyweight");
     expect(summarize([set(T, { minutes: 10 }), set(T, { minutes: 12.5 })], "cardio")).toBe("22.5 min");
   });
+  it("speaks Arabic too", () => {
+    expect(summarize([set(T, { reps: 15, weightKg: 0 }), set(T, { reps: 15, weightKg: 0 })], "strength", "ar")).toBe("2 × 15 @ وزن الجسم");
+    expect(summarize([set(T, { minutes: 20 })], "cardio", "ar")).toBe("20 دقيقة");
+  });
   it("ignores deleted sets", () => {
     expect(summarize([set(T, { reps: 10, weightKg: 30, deleted: true })], "strength")).toBe("");
     expect(topWeight([set(T, { weightKg: 50, deleted: true }), set(T, { weightKg: 40 })])).toBe(40);

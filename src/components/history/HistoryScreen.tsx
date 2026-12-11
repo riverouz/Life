@@ -29,14 +29,14 @@ function workoutHabit(firstDay: Day): Habit {
   return { id: WORKOUT_ID, name: "Workout", emoji: "🏋️", kind: "habit", sortOrder: 0, startDay: firstDay, archived: false, updatedAt: "", dirty: 0 };
 }
 
-function workoutLine(day: Day, sets: WorkoutSet[], byId: ReadonlyMap<string, Machine>): string | null {
+function workoutLine(day: Day, sets: WorkoutSet[], byId: ReadonlyMap<string, Machine>, lang: "en" | "ar" = "en"): string | null {
   const daySets = sets.filter((s) => s.day === day);
   if (!daySets.length) return null;
   const ids = [...new Set(daySets.map((s) => s.machineId))];
   return ids
     .map((id) => {
       const m = byId.get(id);
-      return m ? `${m.emoji} ${m.name} ${summarize(daySets.filter((s) => s.machineId === id), m.kind)}` : null;
+      return m ? `${m.emoji} ${m.name} ${summarize(daySets.filter((s) => s.machineId === id), m.kind, lang)}` : null;
     })
     .filter(Boolean)
     .join(" · ");
@@ -124,7 +124,7 @@ export function HistoryScreen() {
   };
 
   const machineById = new Map(machines.map((m) => [m.id, m]));
-  const selWorkout = workoutLine(sel, sets, machineById);
+  const selWorkout = workoutLine(sel, sets, machineById, lang);
   const insightInput = {
     habits: lists.habits,
     done: doneDays,

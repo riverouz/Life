@@ -41,7 +41,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
   const [hintUsed, setHintUsed] = useState(false);
   const [newBest, setNewBest] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const rest = useRest();
 
   const todays = sessions.find((s) => s.day === today)?.sets ?? [];
@@ -85,7 +85,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
       {last ? (
         <p className="tabular text-[15px] text-ink-2">
           {t("work.lastTime", { date: formatDay(last.day, { weekday: "short", day: "numeric", month: "short" }) })}{" "}
-          <span className="font-semibold text-ink">{summarize(last.sets, machine.kind)}</span>
+          <span className="font-semibold text-ink">{summarize(last.sets, machine.kind, lang)}</span>
           {!cardio && best > 0 && <span className="text-ink-3"> · {t("work.best", { n: kg(best) })}</span>}
         </p>
       ) : (
@@ -94,7 +94,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
 
       {start.hint && !hintUsed && (
         <div className="flex items-center gap-3 rounded-2xl bg-accent-soft px-3 py-2.5">
-          <p className="flex-1 text-[15px]">💡 {start.hint.text}</p>
+          <p className="flex-1 text-[15px]">💡 {t(start.hint.key, start.hint.vars)}</p>
           {(start.hint.weightKg != null || start.hint.minutes != null) && (
             <button
               onClick={() => {
@@ -160,7 +160,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
                   className="flex min-h-12 flex-1 items-center text-start"
                 >
                   <span className="me-2 text-ink-3">{i + 1}.</span>
-                  {cardio ? `${kg(s.minutes ?? 0)} min` : `${weightLabel(s.weightKg)} × ${s.reps}`}
+                  {cardio ? `${kg(s.minutes ?? 0)} ${lang === "ar" ? "دقيقة" : "min"}` : `${weightLabel(s.weightKg, lang)} × ${s.reps}`}
                 </button>
                 <button
                   onClick={() => deleteSet(s.id)}

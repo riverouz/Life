@@ -36,26 +36,26 @@ export function lastSessionBefore(sets: WorkoutSet[], today: Day): { day: Day; s
 
 export const kg = (x: number) => `${Number(x.toFixed(2))}`;
 
-export function weightLabel(w: number | null) {
-  return !w ? "bodyweight" : `${kg(w)} kg`;
+export function weightLabel(w: number | null, lang: "en" | "ar" = "en") {
+  return !w ? (lang === "ar" ? "وزن الجسم" : "bodyweight") : `${kg(w)} kg`;
 }
 
 /** "3 × 10 @ 30 kg", "30 kg × 10, 10, 8", "30×10 · 35×6", "25 min". */
-export function summarize(sets: WorkoutSet[], kind: MachineKind): string {
+export function summarize(sets: WorkoutSet[], kind: MachineKind, lang: "en" | "ar" = "en"): string {
   const ss = live(sets);
   if (!ss.length) return "";
   if (kind === "cardio") {
     const total = ss.reduce((t, s) => t + (s.minutes ?? 0), 0);
-    return `${kg(total)} min`;
+    return `${kg(total)} ${lang === "ar" ? "دقيقة" : "min"}`;
   }
   const weights = new Set(ss.map((s) => s.weightKg ?? 0));
   const reps = ss.map((s) => s.reps ?? 0);
   if (weights.size === 1) {
-    const w = weightLabel(ss[0].weightKg);
+    const w = weightLabel(ss[0].weightKg, lang);
     if (new Set(reps).size === 1) return `${ss.length} × ${reps[0]} @ ${w}`;
     return `${w} × ${reps.join(", ")}`;
   }
-  return ss.map((s) => `${s.weightKg ? kg(s.weightKg) : "BW"}×${s.reps ?? 0}`).join(" · ");
+  return ss.map((s) => `${s.weightKg ? kg(s.weightKg) : lang === "ar" ? "جسم" : "BW"}×${s.reps ?? 0}`).join(" · ");
 }
 
 export function topWeight(sets: WorkoutSet[]): number {
@@ -95,7 +95,7 @@ export interface Prefill {
   reps: number;
   minutes: number;
   /** A gentle progression nudge, when it's earned. */
-  hint?: { text: string; weightKg?: number; minutes?: number };
+  hint?: { text: string; key: "hint.heavier" | "hint.reps" | "hint.longer"; vars: Record<string, string | number>; weightKg?: number; minutes?: number };
 }
 
 export const REPS_TO_PROGRESS = 12;
@@ -122,13 +122,13 @@ export function prefill(sessions: Session[], kind: MachineKind, today: Day): Pre
       if (top > 0) {
         const step = top < 10 ? 1 : 2.5;
         const next = Number((top + step).toFixed(2));
-        return { ...base, hint: { text: `Every set hit ${REPS_TO_PROGRESS}+ reps last time. Try ${kg(next)} kg?`, weightKg: next } };
+        return { ...base, hint: { text: `Every set hit ${REPS_TO_PROGRESS}+ reps last time. Try ${kg(next)} kg?`, key: "hint.heavier", vars: { reps: REPS_TO_PROGRESS, kg: kg(next) }, weightKg: next } };
       }
-      return { ...base, hint: { text: `Every set hit ${REPS_TO_PROGRESS}+ reps last time. Strong. Add a rep or two?` } };
+      return { ...base, hint: { text: `Every set hit ${REPS_TO_PROGRESS}+ reps last time. Strong. Add a rep or two?`, key: "hint.reps", vars: { reps: REPS_TO_PROGRESS } } };
     }
   } else {
     const total = previous.sets.reduce((t, s) => t + (s.minutes ?? 0), 0);
-    if (total >= 20) return { ...base, hint: { text: `${kg(total)} min last time. Try ${kg(total + 5)} today?`, minutes: total + 5 } };
+    if (total >= 20) return { ...base, hint: { text: `${kg(total)} min last time. Try ${kg(total + 5)} today?`, key: "hint.longer", vars: { last: kg(total), next: kg(total + 5) }, minutes: total + 5 } };
   }
   return base;
 }

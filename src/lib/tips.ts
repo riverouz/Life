@@ -17,7 +17,7 @@ export const TIPS: Record<TipTab, Tip[]> = {
   mind: [
     { en: "Wedding plans feel lighter written down. Empty your head into the journal for two minutes.", ar: "ترتيبات العرس تخف لمن تنكتب. فرّغ راسك بالمذكرات دقيقتين." },
     { en: "Breathe out longer than you breathe in. It tells your body it's safe.", ar: "طلّع نفسك أطول من ما تسحبه. هذا يگول لجسمك كلشي تمام." },
-    { en: "Pick one thing today that only you can do, and let the rest wait or go to someone else.", ar: "اختار شي واحد اليوم بس انت تكدر تسويه، والباقي يصبر أو ينطي لغيرك." },
+    { en: "Pick one thing today that only you can do, and let the rest wait or go to someone else.", ar: "اختار شي واحد اليوم بس إنت تگدر تسويه، والباقي يصبر أو تنطيه لغيرك." },
     { en: "A ten-minute walk outside resets a heavy mood better than scrolling.", ar: "مشية عشر دقايق برّا تصفّي المزاج أحسن من التقليب بالموبايل." },
     { en: "Call someone who makes you laugh. Good company is part of getting ready too.", ar: "اتصل بأحد يضحكك. اللمّة الحلوة جزء من التحضير هم." },
     { en: "When a worry repeats, ask: can I do something about it today? If not, park it.", ar: "إذا رجع نفس القلق، اسأل: أگدر أسوي شي بيه اليوم؟ إذا لا، أجّله." },
