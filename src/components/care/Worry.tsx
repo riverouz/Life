@@ -37,6 +37,8 @@ export function WorryBox({ today }: { today: Day }) {
     setLeaving(id);
     window.setTimeout(() => {
       void removeEntry(id);
+      // Keep a count for the badge, never the words.
+      void putEntry({ kind: "worry-gone", day: today, data: {} });
       setLeaving(null);
     }, 650);
   };

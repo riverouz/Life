@@ -692,6 +692,8 @@ const COPY = {
   "tag.food": { en: "Food", ar: "أكل" },
   "tag.money": { en: "Money", ar: "فلوس" },
   "tag.friends": { en: "Friends", ar: "أصدقاء" },
+  "badge.lighter": { en: "Lighter", ar: "أخف" },
+  "badge.lighter.how": { en: "Let go of 5 worries from the worry box.", ar: "خلّي 5 هموم تروح من صندوق الهموم." },
   "dish.kebab": { en: "Kebab", ar: "كباب" },
   "dish.kebab.swap": { en: "Grilled is fine, skip the fat on the bread", ar: "المشوي زين، بس لا تاكل الخبز اللي شرب الدهن" },
   "dish.kebab.how": { en: "Two or three skewers, a big salad and grilled tomatoes and onions. The bread under the kebab soaks up the fat, so leave it.", ar: "شيشين أو ثلاثة، ويا زلاطة كبيرة وطماطة وبصل مشوي. الخبز اللي جوه الكباب شارب الدهن، خلّيه." },

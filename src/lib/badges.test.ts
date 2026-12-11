@@ -18,6 +18,7 @@ const none: BadgeFacts = {
   bestStreak: 0,
   challengesWon: 0,
   speechRuns: 0,
+  worriesLetGo: 0,
 };
 
 describe("badges", () => {
