@@ -831,7 +831,7 @@ const COPY = {
   "new.bf": { en: "Body fat and the suit fitting", ar: "نسبة الدهون وقياس البدلة" },
   "new.bf.sub": { en: "In Body, under Tape. Add the fitting date and I'll watch the scale so the suit still fits.", ar: "بالجسم، تحت القياسات. ضيف موعد القياس وآني أراقب الميزان حتى البدلة تبقى على قياسك." },
   "new.units": { en: "Count it another way", ar: "احسبها بطريقة ثانية" },
-  "new.units.sub": { en: "Tap the big number: Fridays, nights, workouts, meals.", ar: "اضغط الرقم الكبير: جمعات، ليالي، تمارين، وجبات." },
+  "new.units.sub": { en: "Tap the big number: Fridays, nights, workouts, meals. Tap the clock for a live countdown.", ar: "اضغط الرقم الكبير: جمعات، ليالي، تمارين، وجبات. واضغط الساعة للعدّاد المباشر." },
   "mh.title": { en: "Mood and habits", ar: "المزاج والعادات" },
   "mh.empty": { en: "Tap how you feel on Today for a few days and this fills in. Then you'll see which habits go with your better days.", ar: "سجّل مزاجك بصفحة اليوم كم يوم وهنا يتعبّى. بعدين تشوف أي عادات تجي ويا أيامك الحلوة." },
   "mh.last": { en: "Last {n} days · touch to read", ar: "آخر {n} يوم · المس حتى تقرا" },
