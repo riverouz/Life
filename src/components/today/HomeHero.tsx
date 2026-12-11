@@ -187,6 +187,8 @@ export function HomeHero({
                 date: formatDay(settings.weddingDate, { day: "numeric", month: "short", year: "numeric" }),
               })}
             </p>
+          ) : left < 0 ? (
+            <p className="banner-meta tabular text-[13px]">{t(left === -1 ? "hero.married1" : "hero.marriedN", { n: -left })}</p>
           ) : (
             <span />
           )}

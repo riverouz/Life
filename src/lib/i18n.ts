@@ -692,6 +692,8 @@ const COPY = {
   "tag.food": { en: "Food", ar: "أكل" },
   "tag.money": { en: "Money", ar: "فلوس" },
   "tag.friends": { en: "Friends", ar: "أصدقاء" },
+  "hero.married1": { en: "Married for a day", ar: "صارلك يوم متزوج" },
+  "hero.marriedN": { en: "Married for {n} days", ar: "صارلك {n} يوم متزوج" },
   "suppWhen.title": { en: "When to take them", ar: "إيمتى تاخذها" },
   "suppWhen.note": { en: "General timing only. If you take medicines, check with a pharmacist.", ar: "توقيت عام بس. إذا تاخذ أدوية، اسأل الصيدلي." },
   "heavy.title": { en: "The last few days have felt heavy", ar: "هالكم يوم كانت ثقيلة" },
