@@ -66,7 +66,7 @@ function weightDelta(week: WeekStats, last: WeekStats): string | null {
 function Tile({ label, value }: { label: string; value: string }) {
   return (
     <div className="stat-tile">
-      <dd className={`text-lg font-bold ${value === "—" ? "text-ink-3" : ""}`}>{value}</dd>
+      <dd className={`text-lg font-bold ${value === "—" ? "text-ink-3" : ""}`}><bdi>{value}</bdi></dd>
       <dt className="text-xs text-ink-2">{label}</dt>
     </div>
   );

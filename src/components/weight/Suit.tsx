@@ -64,7 +64,7 @@ export function SuitCard({ today, wedding }: { today: Day; wedding: Day }) {
         ) : (
           <div className="flex items-center gap-3">
             <div className={`suit-dial grid size-16 shrink-0 place-items-center rounded-full ${s.ok ? "suit-ok" : "suit-warn"}`}>
-              <span className="figure text-[15px] font-bold">{sign(s.delta)}</span>
+              <bdi className="figure text-[15px] font-bold">{sign(s.delta)}</bdi>
             </div>
             <p className="min-w-0 flex-1 text-[14px] leading-snug text-ink-2">
               {s.ok ? t("suit.ok", { n: SUIT_MARGIN_KG }) : t(s.delta > 0 ? "suit.up" : "suit.down", { n: SUIT_MARGIN_KG })}
