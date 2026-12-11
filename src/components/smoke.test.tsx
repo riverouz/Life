@@ -47,7 +47,7 @@ describe("cards render", () => {
       renderToStaticMarkup(<GroundingCard />),
       renderToStaticMarkup(<BodyScanCard />),
       renderToStaticMarkup(<ReframeCard />),
-      renderToStaticMarkup(<PostureCard />),
+      renderToStaticMarkup(<PostureCard today="2026-12-11" />),
     ]) {
       expect(html.length).toBeGreaterThan(100);
       expect(html).not.toMatch(/(feast|nerves|portion|dish|ground|scan|reframe|posture)\.[a-z]/);

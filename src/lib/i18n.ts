@@ -692,6 +692,8 @@ const COPY = {
   "tag.food": { en: "Food", ar: "أكل" },
   "tag.money": { en: "Money", ar: "فلوس" },
   "tag.friends": { en: "Friends", ar: "أصدقاء" },
+  "badge.tall": { en: "Stand tall", ar: "واقف عدل" },
+  "badge.tall.how": { en: "Finish the one-minute wall stand seven times.", ar: "خلّص وقفة الحايط مال دقيقة سبع مرات." },
   "set.waterHint": { en: "For {kg} kg, about {l} L a day suits you.", ar: "لوزنك {kg} كغم، تقريباً {l} لتر باليوم يناسبك." },
   "set.waterUse": { en: "Use {n} {unit}", ar: "خلّيه {n} {unit}" },
   "hero.roll": { en: "Wheee! Did you see that?", ar: "ووووي! شفت هاي الحركة؟" },

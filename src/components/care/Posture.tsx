@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { vibrate } from "@/lib/haptics";
 import type { Key } from "@/lib/i18n";
 import { falconReact } from "@/lib/mascot";
+import { putEntry } from "@/lib/entries";
+import type { Day } from "@/lib/dates";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle } from "../ui";
 
@@ -11,7 +13,7 @@ export const POSTURE_CUES: Key[] = ["posture.c1", "posture.c2", "posture.c3", "p
 const WALL_SECONDS = 60;
 
 /** How to stand in photos, plus a one-minute wall stand that teaches the body the shape. */
-export function PostureCard() {
+export function PostureCard({ today }: { today: Day }) {
   const { t } = useI18n();
   const [left, setLeft] = useState<number | null>(null);
 
@@ -23,10 +25,12 @@ export function PostureCard() {
       if (next === 0) {
         vibrate("done");
         falconReact("all");
+        // Each full minute counts toward the "Stand tall" badge.
+        void putEntry({ kind: "posture", day: today, data: { secs: WALL_SECONDS } });
       }
     }, 1000);
     return () => window.clearTimeout(id);
-  }, [left]);
+  }, [left, today]);
 
   return (
     <Card>
