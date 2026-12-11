@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Settings } from "@/lib/db";
 import { daysBetween, DEFAULT_TZ, formatDay, zonedTime, type Day } from "@/lib/dates";
-import { falconOutfit, isFinalWeek, milestoneMarks, nextMilestone, weightPlan } from "@/lib/journey";
+import { COUNT_UNITS, countIn, falconOutfit, isFinalWeek, milestoneMarks, nextMilestone, weightPlan } from "@/lib/journey";
+import { vibrate } from "@/lib/haptics";
+import type { Key } from "@/lib/i18n";
 import { FALCON_EVENT, falconLine, falconMood, reactionFor, type Reaction } from "@/lib/mascot";
 import type { Prefs } from "@/lib/prefs";
 import { useI18n } from "@/lib/useI18n";
@@ -62,6 +64,7 @@ export function HomeHero({
   const dayN = Number(today.replaceAll("-", ""));
   const base = falconMood({ score, hour, left });
   const [react, setReact] = useState<Bubble | null>(null);
+  const [unitIdx, setUnitIdx] = useState(0);
   const hops = useRef(0);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => {
@@ -86,9 +89,11 @@ export function HomeHero({
 
   let big: string;
   let unit: string | null = null;
+  const perWeek = settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3;
+  const countUnit = COUNT_UNITS[unitIdx % COUNT_UNITS.length];
   if (left > 1) {
-    big = String(left);
-    unit = t("hero.daysTo");
+    big = countUnit === "days" ? String(left) : String(countIn(countUnit, today, settings.weddingDate, perWeek));
+    unit = countUnit === "days" ? t("hero.daysTo") : t(`hero.unit.${countUnit}` as Key, { n: perWeek });
   } else if (left === 1) big = t("wedding.tomorrow");
   else if (left === 0) big = t("wedding.today");
   else big = t("wedding.married");
@@ -122,10 +127,33 @@ export function HomeHero({
         <div className="mt-5 flex items-end justify-between gap-3">
           <div className="min-w-0">
             {unit && <p className="banner-kicker">{t("hero.countKicker")}</p>}
-            <p key={big} className={`figure gold-text digit-roll mt-1 leading-[0.85] font-extrabold tracking-[-0.05em] ${unit ? "text-[5.6rem]" : "text-[3.2rem]"}`}>
-              {big}
-            </p>
-            {unit && <p className="mt-1 text-[15px] font-bold text-[#ffe9b8]">{unit}</p>}
+            {unit ? (
+              <button
+                type="button"
+                className="block text-start"
+                aria-label={t("hero.unitTap")}
+                onClick={() => {
+                  vibrate("tick");
+                  setUnitIdx((i) => i + 1);
+                }}
+              >
+                <span key={big + countUnit} className={`figure gold-text digit-roll mt-1 block leading-[0.85] font-extrabold tracking-[-0.05em] ${big.length > 3 ? "text-[4.4rem]" : "text-[5.6rem]"}`}>
+                  {big}
+                </span>
+                <span className="mt-1 block text-[15px] font-bold text-[#ffe9b8]">
+                  {unit}
+                  <span className="unit-dots" aria-hidden>
+                    {COUNT_UNITS.map((u) => (
+                      <i key={u} data-on={u === countUnit ? "1" : "0"} />
+                    ))}
+                  </span>
+                </span>
+              </button>
+            ) : (
+              <p key={big} className="figure gold-text digit-roll mt-1 text-[3.2rem] leading-[0.85] font-extrabold tracking-[-0.05em]">
+                {big}
+              </p>
+            )}
           </div>
           <div className="flex shrink-0 flex-col items-end gap-2 pb-1">
             <span className="ring-glow text-[2.6rem] leading-none" aria-hidden>

@@ -1588,3 +1588,22 @@ button {
   background: color-mix(in oklab, var(--c-body, var(--accent)) 10%, var(--sunken));
   border: 1px solid var(--line);
 }
+
+/* Which way the countdown is counting: a row of tiny dots after the unit. */
+.unit-dots {
+  display: inline-flex;
+  gap: 3px;
+  margin-inline-start: 0.5rem;
+  vertical-align: middle;
+}
+.unit-dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 233, 184, 0.3);
+  transition: width 0.25s ease, background 0.25s ease;
+}
+.unit-dots i[data-on="1"] {
+  width: 10px;
+  background: #ffe39b;
+}

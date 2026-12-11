@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { falconLine, falconMood, reactionFor } from "./mascot";
-import { falconOutfit, isFinalWeek, milestoneDue, milestoneMarks, milestonesPassed, nextMilestone, phaseOf, weightPlan } from "./journey";
+import { countIn, falconOutfit, isFinalWeek, milestoneDue, milestoneMarks, milestonesPassed, nextMilestone, phaseOf, weightPlan } from "./journey";
 
 describe("phases", () => {
   it("names the road", () => {
@@ -127,5 +127,21 @@ describe("breathing", () => {
     const sleep = PATTERNS.sleep;
     expect(breathAt(sleep, 6)).toMatchObject({ kind: "hold", scale: 1 });
     expect(breathAt(sleep, 12).kind).toBe("out");
+  });
+});
+
+describe("countIn", () => {
+  it("shows the countdown in other units", () => {
+    // Fri 11 Dec 2026 to Sat 27 Mar 2027 is 106 days.
+    expect(countIn("days", "2026-12-11", "2027-03-27", 3)).toBe(106);
+    expect(countIn("weeks", "2026-12-11", "2027-03-27", 3)).toBe(15.1);
+    expect(countIn("meals", "2026-12-11", "2027-03-27", 3)).toBe(318);
+    expect(countIn("workouts", "2026-12-11", "2027-03-27", 3)).toBe(45);
+    // Fridays strictly between: 18 Dec 2026 ... 26 Mar 2027 = 15.
+    expect(countIn("fridays", "2026-12-11", "2027-03-27", 3)).toBe(15);
+  });
+  it("never goes negative after the wedding", () => {
+    expect(countIn("meals", "2027-04-01", "2027-03-27", 3)).toBe(0);
+    expect(countIn("fridays", "2027-04-01", "2027-03-27", 3)).toBe(0);
   });
 });

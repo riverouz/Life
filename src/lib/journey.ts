@@ -1,4 +1,4 @@
-import { addDays, daysBetween, type Day } from "./dates";
+import { addDays, daysBetween, weekday, type Day } from "./dates";
 
 // The road to the wedding: where you are on it, which marks you've reached, and
 // what the weight plan asks of this week. All pure, so it's all tested.
@@ -137,3 +137,32 @@ export function weightPlan(i: PlanInput): WeightPlan | null {
 
 /** The date a week from `today`, for labelling the weekly target. */
 export const weekAhead = (today: Day) => addDays(today, 7);
+
+export type CountUnit = "days" | "weeks" | "fridays" | "nights" | "workouts" | "meals";
+export const COUNT_UNITS: readonly CountUnit[] = ["days", "weeks", "fridays", "nights", "workouts", "meals"];
+
+/**
+ * The same countdown in other units, for a tap on the big number: weeks, Fridays left
+ * (Friday being the weekend), nights of sleep, workouts at your weekly goal, meals.
+ * Counts days from tomorrow up to the day before the wedding for the in-between things.
+ */
+export function countIn(unit: CountUnit, today: Day, wedding: Day, workoutsPerWeek: number): number {
+  const left = Math.max(0, daysBetween(today, wedding));
+  switch (unit) {
+    case "days":
+      return left;
+    case "weeks":
+      return Math.round((left / 7) * 10) / 10;
+    case "nights":
+      return left;
+    case "meals":
+      return left * 3;
+    case "workouts":
+      return Math.max(0, Math.round((left / 7) * Math.min(7, Math.max(0, workoutsPerWeek))));
+    case "fridays": {
+      let n = 0;
+      for (let i = 1; i < left; i++) if (weekday(addDays(today, i)) === 5) n++;
+      return n;
+    }
+  }
+}
