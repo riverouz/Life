@@ -27,6 +27,10 @@
 - Offline: `public/sw.js` keeps every screen (test in `lib/serviceWorker.test.ts`; add new routes to `PAGES` and bump `VERSION`).
 - Backups carry photos as base64 under `photos`; restore adds each photo once by id.
 - Month recap on the 1st to 3rd (`today/MonthRecap.tsx`, `lastMonth` in `lib/report.ts`). Welcome asks today's weight (optional) and uses it as `startWeightKg` when there are no weigh-ins.
+- Typed numbers go through `lib/num.ts` (`readNum`, `normalizeNum`), so Arabic and Persian digits and a comma or ٫ decimal work in every number field and the sign-in code.
+- Settings > Day suggests a water goal from the latest weight (`lib/waterGoal.ts`, about 35 ml per kg, 2 to 4.5 L).
+- `app/global-error.tsx` covers a crash in the root layout with its own inline styles.
+- Hero bubble nudges (`mascot.ts heroNudge`), confetti when every row is done (`today/DayDone.tsx`, once a day), seven quick taps on Saqr for a barrel roll.
 
 ## Left for later
 - Wedding prep checklist (user said later), prayer-time anchors (skipped on purpose).
