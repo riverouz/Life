@@ -161,6 +161,7 @@ export function Nest(props: Ins) {
 export function YearCard(props: Ins) {
   const { t } = useI18n();
   const facts = useFacts(props);
+  const promise = useEntries("promise")?.[0]?.data.text as string | undefined;
   if (!facts) return null;
   const { settings, today } = props;
   const since = settings.journeyStart;
@@ -192,6 +193,12 @@ export function YearCard(props: Ins) {
           </div>
         ))}
       </dl>
+      {promise && (
+        <p className="newyear-promise mt-4">
+          <span className="block text-[12px] font-semibold opacity-75">{t("ny.yours")}</span>
+          <span className="block text-[15px] font-bold">“{promise}”</span>
+        </p>
+      )}
     </section>
   );
 }
