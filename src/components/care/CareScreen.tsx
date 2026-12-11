@@ -15,7 +15,7 @@ import { DrinksCard, MindCard, StretchCard, SupplementShelf, WaterBottle, WindDo
 import { Craving } from "./Craving";
 import { JournalCard } from "./Journal";
 import { WeeklyReport } from "./WeeklyReport";
-import { FastingCard, IraqiDishes, PortionGuide } from "./Food";
+import { FastingCard, FeastCard, IraqiDishes, PortionGuide } from "./Food";
 import { GroomingCard, LetterCard, TimelineCard } from "./Wedding";
 import { SoundsCard } from "./Sounds";
 import { SleepChart } from "./SleepChart";
@@ -35,6 +35,7 @@ const CARDS: Record<Tab, { id: string; emoji: string; render: (c: Ctx) => ReactN
     { id: "fasting", emoji: "⏳", render: () => <FastingCard /> },
     { id: "portion", emoji: "🍽️", render: () => <PortionGuide /> },
     { id: "dishes", emoji: "🥘", render: () => <IraqiDishes /> },
+    { id: "feast", emoji: "🍖", render: ({ today }) => <FeastCard today={today} /> },
   ],
   mind: [
     { id: "tip-mind", emoji: "🦅", render: ({ today }) => <TipStrip tab="mind" today={today} /> },

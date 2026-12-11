@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { addDays, formatDay, type Day } from "@/lib/dates";
-import { useSettings, useToday, useWaists, useWeights } from "@/lib/hooks";
+import { useEntries, useSettings, useToday, useWaists, useWeights } from "@/lib/hooks";
 import { Icon } from "../Icon";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, PageHeader, Skeleton } from "../ui";
@@ -30,6 +30,7 @@ export function WeightScreen() {
   const settings = useSettings();
   const weights = useWeights();
   const waists = useWaists();
+  const feasts = useEntries("feast");
   const [range, setRange] = useState<(typeof RANGES)[number]["id"]>("3m");
   const [showAll, setShowAll] = useState(false);
   const [editing, setEditing] = useState<{ day: Day; kg: number; existing: boolean } | null>(null);
@@ -58,6 +59,8 @@ export function WeightScreen() {
   const floorKg = settings.goalWeightKg ?? 22 * (settings.heightCm / 100) ** 2;
   const projection = projectWeight(all, today, settings.weddingDate, floorKg);
   const flat = plateau(all, today, settings.goalWeightKg ?? null);
+  // A feast yesterday or the day before explains a jump on the scale.
+  const feastAgo = [1, 2].find((n) => feasts?.some((e) => e.day === addDays(today, -n)));
   // The weight logged closest before (or on) a day, to label photos.
   const kgOn = (d: Day) => [...weights].filter((w) => w.day <= d).sort((x, y) => x.day.localeCompare(y.day)).at(-1)?.weightKg ?? null;
 
@@ -124,6 +127,11 @@ export function WeightScreen() {
                           date: formatDay(settings.weddingDate, { day: "numeric", month: "long" }),
                         })}{" "}
                     {t("wt.guess")}
+                  </p>
+                )}
+                {feastAgo && (
+                  <p className="mt-3 rounded-2xl bg-sunken px-3 py-2.5 text-[14px] text-ink-2">
+                    🍖 {t("feast.scale", { when: t(feastAgo === 1 ? "feast.yesterday" : "feast.twoDays") })}
                   </p>
                 )}
               </>

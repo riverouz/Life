@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { fastingState, nowMinIn } from "@/lib/care";
-import { DEFAULT_TZ } from "@/lib/dates";
-import { updatePrefs } from "@/lib/entries";
+import { DEFAULT_TZ, type Day } from "@/lib/dates";
+import { putEntry, removeEntry, updatePrefs } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
-import { usePrefs, useSettings } from "@/lib/hooks";
+import { useEntries, usePrefs, useSettings } from "@/lib/hooks";
 import type { Key } from "@/lib/i18n";
 import type { Prefs } from "@/lib/prefs";
 import { shiftTime } from "@/lib/prefs";
@@ -208,6 +208,54 @@ export function IraqiDishes() {
           );
         })}
       </ul>
+    </Card>
+  );
+}
+
+// --- Invited to a feast ------------------------------------------------------------
+
+const FEAST_STEPS = [
+  { emoji: "🥚", key: "feast.before" },
+  { emoji: "🥗", key: "feast.plate" },
+  { emoji: "🪑", key: "feast.seat" },
+  { emoji: "🚶", key: "feast.after" },
+  { emoji: "🌅", key: "feast.tomorrow" },
+] as const;
+
+/** An عزيمة plan: enjoy the night without undoing the week. Marking it explains tomorrow's scale. */
+export function FeastCard({ today }: { today: Day }) {
+  const { t } = useI18n();
+  const feasts = useEntries("feast");
+  const mine = feasts?.find((e) => e.day === today);
+  const toggle = () => {
+    vibrate("tap");
+    if (mine) void removeEntry(mine.id);
+    else void putEntry({ id: `feast-${today}`, kind: "feast", day: today, data: {} });
+  };
+  return (
+    <Card className="feast-card">
+      <CardTitle icon="🍖" tone="food" sub={t("feast.sub")}>
+        {t("feast.title")}
+      </CardTitle>
+      <ol className="grid gap-2">
+        {FEAST_STEPS.map((s) => (
+          <li key={s.key} className="feast-step">
+            <span className="text-xl" aria-hidden>{s.emoji}</span>
+            <span>{t(s.key)}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="feast-say mt-3">
+        <span className="block text-[12px] font-semibold text-ink-3">{t("feast.sayLabel")}</span>
+        <span className="block text-[15px] font-bold">“{t("feast.say")}”</span>
+      </p>
+      <button
+        onClick={toggle}
+        aria-pressed={!!mine}
+        className={`press mt-3 min-h-12 w-full rounded-2xl px-4 font-semibold ${mine ? "bg-food text-white" : "bg-sunken"}`}
+      >
+        {mine ? t("feast.marked") : t("feast.mark")}
+      </button>
     </Card>
   );
 }

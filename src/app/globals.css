@@ -1949,3 +1949,21 @@ button {
   font-weight: 600;
   border-inline-start: 3px solid var(--gold);
 }
+
+/* Care, Fuel: the feast plan. */
+.feast-step {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  border-radius: 14px;
+  background: var(--sunken);
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.feast-say {
+  border-radius: 16px;
+  padding: 10px 14px;
+  border: 1px dashed color-mix(in oklab, var(--gold) 55%, transparent);
+  background: color-mix(in oklab, var(--gold) 7%, transparent);
+}
