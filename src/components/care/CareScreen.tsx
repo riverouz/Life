@@ -2,6 +2,7 @@
 
 import { Safe } from "@/components/Safe";
 import { BodyScanCard } from "./BodyScan";
+import { ReframeCard } from "./Reframe";
 import { SpeechCard } from "./Speech";
 import { GroundingCard, WorryBox } from "./Worry";
 import { TipStrip } from "./Tip";
@@ -46,6 +47,7 @@ export const CARDS: Record<Tab, { id: string; emoji: string; render: (c: Ctx) =>
     { id: "breathe", emoji: "🌬️", render: ({ today }) => <Breathing today={today} /> },
     { id: "worry", emoji: "📦", render: ({ today }) => <WorryBox today={today} /> },
     { id: "ground", emoji: "🌿", render: () => <GroundingCard /> },
+    { id: "reframe", emoji: "🔁", render: () => <ReframeCard /> },
     { id: "craving", emoji: "🍫", render: ({ today }) => <Craving today={today} /> },
     { id: "report", emoji: "📊", render: ({ today }) => <WeeklyReport today={today} /> },
   ],

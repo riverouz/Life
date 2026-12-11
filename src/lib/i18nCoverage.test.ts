@@ -25,6 +25,7 @@ const keys: string[] = [
   ...SOUNDS.map((s) => `snd.${s.id}`),
   ...[1, 2, 3, 4, 5].map((v) => `energy.${v}`),
   ...[0, 1, 2, 3].map((v) => `dance.lvl${v}`),
+  ...[1, 2, 3, 4, 5, 6].flatMap((n) => [`reframe.q${n}`, `reframe.a${n}`]),
   ...[0, 1, 2, 3, 4, 5, 6].map((v) => `line.${v}`),
   ...["build", "shape", "taper"].flatMap((p) => [`phase.${p}`, `phase.${p}.body`]),
 ];

@@ -5,6 +5,7 @@ import { TipStrip } from "./care/Tip";
 import { NervesCard } from "./care/Wedding";
 import { GroundingCard } from "./care/Worry";
 import { BodyScanCard } from "./care/BodyScan";
+import { ReframeCard } from "./care/Reframe";
 import { FlightPath } from "./history/FlightPath";
 import { PhaseCard } from "./workout/PhaseCard";
 import { Welcome } from "./today/Welcome";
@@ -42,9 +43,10 @@ describe("cards render", () => {
       renderToStaticMarkup(<NervesCard left={10} />),
       renderToStaticMarkup(<GroundingCard />),
       renderToStaticMarkup(<BodyScanCard />),
+      renderToStaticMarkup(<ReframeCard />),
     ]) {
       expect(html.length).toBeGreaterThan(100);
-      expect(html).not.toMatch(/(feast|nerves|portion|dish|ground|scan)\.[a-z]/);
+      expect(html).not.toMatch(/(feast|nerves|portion|dish|ground|scan|reframe)\.[a-z]/);
     }
   });
   it("welcome opens on the hello step", () => {
