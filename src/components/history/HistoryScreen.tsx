@@ -19,6 +19,7 @@ import { FlightPath } from "./FlightPath";
 import { WeekCard } from "./WeekCard";
 import { Nest, YearCard } from "./Nest";
 import { Segments, useSegment } from "../Segments";
+import { Safe } from "../Safe";
 
 const HIST_TABS = ["week", "month", "streaks", "nest"] as const;
 
@@ -168,9 +169,9 @@ export function HistoryScreen() {
       <div key={tab} className="stage space-y-4">
         {tab === "week" && (
           <>
-          <FlightPath start={settings.journeyStart} wedding={settings.weddingDate} today={today} />
+          <Safe name="FlightPath"><FlightPath start={settings.journeyStart} wedding={settings.weddingDate} today={today} /></Safe>
           <WeekCard week={week} last={lastWeek} />
-            <YearCard settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} />
+            <Safe name="YearCard"><YearCard settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} /></Safe>
           {settings.showMood && (
             <MoodHabitsCard
               from={chartFrom}
@@ -311,7 +312,7 @@ export function HistoryScreen() {
           />
           </>
         )}
-        {tab === "nest" && <Nest settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} />}
+        {tab === "nest" && <Safe name="Nest"><Nest settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} /></Safe>}
       </div>
     </div>
   );

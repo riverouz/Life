@@ -1,5 +1,6 @@
 "use client";
 
+import { Safe } from "../Safe";
 import { useState } from "react";
 import { addDays, formatDay, type Day } from "@/lib/dates";
 import { useEntries, useSettings, useToday, useWaists, useWeights } from "@/lib/hooks";
@@ -246,11 +247,11 @@ export function WeightScreen() {
           )}
           </>
         )}
-        {tab === "photos" && <ProgressPhotos today={today} kgOn={kgOn} />}
+        {tab === "photos" && <Safe name="ProgressPhotos"><ProgressPhotos today={today} kgOn={kgOn} /></Safe>}
         {tab === "tape" && (
           <>
             <Measurements today={today} heightCm={settings.heightCm} waists={waists ?? []} />
-            <SuitCard today={today} wedding={settings.weddingDate} />
+            <Safe name="SuitCard"><SuitCard today={today} wedding={settings.weddingDate} /></Safe>
           </>
         )}
       </div>
