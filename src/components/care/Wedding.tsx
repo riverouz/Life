@@ -4,7 +4,7 @@ import { useState } from "react";
 import { GROOM_STEPS } from "@/lib/care";
 import { danceSummary } from "@/lib/dance";
 import { daysBetween, type Day } from "@/lib/dates";
-import { newId, putEntry, removeEntry, updatePrefs } from "@/lib/entries";
+import { entriesOn, newId, putEntry, removeEntry, updatePrefs } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
 import { useEntries, usePrefs, useSettings } from "@/lib/hooks";
 import type { Key } from "@/lib/i18n";
@@ -335,16 +335,22 @@ export function DanceCard({ today }: { today: Day }) {
     today,
   );
   const max = Math.max(15, ...s.week.map((d) => d.min));
+  const id = `dance-${today}`;
+  // Read the saved minutes at tap time, so quick taps all count.
+  const change = async (by: number) => {
+    const cur = (await entriesOn("dance", today)).find((e) => e.id === id);
+    const next = (Number(cur?.data.min) || 0) + by;
+    if (next <= 0) await removeEntry(id);
+    else await putEntry({ id, kind: "dance", day: today, data: { min: next } });
+  };
   const add = (min: number) => {
     vibrate("tap");
     falconReact("log");
-    const id = `dance-${today}`;
-    void putEntry({ id, kind: "dance", day: today, data: { min: s.today + min } });
+    void change(min);
   };
   const undo = () => {
     vibrate("tick");
-    if (s.today <= 5) void removeEntry(`dance-${today}`);
-    else void putEntry({ id: `dance-${today}`, kind: "dance", day: today, data: { min: s.today - 5 } });
+    void change(-5);
   };
   return (
     <Card className="dance-card">

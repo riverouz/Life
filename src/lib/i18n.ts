@@ -739,6 +739,7 @@ const COPY = {
   "sick.title": { en: "Unwell? Make it a rest day", ar: "تعبان؟ خليه يوم راحة" },
   "sick.sub": { en: "Today won't count against any streak.", ar: "اليوم ما ينحسب على أي سلسلة." },
   "sick.done": { en: "Rest day. Water, sleep, and nothing to prove. Get well soon.", ar: "يوم راحة. ماي ونوم وماكو شي تثبته. سلامتك." },
+  "sick.planned": { en: "You already have time away planned, so I left that as it is. Rest up anyway.", ar: "عندك أيام غياب مخططة، فخلّيتها مثل ما هي. ارتاح على كل حال." },
   "waist.chartAria": { en: "Waist, latest {cm} cm", ar: "الخصر، آخر قياس {cm} سم" },
   "work.sparkAria": { en: "Last {n} sessions, latest {v}", ar: "آخر {n} جلسات، آخرها {v}" },
   "wt.chartAria": { en: "Weight chart, latest {kg} kg, 7-day average {avg} kg", ar: "مخطط الوزن، آخر وزن {kg} كغم، ومعدل ٧ أيام {avg} كغم" },

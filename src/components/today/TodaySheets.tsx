@@ -149,8 +149,12 @@ export function MoodSheet({ open, onClose, day, mood }: { open: boolean; onClose
               onClick={async () => {
                 vibrate("tap");
                 const s = await getSettings();
-                if (!dayIsAway(day, s.awayFrom, s.awayUntil)) await updateSettings({ awayFrom: day, awayUntil: addDays(day, 1) });
-                toast("🤒", t("sick.done"), 3600);
+                if (dayIsAway(day, s.awayFrom, s.awayUntil)) toast("🤒", t("sick.done"), 3600);
+                else if (s.awayUntil && s.awayUntil > day) toast("🧳", t("sick.planned"), 4200); // time away already planned: leave it
+                else {
+                  await updateSettings({ awayFrom: day, awayUntil: addDays(day, 1) });
+                  toast("🤒", t("sick.done"), 3600);
+                }
                 onClose();
               }}
             >
