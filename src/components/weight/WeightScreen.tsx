@@ -8,7 +8,8 @@ import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, PageHeader, Skeleton } from "../ui";
 import { WeightSheet } from "../WeightSheet";
 import type { Key } from "@/lib/i18n";
-import { projectWeight, withAverage } from "@/lib/weightTrend";
+import { plateau, projectWeight, withAverage } from "@/lib/weightTrend";
+import { Falcon } from "../mascot/Falcon";
 import { WaistChart, WeightChart } from "./WeightChart";
 import { Measurements } from "./Measures";
 import { ProgressPhotos } from "./Photos";
@@ -56,6 +57,7 @@ export function WeightScreen() {
   // Floor: the goal, or a healthy BMI of 22 if no goal is set.
   const floorKg = settings.goalWeightKg ?? 22 * (settings.heightCm / 100) ** 2;
   const projection = projectWeight(all, today, settings.weddingDate, floorKg);
+  const flat = plateau(all, today, settings.goalWeightKg ?? null);
   // The weight logged closest before (or on) a day, to label photos.
   const kgOn = (d: Day) => [...weights].filter((w) => w.day <= d).sort((x, y) => x.day.localeCompare(y.day)).at(-1)?.weightKg ?? null;
 
@@ -135,6 +137,24 @@ export function WeightScreen() {
               <Icon name="plus" /> {todayLog ? t("wt.update") : t("wt.log")}
             </Button>
           </Card>
+
+          {flat && (
+            <Card className="plateau-card animate-rise">
+              <div className="flex items-start gap-3">
+                <Falcon mood="focus" size={54} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[16px] font-bold leading-snug">{t("plat.title", { n: flat.days })}</p>
+                  <p className="mt-1 text-[14px] leading-snug text-ink-2">{t("plat.body")}</p>
+                </div>
+              </div>
+              <ul className="mt-3 grid gap-2">
+                {(["plat.1", "plat.2", "plat.3", "plat.4"] as const).map((k) => (
+                  <li key={k} className="plateau-tip">{t(k)}</li>
+                ))}
+              </ul>
+              {settings.showWaist !== false && <p className="mt-3 text-[13px] text-ink-3">{t("plat.tape")}</p>}
+            </Card>
+          )}
 
           {settings.showWaist !== false && waists.length > 0 && (
             <Card>

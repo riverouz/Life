@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { addDays } from "./dates";
+import { addDays, type Day } from "./dates";
 import type { WeightLog } from "./db";
-import { projectWeight, withAverage } from "./weightTrend";
+import { plateau, projectWeight, withAverage } from "./weightTrend";
 
 const T = "2026-12-10";
 const W = "2027-03-27";
@@ -34,5 +34,28 @@ describe("projectWeight", () => {
 
   it("needs at least two weeks of data", () => {
     expect(projectWeight(withAverage(logs(-0.1, 10)), T, W)).toBeNull();
+  });
+});
+
+describe("plateau", () => {
+  const logs = (from: Day, kgs: number[], step = 3): WeightLog[] =>
+    kgs.map((kg, i) => ({ day: addDays(from, i * step), weightKg: kg }) as WeightLog);
+  const today = "2026-12-20" as Day;
+
+  it("spots two flat weeks", () => {
+    const p = withAverage(logs("2026-12-02" as Day, [90, 90.2, 89.9, 90.1, 90, 90.1, 90]));
+    expect(plateau(p, today, 80)).toEqual({ days: 18 });
+  });
+  it("stays quiet while the trend still moves", () => {
+    const p = withAverage(logs("2026-12-02" as Day, [92, 91.5, 91, 90.5, 90, 89.5, 89]));
+    expect(plateau(p, today, 80)).toBeNull();
+  });
+  it("needs enough weigh-ins and a recent one", () => {
+    expect(plateau(withAverage(logs("2026-12-10" as Day, [90, 90, 90])), today, 80)).toBeNull();
+    expect(plateau(withAverage(logs("2026-11-20" as Day, [90, 90, 90, 90, 90], 4)), today, 80)).toBeNull();
+  });
+  it("is not a plateau at the goal", () => {
+    const p = withAverage(logs("2026-12-02" as Day, [80, 80.2, 79.9, 80.1, 80, 80.1, 80]));
+    expect(plateau(p, today, 80)).toBeNull();
   });
 });

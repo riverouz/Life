@@ -62,3 +62,22 @@ export function projectWeight(points: Point[], today: Day, target: Day, floorKg 
   const daysToFloor = Math.max(0, Math.ceil((floorKg - fitted) / slope));
   return { perWeek, projected: floorKg, reachesFloorOn: addDays(last.day, daysToFloor) };
 }
+
+/**
+ * A plateau: at least four weigh-ins spread over the last two to three weeks,
+ * and the 7-day average has moved less than 0.3 kg across them. Not shown once
+ * the goal is reached (holding steady is the point then).
+ */
+export function plateau(points: Point[], today: Day, goalKg: number | null): { days: number } | null {
+  const recent = points.filter((p) => p.day >= addDays(today, -21) && p.day <= today);
+  if (recent.length < 4) return null;
+  const first = recent[0];
+  const last = recent.at(-1)!;
+  const days = daysBetween(first.day, last.day);
+  if (days < 14 || daysBetween(last.day, today) > 4) return null;
+  if (goalKg != null && last.avg <= goalKg + 0.5) return null;
+  const avgs = recent.map((p) => p.avg);
+  if (Math.max(...avgs) - Math.min(...avgs) >= 0.6) return null;
+  if (Math.abs(last.avg - first.avg) >= 0.3) return null;
+  return { days };
+}
