@@ -880,6 +880,8 @@ const COPY = {
   "new.widget": { en: "A new icon, a countdown widget, shortcuts", ar: "أيقونة جديدة، ودجت للعد، واختصارات" },
   "new.widget.sub": { en: "Update the Android app, add the Life widget, and long-press the icon for water, weight or breathing.", ar: "حدّث تطبيق الأندرويد، ضيف ودجت Life، واضغط مطوّل عالأيقونة للماي أو الوزن أو التنفّس." },
   "new.go": { en: "Let's go", ar: "يلا" },
+  "new.evening": { en: "Calmer evenings", ar: "مساءات أهدى" },
+  "new.evening.sub": { en: "Tomorrow at a glance after 6 PM, a sleepy Saqr past bedtime, and a warm screen you can switch off in Care, under Sleep.", ar: "نظرة على باجر بعد ٦ المسا، صقر نعسان بعد وقت النوم، وشاشة دافية تگدر تطفيها من العناية، تحت النوم." },
   "new.worry": { en: "A worry box", ar: "صندوق الهموم" },
   "new.worry.sub": { en: "In Care, under Mind. Lock a worry away tonight and decide tomorrow if it still matters.", ar: "بالعناية، تحت البال. اقفل على الهم الليلة وباجر قرّر إذا بعده يستاهل." },
   "new.flight": { en: "Saqr's flight to the wedding", ar: "طيران صقر للعرس" },

@@ -26,6 +26,7 @@ const ITEMS: { emoji: string; key: string; href: "/" | "/care" | "/weight" | "/h
   { emoji: "🗺️", key: "flight", href: "/history", seg: ["history", "week"] },
   { emoji: "🪺", key: "nest", href: "/history", seg: ["history", "nest"] },
   { emoji: "🌙", key: "modes", href: "/settings", seg: ["settings", "you"] },
+  { emoji: "🌅", key: "evening", href: "/" },
   { emoji: "📱", key: "widget", href: "/" },
 ];
 
