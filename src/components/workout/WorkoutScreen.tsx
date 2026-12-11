@@ -16,7 +16,7 @@ import { MachineSheet, MachineSuggestions, type MachineSheetState } from "./Mach
 import { RestRing } from "./RestRing";
 import { SetSheet } from "./SetSheet";
 
-const DAY_LETTERS = ["S", "S", "M", "T", "W", "T", "F"]; // Sat-first
+const DAY_LETTERS = { en: ["S", "S", "M", "T", "W", "T", "F"], ar: ["س", "ح", "ن", "ث", "ر", "خ", "ج"] }; // Sat-first
 
 export function WorkoutScreen() {
   const { lang, t } = useI18n();
@@ -86,7 +86,7 @@ export function WorkoutScreen() {
                   }`}
                   aria-label={`${formatDay(d, { weekday: "long" })}: ${did ? t("work.did") : t("work.didnt")}`}
                 >
-                  {did ? <Icon name="check" className="size-5" /> : DAY_LETTERS[i]}
+                  {did ? <Icon name="check" className="size-5" /> : DAY_LETTERS[lang][i]}
                 </span>
               </div>
             );
