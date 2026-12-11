@@ -66,7 +66,7 @@ export function WorkoutScreen() {
       />
 
       <Card>
-        <CardTitle>{t("work.week")}</CardTitle>
+        <CardTitle icon="🔥" tone="move">{t("work.week")}</CardTitle>
         <p className="text-[15px] text-ink-2">
           {plan.done === 0 ? t("work.zero") : plan.done >= plan.goal ? t("work.met") : t("work.left", { n: plan.goal - plan.done })}
         </p>
@@ -78,9 +78,9 @@ export function WorkoutScreen() {
               <div key={d} className={`flex flex-col items-center gap-1 ${off ? "opacity-40" : ""}`}>
                 <span
                   className={`grid size-10 place-items-center rounded-full text-sm font-bold ${
-                    did ? "bg-accent text-accent-ink" : d === today ? "ring-2 ring-accent text-ink" : "bg-sunken text-ink-3"
+                    did ? "gym-dot-done" : d === today ? "ring-2 ring-accent text-ink" : "bg-sunken text-ink-3"
                   }`}
-                  aria-label={`${formatDay(d, { weekday: "long" })}: ${did ? "worked out" : "no workout"}`}
+                  aria-label={`${formatDay(d, { weekday: "long" })}: ${did ? t("work.did") : t("work.didnt")}`}
                 >
                   {did ? <Icon name="check" className="size-5" /> : DAY_LETTERS[i]}
                 </span>
@@ -98,7 +98,7 @@ export function WorkoutScreen() {
         <div className="mt-4 flex items-center gap-2">
           <span className="text-sm text-ink-2">{t("work.aim")}</span>
           <button
-            aria-label="Fewer gym days"
+            aria-label={t("work.fewer")}
             onClick={() => updateSettings({ workoutGoalDays: Math.max(1, goal - 1) })}
             className="press grid size-11 place-items-center rounded-xl bg-sunken text-lg font-bold"
           >
@@ -106,7 +106,7 @@ export function WorkoutScreen() {
           </button>
           <span className="tabular min-w-6 text-center text-lg font-bold">{goal}</span>
           <button
-            aria-label="More gym days"
+            aria-label={t("work.more")}
             onClick={() => updateSettings({ workoutGoalDays: Math.min(7, goal + 1) })}
             className="press grid size-11 place-items-center rounded-xl bg-sunken text-lg font-bold"
           >
@@ -118,7 +118,7 @@ export function WorkoutScreen() {
 
       {todaySets.length === 0 && previous && previousSets.length > 0 && (
         <Card>
-          <CardTitle>Same as last time</CardTitle>
+          <CardTitle icon="🔁" tone="move">{t("work.same")}</CardTitle>
           <p className="mb-3 text-[15px] text-ink-2">
             {formatDay(previous.day, { weekday: "long", day: "numeric", month: "short" })}
             {[...new Set(previousSets.map((s) => s.machineId))].map((id) => {
@@ -130,7 +130,7 @@ export function WorkoutScreen() {
             onClick={() => void repeatSession(today, previousSets, liveIds)}
             className="w-full"
           >
-            Log it again
+            {t("work.again")}
           </Button>
         </Card>
       )}
@@ -160,20 +160,20 @@ export function WorkoutScreen() {
       )}
 
       <Card>
-        <CardTitle>My gym</CardTitle>
+        <CardTitle icon="🏠" tone="move">{t("work.gym")}</CardTitle>
         {active.length === 0 || settingUp ? (
           <div>
             <p className="mb-3 text-ink-2">
-              {active.length === 0 ? "Which machines do you have at home? Tap each one you own." : `${active.length} added. Anything else?`}
+              {active.length === 0 ? t("work.which") : t("work.moreMachines", { n: active.length })}
             </p>
             <MachineSuggestions existing={machines} onAdded={() => setSettingUp(true)} />
             <div className="mt-3 flex items-center justify-between">
               <button onClick={() => setMachineSheet({ mode: "add" })} className="min-h-11 font-semibold text-accent">
-                + Something else
+                {t("work.else")}
               </button>
               {active.length > 0 && (
                 <Button onClick={() => setSettingUp(false)} className="min-h-11">
-                  Done
+                  {t("work.done")}
                 </Button>
               )}
             </div>
@@ -188,7 +188,7 @@ export function WorkoutScreen() {
                 onClick={() => setMachineSheet({ mode: "add" })}
                 className="flex min-h-32 w-full flex-col items-center justify-center gap-1 rounded-3xl border-2 border-dashed border-line font-semibold text-ink-2 press"
               >
-                <Icon name="plus" /> Add machine
+                <Icon name="plus" /> {t("work.add")}
               </button>
             </li>
           </ul>
@@ -197,7 +197,7 @@ export function WorkoutScreen() {
 
       {recentDays.length > 0 && (
         <Card>
-          <CardTitle>Recent workouts</CardTitle>
+          <CardTitle icon="🗓️" tone="move">{t("work.recent")}</CardTitle>
           <ul className="space-y-2">
             {recentDays.map((d) => {
               const daySets = sets.filter((s) => s.day === d);
@@ -221,11 +221,11 @@ export function WorkoutScreen() {
       )}
 
       {rest != null && !open && (
-        <div className="above-dock fixed inset-x-0 z-20 mx-auto flex w-fit items-center gap-3 rounded-full bg-ink py-2 pr-2 pl-4 text-bg" role="timer">
+        <div className="above-dock night fixed inset-x-0 z-20 mx-auto flex w-fit items-center gap-3 rounded-full border border-[rgb(255_227_155_/_0.3)] py-2 ps-2 pe-2 text-hero-ink shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]" role="timer">
           <RestRing progress={rest.progress} />
-          <span className="tabular font-bold">{rest.left === 0 ? "Go" : `Rest ${mmss(rest.left)}`}</span>
-          <button onClick={stopRest} className="press min-h-10 rounded-full bg-bg/15 px-3 text-sm font-semibold">
-            Skip
+          <span className="tabular font-bold">{rest.left === 0 ? t("work.go") : t("work.rest", { time: mmss(rest.left) })}</span>
+          <button onClick={stopRest} className="press min-h-10 rounded-full bg-white/15 px-3 text-sm font-semibold">
+            {t("work.skip")}
           </button>
         </div>
       )}
@@ -274,24 +274,26 @@ function MachineTile({ machine, sets, today, onOpen }: { machine: Machine; sets:
       <button
         onClick={onOpen}
         className={`lift flex min-h-32 w-full flex-col items-start justify-between gap-1 rounded-3xl border p-4 text-start press ${
-          todays ? "border-transparent bg-accent-soft" : "border-line bg-card"
+          todays ? "machine-on border-transparent" : "border-line bg-card"
         }`}
       >
         <span className="flex w-full items-start justify-between gap-2">
           <span className="text-4xl" aria-hidden>
             {machine.emoji}
           </span>
-          {record && <span className="rounded-full bg-accent px-2 py-1 text-xs font-bold text-accent-ink">{t("gym.pr")}</span>}
+          {record && <span className="btn-gold rounded-full px-2 py-1 text-xs font-bold">🏆 {t("gym.pr")}</span>}
         </span>
         <span className="leading-tight font-semibold">{machine.name}</span>
         <span className="tabular text-xs text-ink-2">
           {todays
-            ? `✓ ${todays.sets.length} ${machine.kind === "cardio" ? "today" : `set${todays.sets.length === 1 ? "" : "s"} today`}`
+            ? machine.kind === "cardio"
+              ? t("work.todaySets", { n: todays.sets.length })
+              : t(todays.sets.length === 1 ? "work.todaySet" : "work.todaySetsN", { n: todays.sets.length })
             : last
-              ? `${formatDay(last.day, { weekday: "short" })} · ${summarize(last.sets, machine.kind)}${best > 0 ? ` · best ${kg(best)} kg` : ""}`
+              ? `${formatDay(last.day, { weekday: "short" })} · ${summarize(last.sets, machine.kind)}${best > 0 ? ` · ${t("work.best", { n: kg(best) })}` : ""}`
               : best > 0
-                ? `best ${kg(best)} kg`
-                : "Not yet"}
+                ? t("work.best", { n: kg(best) })
+                : t("work.notYet")}
         </span>
       </button>
     </li>

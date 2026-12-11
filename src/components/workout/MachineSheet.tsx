@@ -3,13 +3,15 @@
 import { useState } from "react";
 import { addMachine, MACHINE_SUGGESTIONS, updateMachine } from "@/lib/actions";
 import type { Machine, MachineKind } from "@/lib/db";
+import { useI18n } from "@/lib/useI18n";
 import { Button, Sheet } from "../ui";
 
 export type MachineSheetState = { mode: "add" } | { mode: "edit"; machine: Machine } | null;
 
 export function MachineSheet({ state, onClose, existing }: { state: MachineSheetState; onClose: () => void; existing: Machine[] }) {
+  const { t } = useI18n();
   return (
-    <Sheet open={!!state} onClose={onClose} title={state?.mode === "edit" ? "Edit machine" : "Add a machine"}>
+    <Sheet open={!!state} onClose={onClose} title={state?.mode === "edit" ? t("work.editMachine") : t("work.addMachine")}>
       {state && (
         <MachineForm key={state.mode === "edit" ? state.machine.id : "add"} state={state} existing={existing} onDone={onClose} />
       )}
@@ -48,6 +50,7 @@ function MachineForm({ state, existing, onDone }: { state: NonNullable<MachineSh
   const [name, setName] = useState(editing?.name ?? "");
   const [emoji, setEmoji] = useState(editing?.emoji ?? "🏋️");
   const [kind, setKind] = useState<MachineKind>(editing?.kind ?? "strength");
+  const { t } = useI18n();
 
   const save = async () => {
     const n = name.trim();
@@ -61,9 +64,9 @@ function MachineForm({ state, existing, onDone }: { state: NonNullable<MachineSh
     <div className="space-y-5">
       {!editing && (
         <div>
-          <p className="mb-2 text-sm text-ink-2">One tap to add:</p>
+          <p className="mb-2 text-sm text-ink-2">{t("mach.oneTap")}</p>
           <MachineSuggestions existing={existing} onAdded={onDone} />
-          <p className="mt-4 mb-1 text-sm text-ink-2">Or add your own:</p>
+          <p className="mt-4 mb-1 text-sm text-ink-2">{t("mach.own")}</p>
         </div>
       )}
       <form
@@ -84,17 +87,17 @@ function MachineForm({ state, existing, onDone }: { state: NonNullable<MachineSh
             />
           </label>
           <label className="flex-1">
-            <span className="sr-only">Name</span>
+            <span className="sr-only">{t("mach.name")}</span>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Pec deck"
+              placeholder={t("mach.ph")}
               maxLength={60}
               className="min-h-14 w-full rounded-2xl border border-line bg-sunken px-4"
             />
           </label>
         </div>
-        <div className="flex rounded-xl bg-sunken p-1" role="radiogroup" aria-label="Type">
+        <div className="flex rounded-xl bg-sunken p-1" role="radiogroup" aria-label={t("mach.type")}>
           {(["strength", "cardio"] as const).map((k) => (
             <button
               key={k}
@@ -104,12 +107,12 @@ function MachineForm({ state, existing, onDone }: { state: NonNullable<MachineSh
               onClick={() => setKind(k)}
               className={`min-h-11 flex-1 rounded-lg text-sm font-semibold ${kind === k ? "bg-card text-ink shadow-sm" : "text-ink-2"}`}
             >
-              {k === "strength" ? "💪 Weight × reps" : "⏱️ Minutes"}
+              {k === "strength" ? t("mach.strength") : t("mach.cardio")}
             </button>
           ))}
         </div>
         <Button type="submit" disabled={!name.trim()} className="w-full">
-          {editing ? "Save" : "Add"}
+          {editing ? t("mach.save") : t("mach.add")}
         </Button>
         {editing && (
           <Button
@@ -121,7 +124,7 @@ function MachineForm({ state, existing, onDone }: { state: NonNullable<MachineSh
               onDone();
             }}
           >
-            Remove from my gym (keeps its history)
+            {t("mach.remove")}
           </Button>
         )}
       </form>

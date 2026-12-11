@@ -78,18 +78,18 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
   return (
     <div className="space-y-4">
       {newBest != null && (
-        <p role="status" className="animate-rise rounded-2xl bg-accent px-4 py-3 font-semibold text-accent-ink">
+        <p role="status" className="animate-rise btn-gold rounded-2xl px-4 py-3 font-semibold">
           {t("work.pr", { n: kg(newBest) })}
         </p>
       )}
       {last ? (
         <p className="tabular text-[15px] text-ink-2">
-          Last time ({formatDay(last.day, { weekday: "short", day: "numeric", month: "short" })}):{" "}
+          {t("work.lastTime", { date: formatDay(last.day, { weekday: "short", day: "numeric", month: "short" }) })}{" "}
           <span className="font-semibold text-ink">{summarize(last.sets, machine.kind)}</span>
-          {!cardio && best > 0 && <span className="text-ink-3"> · best {kg(best)} kg</span>}
+          {!cardio && best > 0 && <span className="text-ink-3"> · {t("work.best", { n: kg(best) })}</span>}
         </p>
       ) : (
-        <p className="text-[15px] text-ink-2">First time on this one. Start light; you can always add.</p>
+        <p className="text-[15px] text-ink-2">{t("work.first")}</p>
       )}
 
       {start.hint && !hintUsed && (
@@ -104,52 +104,52 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
               }}
               className="min-h-11 shrink-0 rounded-xl bg-accent px-3 text-sm font-semibold text-accent-ink"
             >
-              Use it
+              {t("work.use")}
             </button>
           )}
         </div>
       )}
 
       {cardio ? (
-        <Stepper label="Minutes" value={minutes} step={5} min={1} max={600} onChange={setMinutes} />
+        <Stepper label={t("work.minutes")} value={minutes} step={5} min={1} max={600} onChange={setMinutes} />
       ) : (
         <>
-          <Stepper label="Weight" unit="kg" value={weight} step={2.5} min={0} max={500} onChange={setWeight} decimals />
-          {weight === 0 && <p className="-mt-2 text-center text-sm text-ink-3">0 kg = bodyweight</p>}
-          <Stepper label="Reps" value={reps} step={1} min={1} max={500} onChange={setReps} />
+          <Stepper label={t("work.weight")} unit="kg" value={weight} step={2.5} min={0} max={500} onChange={setWeight} decimals />
+          {weight === 0 && <p className="-mt-2 text-center text-sm text-ink-3">{t("work.body")}</p>}
+          <Stepper label={t("work.reps")} value={reps} step={1} min={1} max={500} onChange={setReps} />
         </>
       )}
 
       <Button onClick={add} className="w-full text-lg">
         <Icon name="plus" />{" "}
         {editingId
-          ? "Save correction"
+          ? t("work.saveFix")
           : cardio
-            ? `Log ${kg(minutes)} min`
-            : `Add set ${todays.length + 1}`}
+            ? t("work.logMin", { n: kg(minutes) })
+            : t("work.addSet", { n: todays.length + 1 })}
       </Button>
       {editingId && (
         <Button variant="ghost" className="w-full" onClick={() => setEditingId(null)}>
-          Cancel
+          {t("work.cancel")}
         </Button>
       )}
 
       {rest != null && (
         <div className="flex items-center gap-2 rounded-2xl bg-sunken px-3 py-2 text-accent" role="timer" aria-live="off">
           <RestRing progress={rest.progress} />
-          <span className="tabular flex-1 text-lg font-bold text-ink">{rest.left === 0 ? "Go" : `Rest ${mmss(rest.left)}`}</span>
+          <span className="tabular flex-1 text-lg font-bold text-ink">{rest.left === 0 ? t("work.go") : t("work.rest", { time: mmss(rest.left) })}</span>
           <button onClick={() => addRest(30)} className="press min-h-11 rounded-xl px-3 font-semibold text-ink-2">
             +30s
           </button>
           <button onClick={stopRest} className="press min-h-11 rounded-xl px-3 font-semibold text-accent">
-            Skip
+            {t("work.skip")}
           </button>
         </div>
       )}
 
       {todays.length > 0 && (
         <div>
-          <p className="mb-1 text-sm font-semibold tracking-wide text-ink-2 uppercase">Today</p>
+          <p className="mb-1 text-sm font-semibold tracking-wide text-ink-2 uppercase">{t("hist.today")}</p>
           <ul className="divide-y divide-line">
             {todays.map((s, i) => (
               <li key={s.id} className="tabular flex min-h-12 items-center justify-between gap-2">
@@ -164,7 +164,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
                 </button>
                 <button
                   onClick={() => deleteSet(s.id)}
-                  aria-label={`Delete set ${i + 1}`}
+                  aria-label={t("work.deleteSet", { n: i + 1 })}
                   className="grid size-11 place-items-center rounded-full text-ink-3"
                 >
                   <Icon name="trash" className="size-5" />
@@ -188,6 +188,11 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
 function Progress({ sessions, cardio }: { sessions: { day: Day; sets: WorkoutSet[] }[]; cardio: boolean }) {
   const vals = sessions.map((s) => (cardio ? s.sets.reduce((t, x) => t + (x.minutes ?? 0), 0) : topWeight(s.sets)));
   if (vals.every((v) => v === 0)) return null;
+  return <ProgressChart vals={vals} cardio={cardio} />;
+}
+
+function ProgressChart({ vals, cardio }: { vals: number[]; cardio: boolean }) {
+  const { t } = useI18n();
   const W = 300;
   const H = 56;
   const lo = Math.min(...vals);
@@ -198,7 +203,7 @@ function Progress({ sessions, cardio }: { sessions: { day: Day; sets: WorkoutSet
   return (
     <div>
       <p className="mb-1 text-sm font-semibold tracking-wide text-ink-2 uppercase">
-        {cardio ? "Minutes per session" : "Top weight per session"}
+        {cardio ? t("work.minPer") : t("work.topPer")}
       </p>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Last ${vals.length} sessions, latest ${kg(vals[last])}`}>
         <path
