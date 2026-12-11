@@ -91,7 +91,7 @@ function Medal({ b, onTap }: { b: Badge; onTap: () => void }) {
 
 /** The falcon's nest: badges earned on the way, and what's next. */
 export function Nest(props: Ins) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const prefs = usePrefs();
   const facts = useFacts(props);
   const [pick, setPick] = useState<string | null>(null);
@@ -102,16 +102,19 @@ export function Nest(props: Ins) {
   useEffect(() => {
     if (!earnedIds) return;
     void (async () => {
-      for (const id of earnedIds.split(",")) {
-        if (await markSeen(`badge-${id}`)) {
-          if (!prefs.quiet) {
-            vibrate("done");
-            falconReact("all");
-          }
-          toast("🏅", t("badge.new", { name: t(`badge.${id}` as Key) }), 3200);
-          break;
-        }
+      const fresh: string[] = [];
+      for (const id of earnedIds.split(",")) if (await markSeen(`badge-${id}`)) fresh.push(id);
+      if (!fresh.length) return;
+      if (!prefs.quiet) {
+        vibrate("done");
+        falconReact("all");
       }
+      const names = fresh.map((id) => t(`badge.${id}` as Key));
+      toast(
+        "🏅",
+        fresh.length === 1 ? t("badge.new", { name: names[0] }) : t("badge.newMany", { n: fresh.length, names: names.slice(0, 3).join(lang === "ar" ? "، " : ", ") }),
+        3600,
+      );
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [earnedIds]);
