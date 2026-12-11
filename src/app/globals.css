@@ -2027,3 +2027,14 @@ button {
   border-inline-start: 3px solid var(--gold);
   min-height: 96px;
 }
+
+/* Reduced motion: everything decorative settles at once. The breathing orb keeps its slow, guided pace. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.breath-orb),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
