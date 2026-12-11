@@ -1,8 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
-import { addDays, type Day } from "@/lib/dates";
-import { useCheckins, useEntries, useSets, useWeights } from "@/lib/hooks";
+import { addDays, daysBetween, formatDay, type Day } from "@/lib/dates";
+import { useCheckins, useEntries, usePrefs, useSets, useSettings, useWeights } from "@/lib/hooks";
+import { drawReportCard, shareBlob } from "@/lib/shareCard";
+import { toast } from "@/lib/toast";
 import { weekStartOf } from "@/lib/insights";
 import { weekReport } from "@/lib/report";
 import { workoutDays } from "@/lib/workouts";
@@ -11,7 +13,9 @@ import { Card, CardTitle } from "../ui";
 
 /** Saturday to Friday at a glance. Shown on Today on Fridays and always in Care. */
 export function WeeklyReport({ today }: { today: Day }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const prefs = usePrefs();
+  const settings = useSettings();
   const checkins = useCheckins();
   const weights = useWeights();
   const sets = useSets();
@@ -55,7 +59,30 @@ export function WeeklyReport({ today }: { today: Day }) {
           </div>
         ))}
       </div>
-      <p className="mt-2 text-[13px] text-ink-3">{t("report.note")}</p>
+      <div className="mt-2 flex items-end justify-between gap-3">
+        <p className="text-[13px] text-ink-3">{t("report.note")}</p>
+        <button
+          type="button"
+          className="press shrink-0 rounded-full border border-line px-3 py-1.5 text-[13px] font-bold"
+          onClick={async () => {
+            const span = `${formatDay(start, { day: "numeric", month: "short" })} – ${formatDay(addDays(start, 6), { day: "numeric", month: "short" })}`;
+            const left = settings ? daysBetween(today, settings.weddingDate) : -1;
+            const name = prefs.falconName.trim() || t("falcon.name");
+            const blob = await drawReportCard({
+              title: t("report.shareTitle"),
+              sub: span,
+              rows: rows.map(([e, label, val]) => [e, label, val]),
+              line: left > 0 ? t("report.shareLine", { name, n: left }) : name,
+              rtl: lang === "ar",
+            });
+            const res = blob ? await shareBlob(blob, "week.png") : "failed";
+            if (res === "saved") toast("🖼️", t("share.saved"));
+            else if (res === "failed") toast("⚠️", t("share.failed"));
+          }}
+        >
+          ↗ {t("share.btn")}
+        </button>
+      </div>
     </Card>
   );
 }
