@@ -1,5 +1,6 @@
 "use client";
 
+import { SpeechCard } from "./Speech";
 import { daysBetween } from "@/lib/dates";
 import { useSettings, useToday } from "@/lib/hooks";
 import { useI18n } from "@/lib/useI18n";
@@ -76,6 +77,7 @@ export function CareScreen() {
           <>
             <GroomingCard today={today} left={left} />
             <TimelineCard left={left} />
+            <SpeechCard today={today} />
             <LetterCard today={today} />
           </>
         )}
