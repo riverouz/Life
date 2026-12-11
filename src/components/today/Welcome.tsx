@@ -14,6 +14,7 @@ import { falconReact } from "@/lib/mascot";
 import { normalizePrefs, type Prefs } from "@/lib/prefs";
 import { useI18n } from "@/lib/useI18n";
 import { Falcon } from "../mascot/Falcon";
+import { WHATS_NEW_ID } from "./WhatsNew";
 
 const SEEN = "welcome";
 
@@ -64,7 +65,11 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
   };
   const finish = () => {
     vibrate("done");
-    void updatePrefs((p) => ({ seen: [...new Set([...p.seen, SEEN])] }));
+    void (async () => {
+      // On a brand-new phone everything is new, so skip the "what's new" list.
+      const fresh = (await db.habitLogs.count()) === 0 && (await db.sets.count()) === 0;
+      await updatePrefs((p) => ({ seen: [...new Set([...p.seen, SEEN, ...(fresh ? [WHATS_NEW_ID] : [])])] }));
+    })();
     falconReact("pet");
   };
 

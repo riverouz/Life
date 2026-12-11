@@ -7,7 +7,8 @@ import { useI18n } from "@/lib/useI18n";
 import { Falcon } from "../mascot/Falcon";
 import { Sheet, SheetLink } from "../ui";
 
-const ID = "whatsnew-2026-12-11";
+export const WHATS_NEW_ID = "whatsnew-2026-12-11";
+const ID = WHATS_NEW_ID;
 
 /** Where each new thing lives; the seg value opens the right tab there. */
 const ITEMS: { emoji: string; key: string; href: "/" | "/care" | "/weight" | "/history" | "/settings"; seg?: [string, string] }[] = [
