@@ -46,6 +46,7 @@ export function Boot() {
 
     const media = matchMedia("(prefers-color-scheme: dark)");
     const onScheme = () => applyTheme();
+    applyTheme(); // the browser bar follows the app's theme, even before any change
     media.addEventListener("change", onScheme);
 
     const sb = getSupabase();
