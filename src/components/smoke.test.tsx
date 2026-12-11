@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { FeastCard, IraqiDishes, PortionGuide } from "./care/Food";
 import { TipStrip } from "./care/Tip";
+import { NervesCard } from "./care/Wedding";
 import { FlightPath } from "./history/FlightPath";
 import { PhaseCard } from "./workout/PhaseCard";
 
@@ -24,5 +26,16 @@ describe("cards render", () => {
     expect(html).toContain("Day 11 of 116");
     expect(html).not.toContain("flight.");
     expect(renderToStaticMarkup(<FlightPath start="2027-03-27" wedding="2027-03-27" today="2026-12-11" />)).toBe("");
+  });
+  it("food and groom cards", () => {
+    for (const html of [
+      renderToStaticMarkup(<FeastCard today="2026-12-11" />),
+      renderToStaticMarkup(<PortionGuide />),
+      renderToStaticMarkup(<IraqiDishes />),
+      renderToStaticMarkup(<NervesCard left={10} />),
+    ]) {
+      expect(html.length).toBeGreaterThan(100);
+      expect(html).not.toMatch(/(feast|nerves|portion|dish)\.[a-z]/);
+    }
   });
 });
