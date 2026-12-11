@@ -9,6 +9,8 @@ import { PhaseCard } from "./workout/PhaseCard";
 import { Welcome } from "./today/Welcome";
 import { DEFAULT_SETTINGS } from "@/lib/actions";
 import { DEFAULT_PREFS } from "@/lib/prefs";
+import { t as tr, type Key } from "@/lib/i18n";
+import { CARDS } from "./care/CareScreen";
 
 // Server-renders small cards that take plain props, to catch crashes and missing copy.
 describe("cards render", () => {
@@ -50,5 +52,12 @@ describe("cards render", () => {
     expect(html).toContain("Hi, I&#x27;m Saqr.");
     expect(html).toContain("27 March 2027");
     expect(html).not.toMatch(/wel\.[a-z]/);
+  });
+  it("every Care card has a name for the show and hide list", () => {
+    for (const list of Object.values(CARDS)) {
+      for (const c of list) {
+        for (const lang of ["en", "ar"] as const) expect(tr(lang, `careCard.${c.id}` as Key)).toBeTruthy();
+      }
+    }
   });
 });

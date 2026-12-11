@@ -26,7 +26,7 @@ type Tab = (typeof TABS)[number];
 type Ctx = { today: Day; left: number };
 
 /** Every card on each Care tab, in order. Any of them can be hidden from the page. */
-const CARDS: Record<Tab, { id: string; emoji: string; render: (c: Ctx) => ReactNode }[]> = {
+export const CARDS: Record<Tab, { id: string; emoji: string; render: (c: Ctx) => ReactNode }[]> = {
   fuel: [
     { id: "tip-fuel", emoji: "🦅", render: ({ today }) => <TipStrip tab="fuel" today={today} /> },
     { id: "water", emoji: "💧", render: ({ today }) => <WaterBottle today={today} /> },
