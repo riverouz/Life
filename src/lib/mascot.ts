@@ -103,3 +103,13 @@ export const FALCON_EVENT = "life:falcon";
 export function falconReact(kind: Reaction) {
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(FALCON_EVENT, { detail: kind }));
 }
+
+/**
+ * A line that fits the day better than the stock ones: a short night or a dry morning.
+ * Returns an i18n key, or null when nothing stands out.
+ */
+export function heroNudge({ sleep, water, hour }: { sleep: number | null; water: number; hour: number }): "nudge.shortNight" | "nudge.noWater" | null {
+  if (sleep != null && sleep > 0 && sleep < 6 && hour >= 5 && hour < 14) return "nudge.shortNight";
+  if (water === 0 && hour >= 11 && hour < 20) return "nudge.noWater";
+  return null;
+}

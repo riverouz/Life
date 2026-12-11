@@ -1,0 +1,16 @@
+import { describe, expect, it } from "vitest";
+import { heroNudge } from "./mascot";
+
+describe("heroNudge", () => {
+  it("speaks up after a short night, in the morning", () => {
+    expect(heroNudge({ sleep: 5, water: 3, hour: 8 })).toBe("nudge.shortNight");
+    expect(heroNudge({ sleep: 5, water: 3, hour: 16 })).toBeNull();
+    expect(heroNudge({ sleep: 7.5, water: 3, hour: 8 })).toBeNull();
+  });
+
+  it("asks for a first glass from late morning", () => {
+    expect(heroNudge({ sleep: null, water: 0, hour: 12 })).toBe("nudge.noWater");
+    expect(heroNudge({ sleep: null, water: 0, hour: 9 })).toBeNull();
+    expect(heroNudge({ sleep: null, water: 1, hour: 12 })).toBeNull();
+  });
+});

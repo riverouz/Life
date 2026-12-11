@@ -367,6 +367,8 @@ export function TodayScreen() {
         greeting={withName(t(greetingKey(hourIn(settings.timezone || DEFAULT_TZ))), prefs.myName, lang)}
         dateLabel={formatDay(today, { weekday: "long", day: "numeric", month: "long" })}
         ring={<DayRing done={closed} total={todos.length} label={t(evening ? "close.evening" : "todo.title")} onDark />}
+        sleep={checkin.sleep}
+        water={waterCount}
       />
       {welcome && <Welcome settings={settings} prefs={prefs} today={today} />}
       {/* A milestone waits for the welcome and the what's new sheet, so two overlays never stack. */}

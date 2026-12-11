@@ -7,7 +7,7 @@ import { daysBetween, DEFAULT_TZ, formatDay, zonedTime, type Day } from "@/lib/d
 import { COUNT_UNITS, countIn, falconOutfit, isFinalWeek, milestoneMarks, nextMilestone, weightPlan } from "@/lib/journey";
 import { vibrate } from "@/lib/haptics";
 import type { Key } from "@/lib/i18n";
-import { FALCON_EVENT, falconLine, falconMood, falconReact, reactionFor, type Reaction } from "@/lib/mascot";
+import { FALCON_EVENT, falconLine, falconMood, falconReact, heroNudge, reactionFor, type Reaction } from "@/lib/mascot";
 import type { Prefs } from "@/lib/prefs";
 import { useI18n } from "@/lib/useI18n";
 import { shareCardText, shareCountdown } from "@/lib/shareCard";
@@ -34,6 +34,8 @@ export function HomeHero({
   greeting,
   dateLabel,
   ring,
+  sleep = null,
+  water = 0,
 }: {
   settings: Settings;
   prefs: Prefs;
@@ -45,6 +47,10 @@ export function HomeHero({
   greeting: string;
   dateLabel: string;
   ring: ReactNode;
+  /** Last night's hours, if logged. */
+  sleep?: number | null;
+  /** Today's water count. */
+  water?: number;
 }) {
   const { t, lang } = useI18n();
   const left = daysBetween(today, settings.weddingDate);
@@ -103,7 +109,10 @@ export function HomeHero({
 
   const feastToday = useEntries("feast")?.some((e) => e.day === today) ?? false;
   const mood = react?.mood ?? base;
-  const text = react?.text ?? (final && left > 0 ? t("hero.finalWeek") : feastToday ? t("hero.feast") : falconLine(base, lang, dayN));
+  const nudge = heroNudge({ sleep, water, hour });
+  const text =
+    react?.text ??
+    (final && left > 0 ? t("hero.finalWeek") : feastToday ? t("hero.feast") : nudge ? t(nudge) : falconLine(base, lang, dayN));
 
   let big: string;
   let unit: string | null = null;
