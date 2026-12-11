@@ -82,7 +82,7 @@ const REACTIONS: Record<Reaction, { mood: FalconMood; en: string[]; ar: string[]
       "Easy, these feathers are for the wedding photos.",
       "Did you drink water, or are you just here to poke me?",
       "Tap me again and I'll tell your mother-in-law about the kleicha.",
-      "I'm a falcon, not a button. Okay, I live in a phone. Still.",
+      "I'm a falcon, not a button. Okay, I live in a phone. Still a falcon.",
     ],
     ar: [
       "هاي! ريش، مو دكمة.",
@@ -95,7 +95,7 @@ const REACTIONS: Record<Reaction, { mood: FalconMood; en: string[]; ar: string[]
       "على كيفك، هالريش للصور مال العرس.",
       "شربت ماي لو بس جاي تدگني؟",
       "دگني مرة ثانية وأگول لحماتك عن الكليچة.",
-      "آني صقر، مو دكمة. زين، ساكن بموبايل. بس هم.",
+      "آني صقر، مو دكمة. زين، ساكن بموبايل. بس بعدني صقر.",
     ],
   },
 };
