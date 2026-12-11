@@ -8,7 +8,6 @@ import { Falcon } from "../mascot/Falcon";
 import { Sheet, SheetLink } from "../ui";
 
 export const WHATS_NEW_ID = "whatsnew-2026-12-11";
-const ID = WHATS_NEW_ID;
 
 /** Where each new thing lives; the seg value opens the right tab there. */
 const ITEMS: { emoji: string; key: string; href: "/" | "/care" | "/weight" | "/history" | "/settings"; seg?: [string, string] }[] = [
@@ -58,13 +57,13 @@ export function WhatsNew() {
     if (checked) return;
     checked = true;
     void getPrefs().then((p) => {
-      if (!p.seen.includes(ID)) setOpen(true);
+      if (!p.seen.includes(WHATS_NEW_ID)) setOpen(true);
     });
   }, []);
 
   const close = () => {
     setOpen(false);
-    void markSeen(ID);
+    void markSeen(WHATS_NEW_ID);
   };
 
   return (

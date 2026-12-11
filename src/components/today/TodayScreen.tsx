@@ -23,7 +23,7 @@ import { RamadanCard } from "./RamadanCard";
 import { BedtimeNudge } from "./BedtimeNudge";
 import { TomorrowCard } from "./TomorrowCard";
 import { HeavyDaysCard } from "./HeavyDays";
-import { WhatsNew } from "./WhatsNew";
+import { WHATS_NEW_ID, WhatsNew } from "./WhatsNew";
 import { Card, CardTitle, Skeleton, vibrate } from "../ui";
 
 const TONE: Record<HabitStats["status"], Tone> = {
@@ -369,7 +369,8 @@ export function TodayScreen() {
         ring={<DayRing done={closed} total={todos.length} label={t(evening ? "close.evening" : "todo.title")} onDark />}
       />
       {welcome && <Welcome settings={settings} prefs={prefs} today={today} />}
-      <MilestoneOverlay left={daysBetween(today, settings.weddingDate)} prefs={prefs} ready={!welcome} wedding={settings.weddingDate} />
+      {/* A milestone waits for the welcome and the what's new sheet, so two overlays never stack. */}
+      <MilestoneOverlay left={daysBetween(today, settings.weddingDate)} prefs={prefs} ready={!welcome && prefs.seen.includes(WHATS_NEW_ID)} wedding={settings.weddingDate} />
       <WidgetSync wedding={settings.weddingDate} lang={lang} done={closed} total={todos.length} falcon={prefs.falconName || undefined} />
       <ModeChips />
       {!welcome && <Safe name="WhatsNew"><WhatsNew /></Safe>}
