@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { setDayNote, setMeal, setMood, setSleep } from "@/lib/actions";
 import { MealPhotos } from "./MealPhotos";
@@ -111,6 +112,34 @@ export function MoodSheet({ open, onClose, day, mood }: { open: boolean; onClose
           <p className={`mt-3 rounded-2xl px-3 py-2.5 text-[15px] ${mood <= 2 ? "bg-warm-soft text-ink" : "text-ink-2"}`} aria-live="polite">
             {mood <= 2 ? t("check.rough") : mood === 3 ? t("check.ok") : t("check.good")}
           </p>
+          {mood <= 2 && (
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              {(
+                [
+                  ["🫁", "help.breathe", "mind"],
+                  ["✍️", "help.write", "mind"],
+                  ["🎧", "help.sounds", "sleep"],
+                ] as const
+              ).map(([emoji, key, seg]) => (
+                <Link
+                  key={key}
+                  href="/care"
+                  onClick={() => {
+                    try {
+                      sessionStorage.setItem("seg-care", seg);
+                    } catch {}
+                    onClose();
+                  }}
+                  className="press flex flex-col items-center gap-1 rounded-2xl bg-sunken px-2 py-2.5 text-center text-[12.5px] font-semibold"
+                >
+                  <span className="text-xl" aria-hidden>
+                    {emoji}
+                  </span>
+                  {t(key)}
+                </Link>
+              ))}
+            </div>
+          )}
           <Button className="mt-3 w-full" onClick={onClose}>
             {t("sheet.done")}
           </Button>
