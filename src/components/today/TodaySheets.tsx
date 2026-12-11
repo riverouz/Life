@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { setDayNote, setMeal, setMood, setSleep } from "@/lib/actions";
+import { getSettings, setDayNote, setMeal, setMood, setSleep, updateSettings } from "@/lib/actions";
+import { addDays } from "@/lib/dates";
+import { dayIsAway } from "@/lib/streaks";
+import { toast } from "@/lib/toast";
 import { MealPhotos } from "./MealPhotos";
 import { MEAL_SLOTS, type MealQuality, type MealSlot, type Mood } from "@/lib/db";
 import type { Day } from "@/lib/dates";
@@ -139,6 +142,25 @@ export function MoodSheet({ open, onClose, day, mood }: { open: boolean; onClose
                 </Link>
               ))}
             </div>
+          )}
+          {mood <= 2 && (
+            <button
+              type="button"
+              className="press mt-2 flex w-full items-center gap-3 rounded-2xl bg-sunken px-3 py-2.5 text-start"
+              onClick={async () => {
+                vibrate("tap");
+                const s = await getSettings();
+                if (!dayIsAway(day, s.awayFrom, s.awayUntil)) await updateSettings({ awayFrom: day, awayUntil: addDays(day, 1) });
+                toast("🤒", t("sick.done"), 3600);
+                onClose();
+              }}
+            >
+              <span className="text-xl" aria-hidden>🤒</span>
+              <span className="min-w-0">
+                <span className="block text-[14px] font-bold">{t("sick.title")}</span>
+                <span className="block text-[12.5px] text-ink-2">{t("sick.sub")}</span>
+              </span>
+            </button>
           )}
           <Button className="mt-3 w-full" onClick={onClose}>
             {t("sheet.done")}
