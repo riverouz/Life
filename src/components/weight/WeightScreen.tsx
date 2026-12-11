@@ -273,7 +273,7 @@ function Stat({ value, unit, label, good }: { value: string; unit?: string; labe
   return (
     <div className="stat-tile">
       <p className={`figure text-[1.7rem] leading-none font-bold ${good ? "text-accent" : ""}`}>
-        {value}
+        <bdi>{value}</bdi>
         {unit && <span className="ms-1 text-sm font-semibold text-ink-3">{unit}</span>}
       </p>
       <p className="mt-1.5 text-xs font-semibold text-ink-2">{label}</p>

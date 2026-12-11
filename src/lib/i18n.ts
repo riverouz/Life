@@ -1449,6 +1449,7 @@ export function t(lang: Lang, key: Key, vars?: Record<string, string | number>):
   if (vars) {
     for (const [name, value] of Object.entries(vars)) text = text.replaceAll(`{${name}}`, String(value));
     text = countWords(text, lang);
+    if (lang === "ar") text = isolateSigned(text);
   }
   return text;
 }
@@ -1468,6 +1469,13 @@ for (const pair of AR_PAIRS) for (const w of pair) AR_FORM.set(w, pair);
 AR_FORM.set("دقائق", ["دقيقة", "دقايق"]);
 const EN_RE = new RegExp(`(^|[^\\d.,])1 (${Object.keys(EN_ONE).join("|")})\\b`, "g");
 const AR_RE = new RegExp(`(\\d+(?:\\.\\d+)?) (${[...AR_FORM.keys()].join("|")})(?![\\u0600-\\u06ff])`, "g");
+
+// In Arabic text a leading minus or plus drifts to the wrong side of its number ("3−").
+// Wrapping the signed number in a left-to-right isolate keeps it reading "−3".
+const SIGNED_RE = /(^|[\s(«:،])([+−-]\d[\d.,]*)/g;
+export function isolateSigned(text: string): string {
+  return text.replace(SIGNED_RE, (_, before: string, num: string) => `${before}\u2066${num}\u2069`);
+}
 
 export function countWords(text: string, lang: Lang): string {
   if (lang === "en") return text.replace(EN_RE, (_, before: string, word: string) => `${before}1 ${EN_ONE[word]}`);

@@ -358,7 +358,7 @@ function Moments({
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="stat-tile px-2 py-2 text-center">
-      <dd className="figure text-lg font-bold">{value}</dd>
+      <dd className="figure text-lg font-bold"><bdi>{value}</bdi></dd>
       <dt className="text-xs text-ink-2">{label}</dt>
     </div>
   );

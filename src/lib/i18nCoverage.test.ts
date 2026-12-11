@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { countWords, hasCopy, quote, t } from "./i18n";
+import { countWords, hasCopy, isolateSigned, quote, t } from "./i18n";
 import { BADGES } from "./badges";
 import { PATTERNS } from "./breathe";
 import { DRINKS, GROOM_STEPS, STRETCHES } from "./care";
@@ -89,5 +89,17 @@ describe("hero units count with the big number", () => {
     expect(countWords("15 أسبوع للعرس", "ar")).toBe("15 أسبوع للعرس");
     expect(countWords("4 جمعة باقية قبله", "ar")).toBe("4 جمعات باقية قبله");
     expect(countWords("1 Fridays left before it", "en")).toBe("1 Friday left before it");
+  });
+});
+
+describe("signed numbers in Arabic", () => {
+  it("keep their sign on the left", () => {
+    expect(t("ar", "wedding.lost", { n: 3 })).toBe("⁦−3⁩ كغم لحد هسه");
+    expect(t("ar", "report.weightVal", { n: "-1.2" })).toBe("⁦-1.2⁩ كغم");
+    expect(t("en", "wedding.lost", { n: 3 })).toBe("−3 kg so far");
+  });
+  it("leave ranges and plain numbers alone", () => {
+    expect(isolateSigned("2-3 مرات")).toBe("2-3 مرات");
+    expect(isolateSigned("75 كغم")).toBe("75 كغم");
   });
 });
