@@ -40,9 +40,9 @@ export function RamadanCard({ today, wedding }: { today: Day; wedding: Day }) {
       <div className="relative flex items-start gap-3">
         <Falcon mood={turnOn ? "happy" : "cheer"} size={64} />
         <div className="min-w-0 flex-1">
-          <p className="text-[17px] font-bold leading-snug">{title}</p>
-          <p className="mt-1 text-[14px] leading-snug text-white/80">{body}</p>
-          {r.phase === "eid" && <p className="mt-1 text-[13px] leading-snug text-white/70">{t("rm.kleicha")}</p>}
+          <p className="text-[1.0625rem] font-bold leading-snug">{title}</p>
+          <p className="mt-1 text-[0.875rem] leading-snug text-white/80">{body}</p>
+          {r.phase === "eid" && <p className="mt-1 text-[0.8125rem] leading-snug text-white/70">{t("rm.kleicha")}</p>}
         </div>
       </div>
       <div className="relative mt-3 flex gap-2">

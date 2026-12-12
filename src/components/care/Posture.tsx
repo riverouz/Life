@@ -39,7 +39,7 @@ export function PostureCard({ today }: { today: Day }) {
       </CardTitle>
       <ol className="space-y-1.5">
         {POSTURE_CUES.map((k, i) => (
-          <li key={k} className="flex gap-2.5 text-[14.5px] leading-snug">
+          <li key={k} className="flex gap-2.5 text-[0.9062rem] leading-snug">
             <span className="figure tabular w-4 shrink-0 font-extrabold text-gold">{i + 1}</span>
             <span>{t(k)}</span>
           </li>
@@ -56,12 +56,12 @@ export function PostureCard({ today }: { today: Day }) {
         ) : left > 0 ? (
           <button type="button" className="press flex w-full items-center gap-3 text-start" onClick={() => setLeft(null)} role="timer">
             <span className="figure tabular text-3xl font-extrabold text-gold">{left}</span>
-            <span className="text-[13.5px] leading-snug text-ink-2">{t("posture.wallHow")}</span>
+            <span className="text-[0.8438rem] leading-snug text-ink-2">{t("posture.wallHow")}</span>
           </button>
         ) : (
-          <p className="animate-rise text-[15px] font-bold">
+          <p className="animate-rise text-[0.9375rem] font-bold">
             {t("posture.wallDone")}{" "}
-            <button type="button" className="press text-[13px] font-semibold text-ink-3" onClick={() => setLeft(null)}>
+            <button type="button" className="press text-[0.8125rem] font-semibold text-ink-3" onClick={() => setLeft(null)}>
               {t("ground.again")}
             </button>
           </p>

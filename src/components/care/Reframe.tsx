@@ -27,14 +27,14 @@ export function ReframeCard() {
               vibrate("tick");
               setPick(pick === i ? null : i);
             }}
-            className={`press rounded-full px-3 py-2 text-start text-[13.5px] leading-snug font-semibold ${pick === i ? "bg-mind on-fill" : "bg-sunken text-ink-2"}`}
+            className={`press rounded-full px-3 py-2 text-start text-[0.8438rem] leading-snug font-semibold ${pick === i ? "bg-mind on-fill" : "bg-sunken text-ink-2"}`}
           >
             {quote(t(r.q), lang)}
           </button>
         ))}
       </div>
       {pick != null && (
-        <p key={pick} className="animate-rise mt-3 rounded-2xl bg-mind-soft p-3 text-[15.5px] leading-snug font-bold" aria-live="polite">
+        <p key={pick} className="animate-rise mt-3 rounded-2xl bg-mind-soft p-3 text-[0.9688rem] leading-snug font-bold" aria-live="polite">
           {t(REFRAMES[pick].a)}
         </p>
       )}

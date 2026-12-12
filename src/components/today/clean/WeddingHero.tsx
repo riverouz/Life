@@ -182,8 +182,8 @@ export function WeddingHero({ settings, prefs, today, hour, score, hello = null 
         aria-valuemax={100}
       >
         <div className="mb-2 flex items-baseline justify-between gap-3">
-          <span className="text-[13px] font-semibold opacity-70">{t("clean.journey")}</span>
-          <span className="text-[13px] font-bold tabular">{t("clean.ofWay", { n: pct })}</span>
+          <span className="text-[0.8125rem] font-semibold opacity-70">{t("clean.journey")}</span>
+          <span className="text-[0.8125rem] font-bold tabular">{t("clean.ofWay", { n: pct })}</span>
         </div>
         <div className="bar" style={{ "--bar": "var(--accent-grad, var(--accent))" } as React.CSSProperties}>
           <i style={{ "--v": String(Math.max(pct, 2) / 100) } as React.CSSProperties} />

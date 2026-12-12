@@ -81,12 +81,12 @@ export function FastingCard() {
               />
             </svg>
             <div className="min-w-0">
-              <p className={`text-[13px] font-bold ${state?.eating ? "text-food" : "text-sleep"}`}>
+              <p className={`text-[0.8125rem] font-bold ${state?.eating ? "text-food" : "text-sleep"}`}>
                 {state ? t(state.eating ? "fast.eating" : "fast.fasting") : "…"}
               </p>
               <p className="figure text-4xl leading-tight">{state ? hm(state.minutes) : "–"}</p>
-              <p className="text-[13px] text-ink-3">{state ? t(state.eating ? "fast.closesIn" : "fast.opensIn") : ""}</p>
-              <p className="mt-1 text-[13px] text-ink-2 tabular" dir="ltr">
+              <p className="text-[0.8125rem] text-ink-3">{state ? t(state.eating ? "fast.closesIn" : "fast.opensIn") : ""}</p>
+              <p className="mt-1 text-[0.8125rem] text-ink-2 tabular" dir="ltr">
                 {f.start} → {shiftTime(f.start, eatMin)}
               </p>
             </div>
@@ -103,7 +103,7 @@ export function FastingCard() {
               </button>
             ))}
           </div>
-          <label className="mt-3 flex items-center justify-between gap-3 text-[14px] font-semibold text-ink-2">
+          <label className="mt-3 flex items-center justify-between gap-3 text-[0.875rem] font-semibold text-ink-2">
             {t("fast.start")}
             <input
               type="time"
@@ -114,7 +114,7 @@ export function FastingCard() {
           </label>
         </>
       ) : (
-        <p className="text-[14px] text-ink-2">{t("fast.off")}</p>
+        <p className="text-[0.875rem] text-ink-2">{t("fast.off")}</p>
       )}
     </Card>
   );
@@ -143,8 +143,8 @@ export function PortionGuide() {
               <span className="text-2xl" aria-hidden>{p.emoji}</span>
               <span className="text-2xl" aria-hidden>{p.hand}</span>
             </div>
-            <p className="mt-2 text-[14px] leading-snug font-bold">{t(`${p.key}` as Key)}</p>
-            <p className="text-[12.5px] leading-snug text-ink-3">{t(`${p.key}.hand` as Key)}</p>
+            <p className="mt-2 text-[0.875rem] leading-snug font-bold">{t(`${p.key}` as Key)}</p>
+            <p className="text-[0.7812rem] leading-snug text-ink-3">{t(`${p.key}.hand` as Key)}</p>
           </div>
         ))}
       </div>
@@ -195,11 +195,11 @@ export function IraqiDishes() {
                 <span className="flex items-center gap-3">
                   <span className="text-2xl" aria-hidden>{DISH_EMOJI[d]}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-bold">{t(`dish.${d}` as Key)}</span>
-                    <span className="block text-[13px] leading-snug text-food">{t(`dish.${d}.swap` as Key)}</span>
+                    <span className="block text-[0.9375rem] font-bold">{t(`dish.${d}` as Key)}</span>
+                    <span className="block text-[0.8125rem] leading-snug text-food">{t(`dish.${d}.swap` as Key)}</span>
                   </span>
                 </span>
-                {on && <span className="animate-rise mt-2 block text-[13.5px] leading-relaxed text-ink-2">{t(`dish.${d}.how` as Key)}</span>}
+                {on && <span className="animate-rise mt-2 block text-[0.8438rem] leading-relaxed text-ink-2">{t(`dish.${d}.how` as Key)}</span>}
               </button>
             </li>
           );
@@ -243,8 +243,8 @@ export function FeastCard({ today }: { today: Day }) {
         ))}
       </ol>
       <p className="feast-say mt-3">
-        <span className="block text-[12px] font-semibold text-ink-3">{t("feast.sayLabel")}</span>
-        <span className="block text-[15px] font-bold">{quote(t("feast.say"), lang)}</span>
+        <span className="block text-[0.75rem] font-semibold text-ink-3">{t("feast.sayLabel")}</span>
+        <span className="block text-[0.9375rem] font-bold">{quote(t("feast.say"), lang)}</span>
       </p>
       <button
         onClick={toggle}

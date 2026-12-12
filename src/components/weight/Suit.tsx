@@ -48,7 +48,7 @@ export function SuitCard({ today, wedding }: { today: Day; wedding: Day }) {
             max={wedding}
             onChange={(e) => e.target.value && save(e.target.value)}
             aria-label={t("suit.pick")}
-            className="figure min-w-0 flex-1 rounded-2xl border border-line bg-sunken px-3 py-3 text-[16px] outline-none focus:border-gold"
+            className="figure min-w-0 flex-1 rounded-2xl border border-line bg-sunken px-3 py-3 text-[1rem] outline-none focus:border-gold"
           />
           {fitting && (
             <Button variant="soft" className="shrink-0" onClick={() => setPicking(false)}>
@@ -57,16 +57,16 @@ export function SuitCard({ today, wedding }: { today: Day; wedding: Day }) {
           )}
         </div>
       ) : s?.phase === "before" ? (
-        <p className="text-[14px] leading-snug text-ink-2">{t(s.inDays === 0 ? "suit.today" : "suit.before", { n: s.inDays })}</p>
+        <p className="text-[0.875rem] leading-snug text-ink-2">{t(s.inDays === 0 ? "suit.today" : "suit.before", { n: s.inDays })}</p>
       ) : s?.phase === "after" ? (
         s.delta === null ? (
-          <p className="text-[14px] leading-snug text-ink-2">{t("suit.noWeight")}</p>
+          <p className="text-[0.875rem] leading-snug text-ink-2">{t("suit.noWeight")}</p>
         ) : (
           <div className="flex items-center gap-3">
             <div className={`suit-dial grid size-16 shrink-0 place-items-center rounded-full ${s.ok ? "suit-ok" : "suit-warn"}`}>
-              <bdi className="figure text-[15px] font-bold">{sign(s.delta)}</bdi>
+              <bdi className="figure text-[0.9375rem] font-bold">{sign(s.delta)}</bdi>
             </div>
-            <p className="min-w-0 flex-1 text-[14px] leading-snug text-ink-2">
+            <p className="min-w-0 flex-1 text-[0.875rem] leading-snug text-ink-2">
               {s.ok ? t("suit.ok", { n: SUIT_MARGIN_KG }) : t(s.delta > 0 ? "suit.up" : "suit.down", { n: SUIT_MARGIN_KG })}
             </p>
           </div>
@@ -74,7 +74,7 @@ export function SuitCard({ today, wedding }: { today: Day; wedding: Day }) {
       ) : null}
 
       {fitting && !picking && (
-        <div className="mt-3 flex gap-4 text-[13px] font-semibold text-ink-3">
+        <div className="mt-3 flex gap-4 text-[0.8125rem] font-semibold text-ink-3">
           <button onClick={() => setPicking(true)}>{t("suit.change")}</button>
           <button onClick={() => void removeEntry(ID)}>{t("suit.clear")}</button>
         </div>

@@ -79,8 +79,8 @@ export function CardTitle({ children, right, icon, tone = "accent", sub }: { chi
           </IconTile>
         )}
         <div className="min-w-0">
-          <h2 className="card-title text-[15px] leading-tight font-bold tracking-[-0.01em] text-ink">{children}</h2>
-          {sub && <p className="text-[13px] leading-snug text-ink-3">{sub}</p>}
+          <h2 className="card-title text-[0.9375rem] leading-tight font-bold tracking-[-0.01em] text-ink">{children}</h2>
+          {sub && <p className="text-[0.8125rem] leading-snug text-ink-3">{sub}</p>}
         </div>
       </div>
       {right}

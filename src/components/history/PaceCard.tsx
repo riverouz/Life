@@ -53,7 +53,7 @@ function PaceChart({ points, startKg, goalKg, projectedKg, start, wedding, hue }
 
   return (
     <div className="mt-3">
-      <p className="pace-read tabular flex min-h-5 items-center gap-1.5 text-[12px] text-ink-3" aria-live="polite">
+      <p className="pace-read tabular flex min-h-5 items-center gap-1.5 text-[0.75rem] text-ink-3" aria-live="polite">
         {pick ? (
           <>
             <span className="font-semibold text-ink">{formatDay(pick.day, { day: "numeric", month: "short" })}</span>
@@ -108,8 +108,8 @@ export function PaceCard({ pace, points, startKg, start, wedding }: { pace: Pace
           <Falcon mood={VERDICT_MOOD[pace.verdict]} size={50} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-semibold text-ink-3">{t("pace.title")}</p>
-          <p className="pace-verdict text-[20px] font-extrabold leading-tight">{t(`pace.v.${pace.verdict}` as Key)}</p>
+          <p className="text-[0.8125rem] font-semibold text-ink-3">{t("pace.title")}</p>
+          <p className="pace-verdict text-[1.25rem] font-extrabold leading-tight">{t(`pace.v.${pace.verdict}` as Key)}</p>
         </div>
       </div>
 
@@ -117,14 +117,14 @@ export function PaceCard({ pace, points, startKg, start, wedding }: { pace: Pace
         <div className="mt-4">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <p className="text-[12px] font-semibold text-ink-3">{t(w.projectedKg != null ? "pace.onDay" : "pace.now")}</p>
-              <p className="figure tabular text-[28px] font-extrabold leading-none text-ink">
+              <p className="text-[0.75rem] font-semibold text-ink-3">{t(w.projectedKg != null ? "pace.onDay" : "pace.now")}</p>
+              <p className="figure tabular text-[1.75rem] font-extrabold leading-none text-ink">
                 {w.projectedKg != null && !w.reached ? "≈ " : ""}
                 {(w.projectedKg ?? w.currentKg).toFixed(1)}
-                <span className="text-[15px] text-ink-3"> {t("unit.kg")}</span>
+                <span className="text-[0.9375rem] text-ink-3"> {t("unit.kg")}</span>
               </p>
             </div>
-            <p className="pace-goal tabular rounded-full px-3 py-1 text-[13px] font-bold">
+            <p className="pace-goal tabular rounded-full px-3 py-1 text-[0.8125rem] font-bold">
               {w.goalOn && !w.reached ? t("pace.goalBy", { date: formatDay(w.goalOn, { day: "numeric", month: "short" }) }) : t("pace.goal", { n: w.goalKg.toFixed(1) })}
             </p>
           </div>
@@ -141,8 +141,8 @@ export function PaceCard({ pace, points, startKg, start, wedding }: { pace: Pace
               </span>
               <div className="min-w-0 flex-1">
                 <div className="mb-1 flex items-baseline justify-between gap-2">
-                  <span className="text-[14px] font-semibold text-ink">{r.label}</span>
-                  <span className="figure tabular text-[13px] font-bold text-ink-2">{Math.round(r.frac * 100)}%</span>
+                  <span className="text-[0.875rem] font-semibold text-ink">{r.label}</span>
+                  <span className="figure tabular text-[0.8125rem] font-bold text-ink-2">{Math.round(r.frac * 100)}%</span>
                 </div>
                 <div className="bar" style={{ "--bar": LEVEL_HUE[r.level] } as CSSProperties}>
                   <i style={{ "--v": String(Math.max(r.frac, 0.02)) } as CSSProperties} />
@@ -150,7 +150,7 @@ export function PaceCard({ pace, points, startKg, start, wedding }: { pace: Pace
               </div>
             </div>
           ))}
-          <p className="text-[12px] text-ink-3">{t("pace.span")}</p>
+          <p className="text-[0.75rem] text-ink-3">{t("pace.span")}</p>
         </div>
       )}
     </section>

@@ -73,7 +73,7 @@ export function WorkoutScreen({ embedded = false }: { embedded?: boolean } = {})
 
       <Card>
         <CardTitle icon="🔥" tone="move">{t("work.week")}</CardTitle>
-        <p className="text-[15px] text-ink-2">
+        <p className="text-[0.9375rem] text-ink-2">
           {plan.done === 0 ? t("work.zero") : plan.done >= plan.goal ? t("work.met") : t("work.left", { n: plan.goal - plan.done })}
         </p>
         <div className="mt-4 flex items-center justify-between gap-1">
@@ -124,7 +124,7 @@ export function WorkoutScreen({ embedded = false }: { embedded?: boolean } = {})
       {todaySets.length === 0 && previous && previousSets.length > 0 && (
         <Card>
           <CardTitle icon="🔁" tone="move">{t("work.same")}</CardTitle>
-          <p className="mb-3 text-[15px] text-ink-2">
+          <p className="mb-3 text-[0.9375rem] text-ink-2">
             {formatDay(previous.day, { weekday: "long", day: "numeric", month: "short" })}
             {[...new Set(previousSets.map((s) => s.machineId))].map((id) => {
               const m = byId.get(id);
@@ -212,14 +212,14 @@ export function WorkoutScreen({ embedded = false }: { embedded?: boolean } = {})
               return (
                 <li key={d} className="session">
                   <span className="session-date" aria-hidden>
-                    <span className="figure tabular text-[18px] leading-none">{formatDay(d, { day: "numeric" })}</span>
-                    <span className="text-[10.5px] font-semibold uppercase">{formatDay(d, { month: "short" })}</span>
+                    <span className="figure tabular text-[1.125rem] leading-none">{formatDay(d, { day: "numeric" })}</span>
+                    <span className="text-[0.6562rem] font-semibold uppercase">{formatDay(d, { month: "short" })}</span>
                   </span>
                   <details className="min-w-0 flex-1">
                     <summary className="flex cursor-pointer list-none items-center gap-2">
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[15px] font-semibold text-ink">{formatDay(d, { weekday: "long" })}</span>
-                        <span className="block truncate text-[12px] text-ink-3 tabular">
+                        <span className="block truncate text-[0.9375rem] font-semibold text-ink">{formatDay(d, { weekday: "long" })}</span>
+                        <span className="block truncate text-[0.75rem] text-ink-3 tabular">
                           {[minutes ? `${minutes} ${t("unit.min")}` : null, lifted ? `${Math.round(lifted).toLocaleString(lang === "ar" ? "ar-IQ-u-nu-latn" : "en")} ${t("unit.kg")}` : null, t("work.sets", { n: daySets.length })]
                             .filter(Boolean)
                             .join(" · ")}
@@ -235,7 +235,7 @@ export function WorkoutScreen({ embedded = false }: { embedded?: boolean } = {})
                       {ids.map((id) => {
                         const m = byId.get(id);
                         return m ? (
-                          <p key={id} className="tabular text-[13px] text-ink-2">
+                          <p key={id} className="tabular text-[0.8125rem] text-ink-2">
                             {m.emoji} <bdi>{displayName(m.name, lang)}</bdi>: {summarize(daySets.filter((s) => s.machineId === id), m.kind, lang)}
                           </p>
                         ) : null;
@@ -281,7 +281,7 @@ function VolumeLine({ todaySets, previousSets }: { todaySets: WorkoutSet[]; prev
   const prev = Math.round(volumeKg(previousSets));
   const delta = prev > 0 ? now - prev : null;
   return (
-    <p className="tabular mb-2 text-[15px] text-ink-2">
+    <p className="tabular mb-2 text-[0.9375rem] text-ink-2">
       <span className="font-semibold text-ink">{t("work.volume", { n: now.toLocaleString("en") })}</span>
       {delta != null && delta !== 0 && (
         <span> · {t(delta > 0 ? "work.volumeUp" : "work.volumeDown", { n: Math.abs(delta).toLocaleString("en") })}</span>

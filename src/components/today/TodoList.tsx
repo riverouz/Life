@@ -128,7 +128,7 @@ export function TodoList({
 
       {done.length > 0 && (
         <div className="mt-4">
-          <p className="mb-2 px-1 text-[13px] font-bold text-ink-3">{t("todo.doneN", { n: done.length })}</p>
+          <p className="mb-2 px-1 text-[0.8125rem] font-bold text-ink-3">{t("todo.doneN", { n: done.length })}</p>
           <ul className="flex flex-wrap gap-2">
             {done.map((item) => (
               <Coin key={item.key} item={item} onFire={(el) => fire(item, el)} />
@@ -369,7 +369,7 @@ function WeekStrip({ week, today }: { week: { day: Day; score: number | null; gy
   const pct = Math.round((past.reduce((sum, w) => sum + (w.score ?? 0), 0) / past.length) * 100);
   return (
     <div className="mt-5">
-      <p className="mb-2 px-1 text-[13px] font-bold text-ink-2">{t("todo.week", { p: pct })}</p>
+      <p className="mb-2 px-1 text-[0.8125rem] font-bold text-ink-2">{t("todo.week", { p: pct })}</p>
       <ol className="grid grid-cols-7 gap-1">
         {week.map((w) => {
           const isToday = w.day === today;
@@ -399,7 +399,7 @@ function WeekStrip({ week, today }: { week: { day: Day; score: number | null; gy
                 )}
                 {w.score === 1 && <circle cx="16" cy="16" r="6" fill={isToday ? "#f4faf7" : "var(--accent)"} />}
               </svg>
-              <span className={`text-[11px] font-semibold ${isToday ? "text-accent-ink" : "text-ink-3"}`}>{formatDay(w.day, { weekday: "narrow" })}</span>
+              <span className={`text-[0.6875rem] font-semibold ${isToday ? "text-accent-ink" : "text-ink-3"}`}>{formatDay(w.day, { weekday: "narrow" })}</span>
             </li>
           );
         })}

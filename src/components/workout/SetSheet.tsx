@@ -86,18 +86,18 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
         </p>
       )}
       {last ? (
-        <p className="tabular text-[15px] text-ink-2">
+        <p className="tabular text-[0.9375rem] text-ink-2">
           {t("work.lastTime", { date: formatDay(last.day, { weekday: "short", day: "numeric", month: "short" }) })}{" "}
           <span className="font-semibold text-ink">{summarize(last.sets, machine.kind, lang)}</span>
           {!cardio && best > 0 && <span className="text-ink-3"> · {t("work.best", { n: kg(best) })}</span>}
         </p>
       ) : (
-        <p className="text-[15px] text-ink-2">{t("work.first")}</p>
+        <p className="text-[0.9375rem] text-ink-2">{t("work.first")}</p>
       )}
 
       {start.hint && !hintUsed && (
         <div className="flex items-center gap-3 rounded-2xl bg-accent-soft px-3 py-2.5">
-          <p className="flex-1 text-[15px]">💡 {t(start.hint.key, start.hint.vars)}</p>
+          <p className="flex-1 text-[0.9375rem]">💡 {t(start.hint.key, start.hint.vars)}</p>
           {(start.hint.weightKg != null || start.hint.minutes != null) && (
             <button
               onClick={() => {

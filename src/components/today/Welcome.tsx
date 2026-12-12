@@ -172,7 +172,7 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
                   placeholder={String(settings.startWeightKg)}
                   className="welcome-input pe-12"
                 />
-                <span className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-[15px] font-bold opacity-70">{t("unit.kg")}</span>
+                <span className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-[0.9375rem] font-bold opacity-70">{t("unit.kg")}</span>
               </span>
             </label>
             <label className="welcome-field">
@@ -187,7 +187,7 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
                   placeholder={String(Math.round((readNum(nowKg) || settings.startWeightKg) * 0.9))}
                   className="welcome-input pe-12"
                 />
-                <span className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-[15px] font-bold opacity-70">{t("unit.kg")}</span>
+                <span className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-[0.9375rem] font-bold opacity-70">{t("unit.kg")}</span>
               </span>
             </label>
             <button type="button" className="press welcome-go" onClick={saveGoals}>
@@ -228,7 +228,7 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
         {step === 4 && (
           <>
             <p className="wl-big figure tabular digit-roll mt-1 text-[4.5rem] leading-none font-extrabold tracking-[-0.05em]">{left}</p>
-            <p className="text-[14px] font-semibold text-ink-3">{t("hero.daysTo")}</p>
+            <p className="text-[0.875rem] font-semibold text-ink-3">{t("hero.daysTo")}</p>
             <h2 className="welcome-title mt-1">{t(name.trim() ? "wel.ready" : "wel.readyNo", { name: name.trim() })}</h2>
             <ul className="welcome-tips">
               <li>

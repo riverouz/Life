@@ -29,7 +29,7 @@ export function NewYearCard({ today, wedding }: { today: Day; wedding: Day }) {
     <section className="newyear night rounded-[var(--radius-card)] p-5 animate-rise">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[13px] font-semibold opacity-80">{t("ny.kicker")}</p>
+          <p className="text-[0.8125rem] font-semibold opacity-80">{t("ny.kicker")}</p>
           <p className="newyear-year figure" aria-label={String(year)}>
             {String(year)
               .split("")
@@ -39,14 +39,14 @@ export function NewYearCard({ today, wedding }: { today: Day; wedding: Day }) {
                 </span>
               ))}
           </p>
-          <p className="text-[15px] font-semibold">{t("ny.line", { n: daysBetween(today, wedding) })}</p>
+          <p className="text-[0.9375rem] font-semibold">{t("ny.line", { n: daysBetween(today, wedding) })}</p>
         </div>
         <Falcon mood="cheer" size={76} />
       </div>
       {saved ? (
         <p className="newyear-promise mt-4">
-          <span className="block text-[12px] font-semibold opacity-75">{t("ny.yours")}</span>
-          <span className="block text-[16px] font-bold">{quote(saved, lang)}</span>
+          <span className="block text-[0.75rem] font-semibold opacity-75">{t("ny.yours")}</span>
+          <span className="block text-[1rem] font-bold">{quote(saved, lang)}</span>
         </p>
       ) : (
         <form

@@ -153,3 +153,38 @@ export async function importBackup(data: unknown): Promise<ImportResult> {
 export function backupFileName(day: string) {
   return `life-backup-${day}.json`;
 }
+
+/** Days between backups before Today asks gently. */
+export const BACKUP_EVERY = 30;
+
+/**
+ * True when it's time to suggest a backup: 30 days since the last one, or since you
+ * started if there's never been one. A "later" holds it off for a week. Never when
+ * your entries are already copied to an account.
+ */
+export function backupDue(o: { lastDay: string | null; startDay: string; today: string; snoozedUntil: string | null; synced: boolean }): boolean {
+  if (o.synced) return false;
+  if (o.snoozedUntil && o.today < o.snoozedUntil) return false;
+  const from = o.lastDay ?? o.startDay;
+  const days = Math.round((Date.parse(`${o.today}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+  return days >= BACKUP_EVERY;
+}
+
+/** Saves a backup the way phones like: the share sheet (Files, Drive, send to yourself), else a download. */
+export async function saveBackupFile(day: string, title: string): Promise<void> {
+  const data = await exportBackup();
+  const name = backupFileName(day);
+  const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
+  const f = new File([blob], name, { type: "application/json" });
+  if (navigator.canShare?.({ files: [f] })) {
+    await navigator.share({ files: [f], title }).catch((e: unknown) => {
+      if (e instanceof DOMException && e.name === "AbortError") return;
+      throw e;
+    });
+  } else {
+    const url = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement("a"), { href: url, download: name });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+}

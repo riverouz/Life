@@ -1,5 +1,6 @@
 "use client";
 
+import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { getSettings, setDayNote, setMeal, setMood, setSleep, updateSettings } from "@/lib/actions";
 import { addDays, DEFAULT_TZ, formatDay, todayIn } from "@/lib/dates";
@@ -12,6 +13,7 @@ import { MEAL_SLOTS, type MealQuality, type MealSlot, type Mood } from "@/lib/db
 import type { Day } from "@/lib/dates";
 import { MOOD_KEYS, type Key } from "@/lib/i18n";
 import { MOODS } from "@/lib/insights";
+import { copyMeals, mealFavs, mealHistory, mealPicks, repeatable, saveMealFavs, setMealName, slotStates, toggleFav, type MealPick } from "@/lib/meals";
 import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Sheet, SheetLink, vibrate } from "../ui";
@@ -53,7 +55,7 @@ export function SleepSheet({
   return (
     <Sheet open={open} onClose={onClose} title={t("check.sleep")}>
       {sleep == null && <SleepFromWatch tz={tz || DEFAULT_TZ} />}
-      <p className="mb-3 text-[15px] text-ink-2">{t("check.hours")}</p>
+      <p className="mb-3 text-[0.9375rem] text-ink-2">{t("check.hours")}</p>
       <div className="grid grid-cols-3 gap-2" role="group" aria-label={t("check.sleep")}>
         {SLEEP.map((s) => {
           // Watch values aren't whole hours: light up the nearest button.
@@ -126,7 +128,7 @@ function SleepFromWatch({ tz }: { tz: string }) {
   }
   return (
     <div className="mb-4 rounded-2xl bg-sunken p-4">
-      <p className="text-[15px] text-ink-2">⌚ {body}</p>
+      <p className="text-[0.9375rem] text-ink-2">⌚ {body}</p>
       <Button variant={h.connected ? "soft" : "primary"} className="mt-3 w-full" disabled={busy || h.syncing} onClick={() => void run(action.go)}>
         {action.label}
       </Button>
@@ -169,7 +171,7 @@ export function MoodSheet({ open, onClose, day, mood }: { open: boolean; onClose
       </div>
       {mood != null && (
         <>
-          <p className={`mt-3 rounded-2xl px-3 py-2.5 text-[15px] ${mood <= 2 ? "bg-warm-soft text-ink" : "text-ink-2"}`} aria-live="polite">
+          <p className={`mt-3 rounded-2xl px-3 py-2.5 text-[0.9375rem] ${mood <= 2 ? "bg-warm-soft text-ink" : "text-ink-2"}`} aria-live="polite">
             {mood <= 2 ? t("check.rough") : mood === 3 ? t("check.ok") : t("check.good")}
           </p>
           {mood <= 2 && (
@@ -190,7 +192,7 @@ export function MoodSheet({ open, onClose, day, mood }: { open: boolean; onClose
                     } catch {}
                     onClose();
                   }}
-                  className="press flex flex-col items-center gap-1 rounded-2xl bg-sunken px-2 py-2.5 text-center text-[12.5px] font-semibold"
+                  className="press flex flex-col items-center gap-1 rounded-2xl bg-sunken px-2 py-2.5 text-center text-[0.7812rem] font-semibold"
                 >
                   <span className="text-xl" aria-hidden>
                     {emoji}
@@ -218,8 +220,8 @@ export function MoodSheet({ open, onClose, day, mood }: { open: boolean; onClose
             >
               <span className="text-xl" aria-hidden>🤒</span>
               <span className="min-w-0">
-                <span className="block text-[14px] font-bold">{t("sick.title")}</span>
-                <span className="block text-[12.5px] text-ink-2">{t("sick.sub")}</span>
+                <span className="block text-[0.875rem] font-bold">{t("sick.title")}</span>
+                <span className="block text-[0.7812rem] text-ink-2">{t("sick.sub")}</span>
               </span>
             </button>
           )}
@@ -297,52 +299,215 @@ export function MealsSheet({
   day: Day;
   meals: Partial<Record<MealSlot, MealQuality | null>>;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const healthy = MEAL_SLOTS.filter((s) => meals[s] === "healthy").length;
+  const memory = useLiveQuery(
+    async () => {
+      if (!open) return null;
+      const [history, favs, yesterday, today] = await Promise.all([mealHistory(day), mealFavs(), slotStates(addDays(day, -1)), slotStates(day)]);
+      return { history, favs, yesterday, today };
+    },
+    [open, day],
+  );
+  const again = memory ? repeatable(memory.yesterday, memory.today) : [];
   return (
     <Sheet open={open} onClose={onClose} title={t("meals.title")}>
-      <ul className="space-y-2">
+      {again.length > 0 && memory && (
+        <button
+          type="button"
+          className="press mb-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-accent-soft font-bold text-accent"
+          onClick={async () => {
+            vibrate("done");
+            const before = memory.today;
+            await copyMeals(memory.yesterday, day, again);
+            offerUndo(t("meals.repeated"), async () => {
+              for (const s of again) {
+                await setMeal(day, s, before[s]?.quality ?? null);
+                await setMealName(day, s, before[s]?.name ?? null);
+              }
+            });
+          }}
+        >
+          <span aria-hidden>🔁</span>
+          {again.length === MEAL_SLOTS.length ? t("meals.repeat") : t("meals.repeatN", { n: again.map((s) => t(SLOT_KEY[s])).join(lang === "ar" ? "، " : ", ") })}
+        </button>
+      )}
+      <ul className="space-y-3">
         {MEAL_SLOTS.map((slot) => (
-          <li key={slot} className="flex items-center gap-2">
-            <span className="w-16 shrink-0 font-medium">{t(SLOT_KEY[slot])}</span>
-            <div className="grid flex-1 grid-cols-3 gap-1.5" role="group" aria-label={t(SLOT_KEY[slot])}>
-              {MEAL_OPTIONS.map((o) => {
-                const on = meals[slot] === o.q;
-                return (
-                  <button
-                    key={o.q}
-                    aria-pressed={on}
-                    aria-label={`${t(SLOT_KEY[slot])}: ${t(o.label)}`}
-                    onClick={() => {
-                      vibrate();
-                      const next = on ? null : o.q;
-                      void setMeal(day, slot, next);
-                      offerUndo(next == null ? t("undo.mealClear") : t("undo.meal"), async () => {
-                        await setMeal(day, slot, meals[slot] ?? null);
-                      });
-                    }}
-                    className={`flex min-h-14 flex-col items-center justify-center rounded-xl press ${on ? o.on : "bg-sunken"}`}
-                  >
-                    <span className={`text-xl leading-none ${on ? "animate-pop" : ""}`} aria-hidden>
-                      {o.emoji}
-                    </span>
-                    <span className="mt-0.5 text-[11px] font-medium text-ink-2">{t(o.label)}</span>
-                  </button>
-                );
-              })}
+          <li key={slot}>
+            <div className="flex items-center gap-2">
+              <span className="w-16 shrink-0 font-medium">{t(SLOT_KEY[slot])}</span>
+              <div className="grid flex-1 grid-cols-3 gap-1.5" role="group" aria-label={t(SLOT_KEY[slot])}>
+                {MEAL_OPTIONS.map((o) => {
+                  const on = meals[slot] === o.q;
+                  return (
+                    <button
+                      key={o.q}
+                      aria-pressed={on}
+                      aria-label={`${t(SLOT_KEY[slot])}: ${t(o.label)}`}
+                      onClick={() => {
+                        vibrate();
+                        const next = on ? null : o.q;
+                        void setMeal(day, slot, next);
+                        offerUndo(next == null ? t("undo.mealClear") : t("undo.meal"), async () => {
+                          await setMeal(day, slot, meals[slot] ?? null);
+                        });
+                      }}
+                      className={`flex min-h-14 flex-col items-center justify-center rounded-xl press ${on ? o.on : "bg-sunken"}`}
+                    >
+                      <span className={`text-xl leading-none ${on ? "animate-pop" : ""}`} aria-hidden>
+                        {o.emoji}
+                      </span>
+                      <span className="mt-0.5 text-[0.6875rem] font-medium text-ink-2">{t(o.label)}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
+            {memory && (
+              <MealName
+                day={day}
+                slot={slot}
+                name={memory.today[slot]?.name ?? null}
+                quality={meals[slot] ?? null}
+                favs={memory.favs}
+                picks={mealPicks(memory.history, memory.favs, slot)}
+              />
+            )}
           </li>
         ))}
       </ul>
       <p className="mt-3 text-sm text-ink-3">{healthy >= 2 ? t("meals.goodDay") : t("meals.hint")}</p>
       <MealPhotos day={day} />
       <div className="mt-5 border-t border-line pt-4">
-        <p className="mb-2 text-[13px] font-semibold text-ink-3">{t("drink.title")}</p>
+        <p className="mb-2 text-[0.8125rem] font-semibold text-ink-3">{t("drink.title")}</p>
         <DrinkButtons today={day} />
       </div>
       <Button className="mt-3 w-full" onClick={onClose}>
         {t("sheet.done")}
       </Button>
     </Sheet>
+  );
+}
+
+/** The name under a meal row: your usual meals as one-tap chips, or what you had. */
+function MealName({
+  day,
+  slot,
+  name,
+  quality,
+  favs,
+  picks,
+}: {
+  day: Day;
+  slot: MealSlot;
+  name: string | null;
+  quality: MealQuality | null;
+  favs: string[];
+  picks: MealPick[];
+}) {
+  const { t } = useI18n();
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState("");
+  const fav = !!name && favs.some((f) => f.toLocaleLowerCase() === name.toLocaleLowerCase());
+  const pick = async (p: MealPick) => {
+    vibrate("tick");
+    setEditing(false);
+    const prev = { name, quality };
+    await setMealName(day, slot, p.name);
+    if (quality == null && p.quality != null) await setMeal(day, slot, p.quality);
+    offerUndo(t("undo.meal"), async () => {
+      await setMealName(day, slot, prev.name);
+      await setMeal(day, slot, prev.quality);
+    });
+  };
+  const save = async () => {
+    setEditing(false);
+    const v = text.trim();
+    if (v === (name ?? "")) return;
+    await setMealName(day, slot, v || null);
+  };
+  const chips = picks.filter((p) => p.name.toLocaleLowerCase() !== name?.toLocaleLowerCase());
+
+  if (editing) {
+    return (
+      <div className="ms-[4.5rem] mt-2">
+        <input
+          autoFocus
+          value={text}
+          maxLength={60}
+          enterKeyHint="done"
+          placeholder={t("meals.namePh")}
+          aria-label={t("meals.what")}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={() => void save()}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+            if (e.key === "Escape") setEditing(false);
+          }}
+          className="min-h-11 w-full rounded-xl border border-line bg-sunken px-3 text-base outline-none focus:border-accent"
+        />
+        {chips.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {chips.map((p) => (
+              <button key={p.name} type="button" className="meal-chip press" onMouseDown={(e) => e.preventDefault()} onClick={() => void pick(p)}>
+                {p.fav && <span aria-hidden>★ </span>}
+                {p.name}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+  if (name) {
+    return (
+      <div className="ms-[4.5rem] mt-2 flex items-center gap-1.5">
+        <button
+          type="button"
+          className="meal-chip meal-chip-on press min-w-0 flex-1 truncate text-start"
+          aria-label={t("meals.rename", { name })}
+          onClick={() => {
+            setText(name);
+            setEditing(true);
+          }}
+        >
+          <span aria-hidden>🍽️ </span>
+          {name}
+        </button>
+        <button
+          type="button"
+          aria-pressed={fav}
+          aria-label={t(fav ? "meals.unfav" : "meals.fav", { name })}
+          className={`press grid size-11 shrink-0 place-items-center rounded-full text-lg ${fav ? "text-gold" : "text-ink-3"}`}
+          onClick={async () => {
+            vibrate("tick");
+            await saveMealFavs(toggleFav(favs, name));
+          }}
+        >
+          <span aria-hidden>{fav ? "★" : "☆"}</span>
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="ms-[4.5rem] mt-2 flex flex-wrap gap-1.5">
+      {chips.slice(0, 3).map((p) => (
+        <button key={p.name} type="button" className="meal-chip press" onClick={() => void pick(p)}>
+          {p.fav && <span aria-hidden>★ </span>}
+          {p.name}
+        </button>
+      ))}
+      <button
+        type="button"
+        className="meal-chip meal-chip-add press"
+        onClick={() => {
+          setText("");
+          setEditing(true);
+        }}
+      >
+        + {chips.length ? t("meals.other") : t("meals.what")}
+      </button>
+    </div>
   );
 }

@@ -48,8 +48,8 @@ export function WatchCard({ today }: { today: Day }) {
         )}
         <div className="tabular min-w-0">
           {day.steps != null && <p className="figure text-3xl leading-none">{steps.toLocaleString("en")}</p>}
-          {day.steps != null && <p className="mt-1 text-[13px] text-ink-3">{t("steps.of", { n: STEP_GOAL.toLocaleString("en") })}</p>}
-          {day.resting != null && <p className="mt-2 text-[15px] font-semibold text-ink-2">❤️ {t("watch.resting", { n: day.resting })}</p>}
+          {day.steps != null && <p className="mt-1 text-[0.8125rem] text-ink-3">{t("steps.of", { n: STEP_GOAL.toLocaleString("en") })}</p>}
+          {day.resting != null && <p className="mt-2 text-[0.9375rem] font-semibold text-ink-2">❤️ {t("watch.resting", { n: day.resting })}</p>}
         </div>
       </div>
     </Card>

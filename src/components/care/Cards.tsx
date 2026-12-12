@@ -142,18 +142,18 @@ export function WindDownCard({ today, left }: { today: Day; left: number }) {
       </CardTitle>
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-2xl bg-sleep-soft p-3">
-          <p className="text-[13px] font-semibold text-ink-3">📵 {t("wind.phone")}</p>
+          <p className="text-[0.8125rem] font-semibold text-ink-3">📵 {t("wind.phone")}</p>
           <p className="figure text-2xl font-extrabold text-sleep tabular">{w.phoneAway}</p>
-          <p className="text-[13px] text-ink-3">{inLabel(w.untilPhone, t)}</p>
+          <p className="text-[0.8125rem] text-ink-3">{inLabel(w.untilPhone, t)}</p>
         </div>
         <div className="rounded-2xl bg-sleep-soft p-3">
-          <p className="text-[13px] font-semibold text-ink-3">🛏️ {t("wind.bed")}</p>
+          <p className="text-[0.8125rem] font-semibold text-ink-3">🛏️ {t("wind.bed")}</p>
           <p className="figure text-2xl font-extrabold text-sleep tabular">{w.bedtime}</p>
-          <p className="text-[13px] text-ink-3">{inLabel(w.untilBed, t)}</p>
+          <p className="text-[0.8125rem] text-ink-3">{inLabel(w.untilBed, t)}</p>
         </div>
       </div>
-      {early && <p className="mt-2 text-[13px] text-ink-3">{t("wind.earlier")}</p>}
-      <div className="mt-3 border-t border-line pt-3 text-[14px]">
+      {early && <p className="mt-2 text-[0.8125rem] text-ink-3">{t("wind.earlier")}</p>}
+      <div className="mt-3 border-t border-line pt-3 text-[0.875rem]">
         {last != null ? (
           <p>
             <span className="text-ink-3">{t("wind.last")} </span>
@@ -176,8 +176,8 @@ export function WindDownCard({ today, left }: { today: Day; left: number }) {
       >
         <span className="text-xl" aria-hidden>🕯️</span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[14px] font-semibold">{t("tint.title")}</span>
-          <span className="block text-[12.5px] text-ink-3">{t("tint.sub")}</span>
+          <span className="block text-[0.875rem] font-semibold">{t("tint.title")}</span>
+          <span className="block text-[0.7812rem] text-ink-3">{t("tint.sub")}</span>
         </span>
         <span className={`care-switch ${prefs.nightTint ? "on" : ""}`} aria-hidden />
       </button>
@@ -206,11 +206,11 @@ export function DrinksCard({ today }: { today: Day }) {
       </CardTitle>
       <div className="flex items-center gap-4">
         <SegRing value={mg / CAFFEINE_DAY_MG} size={104} thickness={10} segments={20} hue={mg > CAFFEINE_DAY_MG ? "var(--rose)" : "var(--warm)"} label={t("drink.ring", { mg })}>
-          <span className="figure text-[22px] leading-none font-extrabold tabular">{mg}</span>
-          <span className="text-[11px] font-semibold text-ink-3">{t("drink.ofMg", { mg: CAFFEINE_DAY_MG })}</span>
+          <span className="figure text-[1.375rem] leading-none font-extrabold tabular">{mg}</span>
+          <span className="text-[0.6875rem] font-semibold text-ink-3">{t("drink.ofMg", { mg: CAFFEINE_DAY_MG })}</span>
         </SegRing>
         <div className="min-w-0 flex-1">
-          <p className="mb-1.5 text-[12px] font-semibold text-ink-3">{t("drink.week")}</p>
+          <p className="mb-1.5 text-[0.75rem] font-semibold text-ink-3">{t("drink.week")}</p>
           <WeekBars days={week} values={weekMg} max={CAFFEINE_DAY_MG} hue="var(--warm)" label={t("drink.week")} />
         </div>
       </div>
@@ -236,7 +236,7 @@ export function DrinkButtons({ today }: { today: Day }) {
     <div>
       <div className="grid grid-cols-4 gap-2">
         {DRINKS.map((d) => (
-          <button key={d} onClick={() => add(d)} className="press flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl bg-warm-soft text-[13px] font-semibold text-warm">
+          <button key={d} onClick={() => add(d)} className="press flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl bg-warm-soft text-[0.8125rem] font-semibold text-warm">
             <span className="text-2xl" aria-hidden>{DRINK_EMOJI[d]}</span>
             {t(`drink.${d}` as Key)}
           </button>
@@ -301,7 +301,7 @@ export function StretchCard({ today }: { today: Day }) {
       {cur ? (
         <div className="space-y-3 text-center">
           <p className="text-5xl" aria-hidden>{cur.emoji}</p>
-          <p className="text-[16px] font-semibold">{t(`stretch.${cur.id}` as Key)}</p>
+          <p className="text-[1rem] font-semibold">{t(`stretch.${cur.id}` as Key)}</p>
           <p className="figure text-4xl font-extrabold text-move tabular">{left}</p>
           <p className="text-sm text-ink-3">{t("stretch.of", { a: (step ?? 0) + 1, b: STRETCHES.length })}</p>
           <Button className="w-full" onClick={next}>{t("stretch.next")}</Button>
@@ -343,11 +343,11 @@ export function MindCard({ today }: { today: Day }) {
       <CardTitle icon="🧠" tone="mind">
         {t("mind.title")}
       </CardTitle>
-      <p className="mb-1.5 text-[13px] font-semibold text-ink-3">{t("energy.week")}</p>
+      <p className="mb-1.5 text-[0.8125rem] font-semibold text-ink-3">{t("energy.week")}</p>
       <WeekBars days={week} values={weekEnergy} max={5} hue="var(--c-mind)" label={t("energy.week")} />
       {jar.length > 0 && (
         <div className="grat-jar mt-4">
-          <p className="mb-2 flex items-center justify-between text-[12px] font-semibold text-ink-3">
+          <p className="mb-2 flex items-center justify-between text-[0.75rem] font-semibold text-ink-3">
             <span>{t("grat.jar")}</span>
             <span className="tabular">{t("grat.count", { n: jar.length })}</span>
           </p>
@@ -355,7 +355,7 @@ export function MindCard({ today }: { today: Day }) {
             {jar.slice(0, 5).map((g, i) => (
               <li key={g.id} className="grat-note" style={{ animationDelay: `${i * 70}ms` }}>
                 <span dir="auto" className="min-w-0 flex-1 truncate">{String(g.data.text)}</span>
-                {g.day && <span className="shrink-0 text-[11px] text-ink-3 tabular">{formatDay(g.day, { day: "numeric", month: "short" })}</span>}
+                {g.day && <span className="shrink-0 text-[0.6875rem] text-ink-3 tabular">{formatDay(g.day, { day: "numeric", month: "short" })}</span>}
               </li>
             ))}
           </ul>
@@ -372,7 +372,7 @@ export function EnergyPicker({ today }: { today: Day }) {
   const level = (energy ?? []).find((e) => e.day === today)?.data.level;
   return (
     <div>
-      <p className="mb-2 text-[13px] font-semibold text-ink-3">{t("energy.title")}</p>
+      <p className="mb-2 text-[0.8125rem] font-semibold text-ink-3">{t("energy.title")}</p>
       <div className="grid grid-cols-5 gap-1.5">
         {ENERGY.map(({ v, e }) => {
           const on = level === v;
@@ -384,7 +384,7 @@ export function EnergyPicker({ today }: { today: Day }) {
                 void putEntry({ id: `energy-${today}`, kind: "energy", day: today, data: { level: v } });
               }}
               aria-pressed={on}
-              className={`press flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl text-[12px] font-semibold ${on ? "bg-mind text-white on-fill" : "bg-mind-soft text-mind"}`}
+              className={`press flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl text-[0.75rem] font-semibold ${on ? "bg-mind text-white on-fill" : "bg-mind-soft text-mind"}`}
             >
               <span className="text-2xl" aria-hidden>{e}</span>
               {t(`energy.${v}` as Key)}
@@ -408,13 +408,13 @@ export function GratitudeField({ today }: { today: Day }) {
   const shown = text ?? String(saved?.data.text ?? "");
   return (
     <div>
-      <p className="mb-2 text-[13px] font-semibold text-ink-3">{t("grat.title")}</p>
+      <p className="mb-2 text-[0.8125rem] font-semibold text-ink-3">{t("grat.title")}</p>
       <textarea dir="auto"
         value={shown}
         onChange={(e) => setText(e.target.value.slice(0, 200))}
         placeholder={t("grat.ph")}
         rows={2}
-        className="w-full resize-none rounded-2xl border border-line bg-sunken p-3 text-[16px] outline-none focus:border-mind"
+        className="w-full resize-none rounded-2xl border border-line bg-sunken p-3 text-[1rem] outline-none focus:border-mind"
       />
       <Button
         variant="soft"
@@ -454,15 +454,15 @@ export function SupplementShelf({ today }: { today: Day }) {
         {t("shelf.title")}
       </CardTitle>
       {!settings.supplementsEnabled ? (
-        <p className="text-[15px] text-ink-2">{t("shelf.off")}</p>
+        <p className="text-[0.9375rem] text-ink-2">{t("shelf.off")}</p>
       ) : supps.length === 0 ? (
-        <p className="text-[15px] text-ink-2">{t("shelf.empty")}</p>
+        <p className="text-[0.9375rem] text-ink-2">{t("shelf.empty")}</p>
       ) : (
         <ul className="space-y-1.5">
           {supps.map((s) => {
             const rest = left(s.id);
             return (
-              <li key={s.id} className="flex items-center gap-2 text-[14px] text-ink-2">
+              <li key={s.id} className="flex items-center gap-2 text-[0.875rem] text-ink-2">
                 <span aria-hidden>{s.emoji}</span>
                 <span className="flex-1"><bdi>{displayName(s.name, lang)}</bdi></span>
                 <span className={`supply-pill tabular ${rest !== null && rest <= LOW ? "supply-low" : ""}`}>
@@ -474,7 +474,7 @@ export function SupplementShelf({ today }: { today: Day }) {
         </ul>
       )}
       {settings.supplementsEnabled && supps.some((s) => (left(s.id) ?? LOW + 1) <= LOW) && (
-        <p className="mt-3 rounded-2xl bg-gold-soft px-3 py-2 text-[13px] leading-snug text-gold">
+        <p className="mt-3 rounded-2xl bg-gold-soft px-3 py-2 text-[0.8125rem] leading-snug text-gold">
           {t("supply.low", {
             names: supps
               .filter((s) => (left(s.id) ?? LOW + 1) <= LOW)
@@ -484,19 +484,19 @@ export function SupplementShelf({ today }: { today: Day }) {
         </p>
       )}
       {settings.supplementsEnabled && supps.length > 0 && (
-        <button className="mt-3 text-[13px] font-semibold text-ink-3" onClick={() => setSupplyOpen(true)}>
+        <button className="mt-3 text-[0.8125rem] font-semibold text-ink-3" onClick={() => setSupplyOpen(true)}>
           📦 {t("supply.open")}
         </button>
       )}
       {settings.supplementsEnabled && supps.some((s) => suppTip(s.name)) && (
         <details className="supp-when mt-3 rounded-2xl bg-sunken px-3 py-2">
-          <summary className="cursor-pointer text-[13px] font-semibold text-ink-2">🕒 {t("suppWhen.title")}</summary>
+          <summary className="cursor-pointer text-[0.8125rem] font-semibold text-ink-2">🕒 {t("suppWhen.title")}</summary>
           <ul className="mt-2 space-y-2 pb-1">
             {supps.map((s) => {
               const tip = suppTip(s.name);
               if (!tip) return null;
               return (
-                <li key={s.id} className="flex gap-2 text-[13.5px] leading-snug">
+                <li key={s.id} className="flex gap-2 text-[0.8438rem] leading-snug">
                   <span aria-hidden>{s.emoji}</span>
                   <span>
                     <span className="font-semibold"><bdi>{displayName(s.name, lang)}</bdi>: </span>
@@ -506,11 +506,11 @@ export function SupplementShelf({ today }: { today: Day }) {
               );
             })}
           </ul>
-          <p className="mt-1 text-[12px] text-ink-3">{t("suppWhen.note")}</p>
+          <p className="mt-1 text-[0.75rem] text-ink-3">{t("suppWhen.note")}</p>
         </details>
       )}
       <Sheet open={supplyOpen} onClose={() => setSupplyOpen(false)} title={t("supply.title")}>
-        <p className="mb-3 text-[14px] leading-snug text-ink-2">{t("supply.lead")}</p>
+        <p className="mb-3 text-[0.875rem] leading-snug text-ink-2">{t("supply.lead")}</p>
         <ul className="space-y-2">
           {supps.map((s) => (
             <SupplyRow key={s.id} name={displayName(s.name, lang)} emoji={s.emoji} id={s.id} today={today} left={left(s.id)} />
@@ -549,7 +549,7 @@ function SupplyRow({ id, name, emoji, today, left }: { id: string; name: string;
         aria-label={t("supply.aria", { name })}
         className="figure w-16 rounded-xl border border-line bg-transparent px-2 py-1 text-center text-lg outline-none focus:border-gold"
       />
-      <span className="w-16 text-[12px] text-ink-3">{t("supply.unit")}</span>
+      <span className="w-16 text-[0.75rem] text-ink-3">{t("supply.unit")}</span>
     </li>
   );
 }

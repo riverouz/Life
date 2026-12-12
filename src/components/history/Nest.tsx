@@ -151,9 +151,9 @@ export function Nest(props: Ins) {
           <span className="text-3xl" aria-hidden>{chosen.emoji}</span>
           <span className="min-w-0 flex-1">
             <span className="block font-bold">{t(`badge.${chosen.id}` as Key)}</span>
-            <span className="block text-[13px] text-ink-2">{t(`badge.${chosen.id}.how` as Key)}</span>
+            <span className="block text-[0.8125rem] text-ink-2">{t(`badge.${chosen.id}.how` as Key)}</span>
           </span>
-          <span className={`figure text-[15px] ${chosen.earned ? "text-gold" : "text-ink-3"}`}>
+          <span className={`figure text-[0.9375rem] ${chosen.earned ? "text-gold" : "text-ink-3"}`}>
             {chosen.earned ? "✓" : `${Number.isInteger(chosen.have) ? chosen.have : chosen.have.toFixed(1)}/${chosen.target}`}
           </span>
         </div>
@@ -194,14 +194,14 @@ export function YearCard(props: Ins) {
         {stats.map((s, i) => (
           <div key={s.k} className="animate-rise text-center" style={{ animationDelay: `${i * 70}ms` }}>
             <dd className="figure gold-text text-[1.7rem] leading-none">{s.v}</dd>
-            <dt className="mt-1 text-[11px] leading-tight font-semibold text-hero-ink/70">{t(s.k)}</dt>
+            <dt className="mt-1 text-[0.6875rem] leading-tight font-semibold text-hero-ink/70">{t(s.k)}</dt>
           </div>
         ))}
       </dl>
       {promise && (
         <p className="newyear-promise mt-4">
-          <span className="block text-[12px] font-semibold opacity-75">{t("ny.yours")}</span>
-          <span className="block text-[15px] font-bold">{quote(promise, lang)}</span>
+          <span className="block text-[0.75rem] font-semibold opacity-75">{t("ny.yours")}</span>
+          <span className="block text-[0.9375rem] font-bold">{quote(promise, lang)}</span>
         </p>
       )}
     </section>

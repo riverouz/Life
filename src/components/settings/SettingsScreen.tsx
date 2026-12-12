@@ -331,7 +331,7 @@ function HabitList({ items, onEdit }: { items: Habit[]; onEdit: (h: Habit) => vo
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold"><bdi>{displayName(h.name, lang)}</bdi></span>
-                {when && <span className="block truncate text-[13px] text-ink-3">{when}</span>}
+                {when && <span className="block truncate text-[0.8125rem] text-ink-3">{when}</span>}
               </span>
               <span className={`plan-time tabular shrink-0 ${at ? "" : "plan-time-off"}`} aria-label={at ? t("plan.pingAt", { time: at }) : t("plan.noPing")}>
                 <Icon name="bell" className="size-3.5" />
@@ -371,7 +371,7 @@ function QuickAdd({ items, existing }: { items: { name: string; emoji: string; k
   if (!left.length) return null;
   return (
     <div className="mt-3">
-      <p className="mb-2 text-[13px] font-semibold text-ink-3">{t("hs.oneTap")}</p>
+      <p className="mb-2 text-[0.8125rem] font-semibold text-ink-3">{t("hs.oneTap")}</p>
       <div className="plan-chips flex flex-wrap gap-2">
         {left.map((s) => (
           <button

@@ -94,6 +94,11 @@ export async function seedDemo(today: Day = todayIn()) {
         const r = rand();
         const quality: MealQuality = r < 0.65 ? "healthy" : r < 0.9 ? "ok" : "bad";
         meals.push({ key: mealKey(day, slot), day, slot, quality, updatedAt: STAMP, dirty: 0 as const });
+        // Names for the last two weeks, so the meal sheet has usual meals to offer.
+        if (i > DAYS - 15) {
+          const list = DEMO_MEALS[slot];
+          entry("mealName", day, { slot, name: list[Math.floor(rand() * list.length)] }, `meal-name|${day}|${slot}`);
+        }
       });
     }
     // Energy, a gratitude line, tea and coffee, journal notes and weekly tape measures.
@@ -149,6 +154,12 @@ export async function seedDemo(today: Day = todayIn()) {
   });
   await updatePrefs((p) => ({ seen: Array.from(new Set([...p.seen, "welcome", "whatsnew-2026-12-11"])) }));
 }
+
+const DEMO_MEALS: Record<MealSlot, string[]> = {
+  breakfast: ["Eggs and bread", "Oats with dates", "Labneh and cucumber"],
+  lunch: ["Chicken and rice", "Lentil soup", "Grilled fish salad"],
+  dinner: ["Yogurt and fruit", "Chicken shawarma plate", "Tuna salad"],
+};
 
 /** True when this page was opened with ?demo=1. */
 export function wantsDemo(search: string) {

@@ -60,7 +60,7 @@ export function WorryBox({ today }: { today: Day }) {
           maxLength={280}
           placeholder={t("worry.ph")}
           aria-label={t("worry.ph")}
-          className="min-h-12 min-w-0 flex-1 rounded-2xl border border-line bg-sunken px-4 text-[15px]"
+          className="min-h-12 min-w-0 flex-1 rounded-2xl border border-line bg-sunken px-4 text-[0.9375rem]"
         />
         <Button onClick={() => void add()} disabled={!text.trim()}>
           {t("worry.lock")}
@@ -70,18 +70,18 @@ export function WorryBox({ today }: { today: Day }) {
       {locked.length > 0 && (
         <div className="worry-lid mt-3 flex items-center gap-3 rounded-2xl px-3 py-3">
           <span className="text-2xl" aria-hidden>🔒</span>
-          <p className="text-[14px] text-ink-2">{t("worry.locked", { n: locked.length })}</p>
+          <p className="text-[0.875rem] text-ink-2">{t("worry.locked", { n: locked.length })}</p>
         </div>
       )}
 
       {ready.length > 0 && (
         <div className="mt-3 space-y-2">
-          <p className="text-[13px] font-semibold text-ink-3">{t("worry.open")}</p>
+          <p className="text-[0.8125rem] font-semibold text-ink-3">{t("worry.open")}</p>
           {ready.slice(0, 5).map((e) => {
             const w = e.data as Worry;
             return (
               <div key={e.id} className={`worry-note rounded-2xl bg-sunken p-3${leaving === e.id ? " worry-gone" : ""}`}>
-                <p dir="auto" className="text-[15px] leading-snug">{w.text}</p>
+                <p dir="auto" className="text-[0.9375rem] leading-snug">{w.text}</p>
                 <div className="mt-2 flex gap-2">
                   <Button className="btn-gold flex-1" onClick={() => letGo(e.id)}>
                     {t("worry.go")}
@@ -128,8 +128,8 @@ export function GroundingCard() {
         </Button>
       ) : done ? (
         <div className="animate-rise text-center">
-          <p className="text-[17px] leading-snug font-bold">{t("ground.done")}</p>
-          <button type="button" className="press mt-2 text-[13px] font-semibold text-ink-3" onClick={() => setStep(-1)}>
+          <p className="text-[1.0625rem] leading-snug font-bold">{t("ground.done")}</p>
+          <button type="button" className="press mt-2 text-[0.8125rem] font-semibold text-ink-3" onClick={() => setStep(-1)}>
             {t("ground.again")}
           </button>
         </div>
@@ -140,10 +140,10 @@ export function GroundingCard() {
               {GROUND[step].n}
             </span>
             <span className="min-w-0">
-              <span className="block text-[17px] leading-snug font-bold">
+              <span className="block text-[1.0625rem] leading-snug font-bold">
                 {GROUND[step].emoji} {t(GROUND[step].key)}
               </span>
-              <span className="mt-1 block text-[12.5px] font-semibold text-ink-3">{t("ground.tap")}</span>
+              <span className="mt-1 block text-[0.7812rem] font-semibold text-ink-3">{t("ground.tap")}</span>
             </span>
           </span>
           <span className="mt-3 flex gap-1" aria-hidden>

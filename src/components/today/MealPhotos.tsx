@@ -17,7 +17,7 @@ function Tile({ slot, photo, onPick }: { slot: MealSlot; photo?: Photo; onPick: 
   return (
     <button onClick={onPick} className="press relative grid aspect-square place-items-center overflow-hidden rounded-2xl border border-dashed border-line bg-sunken">
       {url ? <img src={url} alt="" className="absolute inset-0 size-full object-cover" /> : <span className="text-2xl" aria-hidden>📷</span>}
-      <span className={`absolute inset-x-0 bottom-0 px-1 py-1 text-center text-[11px] font-bold ${url ? "bg-black/55 text-white" : "text-ink-3"}`}>{t(SLOT_KEY[slot])}</span>
+      <span className={`absolute inset-x-0 bottom-0 px-1 py-1 text-center text-[0.6875rem] font-bold ${url ? "bg-black/55 text-white" : "text-ink-3"}`}>{t(SLOT_KEY[slot])}</span>
     </button>
   );
 }
@@ -52,7 +52,7 @@ export function MealPhotos({ day }: { day: Day }) {
       </div>
       {ask && (
         <div className="animate-rise mt-2 flex items-center gap-2 rounded-2xl bg-sunken p-2 ps-3" role="group">
-          <p className="min-w-0 flex-1 text-[13.5px] font-semibold">{t("mealPhoto.replace")}</p>
+          <p className="min-w-0 flex-1 text-[0.8438rem] font-semibold">{t("mealPhoto.replace")}</p>
           <button
             type="button"
             className="press min-h-10 rounded-xl bg-accent px-3 text-sm font-bold on-fill"

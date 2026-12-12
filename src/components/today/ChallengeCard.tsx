@@ -52,7 +52,7 @@ export function ChallengeCard({ today }: { today: Day }) {
           {challenge.emoji}
         </span>
         <div className="min-w-0">
-          <p className="text-[17px] leading-tight font-extrabold">{words.title}</p>
+          <p className="text-[1.0625rem] leading-tight font-extrabold">{words.title}</p>
           <p className="mt-0.5 text-sm text-ink-2">{words.how}</p>
         </div>
       </div>
@@ -61,7 +61,7 @@ export function ChallengeCard({ today }: { today: Day }) {
           const on = done.includes(d);
           return (
             <span key={d} role="listitem" className={`chal-day${on ? " chal-on" : ""}${d === today ? " chal-today" : ""}`} aria-label={`${formatDay(d, { weekday: "long" })}${on ? " ✓" : ""}`}>
-              <span className="text-[11px] font-semibold opacity-75">{formatDay(d, { weekday: "narrow" })}</span>
+              <span className="text-[0.6875rem] font-semibold opacity-75">{formatDay(d, { weekday: "narrow" })}</span>
               <span aria-hidden>{on ? "✓" : "·"}</span>
             </span>
           );

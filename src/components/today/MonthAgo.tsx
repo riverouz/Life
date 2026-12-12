@@ -38,15 +38,15 @@ export function MonthAgoCard({ today }: { today: Day }) {
       <div className="flex items-start gap-3">
         <Falcon mood={r.lostKg ? "proud" : "happy"} size={56} />
         <div className="min-w-0 flex-1">
-          <p className="text-[12px] font-bold tracking-wide text-gold uppercase">{t("ago.kicker", { date: formatDay(r.then, { day: "numeric", month: "long" }) })}</p>
+          <p className="text-[0.75rem] font-bold tracking-wide text-gold uppercase">{t("ago.kicker", { date: formatDay(r.then, { day: "numeric", month: "long" }) })}</p>
           {r.lostKg != null && (
-            <p className="mt-1 text-[16px] leading-snug font-bold">
+            <p className="mt-1 text-[1rem] leading-snug font-bold">
               {t("ago.weight", { then: r.thenKg!.toFixed(1), now: r.nowKg!.toFixed(1), n: r.lostKg.toFixed(1) })}
             </p>
           )}
           {r.note && (
-            <blockquote className="monthago-quote mt-2 text-[14.5px] leading-snug text-ink-2">
-              <span className="block text-[12px] font-semibold text-ink-3">{t("ago.wrote")}</span>
+            <blockquote className="monthago-quote mt-2 text-[0.9062rem] leading-snug text-ink-2">
+              <span className="block text-[0.75rem] font-semibold text-ink-3">{t("ago.wrote")}</span>
               {quote(r.note, lang)}
             </blockquote>
           )}

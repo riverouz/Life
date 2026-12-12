@@ -39,8 +39,8 @@ export function BedtimeNudge({ today, wedding, tz }: { today: Day; wedding: Day;
       <div className="flex items-center gap-3">
         <Falcon mood="sleepy" size={64} />
         <div className="min-w-0 flex-1">
-          <p className="text-[16px] font-bold leading-snug">{t("bed.title", { time: bed })}</p>
-          <p className="mt-1 text-[14px] leading-snug text-white/75">{t("bed.body")}</p>
+          <p className="text-[1rem] font-bold leading-snug">{t("bed.title", { time: bed })}</p>
+          <p className="mt-1 text-[0.875rem] leading-snug text-white/75">{t("bed.body")}</p>
         </div>
       </div>
       <div className="mt-3 flex gap-2">

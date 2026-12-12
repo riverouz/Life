@@ -52,8 +52,8 @@ export function ModesCard() {
                 <span className={`mode-dot ${on ? "on" : ""}`} aria-hidden />
               </span>
               <span className="block text-start">
-                <span className="block text-[15px] leading-tight font-bold">{t(`mode.${f.id}` as Key)}</span>
-                <span className={`block text-[12px] leading-snug ${on ? "text-white/75" : "text-ink-3"}`}>{t(`mode.${f.id}.sub` as Key)}</span>
+                <span className="block text-[0.9375rem] leading-tight font-bold">{t(`mode.${f.id}` as Key)}</span>
+                <span className={`block text-[0.75rem] leading-snug ${on ? "text-white/75" : "text-ink-3"}`}>{t(`mode.${f.id}.sub` as Key)}</span>
               </span>
             </button>
           );
@@ -64,7 +64,7 @@ export function ModesCard() {
             <span className={`mode-dot ${finalOn ? "on" : ""}`} aria-hidden />
           </span>
           <span className="block text-start">
-            <span className="block text-[15px] leading-tight font-bold">{t("mode.final")}</span>
+            <span className="block text-[0.9375rem] leading-tight font-bold">{t("mode.final")}</span>
             <span className="mt-1.5 flex gap-1">
               {(["auto", "on", "off"] as const).map((v) => (
                 <button
@@ -74,7 +74,7 @@ export function ModesCard() {
                     vibrate("tick");
                     void updatePrefs({ finalWeek: v });
                   }}
-                  className={`press flex-1 rounded-lg py-1 text-[11.5px] font-bold ${
+                  className={`press flex-1 rounded-lg py-1 text-[0.7188rem] font-bold ${
                     prefs.finalWeek === v ? "bg-white text-[#1b1305]" : finalOn ? "bg-white/15 text-white" : "bg-sunken text-ink-2"
                   }`}
                 >
@@ -89,7 +89,7 @@ export function ModesCard() {
         <div className="animate-rise mt-3 grid grid-cols-2 gap-2">
           {(["suhoor", "iftar"] as const).map((k) => (
             <label key={k} className="rounded-2xl bg-sunken p-3">
-              <span className="block text-[12px] font-semibold text-ink-3">{t(`mode.${k}` as Key)}</span>
+              <span className="block text-[0.75rem] font-semibold text-ink-3">{t(`mode.${k}` as Key)}</span>
               <input
                 type="time"
                 value={prefs[k]}
@@ -113,7 +113,7 @@ export function ModeChips() {
   return (
     <div className="flex flex-wrap gap-1.5">
       {on.map((f) => (
-        <Link key={f.id} href="/settings" className="glass-chip press rounded-full px-3 py-1 text-[12.5px] font-semibold">
+        <Link key={f.id} href="/settings" className="glass-chip press rounded-full px-3 py-1 text-[0.7812rem] font-semibold">
           {f.emoji} {t(`mode.${f.id}.on` as Key)}
         </Link>
       ))}

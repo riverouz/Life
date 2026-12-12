@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { addDays, daysBetween, formatDay, type Day } from "@/lib/dates";
 import { useCheckins, useEntries, usePrefs, useSets, useSettings, useWeights } from "@/lib/hooks";
 import { drawReportCard, shareBlob } from "@/lib/shareCard";
@@ -11,9 +11,12 @@ import type { Key } from "@/lib/i18n";
 import { workoutDays } from "@/lib/workouts";
 import { useI18n } from "@/lib/useI18n";
 import { Card, CardTitle } from "../ui";
+import { WeekStory } from "./WeekStory";
 
-/** Saturday to Friday at a glance. Shown on Today on Fridays and always in Care. */
-export function WeeklyReport({ today }: { today: Day }) {
+export type ReportRow = [emoji: string, label: string, value: string];
+
+/** The week's numbers, Saturday to Friday, shared by the card and the story. */
+export function useWeek(today: Day) {
   const { t, lang } = useI18n();
   const prefs = usePrefs();
   const settings = useSettings();
@@ -41,7 +44,7 @@ export function WeeklyReport({ today }: { today: Day }) {
   if (!r) return null;
   const focus = weekFocus(r);
   const none = t("report.none");
-  const rows: [string, string, string][] = [
+  const rows: ReportRow[] = [
     ["😴", t("report.sleep"), r.sleepAvg != null ? t("report.sleepVal", { avg: r.sleepAvg, score: r.sleepScore ?? 0 }) : none],
     ["💧", t("report.water"), t("report.waterVal", { n: r.waterDays })],
     ["🏋️", t("report.workouts"), String(r.workouts)],
@@ -51,6 +54,31 @@ export function WeeklyReport({ today }: { today: Day }) {
   ];
   const danceMin = (dance ?? []).reduce((n, d) => (d.day && d.day >= start && d.day <= addDays(start, 6) ? n + (Number(d.data.min) || 0) : n), 0);
   if (danceMin > 0) rows.push(["💃", t("dance.title"), t("dance.weekVal", { n: danceMin })]);
+  const span = `${formatDay(start, { day: "numeric", month: "short" })} – ${formatDay(addDays(start, 6), { day: "numeric", month: "short" })}`;
+  const left = settings ? daysBetween(today, settings.weddingDate) : -1;
+  const name = prefs.falconName.trim() || t("falcon.name");
+  const share = async () => {
+    const blob = await drawReportCard({
+      title: t("report.shareTitle"),
+      sub: span,
+      rows: rows.map(([e, label, val]) => [e, label, val]),
+      line: left > 0 ? t("report.shareLine", { name, n: left }) : name,
+      rtl: lang === "ar",
+    });
+    const res = blob ? await shareBlob(blob, "week.png") : "failed";
+    if (res === "saved") toast("🖼️", t("share.saved"));
+    else if (res === "failed") toast("⚠️", t("share.failed"));
+  };
+  return { r, rows, focus, start, span, left, name, share, workoutGoal: settings?.workoutGoalDays ?? 3 };
+}
+
+/** Saturday to Friday at a glance, in Journey. Plays as a short story too. */
+export function WeeklyReport({ today }: { today: Day }) {
+  const { t } = useI18n();
+  const week = useWeek(today);
+  const [story, setStory] = useState(false);
+  if (!week) return null;
+  const { rows, focus, share } = week;
   return (
     <Card>
       <CardTitle icon="📊" tone="accent">
@@ -59,36 +87,24 @@ export function WeeklyReport({ today }: { today: Day }) {
       <div className="divide-y divide-line">
         {/* Sleep, water and workouts already sit in the week card above; the shared picture keeps them. */}
         {rows.slice(3).map(([e, label, val]) => (
-          <div key={label} className="flex items-center justify-between gap-3 py-2.5 text-[15px]">
+          <div key={label} className="flex items-center justify-between gap-3 py-2.5 text-[0.9375rem]">
             <span className="flex items-center gap-2.5 text-ink-2"><span aria-hidden>{e}</span>{label}</span>
             <span className="tabular font-bold">{val}</span>
           </div>
         ))}
       </div>
       <div className="mt-2 flex items-end justify-between gap-3">
-        <p className="text-[13px] text-ink-3">{t(focus ? (`report.next.${focus}` as Key) : "report.note")}</p>
-        <button
-          type="button"
-          className="press shrink-0 rounded-full border border-line px-3 py-1.5 text-[13px] font-bold"
-          onClick={async () => {
-            const span = `${formatDay(start, { day: "numeric", month: "short" })} – ${formatDay(addDays(start, 6), { day: "numeric", month: "short" })}`;
-            const left = settings ? daysBetween(today, settings.weddingDate) : -1;
-            const name = prefs.falconName.trim() || t("falcon.name");
-            const blob = await drawReportCard({
-              title: t("report.shareTitle"),
-              sub: span,
-              rows: rows.map(([e, label, val]) => [e, label, val]),
-              line: left > 0 ? t("report.shareLine", { name, n: left }) : name,
-              rtl: lang === "ar",
-            });
-            const res = blob ? await shareBlob(blob, "week.png") : "failed";
-            if (res === "saved") toast("🖼️", t("share.saved"));
-            else if (res === "failed") toast("⚠️", t("share.failed"));
-          }}
-        >
-          ↗ {t("share.btn")}
-        </button>
+        <p className="text-[0.8125rem] text-ink-3">{t(focus ? (`report.next.${focus}` as Key) : "report.note")}</p>
+        <div className="flex shrink-0 gap-1.5">
+          <button type="button" className="press min-h-10 rounded-full bg-accent px-3.5 text-[0.8125rem] font-bold on-fill" onClick={() => setStory(true)}>
+            ▶ {t("story.play")}
+          </button>
+          <button type="button" className="press min-h-10 rounded-full border border-line px-3 text-[0.8125rem] font-bold" onClick={() => void share()}>
+            ↗ {t("share.btn")}
+          </button>
+        </div>
       </div>
+      <WeekStory open={story} onClose={() => setStory(false)} today={today} />
     </Card>
   );
 }

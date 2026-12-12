@@ -268,7 +268,7 @@ export function JourneyScreen() {
           </Card>
           <Card>
             <CardTitle>{sel === today ? t("hist.today") : formatDay(sel, { weekday: "long", day: "numeric", month: "long" })}</CardTitle>
-            {notes?.get(sel) && <p className="mb-2 text-[15px]">{notes.get(sel)}</p>}
+            {notes?.get(sel) && <p className="mb-2 text-[0.9375rem]">{notes.get(sel)}</p>}
             {selHabits.length === 0 ? (
               notes?.get(sel) ? null : <p className="text-ink-2">{t("hist.nothing")}</p>
             ) : (

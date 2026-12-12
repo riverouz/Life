@@ -62,7 +62,7 @@ export function Craving({ today }: { today: Day }) {
       <Sheet open={open} onClose={() => setOpen(false)} title={t("crave.title")}>
         {done ? (
           <div className="space-y-4 text-center">
-            <p className="text-[17px] font-semibold">{t(done === "won" ? "crave.wonMsg" : "crave.ateMsg")}</p>
+            <p className="text-[1.0625rem] font-semibold">{t(done === "won" ? "crave.wonMsg" : "crave.ateMsg")}</p>
             <Button className="w-full" onClick={() => setOpen(false)}>
               {t("crave.skip")}
             </Button>
@@ -73,8 +73,8 @@ export function Craving({ today }: { today: Day }) {
             <div className="h-2 overflow-hidden rounded-full bg-sunken">
               <div className="h-full rounded-full bg-food transition-[width] duration-1000 ease-linear" style={{ width: `${((WAIT - secs) / WAIT) * 100}%` }} />
             </div>
-            <p className="text-center text-[16px] leading-relaxed text-ink-2">{t("crave.wait")}</p>
-            <p className="rounded-2xl bg-food-soft p-3 text-center text-[15px] font-semibold text-food">{t(talk)}</p>
+            <p className="text-center text-[1rem] leading-relaxed text-ink-2">{t("crave.wait")}</p>
+            <p className="rounded-2xl bg-food-soft p-3 text-center text-[0.9375rem] font-semibold text-food">{t(talk)}</p>
             <button
               disabled={drank}
               onClick={() => {

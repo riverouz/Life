@@ -51,7 +51,7 @@ export function SoundsCard() {
               <span className="text-2xl" aria-hidden>
                 {s.emoji}
               </span>
-              <span className="text-[12px] font-bold">{t(`snd.${s.id}` as Key)}</span>
+              <span className="text-[0.75rem] font-bold">{t(`snd.${s.id}` as Key)}</span>
               {on && (
                 <span className="sound-bars" aria-hidden>
                   <i />
@@ -85,7 +85,7 @@ export function SoundsCard() {
           </button>
         )}
       </div>
-      <p className="mt-2 text-[13px] text-ink-3">{failed ? t("snd.fail") : t("snd.hint")}</p>
+      <p className="mt-2 text-[0.8125rem] text-ink-3">{failed ? t("snd.fail") : t("snd.hint")}</p>
     </Card>
   );
 }

@@ -62,9 +62,9 @@ export function SpeechCard({ today }: { today: Day }) {
             rows={8}
             autoFocus
             placeholder={t("sp.ph")}
-            className="w-full resize-none rounded-2xl border border-line bg-sunken p-3 text-[16px] leading-relaxed outline-none focus:border-gold"
+            className="w-full resize-none rounded-2xl border border-line bg-sunken p-3 text-[1rem] leading-relaxed outline-none focus:border-gold"
           />
-          <p className="mt-1 text-[12px] text-ink-3 tabular">
+          <p className="mt-1 text-[0.75rem] text-ink-3 tabular">
             {t("sp.live", { w: wordCount(draft), time: clock(readingSeconds(draft)) })}
           </p>
           <div className="mt-2 flex gap-2">
@@ -78,7 +78,7 @@ export function SpeechCard({ today }: { today: Day }) {
         </>
       ) : !text ? (
         <div className="flex items-center gap-3">
-          <p className="min-w-0 flex-1 text-[14px] leading-snug text-ink-2">{t("sp.empty")}</p>
+          <p className="min-w-0 flex-1 text-[0.875rem] leading-snug text-ink-2">{t("sp.empty")}</p>
           <Button className="btn-gold shrink-0" onClick={startEdit}>
             ✍️ {t("sp.write")}
           </Button>
@@ -87,22 +87,22 @@ export function SpeechCard({ today }: { today: Day }) {
         <>
           <div className="sp-stats grid grid-cols-3 gap-2 text-center">
             <div className="rounded-2xl bg-sunken p-3">
-              <p className="text-[11px] text-ink-3">{t("sp.reads")}</p>
+              <p className="text-[0.6875rem] text-ink-3">{t("sp.reads")}</p>
               <p className="text-xl font-bold tabular">{clock(est)}</p>
             </div>
             <div className="rounded-2xl bg-sunken p-3">
-              <p className="text-[11px] text-ink-3">{t("sp.runs")}</p>
+              <p className="text-[0.6875rem] text-ink-3">{t("sp.runs")}</p>
               <p className="text-xl font-bold tabular">{sum.count}</p>
             </div>
             <div className="rounded-2xl bg-sunken p-3">
-              <p className="text-[11px] text-ink-3">{t("sp.last")}</p>
+              <p className="text-[0.6875rem] text-ink-3">{t("sp.last")}</p>
               <p className="text-xl font-bold tabular">{sum.count ? clock(sum.last) : "–"}</p>
             </div>
           </div>
-          <p className={`mt-3 text-[13px] leading-snug ${fit === "good" ? "text-ink-2" : "text-gold"}`}>
+          <p className={`mt-3 text-[0.8125rem] leading-snug ${fit === "good" ? "text-ink-2" : "text-gold"}`}>
             {sum.ready ? t("sp.ready") : t(`sp.fit.${fit}` as const)}
           </p>
-          {pace && pace !== "good" && <p className="mt-1 text-[13px] leading-snug text-ink-2">{t(`sp.pace.${pace}` as const)}</p>}
+          {pace && pace !== "good" && <p className="mt-1 text-[0.8125rem] leading-snug text-ink-2">{t(`sp.pace.${pace}` as const)}</p>}
           <div className="mt-3 flex gap-2">
             <Button variant="soft" className="flex-1" onClick={startEdit}>
               ✏️ {t("sp.edit")}
@@ -144,12 +144,12 @@ function Prompter({ text, target, onDone }: { text: string; target: number; onDo
   return (
     <div>
       <div className="sp-prompter max-h-[48vh] overflow-y-auto rounded-2xl bg-sunken p-4">
-        <p className="text-[20px] leading-[1.7] font-medium whitespace-pre-wrap">{text}</p>
+        <p className="text-[1.25rem] leading-[1.7] font-medium whitespace-pre-wrap">{text}</p>
       </div>
       <div className="mt-4 flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className={`text-3xl font-bold tabular ${over ? "text-gold" : ""}`}>{clock(secs)}</p>
-          <p className="text-[12px] text-ink-3 tabular">{t("sp.aim", { time: clock(target) })}</p>
+          <p className="text-[0.75rem] text-ink-3 tabular">{t("sp.aim", { time: clock(target) })}</p>
         </div>
         {running ? (
           <Button className="btn-gold shrink-0" onClick={() => onDone(secs)}>

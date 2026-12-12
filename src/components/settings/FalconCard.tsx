@@ -47,11 +47,11 @@ export function FalconCard() {
         >
           <Falcon mood={MOODS[i]} outfit={falconOutfit(left)} size={96} hop={hop} hat={prefs.accessory} />
         </button>
-        <p key={name} className="bubble min-w-0 flex-1 text-[14.5px] leading-snug font-semibold">
+        <p key={name} className="bubble min-w-0 flex-1 text-[0.9062rem] leading-snug font-semibold">
           {t("fal.hi", { name })}
         </p>
       </div>
-      <p className="mt-4 mb-1.5 text-[13px] font-semibold text-ink-3">{t("hat.title")}</p>
+      <p className="mt-4 mb-1.5 text-[0.8125rem] font-semibold text-ink-3">{t("hat.title")}</p>
       <div className="grid grid-cols-4 gap-2">
         {ACCESSORIES.map((a) => {
           const need = ACCESSORY_DAYS[a];
@@ -71,13 +71,13 @@ export function FalconCard() {
               className={`hat-tile press${on ? " hat-on" : ""}${open ? "" : " hat-locked"}`}
             >
               <Falcon mood="idle" size={44} hat={a} />
-              <span className="text-[11px] font-bold">{open ? t(`hat.${a}` as Key) : t("hat.lock", { n: need - active })}</span>
+              <span className="text-[0.6875rem] font-bold">{open ? t(`hat.${a}` as Key) : t("hat.lock", { n: need - active })}</span>
             </button>
           );
         })}
       </div>
       <label className="mt-4 block">
-        <span className="mb-1 block text-[13px] font-semibold text-ink-3">{t("fal.name")}</span>
+        <span className="mb-1 block text-[0.8125rem] font-semibold text-ink-3">{t("fal.name")}</span>
         <input dir="auto"
           value={draft ?? prefs.falconName}
           onChange={(e) => setDraft(e.target.value.slice(0, 20))}
@@ -87,11 +87,11 @@ export function FalconCard() {
             setDraft(null);
           }}
           placeholder={t("falcon.name")}
-          className="min-h-12 w-full rounded-xl border border-line bg-sunken px-3 text-[16px] font-semibold"
+          className="min-h-12 w-full rounded-xl border border-line bg-sunken px-3 text-[1rem] font-semibold"
         />
       </label>
       <label className="mt-3 block">
-        <span className="mb-1 block text-[13px] font-semibold text-ink-3">{t("fal.myName")}</span>
+        <span className="mb-1 block text-[0.8125rem] font-semibold text-ink-3">{t("fal.myName")}</span>
         <input dir="auto"
           value={mine ?? prefs.myName}
           onChange={(e) => setMine(e.target.value.slice(0, 24))}
@@ -102,12 +102,12 @@ export function FalconCard() {
           }}
           placeholder={t("fal.myNamePh")}
           autoComplete="given-name"
-          className="min-h-12 w-full rounded-xl border border-line bg-sunken px-3 text-[16px] font-semibold"
+          className="min-h-12 w-full rounded-xl border border-line bg-sunken px-3 text-[1rem] font-semibold"
         />
       </label>
       <button
         type="button"
-        className="press mt-3 text-[13.5px] font-semibold text-gold"
+        className="press mt-3 text-[0.8438rem] font-semibold text-gold"
         onClick={async () => {
           vibrate("tap");
           await updatePrefs((p) => ({ seen: p.seen.filter((s) => s !== "welcome") }));

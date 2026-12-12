@@ -43,13 +43,13 @@ export function SleepChart({ today }: { today: Day }) {
           })}
         </div>
       </div>
-      <div className="mt-1.5 flex justify-between text-[11px] text-ink-3">
+      <div className="mt-1.5 flex justify-between text-[0.6875rem] text-ink-3">
         <span>{formatDay(days[0], { day: "numeric", month: "short" })}</span>
         <span>{t("sc.band")}</span>
         <span>{formatDay(today, { day: "numeric", month: "short" })}</span>
       </div>
       {link && Math.abs(link.diff) >= 0.3 && (
-        <p className="mt-3 rounded-2xl bg-sleep-soft p-3 text-[14px] leading-snug">
+        <p className="mt-3 rounded-2xl bg-sleep-soft p-3 text-[0.875rem] leading-snug">
           {link.diff > 0 ? t("sc.link", { full: link.full, short: link.short }) : t("sc.linkFlat", { full: link.full, short: link.short })}
         </p>
       )}

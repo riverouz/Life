@@ -21,9 +21,9 @@ export default function ScreenError({ error, retry }: { error: unknown; retry: (
         <Falcon mood="worried" size={128} />
       </Safe>
       <h1 className="figure mt-3 text-2xl font-extrabold tracking-tight">{t(lang, "err.title")}</h1>
-      <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-ink-2">{t(lang, "err.body")}</p>
+      <p className="mt-2 max-w-xs text-[0.9375rem] leading-relaxed text-ink-2">{t(lang, "err.body")}</p>
       {/* The cause in small print, so a screenshot tells us what broke. */}
-      <p className="mt-3 max-w-xs text-[11px] break-words text-ink-3" dir="ltr">{describe(error)} · {BUILD}</p>
+      <p className="mt-3 max-w-xs text-[0.6875rem] break-words text-ink-3" dir="ltr">{describe(error)} · {BUILD}</p>
       <div className="mt-6 flex w-full max-w-xs flex-col gap-2">
         <button onClick={() => retry()} className="press min-h-12 rounded-2xl bg-accent px-5 font-bold on-fill">
           {t(lang, "err.retry")}

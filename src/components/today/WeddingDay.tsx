@@ -28,7 +28,7 @@ export function WeddingDayCard({ tz }: { tz: string }) {
         {t("wd.title")}
       </CardTitle>
       {sorted.length === 0 ? (
-        <p className="text-[15px] text-ink-2">{t("wd.empty")}</p>
+        <p className="text-[0.9375rem] text-ink-2">{t("wd.empty")}</p>
       ) : (
         <ol className="relative ms-3 border-s-2 border-gold/40 ps-5">
           {sorted.map((it, i) => {
@@ -41,10 +41,10 @@ export function WeddingDayCard({ tz }: { tz: string }) {
                   aria-hidden
                 />
                 <div className="flex items-baseline gap-3">
-                  <span className="figure w-12 shrink-0 text-[15px] text-gold tabular" dir="ltr">{it.time}</span>
-                  <span className={`min-w-0 flex-1 text-[15px] ${on ? "font-extrabold" : "font-semibold"} ${past ? "line-through" : ""}`}>{it.label}</span>
+                  <span className="figure w-12 shrink-0 text-[0.9375rem] text-gold tabular" dir="ltr">{it.time}</span>
+                  <span className={`min-w-0 flex-1 text-[0.9375rem] ${on ? "font-extrabold" : "font-semibold"} ${past ? "line-through" : ""}`}>{it.label}</span>
                   {(on || i === next) && (
-                    <span className={`chip shrink-0 text-[11px] ${on ? "bg-gold on-fill" : "bg-sunken text-ink-2"}`}>{on ? t("wd.now") : t("wd.next")}</span>
+                    <span className={`chip shrink-0 text-[0.6875rem] ${on ? "bg-gold on-fill" : "bg-sunken text-ink-2"}`}>{on ? t("wd.now") : t("wd.next")}</span>
                   )}
                 </div>
               </li>

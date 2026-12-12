@@ -33,10 +33,10 @@ export function ReminderRows() {
               className="press flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2 text-start"
             >
               <span className="min-w-0">
-                <span className="block text-[15px] font-semibold">
+                <span className="block text-[0.9375rem] font-semibold">
                   <span aria-hidden>{r.e}</span> {r.label}
                 </span>
-                {prefs.notify[r.key] && <span className="block text-[13px] text-ink-3">{r.sub}</span>}
+                {prefs.notify[r.key] && <span className="block text-[0.8125rem] text-ink-3">{r.sub}</span>}
               </span>
               <span className={`h-7 w-12 shrink-0 rounded-full p-0.5 transition-colors ${prefs.notify[r.key] ? "bg-accent" : "bg-line"}`}>
                 <span className={`block size-6 rounded-full bg-white shadow transition-transform ${prefs.notify[r.key] ? "translate-x-5 rtl:-translate-x-5" : ""}`} />
@@ -50,7 +50,7 @@ export function ReminderRows() {
                     type="button"
                     aria-pressed={prefs.notify.waterEveryMin === m}
                     onClick={() => void updatePrefs((p) => ({ notify: { ...p.notify, waterEveryMin: m } }))}
-                    className={`press min-h-9 flex-1 rounded-full text-[13px] font-semibold ${prefs.notify.waterEveryMin === m ? "bg-accent text-accent-ink" : "bg-card text-ink-2"}`}
+                    className={`press min-h-9 flex-1 rounded-full text-[0.8125rem] font-semibold ${prefs.notify.waterEveryMin === m ? "bg-accent text-accent-ink" : "bg-card text-ink-2"}`}
                   >
                     {t("rem.everyH", { n: m / 60 })}
                   </button>
@@ -60,7 +60,7 @@ export function ReminderRows() {
           </div>
         ))}
       </div>
-      <p className="mt-2 text-[13px] text-ink-3">{t("rem.itemsNote")}</p>
+      <p className="mt-2 text-[0.8125rem] text-ink-3">{t("rem.itemsNote")}</p>
       {perm === "denied" && <p className="mt-2 text-sm text-warm">{t("rem.blocked")}</p>}
     </>
   );

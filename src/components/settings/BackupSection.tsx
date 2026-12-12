@@ -2,7 +2,7 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { useRef, useState } from "react";
-import { backupFileName, exportBackup, importBackup, lastBackupAt } from "@/lib/backup";
+import { importBackup, lastBackupAt, saveBackupFile } from "@/lib/backup";
 import { daysBetween, formatDay, todayIn } from "@/lib/dates";
 import { useSyncState } from "@/lib/syncStatus";
 import { useI18n } from "@/lib/useI18n";
@@ -23,22 +23,7 @@ export function BackupSection() {
     setBusy(true);
     setMsg(null);
     try {
-      const data = await exportBackup();
-      const name = backupFileName(today);
-      const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
-      const f = new File([blob], name, { type: "application/json" });
-      // Phones: the share sheet (save to Files, iCloud, send to yourself). Desktop: a download.
-      if (navigator.canShare?.({ files: [f] })) {
-        await navigator.share({ files: [f], title: t("data.share") }).catch((e: unknown) => {
-          if (e instanceof DOMException && e.name === "AbortError") return;
-          throw e;
-        });
-      } else {
-        const url = URL.createObjectURL(blob);
-        const a = Object.assign(document.createElement("a"), { href: url, download: name });
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }
+      await saveBackupFile(today, t("data.share"));
       setMsg({ ok: true, text: t("data.ready") });
     } catch (e) {
       console.error(e);

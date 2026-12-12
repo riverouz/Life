@@ -25,11 +25,11 @@ export function TodayTop({ greeting, today, left, wedding, falconName }: { greet
         <Falcon size={46} mood="happy" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-medium text-ink-3">
+        <p className="truncate text-[0.8125rem] font-medium text-ink-3">
           {formatDay(today, { weekday: "long", day: "numeric", month: "long" })}
           {hijri && <span> · {hijri}</span>}
         </p>
-        <h1 className="truncate text-[22px] font-extrabold tracking-tight text-ink">{greeting}</h1>
+        <h1 className="truncate text-[1.375rem] font-extrabold tracking-tight text-ink">{greeting}</h1>
       </div>
       {left > 0 && (
         <button
@@ -81,11 +81,11 @@ export function ProgressCard({ done, total }: { done: number; total: number }) {
             </span>
           ) : (
             <>
-              <span className="figure tabular text-[30px] leading-none font-extrabold text-ink">
+              <span className="figure tabular text-[1.875rem] leading-none font-extrabold text-ink">
                 <CountUp value={pct} />
-                <span className="text-[16px] text-ink-3">%</span>
+                <span className="text-[1rem] text-ink-3">%</span>
               </span>
-              <span className="mt-1 text-[11px] font-semibold text-ink-3">{t("clean.complete")}</span>
+              <span className="mt-1 text-[0.6875rem] font-semibold text-ink-3">{t("clean.complete")}</span>
             </>
           )}
         </SegRing>
@@ -93,8 +93,8 @@ export function ProgressCard({ done, total }: { done: number; total: number }) {
       </span>
       <div className="min-w-0 flex-1 space-y-3">
         <div>
-          <p className="text-[13px] font-semibold text-ink-3">{t("clean.today")}</p>
-          <p className="text-[17px] font-bold text-ink">{total === 0 ? t("clean.allDone") : done === total ? t("clean.allDone") : t("clean.of", { n: done, total })}</p>
+          <p className="text-[0.8125rem] font-semibold text-ink-3">{t("clean.today")}</p>
+          <p className="text-[1.0625rem] font-bold text-ink">{total === 0 ? t("clean.allDone") : done === total ? t("clean.allDone") : t("clean.of", { n: done, total })}</p>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <Legend hue={complete ? "var(--c-food)" : "var(--accent)"} label={t("clean.done")} value={done} />
@@ -109,8 +109,8 @@ function Legend({ hue, label, value }: { hue: string; label: string; value: numb
   return (
     <div className="flex items-center gap-2">
       <i className="size-2.5 shrink-0 rounded-full" style={{ background: hue }} />
-      <span className="text-[12px] text-ink-3">{label}</span>
-      <span className="figure tabular ms-auto text-[15px] font-bold text-ink">{value}</span>
+      <span className="text-[0.75rem] text-ink-3">{label}</span>
+      <span className="figure tabular ms-auto text-[0.9375rem] font-bold text-ink">{value}</span>
     </div>
   );
 }
@@ -176,9 +176,9 @@ export function TaskList({ items, hour }: { items: TodoItem[]; hour: number }) {
   return (
     <section id="todo" className="card px-4 pt-3 pb-1" aria-label={t("clean.list")}>
       <header className="flex items-baseline justify-between pb-1">
-        <h2 className="text-[17px] font-bold text-ink">{t("clean.list")}</h2>
+        <h2 className="text-[1.0625rem] font-bold text-ink">{t("clean.list")}</h2>
       </header>
-      {open.length === 0 && <p className="py-4 text-[14px] font-semibold text-ink-2">{t("clean.allDone")}</p>}
+      {open.length === 0 && <p className="py-4 text-[0.875rem] font-semibold text-ink-2">{t("clean.allDone")}</p>}
       {[...open, ...(openDone ? finished : [])].map((item, idx) => {
         const hue = item.kind === "habit" ? (habitHue.get(item.key) ?? HABIT_HUES[0]) : KIND_HUE[item.kind];
         const isDone = item.done || item.flash;
@@ -202,12 +202,12 @@ export function TaskList({ items, hour }: { items: TodoItem[]; hour: number }) {
         };
         return (
           <div key={item.key} className={`task ${isDone && !item.counter ? "task-done" : ""} ${item.flash ? "task-flash" : ""} ${idx === open.length ? "task-first-done" : ""}`} style={{ "--hue": hue } as CSSProperties}>
-            <span className="ico ico-soft size-10 text-[18px]" aria-hidden>
+            <span className="ico ico-soft size-10 text-[1.125rem]" aria-hidden>
               {item.kind === "habit" || item.kind === "supp" ? <span>{item.emoji}</span> : <Icon name={KIND_ICON[item.kind]} className="size-5" />}
             </span>
             <button type="button" className="min-w-0 flex-1 text-start" onClick={(e) => tap(e.currentTarget)}>
-              <span className="task-title block truncate text-[15px] font-semibold text-ink">{item.title}</span>
-              {item.sub && <span className="block truncate text-[12px] text-ink-3">{item.sub}</span>}
+              <span className="task-title block truncate text-[0.9375rem] font-semibold text-ink">{item.title}</span>
+              {item.sub && <span className="block truncate text-[0.75rem] text-ink-3">{item.sub}</span>}
               {item.counter?.frac != null && (
                 <span className="bar mt-1.5 block max-w-40" style={{ "--bar": hue } as CSSProperties}>
                   <i style={{ "--v": String(Math.min(1, Math.max(0, item.counter.frac))) } as CSSProperties} />
@@ -215,7 +215,7 @@ export function TaskList({ items, hour }: { items: TodoItem[]; hour: number }) {
               )}
             </button>
             {item.side && !item.done && (
-              <button type="button" className="press rounded-full bg-sunken px-3 py-1.5 text-[12px] font-semibold text-ink-2" onClick={item.side.onTap}>
+              <button type="button" className="press rounded-full bg-sunken px-3 py-1.5 text-[0.75rem] font-semibold text-ink-2" onClick={item.side.onTap}>
                 {item.side.label}
               </button>
             )}

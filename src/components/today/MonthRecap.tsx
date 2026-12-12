@@ -56,8 +56,8 @@ export function MonthRecapCard({ today }: { today: Day }) {
       <div className="flex items-start gap-3">
         <Falcon mood={lost ? "proud" : "happy"} size={56} />
         <div className="min-w-0 flex-1">
-          <p className="text-[12px] font-bold tracking-wide text-gold uppercase">{t("recap.kicker", { month })}</p>
-          <p className="mt-1 text-[16px] leading-snug font-bold">
+          <p className="text-[0.75rem] font-bold tracking-wide text-gold uppercase">{t("recap.kicker", { month })}</p>
+          <p className="mt-1 text-[1rem] leading-snug font-bold">
             {lost ? t("recap.lost", { n: Math.abs(r.weightDelta!), month }) : t("recap.fresh", { month: formatDay(addDays(span.start, span.length), { month: "long" }) })}
           </p>
         </div>
@@ -68,7 +68,7 @@ export function MonthRecapCard({ today }: { today: Day }) {
       <div className="mt-3 grid grid-cols-2 gap-2">
         {stats.map(([e, label, val]) => (
           <div key={label} className="rounded-2xl bg-sunken p-3">
-            <p className="text-[12.5px] font-semibold text-ink-3"><span aria-hidden>{e}</span> {label}</p>
+            <p className="text-[0.7812rem] font-semibold text-ink-3"><span aria-hidden>{e}</span> {label}</p>
             <p className="figure tabular mt-0.5 text-xl font-extrabold">{val}</p>
           </div>
         ))}

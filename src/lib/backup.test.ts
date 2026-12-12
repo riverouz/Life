@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { addMachine, addSet, ensureSeed, logWeight, setDayNote, setMood, SEED_IDS, toggleHabit } from "./actions";
-import { exportBackup, importBackup, lastBackupAt } from "./backup";
+import { backupDue, exportBackup, importBackup, lastBackupAt } from "./backup";
 import { db } from "./db";
 
 const T = "2026-12-09";
@@ -70,5 +70,22 @@ describe("backup photos", () => {
     const r = await importBackup({ app: "life", version: 1, exportedAt: "", tables: {}, photos: [{ id: "x", kind: "progress", day: T, tag: "front", at: "", type: "text/html", data: "PGI+" }] });
     expect(r.invalid).toBe(1);
     expect(await db.photos.count()).toBe(0);
+  });
+});
+
+
+describe("backupDue", () => {
+  const base = { startDay: "2026-11-01", snoozedUntil: null, synced: false };
+  it("asks 30 days after the last backup", () => {
+    expect(backupDue({ ...base, lastDay: "2026-11-20", today: "2026-12-19" })).toBe(false);
+    expect(backupDue({ ...base, lastDay: "2026-11-20", today: "2026-12-20" })).toBe(true);
+  });
+  it("counts from the start when there's never been one", () => {
+    expect(backupDue({ ...base, lastDay: null, today: "2026-12-01" })).toBe(true);
+    expect(backupDue({ ...base, lastDay: null, today: "2026-11-15" })).toBe(false);
+  });
+  it("waits after a later, and never asks when synced", () => {
+    expect(backupDue({ ...base, lastDay: null, today: "2026-12-05", snoozedUntil: "2026-12-08" })).toBe(false);
+    expect(backupDue({ ...base, lastDay: null, today: "2026-12-05", synced: true })).toBe(false);
   });
 });

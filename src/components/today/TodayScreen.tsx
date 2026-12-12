@@ -26,6 +26,8 @@ import { BedtimeNudge } from "./BedtimeNudge";
 import { TomorrowCard } from "./TomorrowCard";
 import { HeavyDaysCard } from "./HeavyDays";
 import { WHATS_NEW_ID, WhatsNew } from "./WhatsNew";
+import { FridayStory } from "../care/WeekStory";
+import { BackupNudge } from "./BackupNudge";
 import { Card, CardTitle, Skeleton } from "../ui";
 
 const TONE: Record<HabitStats["status"], Tone> = {
@@ -397,6 +399,7 @@ export function TodayScreen() {
       {welcome && <Welcome settings={settings} prefs={prefs} today={today} />}
       {/* A milestone waits for the welcome and the what's new sheet, so two overlays never stack. */}
       <MilestoneOverlay left={daysBetween(today, settings.weddingDate)} prefs={prefs} ready={!welcome && prefs.seen.includes(WHATS_NEW_ID)} wedding={settings.weddingDate} />
+      <Safe name="FridayStory"><FridayStory today={today} ready={!welcome && prefs.seen.includes(WHATS_NEW_ID)} /></Safe>
       <DayDoneWatch done={closed} total={todos.length} today={today} />
       <DayDoneBurst quiet={prefs.quiet} />
       <SaqrWatch activeToday={activeSet.has(today)} run={activeRun(activeSet, today)} complete={todos.length > 0 && closed >= todos.length} hour={hour} />
@@ -413,7 +416,7 @@ export function TodayScreen() {
       {away(today) && settings.awayUntil && (
         <Card>
           <CardTitle>{t("away.title")}</CardTitle>
-          <p className="text-[15px] text-ink-2">
+          <p className="text-[0.9375rem] text-ink-2">
             {t("away.body", { date: formatDay(settings.awayUntil, { weekday: "long", day: "numeric", month: "long" }) })}
           </p>
           <button
@@ -425,7 +428,7 @@ export function TodayScreen() {
         </Card>
       )}
 
-      {lists.habits.length === 0 && <p className="px-1 text-[15px] text-ink-2">{t("habits.empty")}</p>}
+      {lists.habits.length === 0 && <p className="px-1 text-[0.9375rem] text-ink-2">{t("habits.empty")}</p>}
 
       <Safe name="TaskList" fallback={<PlainList items={todos} />}>
         <TaskList items={todos} hour={hour} />
@@ -450,6 +453,7 @@ export function TodayScreen() {
       })()}
 
 
+      <Safe name="BackupNudge"><BackupNudge today={today} startDay={settings.journeyStart || today} /></Safe>
       <Safe name="AppUpdateCard"><AppUpdateCard /></Safe>
       <Safe name="WatchCard"><WatchCard today={today} /></Safe>
 

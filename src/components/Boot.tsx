@@ -41,6 +41,13 @@ export function Boot() {
   }, []);
 
   useEffect(() => {
+    // Testing aid: ?bigtext=1 previews the app at 130% text in this tab, like a phone set to large text.
+    try {
+      if (new URLSearchParams(location.search).get("bigtext") === "1") sessionStorage.setItem("life-bigtext", "1");
+      if (sessionStorage.getItem("life-bigtext") === "1") document.documentElement.style.fontSize = "130%";
+    } catch {
+      /* storage blocked: no preview */
+    }
     if (wantsDemo(location.search)) {
       void seedDemo().then(() => history.replaceState(history.state, "", location.pathname));
     } else ensureSeed();

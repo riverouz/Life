@@ -86,7 +86,7 @@ export function MilestoneOverlay({ left, prefs, ready, wedding }: { left: number
       <div className="milestone-card">
         <Falcon mood="cheer" outfit={falconOutfit(left)} size={140} hop={1} hat={prefs.accessory} />
         <h2 className="figure mt-2 text-3xl font-extrabold tracking-tight">{t(`ms.${shown}.t` as Key)}</h2>
-        <p className="mt-2 text-[16px] leading-relaxed text-ink-2">{t(`ms.${shown}.b` as Key)}</p>
+        <p className="mt-2 text-[1rem] leading-relaxed text-ink-2">{t(`ms.${shown}.b` as Key)}</p>
         <button autoFocus onClick={close} className="press mt-5 min-h-12 w-full rounded-2xl bg-accent px-5 font-bold on-fill">
           {t("ms.close", { name: prefs.falconName.trim() || t("falcon.name") })}
         </button>
@@ -98,7 +98,7 @@ export function MilestoneOverlay({ left, prefs, ready, wedding }: { left: number
               if (r === "saved") toast("🖼️", t("share.saved"));
               else if (r === "failed") toast("⚠️", t("share.failed"));
             }}
-            className="press mt-2 min-h-11 w-full rounded-2xl px-5 text-[15px] font-semibold text-ink-2"
+            className="press mt-2 min-h-11 w-full rounded-2xl px-5 text-[0.9375rem] font-semibold text-ink-2"
           >
             ↗ {t("ms.share")}
           </button>

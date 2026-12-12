@@ -38,18 +38,18 @@ export function StatsCard({ week, workoutGoal }: { week: WeekStats; workoutGoal:
     <section className="card p-5" aria-label={t("clean.week")}>
       <div className="flex items-center gap-5">
         <SegRing value={score} size={150} thickness={13} segments={28} parts={rows.map((r) => ({ value: r.frac / rows.length, hue: r.hue }))} label={`${pct}%`}>
-          <span className="figure tabular text-[34px] leading-none font-extrabold text-ink">
+          <span className="figure tabular text-[2.125rem] leading-none font-extrabold text-ink">
             <CountUp value={pct} />
-            <span className="text-[17px] text-ink-3">%</span>
+            <span className="text-[1.0625rem] text-ink-3">%</span>
           </span>
-          <span className="mt-1 text-[11px] font-semibold text-ink-3">{t("clean.week")}</span>
+          <span className="mt-1 text-[0.6875rem] font-semibold text-ink-3">{t("clean.week")}</span>
         </SegRing>
         <ul className="min-w-0 flex-1 space-y-2.5">
           {rows.map((r) => (
             <li key={r.key} className="flex items-center gap-2">
               <i className="size-2.5 shrink-0 rounded-full" style={{ background: r.hue }} />
-              <span className="truncate text-[13px] text-ink-2">{r.label}</span>
-              <span className="figure tabular ms-auto text-[13px] font-bold text-ink">{Math.round(r.frac * 100)}%</span>
+              <span className="truncate text-[0.8125rem] text-ink-2">{r.label}</span>
+              <span className="figure tabular ms-auto text-[0.8125rem] font-bold text-ink">{Math.round(r.frac * 100)}%</span>
             </li>
           ))}
         </ul>
@@ -62,8 +62,8 @@ export function StatsCard({ week, workoutGoal }: { week: WeekStats; workoutGoal:
             </span>
             <div className="min-w-0 flex-1">
               <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                <span className="text-[15px] font-semibold text-ink">{r.label}</span>
-                <span className="text-[12px] text-ink-3 tabular">{r.value}</span>
+                <span className="text-[0.9375rem] font-semibold text-ink">{r.label}</span>
+                <span className="text-[0.75rem] text-ink-3 tabular">{r.value}</span>
               </div>
               <div className="bar" style={{ "--bar": r.hue } as CSSProperties}>
                 <i style={{ "--v": String(Math.max(r.frac, 0.01)) } as CSSProperties} />

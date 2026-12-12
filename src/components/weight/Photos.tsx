@@ -16,12 +16,14 @@ import { Button, Card, CardTitle, Sheet } from "../ui";
 const POSES = ["front", "side", "back"] as const;
 type Pose = (typeof POSES)[number];
 
-function Thumb({ photo, onOpen }: { photo: Photo; onOpen: () => void }) {
+function Thumb({ photo, onOpen, badge }: { photo: Photo; onOpen: () => void; badge?: string }) {
   const url = useBlobUrl(photo.blob);
+  const date = formatDay(photo.day, { day: "numeric", month: "long" });
   return (
-    <button onClick={onOpen} className="press relative aspect-[3/4] overflow-hidden rounded-xl bg-sunken">
+    <button onClick={onOpen} aria-label={badge ? `${date}, ${badge}` : date} className="press relative aspect-[3/4] overflow-hidden rounded-xl bg-sunken">
+      {badge && <span className="glass-chip absolute top-1 start-1 rounded-full px-1.5 text-[0.625rem] font-bold" aria-hidden>{badge}</span>}
       {url && <img src={url} alt="" className="size-full object-cover" />}
-      <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 to-transparent px-1.5 pt-4 pb-1 text-[10.5px] font-semibold text-white tabular">
+      <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 to-transparent px-1.5 pt-4 pb-1 text-[0.6562rem] font-semibold text-white tabular">
         {formatDay(photo.day, { day: "numeric", month: "short" })}
       </span>
     </button>
@@ -36,7 +38,11 @@ function Compare({ before, after, kgOn }: { before: Photo; after: Photo; kgOn: (
   const [pos, setPos] = useState(50);
   const kgA = kgOn(before.day);
   const kgB = kgOn(after.day);
+  const days = daysBetween(before.day, after.day);
+  const diff = kgA != null && kgB != null ? Math.round((kgB - kgA) * 10) / 10 : null;
+  const apart = days >= 14 ? t("photo.weeks", { n: Math.round(days / 7) }) : t("photo.days", { n: days });
   return (
+    <>
     <div className="compare relative aspect-[3/4] overflow-hidden rounded-[22px] bg-sunken select-none" style={{ ["--pos" as string]: `${pos}%` }}>
       {b && <img src={b} alt={t("photo.after")} className="absolute inset-0 size-full object-cover" />}
       {a && <img src={a} alt={t("photo.before")} className="compare-top absolute inset-0 size-full object-cover" />}
@@ -44,11 +50,11 @@ function Compare({ before, after, kgOn }: { before: Photo; after: Photo; kgOn: (
       <span className="compare-knob" aria-hidden>
         ⇆
       </span>
-      <span className="glass-chip absolute top-2 start-2 rounded-full px-2.5 py-1 text-[12px] font-bold">
+      <span className="glass-chip absolute top-2 start-2 rounded-full px-2.5 py-1 text-[0.75rem] font-bold">
         {formatDay(before.day, { day: "numeric", month: "short" })}
         {kgA != null && ` · ${kgA.toFixed(1)}`}
       </span>
-      <span className="glass-chip absolute top-2 end-2 rounded-full px-2.5 py-1 text-[12px] font-bold">
+      <span className="glass-chip absolute top-2 end-2 rounded-full px-2.5 py-1 text-[0.75rem] font-bold">
         {formatDay(after.day, { day: "numeric", month: "short" })}
         {kgB != null && ` · ${kgB.toFixed(1)}`}
       </span>
@@ -63,11 +69,26 @@ function Compare({ before, after, kgOn }: { before: Photo; after: Photo; kgOn: (
           setPos(v);
         }}
         aria-label={t("photo.compare")}
+        aria-valuetext={`${t("photo.before")} ${100 - pos}%, ${t("photo.after")} ${pos}%`}
         className="compare-range absolute inset-0 size-full cursor-ew-resize opacity-0"
         dir="ltr"
       />
     </div>
+    <p className="mt-2 text-center text-[0.875rem] font-semibold text-ink-2">
+      {diff != null && <span className={`tabular ${diff < 0 ? "text-food" : diff > 0 ? "text-warm" : ""}`}>{t("report.weightVal", { n: (diff > 0 ? "+" : "") + diff })} · </span>}
+      {apart}
+    </p>
+    </>
   );
+}
+
+/** Your chosen pair when it still makes sense (two different days), else first and latest. */
+function pickPair(mine: Photo[], pick: { before?: string; after?: string } | undefined, auto: { before: Photo; after: Photo } | null) {
+  if (!auto) return null;
+  const before = mine.find((p) => p.id === pick?.before) ?? auto.before;
+  const after = mine.find((p) => p.id === pick?.after) ?? auto.after;
+  if (before.day === after.day) return auto;
+  return before.day < after.day ? { before, after } : { before: after, after: before };
 }
 
 export function ProgressPhotos({ today, kgOn }: { today: Day; kgOn: (d: Day) => number | null }) {
@@ -76,11 +97,12 @@ export function ProgressPhotos({ today, kgOn }: { today: Day; kgOn: (d: Day) => 
   const [pose, setPose] = useState<Pose>("front");
   const [open, setOpen] = useState<Photo | null>(null);
   const [busy, setBusy] = useState(false);
+  const [chosen, setChosen] = useState<Partial<Record<Pose, { before?: string; after?: string }>>>({});
   const input = useRef<HTMLInputElement>(null);
   const openUrl = useBlobUrl(open?.blob);
   if (!photos) return null;
   const mine = photos.filter((p) => p.tag === pose);
-  const pair = beforeAfter(photos, pose);
+  const pair = pickPair(mine, chosen[pose], beforeAfter(photos, pose));
   const takenToday = mine.some((p) => p.day === today);
   const lastDay = photos.reduce<Day | null>((a, p) => (a == null || p.day > a ? p.day : a), null);
   const since = lastDay ? daysBetween(lastDay, today) : null;
@@ -115,7 +137,7 @@ export function ProgressPhotos({ today, kgOn }: { today: Day; kgOn: (d: Day) => 
                 vibrate("tick");
                 setPose(p);
               }}
-              className={`press min-h-10 rounded-xl text-[13.5px] font-bold ${pose === p ? "bg-body on-fill" : "bg-sunken text-ink-2"}`}
+              className={`press min-h-10 rounded-xl text-[0.8438rem] font-bold ${pose === p ? "bg-body on-fill" : "bg-sunken text-ink-2"}`}
             >
               {t(`photo.${p}` as Key)}
             </button>
@@ -125,26 +147,53 @@ export function ProgressPhotos({ today, kgOn }: { today: Day; kgOn: (d: Day) => 
           <Compare key={`${pair.before.id}-${pair.after.id}`} before={pair.before} after={pair.after} kgOn={kgOn} />
         ) : (
           <div className="grid aspect-[16/10] place-items-center rounded-[22px] border border-dashed border-line p-4 text-center">
-            <p className="text-[14px] leading-relaxed text-ink-2">{mine.length ? t("photo.needTwo") : t("photo.empty")}</p>
+            <p className="text-[0.875rem] leading-relaxed text-ink-2">{mine.length ? t("photo.needTwo") : t("photo.empty")}</p>
           </div>
         )}
         <input ref={input} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
         <Button className="btn-gold mt-3 w-full" disabled={busy} onClick={() => input.current?.click()}>
           📷 {takenToday ? t("photo.again") : t("photo.take", { pose: t(`photo.${pose}` as Key) })}
         </Button>
-        <p className={`mt-2 text-[12.5px] ${since != null && since >= 7 ? "font-semibold text-gold" : "text-ink-3"}`}>
+        <p className={`mt-2 text-[0.7812rem] ${since != null && since >= 7 ? "font-semibold text-gold" : "text-ink-3"}`}>
           {since != null && since >= 7 ? t("photo.due", { n: since }) : t("photo.tip")}
         </p>
         {mine.length > 0 && (
           <div className="mt-3 grid grid-cols-4 gap-1.5">
             {[...mine].reverse().map((p) => (
-              <Thumb key={p.id} photo={p} onOpen={() => setOpen(p)} />
+              <Thumb
+                key={p.id}
+                photo={p}
+                onOpen={() => setOpen(p)}
+                badge={pair?.before.id === p.id ? t("photo.before") : pair?.after.id === p.id ? t("photo.after") : undefined}
+              />
             ))}
           </div>
         )}
       </Card>
       <Sheet open={!!open} onClose={() => setOpen(null)} title={open ? formatDay(open.day, { weekday: "long", day: "numeric", month: "long" }) : ""}>
-        {openUrl && <img src={openUrl} alt="" className="max-h-[60vh] w-full rounded-2xl object-contain" />}
+        {openUrl && <img src={openUrl} alt="" className="max-h-[55vh] w-full rounded-2xl object-contain" />}
+        {open && mine.length >= 2 && (
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {(["before", "after"] as const).map((side) => {
+              const on = (side === "before" ? pair?.before.id : pair?.after.id) === open.id;
+              return (
+                <Button
+                  key={side}
+                  variant="soft"
+                  aria-pressed={on}
+                  className={on ? "ring-2 ring-accent" : ""}
+                  onClick={() => {
+                    vibrate("tick");
+                    setChosen((c) => ({ ...c, [pose]: { ...c[pose], [side]: open.id } }));
+                    setOpen(null);
+                  }}
+                >
+                  {t(side === "before" ? "photo.useBefore" : "photo.useAfter")}
+                </Button>
+              );
+            })}
+          </div>
+        )}
         <Button
           variant="soft"
           className="mt-3 w-full text-rose"

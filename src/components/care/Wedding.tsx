@@ -33,7 +33,7 @@ function Tick({ on, emoji, label, onClick }: { on: boolean; emoji: string; label
     <button
       onClick={onClick}
       aria-pressed={on}
-      className={`press flex min-h-[4.5rem] flex-col items-center justify-center gap-1 rounded-2xl border text-[12.5px] leading-tight font-semibold ${
+      className={`press flex min-h-[4.5rem] flex-col items-center justify-center gap-1 rounded-2xl border text-[0.7812rem] leading-tight font-semibold ${
         on ? "border-transparent bg-mind on-fill" : "border-line bg-card text-ink-2"
       }`}
     >
@@ -74,7 +74,7 @@ export function GroomingCard({ today, left }: { today: Day; left: number }) {
       </CardTitle>
       {(["am", "pm"] as const).map((part) => (
         <div key={part} className="mb-3 last:mb-0">
-          <p className="mb-1.5 text-[12px] font-bold tracking-wide text-ink-3 uppercase">{t(`groom.${part}` as Key)}</p>
+          <p className="mb-1.5 text-[0.75rem] font-bold tracking-wide text-ink-3 uppercase">{t(`groom.${part}` as Key)}</p>
           <div className="grid grid-cols-3 gap-1.5">
             {ROUTINE[part].map((s) => (
               <Tick key={s.id} on={doneToday.has(s.id)} emoji={s.emoji} label={t(`groom.r.${s.id}` as Key)} onClick={() => toggle(s.id, doneToday, dayId, today)} />
@@ -84,7 +84,7 @@ export function GroomingCard({ today, left }: { today: Day; left: number }) {
       ))}
       {soon.length > 0 && (
         <div className="mt-4 rounded-2xl border border-gold/30 bg-gold-soft p-3">
-          <p className="mb-2 text-[13px] font-bold text-gold">{t("groom.countdown")}</p>
+          <p className="mb-2 text-[0.8125rem] font-bold text-gold">{t("groom.countdown")}</p>
           <ul className="space-y-1.5">
             {soon.map((s) => {
               const on = doneSteps.has(s.id);
@@ -94,8 +94,8 @@ export function GroomingCard({ today, left }: { today: Day; left: number }) {
                   <button onClick={() => toggle(s.id, doneSteps, "groom-steps", null)} className="press flex w-full items-center gap-3 text-start" aria-pressed={on}>
                     <span className={`grid size-7 shrink-0 place-items-center rounded-full border-2 text-xs ${on ? "border-gold bg-gold on-fill" : "border-gold/50"}`}>{on ? "✓" : ""}</span>
                     <span className="text-lg" aria-hidden>{s.emoji}</span>
-                    <span className={`min-w-0 flex-1 text-[14px] font-semibold ${on ? "text-ink-3 line-through" : ""}`}>{t(`groom.s.${s.id}` as Key)}</span>
-                    <span className="text-[12px] font-semibold text-ink-3 tabular">
+                    <span className={`min-w-0 flex-1 text-[0.875rem] font-semibold ${on ? "text-ink-3 line-through" : ""}`}>{t(`groom.s.${s.id}` as Key)}</span>
+                    <span className="text-[0.75rem] font-semibold text-ink-3 tabular">
                       {inDays > 0 ? t("groom.inDays", { n: inDays }) : t("groom.now")}
                     </span>
                   </button>
@@ -103,7 +103,7 @@ export function GroomingCard({ today, left }: { today: Day; left: number }) {
               );
             })}
           </ul>
-          <p className="mt-2 text-[12px] text-ink-3">{t("groom.hide")}</p>
+          <p className="mt-2 text-[0.75rem] text-ink-3">{t("groom.hide")}</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {GROOM_STEPS.map((s) => {
               const off = prefs.groomOff.includes(s.id);
@@ -111,7 +111,7 @@ export function GroomingCard({ today, left }: { today: Day; left: number }) {
                 <button
                   key={s.id}
                   onClick={() => void updatePrefs((p) => ({ groomOff: off ? p.groomOff.filter((x) => x !== s.id) : [...p.groomOff, s.id] }))}
-                  className={`press rounded-full px-2.5 py-1 text-[12px] font-semibold ${off ? "bg-sunken text-ink-3 line-through" : "bg-card text-ink-2 border border-line"}`}
+                  className={`press rounded-full px-2.5 py-1 text-[0.75rem] font-semibold ${off ? "bg-sunken text-ink-3 line-through" : "bg-card text-ink-2 border border-line"}`}
                 >
                   {s.emoji} {t(`groom.s.${s.id}` as Key)}
                 </button>
@@ -158,7 +158,7 @@ export function TimelineCard({ left }: { left: number }) {
       </CardTitle>
       {items.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-line p-3 text-center">
-          <p className="text-[14px] text-ink-2">{t("tl.empty")}</p>
+          <p className="text-[0.875rem] text-ink-2">{t("tl.empty")}</p>
           <Button
             className="btn-gold mt-3 w-full"
             onClick={() => {
@@ -175,8 +175,8 @@ export function TimelineCard({ left }: { left: number }) {
             <li key={it.id} className="relative mb-3 last:mb-0">
               <span className="absolute -start-[1.72rem] top-1.5 size-3 rounded-full bg-gold shadow-[0_0_10px_rgb(243_194_90/0.8)]" aria-hidden />
               <div className="flex items-start gap-3">
-                <span className="figure w-12 shrink-0 text-[15px] text-gold tabular" dir="ltr">{it.time}</span>
-                <span className="min-w-0 flex-1 text-[15px] font-semibold">{it.label}</span>
+                <span className="figure w-12 shrink-0 text-[0.9375rem] text-gold tabular" dir="ltr">{it.time}</span>
+                <span className="min-w-0 flex-1 text-[0.9375rem] font-semibold">{it.label}</span>
                 <button onClick={() => remove(it.id)} aria-label={t("tl.remove")} className="press -mt-1 grid size-8 place-items-center rounded-full text-ink-3">
                   ×
                 </button>
@@ -240,15 +240,15 @@ export function LetterCard({ today }: { today: Day }) {
               style={{ animationDelay: `${i * 60}ms` }}
             >
               <span className="text-2xl" aria-hidden>{unlocked ? "💌" : "🔒"}</span>
-              <span className="absolute bottom-1 text-[10px] font-semibold text-ink-3 tabular">{l.day ? formatDay(l.day, { day: "numeric", month: "short" }) : ""}</span>
+              <span className="absolute bottom-1 text-[0.625rem] font-semibold text-ink-3 tabular">{l.day ? formatDay(l.day, { day: "numeric", month: "short" }) : ""}</span>
             </button>
           ))}
         </div>
       )}
       {openId && unlocked && (
         <div className="animate-rise mb-3 rounded-2xl border border-rose/30 bg-rose-soft p-4">
-          <p dir="auto" className="text-[15px] leading-relaxed whitespace-pre-wrap">{String(letters.find((l) => l.id === openId)?.data.text ?? "")}</p>
-          <button className="mt-2 text-[12px] text-ink-3" onClick={() => void removeEntry(openId)}>
+          <p dir="auto" className="text-[0.9375rem] leading-relaxed whitespace-pre-wrap">{String(letters.find((l) => l.id === openId)?.data.text ?? "")}</p>
+          <button className="mt-2 text-[0.75rem] text-ink-3" onClick={() => void removeEntry(openId)}>
             {t("letter.delete")}
           </button>
         </div>
@@ -262,7 +262,7 @@ export function LetterCard({ today }: { today: Day }) {
               rows={6}
               autoFocus
               placeholder={t("letter.ph")}
-              className="w-full resize-none rounded-2xl border border-line bg-sunken p-3 text-[16px] leading-relaxed outline-none focus:border-rose"
+              className="w-full resize-none rounded-2xl border border-line bg-sunken p-3 text-[1rem] leading-relaxed outline-none focus:border-rose"
             />
             <div className="mt-2 flex gap-2">
               <Button variant="soft" className="flex-1" onClick={() => setWriting(false)}>
@@ -272,12 +272,12 @@ export function LetterCard({ today }: { today: Day }) {
                 🔒 {t("letter.seal")}
               </Button>
             </div>
-            <p className="mt-2 text-[12px] text-ink-3">{t("letter.warn")}</p>
+            <p className="mt-2 text-[0.75rem] text-ink-3">{t("letter.warn")}</p>
           </>
         ) : (
           <div className="flex items-center gap-3">
             <Falcon mood="proud" size={56} />
-            <p className="min-w-0 flex-1 text-[14px] leading-snug text-ink-2">{letters.length ? t("letter.more", { n: letters.length }) : t("letter.empty")}</p>
+            <p className="min-w-0 flex-1 text-[0.875rem] leading-snug text-ink-2">{letters.length ? t("letter.more", { n: letters.length }) : t("letter.empty")}</p>
             <Button className="btn-gold shrink-0" onClick={() => setWriting(true)}>
               ✍️ {t("letter.write")}
             </Button>
@@ -305,10 +305,10 @@ export function NervesCard({ left }: { left: number }) {
         {t("nerves.title")}
       </CardTitle>
       <button onClick={next} className="press nerves-line w-full text-start" aria-live="polite">
-        <span key={i} className="block animate-rise text-[17px] leading-snug font-bold">
+        <span key={i} className="block animate-rise text-[1.0625rem] leading-snug font-bold">
           {t(NERVES[i])}
         </span>
-        <span className="mt-2 flex items-center justify-between text-[12.5px] font-semibold text-ink-3">
+        <span className="mt-2 flex items-center justify-between text-[0.7812rem] font-semibold text-ink-3">
           <span>{t("nerves.next")}</span>
           <span className="flex gap-1" aria-hidden>
             {NERVES.map((k, n) => (
@@ -359,10 +359,10 @@ export function DanceCard({ today }: { today: Day }) {
       </CardTitle>
       <div className="flex items-end gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-[12px] text-ink-3">{t("dance.week")}</p>
+          <p className="text-[0.75rem] text-ink-3">{t("dance.week")}</p>
           <p className="text-3xl font-bold tabular">
             {s.weekMin}
-            <span className="ms-1 text-[14px] font-semibold text-ink-3">{t("dance.min")}</span>
+            <span className="ms-1 text-[0.875rem] font-semibold text-ink-3">{t("dance.min")}</span>
           </p>
         </div>
         <div className="dance-bars flex h-12 items-end gap-1" aria-hidden>
@@ -375,16 +375,16 @@ export function DanceCard({ today }: { today: Day }) {
           ))}
         </div>
       </div>
-      <p className="mt-2 text-[13px] leading-snug text-ink-2">{t(`dance.lvl${s.level}` as Key, { total: s.total })}</p>
+      <p className="mt-2 text-[0.8125rem] leading-snug text-ink-2">{t(`dance.lvl${s.level}` as Key, { total: s.total })}</p>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {DANCE_ADD.map((m) => (
-          <button key={m} onClick={() => add(m)} className="press rounded-2xl border border-line bg-sunken py-2.5 text-[14px] font-bold tabular">
+          <button key={m} onClick={() => add(m)} className="press rounded-2xl border border-line bg-sunken py-2.5 text-[0.875rem] font-bold tabular">
             {countWords(`+${m} ${t("dance.min")}`, lang)}
           </button>
         ))}
       </div>
       {s.today > 0 && (
-        <button onClick={undo} className="press mt-2 text-[12.5px] font-semibold text-ink-3 underline-offset-2 hover:underline">
+        <button onClick={undo} className="press mt-2 text-[0.7812rem] font-semibold text-ink-3 underline-offset-2 hover:underline">
           {t("dance.today", { min: s.today })} · {t("dance.undo")}
         </button>
       )}

@@ -53,7 +53,7 @@ export function SaturdayCard() {
   return (
     <Card>
       <CardTitle>{t("sat.title")}</CardTitle>
-      <p className="text-[17px] leading-snug font-medium">{line}</p>
+      <p className="text-[1.0625rem] leading-snug font-medium">{line}</p>
     </Card>
   );
 }

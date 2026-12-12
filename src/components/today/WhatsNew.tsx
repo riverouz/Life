@@ -71,11 +71,11 @@ export function WhatsNew() {
     <Sheet open={open} onClose={close} title={t("new.title")}>
       <div className="flex items-center gap-3">
         <Falcon mood="cheer" size={72} hop={1} />
-        <p className="text-[15px] leading-snug text-ink-2">{t("new.lead")}</p>
+        <p className="text-[0.9375rem] leading-snug text-ink-2">{t("new.lead")}</p>
       </div>
       {GROUPS.map((g) => (
         <section key={g.href} className="mt-4">
-          <h3 className="mb-1.5 px-1 text-[12px] font-bold tracking-wide text-[var(--gold)] uppercase">{t(g.label)}</h3>
+          <h3 className="mb-1.5 px-1 text-[0.75rem] font-bold tracking-wide text-[var(--gold)] uppercase">{t(g.label)}</h3>
           <ul className="space-y-1.5">
             {ITEMS.filter((item) => item.href === g.href).map((item) => (
               <li key={item.key}>
@@ -95,8 +95,8 @@ export function WhatsNew() {
                     {item.emoji}
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-[15px] font-bold">{t(`new.${item.key}` as Key)}</span>
-                    <span className="block text-[13px] text-ink-2">{t(`new.${item.key}.sub` as Key)}</span>
+                    <span className="block text-[0.9375rem] font-bold">{t(`new.${item.key}` as Key)}</span>
+                    <span className="block text-[0.8125rem] text-ink-2">{t(`new.${item.key}.sub` as Key)}</span>
                   </span>
                 </SheetLink>
               </li>

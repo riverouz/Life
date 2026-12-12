@@ -38,8 +38,8 @@ export function HeavyDaysCard({ today }: { today: Day }) {
       <div className="flex items-start gap-3">
         <Falcon mood="worried" size={58} />
         <div className="min-w-0 flex-1">
-          <p className="text-[16px] font-bold leading-snug">{t("heavy.title")}</p>
-          <p className="mt-1 text-[14px] leading-snug text-ink-2">{t("heavy.body")}</p>
+          <p className="text-[1rem] font-bold leading-snug">{t("heavy.title")}</p>
+          <p className="mt-1 text-[0.875rem] leading-snug text-ink-2">{t("heavy.body")}</p>
         </div>
       </div>
       <div className="mt-3 flex gap-2">

@@ -39,7 +39,7 @@ export function WatchSection({ tz }: { tz: string }) {
     return (
       <Card>
         <CardTitle>⌚ {t("watch.title")}</CardTitle>
-        <p className="text-[15px] text-ink-2">{t("watch.webBody")}</p>
+        <p className="text-[0.9375rem] text-ink-2">{t("watch.webBody")}</p>
         <a href={ANDROID_RELEASES_URL} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center font-semibold text-accent">
           {t("watch.webHow")} <span aria-hidden className="flip-rtl ms-1 inline-block">→</span>
         </a>
@@ -51,7 +51,7 @@ export function WatchSection({ tz }: { tz: string }) {
     return (
       <Card>
         <CardTitle>⌚ {t("watch.title")}</CardTitle>
-        <p className="text-[15px] text-ink-2">{t("watch.unavailable")}</p>
+        <p className="text-[0.9375rem] text-ink-2">{t("watch.unavailable")}</p>
         <Button variant="soft" className="mt-3 w-full" onClick={() => void openHealthSettings()}>
           Health Connect
         </Button>
@@ -63,8 +63,8 @@ export function WatchSection({ tz }: { tz: string }) {
     return (
       <Card>
         <CardTitle>⌚ {t("watch.title")}</CardTitle>
-        <p className="text-[15px] text-ink-2">{t("watch.intro")}</p>
-        <p className="mt-2 text-[15px] leading-relaxed">{t("watch.reads")}</p>
+        <p className="text-[0.9375rem] text-ink-2">{t("watch.intro")}</p>
+        <p className="mt-2 text-[0.9375rem] leading-relaxed">{t("watch.reads")}</p>
         <Button
           className="mt-4 w-full"
           disabled={busy}
@@ -86,7 +86,7 @@ export function WatchSection({ tz }: { tz: string }) {
       <CardTitle right={<span className="text-sm text-ink-3">{h.syncing ? t("watch.syncing") : h.lastSync ? t("watch.synced", { when: when(h.lastSync, tz, t) }) : ""}</span>}>
         ⌚ {t("watch.title")}
       </CardTitle>
-      {h.last && <p className="text-[15px]">{summary(h.last, t)}</p>}
+      {h.last && <p className="text-[0.9375rem]">{summary(h.last, t)}</p>}
       {h.denied.length > 0 && (
         <p className="mt-2 text-sm text-ink-2">{t("watch.denied", { list: h.denied.map((d) => t(`watch.type.${d}` as Key)).join(lang === "ar" ? "، " : ", ") })}</p>
       )}

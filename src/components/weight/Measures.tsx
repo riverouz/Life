@@ -57,36 +57,36 @@ export function Measurements({ today, heightCm, waists }: { today: Day; heightCm
           <div className="bf-row mb-2.5">
             <div className="flex min-w-0 items-center gap-3">
               <SegRing value={bfNow / 40} size={64} thickness={7} segments={16} hue="var(--c-body)" label={`${t("bf.title")} ${bfNow.toFixed(1)}%`}>
-                <span className="figure text-[15px] leading-none font-extrabold tabular">
+                <span className="figure text-[0.9375rem] leading-none font-extrabold tabular">
                   {bfNow.toFixed(1)}
-                  <span className="text-[10px] text-ink-3">%</span>
+                  <span className="text-[0.625rem] text-ink-3">%</span>
                 </span>
               </SegRing>
-              <p className="text-[12.5px] font-semibold text-ink-3">{t("bf.title")}</p>
+              <p className="text-[0.7812rem] font-semibold text-ink-3">{t("bf.title")}</p>
             </div>
             {bfDelta !== 0 && (
-              <span className={`rounded-full bg-card px-3 py-1 text-[13px] font-bold tabular shadow-sm ${bfDelta < 0 ? "text-accent" : "text-ink-3"}`}>
+              <span className={`rounded-full bg-card px-3 py-1 text-[0.8125rem] font-bold tabular shadow-sm ${bfDelta < 0 ? "text-accent" : "text-ink-3"}`}>
                 {bfDelta < 0 ? "▼" : "▲"} {Math.abs(bfDelta).toFixed(1)}
               </span>
             )}
           </div>
         ) : (
-          !neck && waists.length > 0 && <p className="mb-2.5 text-[12.5px] text-ink-3">{t("bf.need")}</p>
+          !neck && waists.length > 0 && <p className="mb-2.5 text-[0.7812rem] text-ink-3">{t("bf.need")}</p>
         )}
         <div className="grid grid-cols-3 gap-1.5">
           {MEASURES.map((m) => {
             const c = measureChange(logs, m);
             return (
               <div key={m} className="stat-tile !p-2.5">
-                <p className="text-[12px] font-semibold text-ink-3">
+                <p className="text-[0.75rem] font-semibold text-ink-3">
                   <span aria-hidden>{EMOJI[m]}</span> {t(`measure.${m}` as Key)}
                 </p>
                 <p className="figure mt-1 text-[1.45rem] leading-none font-bold">
                   {c ? c.now : "–"}
-                  {c && <span className="ms-0.5 text-[11px] font-semibold text-ink-3">{t("unit.cm")}</span>}
+                  {c && <span className="ms-0.5 text-[0.6875rem] font-semibold text-ink-3">{t("unit.cm")}</span>}
                 </p>
                 {c && c.delta !== 0 && (
-                  <p className={`mt-1 text-[11.5px] font-bold tabular ${c.delta < 0 ? "text-accent" : "text-ink-3"}`}>
+                  <p className={`mt-1 text-[0.7188rem] font-bold tabular ${c.delta < 0 ? "text-accent" : "text-ink-3"}`}>
                     {c.delta < 0 ? "▼" : "▲"} {Math.abs(c.delta).toFixed(1)}
                   </p>
                 )}
@@ -102,7 +102,7 @@ export function Measurements({ today, heightCm, waists }: { today: Day; heightCm
         <div className="grid grid-cols-2 gap-2">
           {MEASURES.map((m) => (
             <label key={m} className="rounded-2xl bg-sunken p-3">
-              <span className="block text-[12.5px] font-semibold text-ink-3">
+              <span className="block text-[0.7812rem] font-semibold text-ink-3">
                 {EMOJI[m]} {t(`measure.${m}` as Key)}
               </span>
               <span className="flex items-baseline gap-1">

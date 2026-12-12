@@ -92,7 +92,7 @@ export function BodyPanel() {
                   </p>
                 )}
                 {feastAgo && (
-                  <p className="mt-3 rounded-2xl bg-sunken px-3 py-2.5 text-[14px] text-ink-2">
+                  <p className="mt-3 rounded-2xl bg-sunken px-3 py-2.5 text-[0.875rem] text-ink-2">
                     🍖 {t("feast.scale", { when: t(feastAgo === 1 ? "feast.yesterday" : "feast.twoDays") })}
                   </p>
                 )}
@@ -107,8 +107,8 @@ export function BodyPanel() {
               <div className="flex items-start gap-3">
                 <Falcon mood="focus" size={54} />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[16px] font-bold leading-snug">{t("plat.title", { n: flat.days })}</p>
-                  <p className="mt-1 text-[14px] leading-snug text-ink-2">{t("plat.body")}</p>
+                  <p className="text-[1rem] font-bold leading-snug">{t("plat.title", { n: flat.days })}</p>
+                  <p className="mt-1 text-[0.875rem] leading-snug text-ink-2">{t("plat.body")}</p>
                 </div>
               </div>
               <ul className="mt-3 grid gap-2">
@@ -116,7 +116,7 @@ export function BodyPanel() {
                   <li key={k} className="plateau-tip">{t(k)}</li>
                 ))}
               </ul>
-              {settings.showWaist !== false && <p className="mt-3 text-[13px] text-ink-3">{t("plat.tape")}</p>}
+              {settings.showWaist !== false && <p className="mt-3 text-[0.8125rem] text-ink-3">{t("plat.tape")}</p>}
             </Card>
           )}
 
@@ -127,7 +127,7 @@ export function BodyPanel() {
                 {waists.at(-1)!.cm}
                 <span className="text-xl text-ink-2"> {t("unit.cm")}</span>
               </p>
-              <p className="tabular mt-1 text-[15px] text-ink-2">
+              <p className="tabular mt-1 text-[0.9375rem] text-ink-2">
                 {(() => {
                   const first = waists[0];
                   const last = waists.at(-1)!;

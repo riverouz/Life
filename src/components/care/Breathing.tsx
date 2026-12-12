@@ -90,7 +90,7 @@ export function Breathing({ today }: { today: Day }) {
                 key={id}
                 onClick={() => setPattern(id)}
                 aria-pressed={pattern === id}
-                className={`press min-h-11 rounded-xl px-3 text-start text-[15px] font-semibold ${pattern === id ? "bg-mind text-white on-fill" : "bg-sunken text-ink-2"}`}
+                className={`press min-h-11 rounded-xl px-3 text-start text-[0.9375rem] font-semibold ${pattern === id ? "bg-mind text-white on-fill" : "bg-sunken text-ink-2"}`}
               >
                 {t(`breathe.${id}` as Key)}
               </button>
@@ -102,7 +102,7 @@ export function Breathing({ today }: { today: Day }) {
                 key={m}
                 onClick={() => setMinutes(m)}
                 aria-pressed={minutes === m}
-                className={`press min-h-11 flex-1 rounded-xl text-[15px] font-semibold ${minutes === m ? "bg-mind-soft text-mind ring-2 ring-mind" : "bg-sunken text-ink-2"}`}
+                className={`press min-h-11 flex-1 rounded-xl text-[0.9375rem] font-semibold ${minutes === m ? "bg-mind-soft text-mind ring-2 ring-mind" : "bg-sunken text-ink-2"}`}
               >
                 {t("breathe.min", { n: m })}
               </button>

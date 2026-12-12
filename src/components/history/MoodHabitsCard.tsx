@@ -149,7 +149,7 @@ export function MoodHabitsCard({
           {lifts.slice(0, 3).map((l) => {
             const diff = l.withAvg - l.withoutAvg;
             return (
-              <li key={l.habit.id} className="rounded-2xl bg-sunken p-3 text-[15px]">
+              <li key={l.habit.id} className="rounded-2xl bg-sunken p-3 text-[0.9375rem]">
                 <p className="font-semibold">
                   <span aria-hidden>{l.habit.emoji}</span> <bdi>{displayName(l.habit.name, lang)}</bdi>
                 </p>

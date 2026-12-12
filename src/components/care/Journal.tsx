@@ -57,7 +57,7 @@ export function JournalCard({ today }: { today: Day }) {
               setMoodState(m.value);
             }}
             aria-pressed={current === m.value}
-            className={`press flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-semibold ${current === m.value ? "bg-mood text-white on-fill" : "bg-mood-soft text-mood"}`}
+            className={`press flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl text-[0.6875rem] font-semibold ${current === m.value ? "bg-mood text-white on-fill" : "bg-mood-soft text-mood"}`}
           >
             <span className="text-2xl" aria-hidden>{m.emoji}</span>
             {t(MOOD_KEYS[m.value - 1])}
@@ -72,7 +72,7 @@ export function JournalCard({ today }: { today: Day }) {
               key={tag}
               onClick={() => setTags(on ? tags.filter((x) => x !== tag) : [...tags, tag])}
               aria-pressed={on}
-              className={`press min-h-9 rounded-full px-3 text-[13px] font-semibold ${on ? "bg-mood text-white on-fill" : "bg-sunken text-ink-2"}`}
+              className={`press min-h-9 rounded-full px-3 text-[0.8125rem] font-semibold ${on ? "bg-mood text-white on-fill" : "bg-sunken text-ink-2"}`}
             >
               {t(`tag.${tag}` as Key)}
             </button>
@@ -84,13 +84,13 @@ export function JournalCard({ today }: { today: Day }) {
         onChange={(e) => setText(e.target.value.slice(0, 400))}
         placeholder={t(PROMPTS[Number(today.replaceAll("-", "")) % PROMPTS.length])}
         rows={2}
-        className="mt-3 w-full resize-none rounded-2xl border border-line bg-sunken p-3 text-[16px] outline-none focus:border-mood"
+        className="mt-3 w-full resize-none rounded-2xl border border-line bg-sunken p-3 text-[1rem] outline-none focus:border-mood"
       />
       <Button className="mt-2 w-full" disabled={current == null} onClick={() => void save()}>
         {saved ? t("journal.saved") : t("journal.save")}
       </Button>
 
-      <p className="mt-4 mb-2 text-[13px] font-semibold text-ink-3">{t("journal.chart")}</p>
+      <p className="mt-4 mb-2 text-[0.8125rem] font-semibold text-ink-3">{t("journal.chart")}</p>
       <div className="flex h-16 items-end gap-1" aria-hidden>
         {days.map((d) => {
           const v = checkins?.moods.get(d);
@@ -104,14 +104,14 @@ export function JournalCard({ today }: { today: Day }) {
 
       {recent.length > 0 && (
         <div className="mt-4 space-y-2">
-          <p className="text-[13px] font-semibold text-ink-3">{t("journal.recent")}</p>
+          <p className="text-[0.8125rem] font-semibold text-ink-3">{t("journal.recent")}</p>
           {recent.map((e) => (
-            <div key={e.id} className="rounded-2xl bg-sunken p-3 text-[14px]">
+            <div key={e.id} className="rounded-2xl bg-sunken p-3 text-[0.875rem]">
               <p className="font-semibold">
                 {MOODS.find((m) => m.value === e.data.mood)?.emoji} <span className="text-ink-3 tabular">{e.day ? formatDay(e.day, { weekday: "short", day: "numeric", month: "short" }) : ""}</span>
               </p>
               {Array.isArray(e.data.tags) && e.data.tags.length > 0 && (
-                <p className="text-[12px] text-ink-3">{(e.data.tags as string[]).map((x) => t(`tag.${x}` as Key)).join(" · ")}</p>
+                <p className="text-[0.75rem] text-ink-3">{(e.data.tags as string[]).map((x) => t(`tag.${x}` as Key)).join(" · ")}</p>
               )}
               {typeof e.data.text === "string" && e.data.text && <p dir="auto" className="mt-1 text-ink-2">{e.data.text}</p>}
             </div>

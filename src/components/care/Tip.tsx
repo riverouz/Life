@@ -14,7 +14,7 @@ export function TipStrip({ tab, today }: { tab: TipTab; today: Day }) {
   return (
     <div className="tip-strip flex items-center gap-3 rounded-[22px] p-3">
       <Falcon mood="happy" size={44} />
-      <p className="min-w-0 flex-1 text-[13.5px] leading-snug">
+      <p className="min-w-0 flex-1 text-[0.8438rem] leading-snug">
         <span className="me-1 font-bold text-gold">{t("tip.kicker")}</span>
         {tip[lang]}
       </p>

@@ -39,8 +39,8 @@ export function BodyScanCard() {
         </>
       ) : done ? (
         <div className="animate-rise text-center">
-          <p className="text-[17px] leading-snug font-bold">{t("scan.done")}</p>
-          <button type="button" className="press mt-2 text-[13px] font-semibold text-ink-3" onClick={() => setStep(-1)}>
+          <p className="text-[1.0625rem] leading-snug font-bold">{t("scan.done")}</p>
+          <button type="button" className="press mt-2 text-[0.8125rem] font-semibold text-ink-3" onClick={() => setStep(-1)}>
             {t("ground.again")}
           </button>
         </div>
@@ -51,8 +51,8 @@ export function BodyScanCard() {
               {SCAN[step].emoji}
             </span>
             <span className="min-w-0">
-              <span className="block text-[16.5px] leading-snug font-bold">{t(SCAN[step].key)}</span>
-              <span className="mt-1 block text-[12.5px] font-semibold text-ink-3">{t("scan.tap")}</span>
+              <span className="block text-[1.0312rem] leading-snug font-bold">{t(SCAN[step].key)}</span>
+              <span className="mt-1 block text-[0.7812rem] font-semibold text-ink-3">{t("scan.tap")}</span>
             </span>
           </span>
           <span className="mt-3 flex gap-1" aria-hidden>

@@ -25,13 +25,13 @@ export function PhaseCard({ left, ramadan = false }: { left: number; ramadan?: b
         <ol className="phase-track mb-3 grid grid-cols-3 gap-1.5" aria-label={t("phase.title")}>
           {STEPS.map((s, i) => (
             <li key={s} className={`phase-step rounded-xl px-2 py-2 text-center ${i < at ? "phase-past" : i === at ? "phase-now" : ""}`}>
-              <span className="block text-[12px] font-bold">{t(`phase.${s}` as Key)}</span>
+              <span className="block text-[0.75rem] font-bold">{t(`phase.${s}` as Key)}</span>
             </li>
           ))}
         </ol>
       )}
-      <p className="text-[14px] leading-snug text-ink-2">{t(`phase.${p.phase}.body` as Key)}</p>
-      {ramadan && <p className="mt-2 rounded-2xl bg-sunken px-3 py-2 text-[13.5px] leading-snug">🌙 {t("phase.ramadan")}</p>}
+      <p className="text-[0.875rem] leading-snug text-ink-2">{t(`phase.${p.phase}.body` as Key)}</p>
+      {ramadan && <p className="mt-2 rounded-2xl bg-sunken px-3 py-2 text-[0.8438rem] leading-snug">🌙 {t("phase.ramadan")}</p>}
     </Card>
   );
 }
