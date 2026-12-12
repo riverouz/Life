@@ -240,7 +240,7 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
                 {t("wel.tip2")}
               </li>
               <li>
-                <span aria-hidden>💧</span>
+                <span aria-hidden>🗓️</span>
                 {t("wel.tip3")}
               </li>
             </ul>
