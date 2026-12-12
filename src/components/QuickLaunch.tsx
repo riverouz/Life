@@ -45,10 +45,10 @@ export function QuickLaunch() {
         toast("💧", t("quick.water"));
         router.push("/");
       } else if (q === "weight") {
-        router.push("/weight");
+        router.push("/");
       } else if (q === "breathe") {
-        sessionStorage.setItem("seg-care", "mind");
-        router.push("/care");
+        sessionStorage.setItem("seg-plan", "calm");
+        router.push("/plan");
       }
     };
     void take();

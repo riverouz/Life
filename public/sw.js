@@ -3,9 +3,9 @@
 // Hashed build assets and icons: cache first (they never change in place).
 // Supabase and other cross-origin requests are never touched.
 
-const VERSION = "v15";
+const VERSION = "v16";
 const CACHE = `life-${VERSION}`;
-const PAGES = ["/", "/care", "/history", "/workout", "/weight", "/settings"];
+const PAGES = ["/", "/journey", "/plan", "/settings", "/care", "/history", "/workout", "/weight"];
 const NETWORK_TIMEOUT_MS = 3500;
 
 async function precache() {

@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 
-const ORDER = ["/", "/history", "/workout", "/weight", "/care", "/settings"];
+const ORDER = ["/", "/journey", "/plan", "/settings"];
 
 /**
  * Changing tabs: the new page rises a few pixels and fades in, quickly, so the next

@@ -19,7 +19,8 @@ import { SetSheet } from "./SetSheet";
 
 const DAY_LETTERS = { en: ["S", "S", "M", "T", "W", "T", "F"], ar: ["س", "ح", "ن", "ث", "ر", "خ", "ج"] }; // Sat-first
 
-export function WorkoutScreen() {
+/** The gym: this week, your machines and today's sets. On Plan it shows without its own header. */
+export function WorkoutScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const { lang, t } = useI18n();
   const today = useToday();
   const settings = useSettings();
@@ -56,8 +57,8 @@ export function WorkoutScreen() {
   const open = openId ? (byId.get(openId) ?? null) : null;
 
   return (
-    <div className="stage space-y-4">
-      <PageHeader
+    <div className={embedded ? "space-y-4" : "stage space-y-4"}>
+      {!embedded && <PageHeader
         title={t("work.title")}
         figure={plan.done}
         figureTail={`/${plan.goal}`}
@@ -66,7 +67,7 @@ export function WorkoutScreen() {
         mood="focus"
         progress={plan.goal ? plan.done / plan.goal : 0}
         chapterNo={3}
-      />
+      />}
 
       {settings && <PhaseCard left={daysBetween(today, settings.weddingDate)} ramadan={prefs.ramadan} />}
 

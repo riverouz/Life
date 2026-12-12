@@ -4,9 +4,8 @@ import { Safe } from "../Safe";
 import { useState } from "react";
 import { addDays, formatDay, type Day } from "@/lib/dates";
 import { useEntries, useSettings, useToday, useWaists, useWeights } from "@/lib/hooks";
-import { Icon } from "../Icon";
 import { useI18n } from "@/lib/useI18n";
-import { Button, Card, CardTitle, PageHeader, Skeleton } from "../ui";
+import { Button, Card, CardTitle, Skeleton } from "../ui";
 import { WeightSheet } from "../WeightSheet";
 import type { Key } from "@/lib/i18n";
 import { lostAsThing, plateau, projectWeight, withAverage } from "@/lib/weightTrend";
@@ -14,10 +13,7 @@ import { Falcon } from "../mascot/Falcon";
 import { WaistChart, WeightChart } from "./WeightChart";
 import { Measurements } from "./Measures";
 import { ProgressPhotos } from "./Photos";
-import { SuitCard } from "./Suit";
-import { Segments, useSegDir, useSegment } from "../Segments";
 
-const BODY_TABS = ["weight", "photos", "tape"] as const;
 const THING_EMOJI: Record<number, string> = { 1: "💧", 2: "🍗", 3: "🥔", 5: "🍚", 7: "🍉", 10: "🍚", 15: "🧳", 20: "🐑" };
 
 const RANGES = [
@@ -26,7 +22,8 @@ const RANGES = [
   { id: "all", label: "wt.all", days: Infinity },
 ] as const satisfies readonly { id: string; label: Key; days: number }[];
 
-export function WeightScreen() {
+/** Weight, waist, tape and photos, all looking back. You log the scale on Today. */
+export function BodyPanel() {
   const { t } = useI18n();
   const today = useToday();
   const settings = useSettings();
@@ -36,8 +33,6 @@ export function WeightScreen() {
   const [range, setRange] = useState<(typeof RANGES)[number]["id"]>("3m");
   const [showAll, setShowAll] = useState(false);
   const [editing, setEditing] = useState<{ day: Day; kg: number; existing: boolean } | null>(null);
-  const [tab, setTab] = useSegment("body", "weight", BODY_TABS);
-  const segDir = useSegDir(tab, BODY_TABS);
 
   if (!today || !settings || !weights || !waists) {
     return (
@@ -57,7 +52,6 @@ export function WeightScreen() {
   const change = latest ? latest.kg - settings.startWeightKg : 0;
   const toGoal = latest && settings.goalWeightKg != null ? latest.kg - settings.goalWeightKg : null;
   const bmi = latest ? latest.kg / (settings.heightCm / 100) ** 2 : null;
-  const todayLog = weights.find((w) => w.day === today);
   // Floor: the goal, or a healthy BMI of 22 if no goal is set.
   const floorKg = settings.goalWeightKg ?? 22 * (settings.heightCm / 100) ** 2;
   const projection = projectWeight(all, today, settings.weddingDate, floorKg);
@@ -69,35 +63,15 @@ export function WeightScreen() {
   const kgOn = (d: Day) => [...weights].filter((w) => w.day <= d).sort((x, y) => x.day.localeCompare(y.day)).at(-1)?.weightKg ?? null;
 
   return (
-    <div className="stage space-y-4">
-      <PageHeader
-        title={t("nav.weight")}
-        figure={latest ? latest.kg : settings.startWeightKg}
-        decimals={1}
-        figureFrom={settings.startWeightKg}
-        figureTail={t("unit.kg")}
-        unit={!latest ? t("clean.startKg") : toGoal == null ? t("scene.now") : toGoal <= 0 ? t("scene.atGoal") : t("scene.toGoal", { n: toGoal.toFixed(1) })}
-        scene="body"
-        mood="proud"
-        progress={latest && settings.goalWeightKg != null && settings.startWeightKg > settings.goalWeightKg ? (settings.startWeightKg - latest.kg) / (settings.startWeightKg - settings.goalWeightKg) : null}
-        chapterNo={4}
-      />
-
-      <Segments
-        value={tab}
-        onChange={setTab}
-        items={[
-          { id: "weight", emoji: "⚖️", label: t("bodyTab.weight") },
-          { id: "photos", emoji: "📸", label: t("bodyTab.photos") },
-          { id: "tape", emoji: "📏", label: t("bodyTab.tape") },
-        ]}
-      />
-      <div key={tab} className="stage seg-panel space-y-4" data-dir={segDir}>
-        {tab === "weight" && (
-          <>
+    <div className="space-y-4">
           <Card>
+            <CardTitle icon="⚖️" tone="body">{t("bodyTab.weight")}</CardTitle>
             {latest ? (
               <>
+                <p className="figure mb-3 text-5xl font-extrabold tracking-tight">
+                  {latest.kg.toFixed(1)}
+                  <span className="text-xl text-ink-2"> {t("unit.kg")}</span>
+                </p>
                 <dl className="grid grid-cols-2 gap-2">
                   <Stat
                     value={`${Math.abs(change) < 0.05 ? "" : change < 0 ? "−" : "+"}${Math.abs(change).toFixed(1)}`}
@@ -147,12 +121,6 @@ export function WeightScreen() {
             ) : (
               <p className="text-ink-2">{t("wt.none")}</p>
             )}
-            <Button
-              className="mt-4 w-full text-lg"
-              onClick={() => setEditing({ day: today, kg: todayLog?.weightKg ?? latest?.kg ?? settings.startWeightKg, existing: !!todayLog })}
-            >
-              <Icon name="plus" /> {todayLog ? t("wt.update") : t("wt.log")}
-            </Button>
           </Card>
 
           {flat && (
@@ -245,16 +213,8 @@ export function WeightScreen() {
               )}
             </Card>
           )}
-          </>
-        )}
-        {tab === "photos" && <Safe name="ProgressPhotos"><ProgressPhotos today={today} kgOn={kgOn} /></Safe>}
-        {tab === "tape" && (
-          <>
-            <Measurements today={today} heightCm={settings.heightCm} waists={waists ?? []} />
-            <Safe name="SuitCard"><SuitCard today={today} wedding={settings.weddingDate} /></Safe>
-          </>
-        )}
-      </div>
+          <Measurements today={today} heightCm={settings.heightCm} waists={waists ?? []} />
+          <Safe name="ProgressPhotos"><ProgressPhotos today={today} kgOn={kgOn} /></Safe>
 
       <WeightSheet
         open={!!editing}

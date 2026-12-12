@@ -1,5 +1,5 @@
-import { WorkoutScreen } from "@/components/workout/WorkoutScreen";
+import { Moved } from "@/components/Moved";
 
 export default function Page() {
-  return <WorkoutScreen />;
+  return <Moved to="/plan" seg={["plan", "gym"]} />;
 }

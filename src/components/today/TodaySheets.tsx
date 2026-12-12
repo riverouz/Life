@@ -7,6 +7,7 @@ import { connectHealth, openHealthSettings, syncHealth, useHealth } from "@/lib/
 import { dayIsAway } from "@/lib/streaks";
 import { toast } from "@/lib/toast";
 import { MealPhotos } from "./MealPhotos";
+import { DrinkButtons, EnergyPicker, GratitudeField } from "../care/Cards";
 import { MEAL_SLOTS, type MealQuality, type MealSlot, type Mood } from "@/lib/db";
 import type { Day } from "@/lib/dates";
 import { MOOD_KEYS, type Key } from "@/lib/i18n";
@@ -163,6 +164,9 @@ export function MoodSheet({ open, onClose, day, mood }: { open: boolean; onClose
           );
         })}
       </div>
+      <div className="mt-4">
+        <EnergyPicker today={day} />
+      </div>
       {mood != null && (
         <>
           <p className={`mt-3 rounded-2xl px-3 py-2.5 text-[15px] ${mood <= 2 ? "bg-warm-soft text-ink" : "text-ink-2"}`} aria-live="polite">
@@ -172,17 +176,17 @@ export function MoodSheet({ open, onClose, day, mood }: { open: boolean; onClose
             <div className="mt-2 grid grid-cols-3 gap-2">
               {(
                 [
-                  ["🫁", "help.breathe", "mind"],
-                  ["✍️", "help.write", "mind"],
-                  ["🎧", "help.sounds", "sleep"],
+                  ["🫁", "help.breathe", "calm"],
+                  ["✍️", "help.write", "calm"],
+                  ["🎧", "help.sounds", "calm"],
                 ] as const
               ).map(([emoji, key, seg]) => (
                 <SheetLink
                   key={key}
-                  href="/care"
+                  href="/plan"
                   onLeave={() => {
                     try {
-                      sessionStorage.setItem("seg-care", seg);
+                      sessionStorage.setItem("seg-plan", seg);
                     } catch {}
                     onClose();
                   }}
@@ -234,6 +238,9 @@ export function NoteSheet({ open, onClose, day, saved }: { open: boolean; onClos
     <Sheet open={open} onClose={onClose} title={t("note.label")}>
       {/* Keyed by what's saved so reopening starts from the stored line. */}
       <NoteForm key={`${day}:${saved}`} day={day} saved={saved} onDone={onClose} />
+      <div className="mt-5 border-t border-line pt-4">
+        <GratitudeField today={day} />
+      </div>
     </Sheet>
   );
 }
@@ -329,6 +336,10 @@ export function MealsSheet({
       </ul>
       <p className="mt-3 text-sm text-ink-3">{healthy >= 2 ? t("meals.goodDay") : t("meals.hint")}</p>
       <MealPhotos day={day} />
+      <div className="mt-5 border-t border-line pt-4">
+        <p className="mb-2 text-[13px] font-semibold text-ink-3">{t("drink.title")}</p>
+        <DrinkButtons today={day} />
+      </div>
       <Button className="mt-3 w-full" onClick={onClose}>
         {t("sheet.done")}
       </Button>

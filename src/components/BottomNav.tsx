@@ -6,12 +6,11 @@ import type { Key } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { Icon, type IconName } from "./Icon";
 
-const TABS: { href: "/" | "/history" | "/workout" | "/weight" | "/care"; label: Key; icon: IconName }[] = [
+/** Three homes: Today to log, Journey to look back, Plan to set things up. Settings sits behind the gear. */
+const TABS: { href: "/" | "/journey" | "/plan"; label: Key; icon: IconName }[] = [
   { href: "/", label: "nav.today", icon: "sun" },
-  { href: "/history", label: "nav.history", icon: "chart" },
-  { href: "/workout", label: "nav.workout", icon: "dumbbell" },
-  { href: "/weight", label: "nav.weight", icon: "scale" },
-  { href: "/care", label: "nav.care", icon: "heart" },
+  { href: "/journey", label: "nav.journey", icon: "chart" },
+  { href: "/plan", label: "nav.plan", icon: "heart" },
 ];
 
 export function BottomNav() {

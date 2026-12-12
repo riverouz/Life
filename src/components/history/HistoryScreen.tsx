@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { toggleHabit } from "@/lib/actions";
 import type { Habit, Machine, WorkoutSet } from "@/lib/db";
-import { addDays, addMonths, daysBetween, formatDay, monthStart, type Day } from "@/lib/dates";
+import { addDays, addMonths, formatDay, monthStart, type Day } from "@/lib/dates";
 import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useMachines, useNotes, useSets, useSettings, useToday, useWeights } from "@/lib/hooks";
 import { activeRun, moodByHabit, moodLabel, weekStartOf, weekStats } from "@/lib/insights";
 import { isDue, scheduleOf } from "@/lib/schedule";
@@ -16,13 +16,18 @@ import { Card, CardTitle, PageHeader, Skeleton, vibrate } from "../ui";
 import { Heatmap, type HeatLevel } from "./Heatmap";
 import { MoodHabitsCard } from "./MoodHabitsCard";
 import { FlightPath } from "./FlightPath";
-import { WeekCard } from "./WeekCard";
+import { WeeklyReport } from "../care/WeeklyReport";
+import { SleepChart } from "../care/SleepChart";
+import { DrinksCard, MindCard } from "../care/Cards";
+import { MonthRecapCard } from "../today/MonthRecap";
+import { MonthAgoCard } from "../today/MonthAgo";
+import { BodyPanel } from "../weight/WeightScreen";
 import { Nest, YearCard } from "./Nest";
 import { Segments, useSegDir, useSegment } from "../Segments";
 import { Safe } from "../Safe";
 import { StatsCard } from "./StatsCard";
 
-const HIST_TABS = ["week", "month", "streaks", "nest"] as const;
+const HIST_TABS = ["week", "month", "body", "badges"] as const;
 
 /** Workouts aren't a daily habit, but "did I move today?" still belongs in the mood comparison. */
 const WORKOUT_ID = "__workout";
@@ -52,7 +57,8 @@ function level(frac: number): HeatLevel {
   return 4;
 }
 
-export function HistoryScreen() {
+/** Everything that looks back, in one place: the week, the month, the body and the badges. */
+export function JourneyScreen() {
   const { lang, t } = useI18n();
   const today = useToday();
   const settings = useSettings();
@@ -66,7 +72,7 @@ export function HistoryScreen() {
   const [month, setMonth] = useState<Day | null>(null);
   const [filter, setFilter] = useState<string>("all");
   const [selected, setSelected] = useState<Day | null>(null);
-  const [tab, setTab] = useSegment("history", "week", HIST_TABS);
+  const [tab, setTab] = useSegment("journey", "week", HIST_TABS);
   const segDir = useSegDir(tab, HIST_TABS);
 
   if (!today || !settings || !lists || !doneDays || !checkins || !sets || !machines || !weightLogs) {
@@ -138,7 +144,6 @@ export function HistoryScreen() {
   };
   const ws = weekStartOf(today);
   const week = weekStats(ws, addDays(ws, 6), today, insightInput);
-  const lastWeek = weekStats(addDays(ws, -7), addDays(ws, -1), today, insightInput);
   const chartFrom = [addDays(today, -29), settings.journeyStart].sort()[1];
   const firstWorkout = [...wDays].sort()[0];
   const lifts = firstWorkout
@@ -147,7 +152,7 @@ export function HistoryScreen() {
 
   return (
     <div className="stage space-y-4">
-      <PageHeader title={t("nav.history")} sub={formatDay(ws, { day: "numeric", month: "short" }) + " – " + formatDay(addDays(ws, 6), { day: "numeric", month: "short" })} scene="progress"
+      <PageHeader title={t("nav.journey")} sub={formatDay(ws, { day: "numeric", month: "short" }) + " – " + formatDay(addDays(ws, 6), { day: "numeric", month: "short" })} scene="progress"
         figure={activeRun(new Set([...doneDays.values()].flatMap((d) => [...d])), today)}
         unit={t("scene.run")}
         mood="proud"
@@ -160,8 +165,8 @@ export function HistoryScreen() {
         items={[
           { id: "week", emoji: "📈", label: t("histTab.week") },
           { id: "month", emoji: "🗓️", label: t("histTab.month") },
-          { id: "streaks", emoji: "🔗", label: t("histTab.streaks") },
-          { id: "nest", emoji: "🪺", label: t("histTab.nest") },
+          { id: "body", emoji: "⚖️", label: t("jTab.body") },
+          { id: "badges", emoji: "🪺", label: t("jTab.badges") },
         ]}
       />
       <div key={tab} className="stage seg-panel space-y-4" data-dir={segDir}>
@@ -170,9 +175,10 @@ export function HistoryScreen() {
           <Safe name="StatsCard">
             <StatsCard week={week} workoutGoal={settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3} />
           </Safe>
-          <Safe name="FlightPath"><FlightPath start={settings.journeyStart} wedding={settings.weddingDate} today={today} /></Safe>
-          <WeekCard week={week} last={lastWeek} />
-            <Safe name="YearCard"><YearCard settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} /></Safe>
+          <Safe name="WeeklyReport"><WeeklyReport today={today} /></Safe>
+          <Safe name="SleepChart"><SleepChart today={today} /></Safe>
+          <Safe name="MindCard"><MindCard today={today} /></Safe>
+          <Safe name="DrinksCard"><DrinksCard today={today} /></Safe>
           {settings.showMood && (
             <MoodHabitsCard
               from={chartFrom}
@@ -183,6 +189,7 @@ export function HistoryScreen() {
               lifts={lifts}
             />
           )}
+          <Safe name="FlightPath"><FlightPath start={settings.journeyStart} wedding={settings.weddingDate} today={today} /></Safe>
           </>
         )}
         {tab === "month" && (
@@ -280,9 +287,13 @@ export function HistoryScreen() {
               </>
             )}
           </Card>
+          <Safe name="MonthRecap"><MonthRecapCard today={today} /></Safe>
+          <Safe name="MonthAgoCard"><MonthAgoCard today={today} /></Safe>
+          <Safe name="YearCard"><YearCard settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} /></Safe>
           </>
         )}
-        {tab === "streaks" && (
+        {tab === "body" && <Safe name="BodyPanel"><BodyPanel /></Safe>}
+        {tab === "badges" && (
           <>
           <Card>
             <CardTitle>{t("hist.streaks")}</CardTitle>
@@ -311,9 +322,9 @@ export function HistoryScreen() {
             today={today}
             away={away}
           />
+          <Safe name="Nest"><Nest settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} /></Safe>
           </>
         )}
-        {tab === "nest" && <Safe name="Nest"><Nest settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} /></Safe>}
       </div>
     </div>
   );

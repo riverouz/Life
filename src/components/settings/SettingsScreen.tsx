@@ -22,18 +22,18 @@ import { FalconCard } from "./FalconCard";
 import { RemindersCard } from "../care/RemindersCard";
 import { Segments, useSegDir, useSegment } from "../Segments";
 import { normalizeNum } from "@/lib/num";
+import { Safe } from "../Safe";
+import { LetterCard } from "../care/Wedding";
 
-const SET_TABS = ["you", "day", "alerts", "data"] as const;
+const SET_TABS = ["you", "alerts", "data"] as const;
 
 export function SettingsScreen() {
   const { lang, t } = useI18n();
   const settings = useSettings();
   const today = useToday();
   const lists = useHabits({ includeArchived: true });
-  const [sheet, setSheet] = useState<HabitSheetState>(null);
   const [tab, setTab] = useSegment("settings", "you", SET_TABS);
   const segDir = useSegDir(tab, SET_TABS);
-  const latestKg = useWeights()?.at(-1)?.weightKg;
 
   if (!settings || !lists) {
     return (
@@ -54,7 +54,6 @@ export function SettingsScreen() {
         onChange={setTab}
         items={[
           { id: "you", emoji: "🪪", label: t("setTab.you") },
-          { id: "day", emoji: "📋", label: t("setTab.day") },
           { id: "alerts", emoji: "🔔", label: t("setTab.alerts") },
           { id: "data", emoji: "☁️", label: t("setTab.data") },
         ]}
@@ -118,10 +117,70 @@ export function SettingsScreen() {
             <CardTitle>{t("set.look")}</CardTitle>
             <ThemePicker />
           </Card>
+          {today && <Safe name="LetterCard"><LetterCard today={today} /></Safe>}
           </>
         )}
-        {tab === "day" && (
+        {tab === "alerts" && (
           <>
+          <Card>
+            <CardTitle
+              right={
+                <Toggle
+                  label={t("set.reminders")}
+                  checked={settings.remindersEnabled}
+                  onChange={(v) => updateSettings({ remindersEnabled: v })}
+                />
+              }
+            >
+              {t("set.reminders")}
+            </CardTitle>
+            <p className="mb-3 text-sm text-ink-2">{t("set.remindBody")}</p>
+            {settings.remindersEnabled && <ReminderPermission />}
+            <Row label={t("set.stand")}>
+              <Segmented
+                value={String(settings.standEveryMin === 45 || settings.standEveryMin === 60 || settings.standEveryMin === 90 ? settings.standEveryMin : 0)}
+                options={[
+                  { value: "0", label: t("set.off") },
+                  { value: "45", label: "45m" },
+                  { value: "60", label: "60m" },
+                  { value: "90", label: "90m" },
+                ]}
+                onChange={(v) => updateSettings({ standEveryMin: Number(v) })}
+              />
+            </Row>
+          </Card>
+            <RemindersCard />
+          </>
+        )}
+        {tab === "data" && (
+          <>
+          <WatchSection tz={settings.timezone || DEFAULT_TZ} />
+
+          <BackupSection />
+
+          <AccountSection />
+
+          <ArchivedHabits items={all.filter((h) => h.archived)} />
+          </>
+        )}
+      </div>
+
+    </div>
+  );
+}
+
+/** Which habits and supplements you track, water, gym days, stands and time away. Lives on Plan. */
+export function DaySetup() {
+  const { t } = useI18n();
+  const settings = useSettings();
+  const today = useToday();
+  const lists = useHabits({ includeArchived: true });
+  const [sheet, setSheet] = useState<HabitSheetState>(null);
+  const latestKg = useWeights()?.at(-1)?.weightKg;
+  if (!settings || !lists) return <Skeleton className="h-64" />;
+  const all = [...lists.habits, ...lists.supplements];
+  return (
+    <>
           <Card>
             <CardTitle>{t("set.habits")}</CardTitle>
             <HabitList items={lists.habits} onEdit={(h) => setSheet({ mode: "edit", habit: h })} />
@@ -248,55 +307,8 @@ export function SettingsScreen() {
               />
             </Row>
           </Card>
-          </>
-        )}
-        {tab === "alerts" && (
-          <>
-          <Card>
-            <CardTitle
-              right={
-                <Toggle
-                  label={t("set.reminders")}
-                  checked={settings.remindersEnabled}
-                  onChange={(v) => updateSettings({ remindersEnabled: v })}
-                />
-              }
-            >
-              {t("set.reminders")}
-            </CardTitle>
-            <p className="mb-3 text-sm text-ink-2">{t("set.remindBody")}</p>
-            {settings.remindersEnabled && <ReminderPermission />}
-            <Row label={t("set.stand")}>
-              <Segmented
-                value={String(settings.standEveryMin === 45 || settings.standEveryMin === 60 || settings.standEveryMin === 90 ? settings.standEveryMin : 0)}
-                options={[
-                  { value: "0", label: t("set.off") },
-                  { value: "45", label: "45m" },
-                  { value: "60", label: "60m" },
-                  { value: "90", label: "90m" },
-                ]}
-                onChange={(v) => updateSettings({ standEveryMin: Number(v) })}
-              />
-            </Row>
-          </Card>
-            <RemindersCard />
-          </>
-        )}
-        {tab === "data" && (
-          <>
-          <WatchSection tz={settings.timezone || DEFAULT_TZ} />
-
-          <BackupSection />
-
-          <AccountSection />
-
-          <ArchivedHabits items={all.filter((h) => h.archived)} />
-          </>
-        )}
-      </div>
-
       <HabitSheet state={sheet} onClose={() => setSheet(null)} existing={all} />
-    </div>
+    </>
   );
 }
 

@@ -53,10 +53,10 @@ export function WeddingDayCard({ tz }: { tz: string }) {
         </ol>
       )}
       <Link
-        href="/care"
+        href="/plan"
         onClick={() => {
           try {
-            sessionStorage.setItem("seg-care", "groom");
+            sessionStorage.setItem("seg-plan", "wedding");
           } catch {}
         }}
         className="press mt-4 flex items-center justify-between rounded-2xl bg-rose-soft px-4 py-3 font-bold text-rose">

@@ -28,10 +28,10 @@ export function HeavyDaysCard({ today }: { today: Day }) {
   const go = () => {
     vibrate("tap");
     try {
-      sessionStorage.setItem("seg-care", "mind");
+      sessionStorage.setItem("seg-plan", "calm");
     } catch {}
     hide();
-    router.push("/care");
+    router.push("/plan");
   };
   return (
     <Card className="heavy-card animate-rise">

@@ -427,7 +427,7 @@ body::before {
 .dock-row {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   max-width: 28rem;
   margin: 0 auto;
 }
@@ -435,7 +435,7 @@ body::before {
   position: absolute;
   top: 6px;
   inset-inline-start: 0;
-  width: 20%;
+  width: calc(100% / 3);
   height: 3px;
   pointer-events: none;
   transition: transform 420ms var(--ease-out), opacity 200ms ease;

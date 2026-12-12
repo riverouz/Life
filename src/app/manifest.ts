@@ -20,9 +20,8 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       { name: "Today", url: "/" },
-      { name: "Log weight", url: "/weight" },
-      { name: "Care", url: "/care" },
-      { name: "Progress", url: "/history" },
+      { name: "Journey", url: "/journey" },
+      { name: "Plan", url: "/plan" },
     ],
   };
 }

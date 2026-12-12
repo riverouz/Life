@@ -40,21 +40,17 @@ import { WeightSheet } from "../WeightSheet";
 import { AppUpdateCard } from "./AppUpdateCard";
 import { WatchCard } from "./WatchCard";
 import { useHealth } from "@/lib/healthBridge";
-import { SaturdayCard } from "./SaturdayCard";
 import { PlainList } from "./PlainList";
-import { WeeklyReport } from "../care/WeeklyReport";
 import { MilestoneOverlay } from "./MilestoneOverlay";
 import { MealsSheet, MoodSheet, NoteSheet, SleepSheet, type TodaySheet } from "./TodaySheets";
 import { type Tone, type TodoItem } from "./TodoList";
 import { WeddingHero } from "./clean/WeddingHero";
-import { ProgressCard, QuickActions, TaskList, TodayTop } from "./clean/TodayCards";
+import { ProgressCard, TaskList, TodayTop } from "./clean/TodayCards";
 import { ModeChips } from "../settings/ModesCard";
 import { NewYearCard } from "./NewYearCard";
 import { WeddingDayCard } from "./WeddingDay";
 import { useWelcomeDue, Welcome } from "./Welcome";
-import { MonthAgoCard } from "./MonthAgo";
 import { DayDoneBurst, DayDoneWatch } from "./DayDone";
-import { MonthRecapCard } from "./MonthRecap";
 import { Safe } from "@/components/Safe";
 import { checklist, withModes, type ChecklistConfig, type ChecklistInput, type DayFacts, type TodoBase } from "@/lib/todo";
 import { occasionOf } from "@/lib/hijri";
@@ -276,7 +272,12 @@ export function TodayScreen() {
           title: t("todo.workout"),
           sub: t("todo.workoutSub", { n: gymFor(today).done, goal: gymFor(today).goal }),
           tone: "accent",
-          onTap: () => router.push("/workout"),
+          onTap: () => {
+            try {
+              sessionStorage.setItem("seg-plan", "gym");
+            } catch {}
+            router.push("/plan");
+          },
           side: again
             ? {
                 label: t("work.again"),
@@ -389,23 +390,6 @@ export function TodayScreen() {
       <Safe name="ProgressCard">
         <ProgressCard done={closed} total={todos.length} />
       </Safe>
-      <Safe name="QuickActions">
-        <QuickActions
-          facts={{
-            water: waterCount,
-            waterGoal: settings.waterGoal,
-            sleep: checkin.sleep,
-            kg: todayWeight?.weightKg ?? latest?.weightKg ?? null,
-            goalKg: settings.goalWeightKg ?? null,
-            moodEmoji: mood?.emoji ?? null,
-            moodLabel: mood ? t(MOOD_KEYS[mood.value - 1]) : null,
-          }}
-          onWater={(el) => addGlass(1, el)}
-          onSleep={() => setSheet("sleep")}
-          onWeight={() => setWeightOpen(true)}
-          onMood={() => setSheet("mood")}
-        />
-      </Safe>
       {welcome && <Welcome settings={settings} prefs={prefs} today={today} />}
       {/* A milestone waits for the welcome and the what's new sheet, so two overlays never stack. */}
       <MilestoneOverlay left={daysBetween(today, settings.weddingDate)} prefs={prefs} ready={!welcome && prefs.seen.includes(WHATS_NEW_ID)} wedding={settings.weddingDate} />
@@ -420,7 +404,6 @@ export function TodayScreen() {
       <Safe name="BedtimeNudge"><BedtimeNudge today={today} wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} /></Safe>
       {daysBetween(today, settings.weddingDate) === 0 && <Safe name="WeddingDay"><WeddingDayCard tz={settings.timezone || DEFAULT_TZ} /></Safe>}
 
-      <Safe name="SaturdayCard"><SaturdayCard /></Safe>
 
       {away(today) && settings.awayUntil && (
         <Card>
@@ -444,8 +427,6 @@ export function TodayScreen() {
       </Safe>
 
       <Safe name="ChallengeCard"><ChallengeCard today={today} /></Safe>
-      <Safe name="MonthAgoCard"><MonthAgoCard today={today} /></Safe>
-      <Safe name="MonthRecap"><MonthRecapCard today={today} /></Safe>
 
       {hourIn(settings.timezone || DEFAULT_TZ) >= 18 && (() => {
         const tomorrow = addDays(today, 1);
@@ -463,7 +444,6 @@ export function TodayScreen() {
         );
       })()}
 
-      {weekday(today) === 5 && <Safe name="WeeklyReport"><WeeklyReport today={today} /></Safe>}
 
       <Safe name="AppUpdateCard"><AppUpdateCard /></Safe>
       <Safe name="WatchCard"><WatchCard today={today} /></Safe>

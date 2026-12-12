@@ -190,27 +190,21 @@ export function WindDownCard({ today, left }: { today: Day; left: number }) {
 /** A common ceiling for adults; the ring fills toward it and turns rose past it. */
 const CAFFEINE_DAY_MG = 400;
 
+/** Tea and coffee today: a ring toward the daily ceiling and the last seven days. */
 export function DrinksCard({ today }: { today: Day }) {
   const { t } = useI18n();
   const prefs = usePrefs();
-  const settings = useSettings();
   const all = useEntries("drink");
-  const mine = (all ?? []).filter((e) => e.day === today);
-  const types = mine.map((e) => e.data.type as Drink);
-  const late = pastCutoff(prefs.caffeineCutoff, nowMinIn(settings?.timezone || DEFAULT_TZ));
+  const types = (all ?? []).filter((e) => e.day === today).map((e) => e.data.type as Drink);
   const mg = caffeineMg(types);
   const week = lastWeek(today);
   const weekMg = week.map((d) => caffeineMg((all ?? []).filter((e) => e.day === d).map((e) => e.data.type as Drink)));
-  const add = (type: Drink) => {
-    vibrate("tap");
-    void putEntry({ kind: "drink", day: today, data: { type } });
-  };
   return (
     <Card>
       <CardTitle icon="☕" tone="warm" sub={t("drink.sub", { time: prefs.caffeineCutoff })}>
         {t("drink.title")}
       </CardTitle>
-      <div className="mb-4 flex items-center gap-4">
+      <div className="flex items-center gap-4">
         <SegRing value={mg / CAFFEINE_DAY_MG} size={104} thickness={10} segments={20} hue={mg > CAFFEINE_DAY_MG ? "var(--rose)" : "var(--warm)"} label={t("drink.ring", { mg })}>
           <span className="figure text-[22px] leading-none font-extrabold tabular">{mg}</span>
           <span className="text-[11px] font-semibold text-ink-3">{t("drink.ofMg", { mg: CAFFEINE_DAY_MG })}</span>
@@ -220,6 +214,26 @@ export function DrinksCard({ today }: { today: Day }) {
           <WeekBars days={week} values={weekMg} max={CAFFEINE_DAY_MG} hue="var(--warm)" label={t("drink.week")} />
         </div>
       </div>
+    </Card>
+  );
+}
+
+/** The tea and coffee buttons, for logging a cup. Lives in the meals sheet on Today. */
+export function DrinkButtons({ today }: { today: Day }) {
+  const { t } = useI18n();
+  const prefs = usePrefs();
+  const settings = useSettings();
+  const all = useEntries("drink");
+  const mine = (all ?? []).filter((e) => e.day === today);
+  const types = mine.map((e) => e.data.type as Drink);
+  const late = pastCutoff(prefs.caffeineCutoff, nowMinIn(settings?.timezone || DEFAULT_TZ));
+  const mg = caffeineMg(types);
+  const add = (type: Drink) => {
+    vibrate("tap");
+    void putEntry({ kind: "drink", day: today, data: { type } });
+  };
+  return (
+    <div>
       <div className="grid grid-cols-4 gap-2">
         {DRINKS.map((d) => (
           <button key={d} onClick={() => add(d)} className="press flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl bg-warm-soft text-[13px] font-semibold text-warm">
@@ -235,7 +249,7 @@ export function DrinksCard({ today }: { today: Day }) {
           {t("drink.undo")}
         </button>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -312,30 +326,56 @@ const ENERGY = [
   { v: 5, e: "🚀" },
 ] as const;
 
+/** Energy across the week and the jar of good things. History only; you log both on Today. */
 export function MindCard({ today }: { today: Day }) {
   const { t } = useI18n();
   const energy = useEntries("energy");
   const gratitude = useEntries("gratitude");
-  const todayEnergy = (energy ?? []).filter((e) => e.day === today)[0];
-  const gid = `gratitude-${today}`;
-  const saved = (gratitude ?? []).find((e) => e.id === gid);
-  const [text, setText] = useState<string | null>(null);
-  const shown = text ?? String(saved?.data.text ?? "");
   const week = lastWeek(today);
   const weekEnergy = week.map((d) => {
     const e = (energy ?? []).find((x) => x.day === d);
     return e ? Number(e.data.level) || null : null;
   });
-  const jar = (gratitude ?? []).filter((g) => g.id !== gid && String(g.data.text ?? "").trim());
+  const jar = (gratitude ?? []).filter((g) => String(g.data.text ?? "").trim());
+  if (!weekEnergy.some((v) => v != null) && !jar.length) return null;
   return (
     <Card>
       <CardTitle icon="🧠" tone="mind">
         {t("mind.title")}
       </CardTitle>
+      <p className="mb-1.5 text-[13px] font-semibold text-ink-3">{t("energy.week")}</p>
+      <WeekBars days={week} values={weekEnergy} max={5} hue="var(--c-mind)" label={t("energy.week")} />
+      {jar.length > 0 && (
+        <div className="grat-jar mt-4">
+          <p className="mb-2 flex items-center justify-between text-[12px] font-semibold text-ink-3">
+            <span>{t("grat.jar")}</span>
+            <span className="tabular">{t("grat.count", { n: jar.length })}</span>
+          </p>
+          <ul className="space-y-1.5">
+            {jar.slice(0, 5).map((g, i) => (
+              <li key={g.id} className="grat-note" style={{ animationDelay: `${i * 70}ms` }}>
+                <span dir="auto" className="min-w-0 flex-1 truncate">{String(g.data.text)}</span>
+                {g.day && <span className="shrink-0 text-[11px] text-ink-3 tabular">{formatDay(g.day, { day: "numeric", month: "short" })}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/** Today's energy, one tap. Lives in the mood sheet on Today. */
+export function EnergyPicker({ today }: { today: Day }) {
+  const { t } = useI18n();
+  const energy = useEntries("energy");
+  const level = (energy ?? []).find((e) => e.day === today)?.data.level;
+  return (
+    <div>
       <p className="mb-2 text-[13px] font-semibold text-ink-3">{t("energy.title")}</p>
       <div className="grid grid-cols-5 gap-1.5">
         {ENERGY.map(({ v, e }) => {
-          const on = todayEnergy?.data.level === v;
+          const on = level === v;
           return (
             <button
               key={v}
@@ -352,10 +392,23 @@ export function MindCard({ today }: { today: Day }) {
           );
         })}
       </div>
-      <div className="mt-3">
-        <WeekBars days={week} values={weekEnergy} max={5} hue="var(--c-mind)" label={t("energy.week")} />
-      </div>
-      <p className="mt-4 mb-2 text-[13px] font-semibold text-ink-3">{t("grat.title")}</p>
+    </div>
+  );
+}
+
+export const energyEmoji = (level: unknown) => ENERGY.find((x) => x.v === Number(level))?.e ?? null;
+
+/** One good thing about today. Lives in the note sheet on Today. */
+export function GratitudeField({ today }: { today: Day }) {
+  const { t } = useI18n();
+  const gratitude = useEntries("gratitude");
+  const gid = `gratitude-${today}`;
+  const saved = (gratitude ?? []).find((e) => e.id === gid);
+  const [text, setText] = useState<string | null>(null);
+  const shown = text ?? String(saved?.data.text ?? "");
+  return (
+    <div>
+      <p className="mb-2 text-[13px] font-semibold text-ink-3">{t("grat.title")}</p>
       <textarea dir="auto"
         value={shown}
         onChange={(e) => setText(e.target.value.slice(0, 200))}
@@ -376,23 +429,7 @@ export function MindCard({ today }: { today: Day }) {
       >
         {saved && shown.trim() === String(saved.data.text) ? t("grat.saved") : t("grat.save")}
       </Button>
-      {jar.length > 0 && (
-        <div className="grat-jar mt-4">
-          <p className="mb-2 flex items-center justify-between text-[12px] font-semibold text-ink-3">
-            <span>{t("grat.jar")}</span>
-            <span className="tabular">{t("grat.count", { n: jar.length + (saved ? 1 : 0) })}</span>
-          </p>
-          <ul className="space-y-1.5">
-            {jar.slice(0, 3).map((g, i) => (
-              <li key={g.id} className="grat-note" style={{ animationDelay: `${i * 70}ms` }}>
-                <span dir="auto" className="min-w-0 flex-1 truncate">{String(g.data.text)}</span>
-                {g.day && <span className="shrink-0 text-[11px] text-ink-3 tabular">{formatDay(g.day, { day: "numeric", month: "short" })}</span>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </Card>
+    </div>
   );
 }
 

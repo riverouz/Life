@@ -1,5 +1,5 @@
-import { CareScreen } from "@/components/care/CareScreen";
+import { Moved } from "@/components/Moved";
 
 export default function Page() {
-  return <CareScreen />;
+  return <Moved to="/plan" seg={["plan", "calm"]} />;
 }

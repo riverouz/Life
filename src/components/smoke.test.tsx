@@ -15,9 +15,9 @@ import { Welcome } from "./today/Welcome";
 import { DEFAULT_SETTINGS } from "@/lib/actions";
 import { DEFAULT_PREFS } from "@/lib/prefs";
 import { t as tr, type Key } from "@/lib/i18n";
-import { CARDS } from "./care/CareScreen";
+import { CARDS, PLAN_TABS } from "./care/CareScreen";
 import { WeddingHero } from "./today/clean/WeddingHero";
-import { ProgressCard, QuickActions, TaskList, TodayTop } from "./today/clean/TodayCards";
+import { ProgressCard, TaskList, TodayTop } from "./today/clean/TodayCards";
 
 // Server-renders small cards that take plain props, to catch crashes and missing copy.
 describe("cards render", () => {
@@ -63,11 +63,10 @@ describe("cards render", () => {
     expect(html).toContain("27 March 2027");
     expect(html).not.toMatch(/wel\.[a-z]/);
   });
-  it("every Care card has a name for the show and hide list", () => {
-    for (const list of Object.values(CARDS)) {
-      for (const c of list) {
-        for (const lang of ["en", "ar"] as const) expect(tr(lang, `careCard.${c.id}` as Key)).toBeTruthy();
-      }
+  it("every Plan tab has a name in both languages and at least one card", () => {
+    for (const tab of PLAN_TABS) {
+      for (const lang of ["en", "ar"] as const) expect(tr(lang, `pTab.${tab}` as Key)).toBeTruthy();
+      expect(CARDS[tab].length).toBeGreaterThan(0);
     }
   });
   it("every what's new item has words in both languages", () => {
@@ -99,18 +98,11 @@ describe("cards render", () => {
     expect(html).toContain('data-sky="night"');
     expect(html).toContain("wh-word");
   });
-  it("the top bar, ring card, quick actions and task list render", () => {
+  it("the top bar, ring card and task list render", () => {
     const html = renderToStaticMarkup(
       <>
         <TodayTop greeting="Good morning" today="2026-12-12" left={105} wedding="2027-03-27" />
         <ProgressCard done={3} total={8} />
-        <QuickActions
-          facts={{ water: 3, waterGoal: 8, sleep: 7.5, kg: 92.4, goalKg: 85, moodEmoji: "🙂", moodLabel: "Good" }}
-          onWater={() => {}}
-          onSleep={() => {}}
-          onWeight={() => {}}
-          onMood={() => {}}
-        />
         <TaskList
           items={[
             { key: "h1", kind: "habit", done: false, emoji: "📖", title: "Read", onTap: () => {} },
@@ -122,8 +114,6 @@ describe("cards render", () => {
     );
     expect(html).toContain("Good morning");
     expect(html).toContain("3 of 8");
-    expect(html).toContain("7.5");
-    expect(html).toContain("7.4 kg to goal");
     expect(html).toContain("task-done");
     expect(html).not.toMatch(/clean\.[a-z]/);
   });

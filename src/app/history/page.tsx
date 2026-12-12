@@ -1,5 +1,5 @@
-import { HistoryScreen } from "@/components/history/HistoryScreen";
+import { Moved } from "@/components/Moved";
 
 export default function Page() {
-  return <HistoryScreen />;
+  return <Moved to="/journey" seg={["journey", "week"]} />;
 }

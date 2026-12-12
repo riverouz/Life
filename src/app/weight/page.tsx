@@ -1,5 +1,5 @@
-import { WeightScreen } from "@/components/weight/WeightScreen";
+import { Moved } from "@/components/Moved";
 
 export default function Page() {
-  return <WeightScreen />;
+  return <Moved to="/journey" seg={["journey", "body"]} />;
 }
