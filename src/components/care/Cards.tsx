@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { addWater, toggleHabit } from "@/lib/actions";
+import { addWater } from "@/lib/actions";
 import {
   caffeineMg,
   DRINK_EMOJI,
@@ -448,17 +448,9 @@ export function SupplementShelf({ today }: { today: Day }) {
     return st ? servingsLeft(st, done.get(id)) : null;
   };
   const supps = lists.supplements;
-  const taken = supps.filter((s) => done.get(s.id)?.has(today)).length;
-  const span = (id: string) => {
-    const days = done.get(id);
-    if (!days) return 0;
-    let n = 0;
-    for (let d = today; days.has(d) && n < 400; d = addDays(d, -1)) n++;
-    return n;
-  };
   return (
     <Card>
-      <CardTitle icon="💊" tone="body" sub={supps.length && settings.supplementsEnabled ? t("shelf.sub", { n: taken, total: supps.length }) : undefined}>
+      <CardTitle icon="💊" tone="body">
         {t("shelf.title")}
       </CardTitle>
       {!settings.supplementsEnabled ? (
@@ -466,33 +458,20 @@ export function SupplementShelf({ today }: { today: Day }) {
       ) : supps.length === 0 ? (
         <p className="text-[15px] text-ink-2">{t("shelf.empty")}</p>
       ) : (
-        <div className="grid grid-cols-3 gap-2">
+        <ul className="space-y-1.5">
           {supps.map((s) => {
-            const on = done.get(s.id)?.has(today) ?? false;
-            const streak = span(s.id);
             const rest = left(s.id);
             return (
-              <button
-                key={s.id}
-                onClick={() => {
-                  vibrate(on ? "tick" : "confirm");
-                  if (!on) falconReact("tick");
-                  void toggleHabit(s.id, today);
-                }}
-                aria-pressed={on}
-                className={`press relative flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl p-2 text-center text-[12px] font-semibold ${on ? "bg-body text-white on-fill" : "bg-body-soft text-body"}`}
-              >
-                <span className="text-3xl" aria-hidden>{s.emoji}</span>
-                <span className="line-clamp-2 leading-tight"><bdi>{displayName(s.name, lang)}</bdi></span>
-                {streak > 1 && <span className="tabular text-[11px] opacity-80">🔥 {streak}</span>}
-                {rest !== null && (
-                  <span className={`supply-pill tabular ${rest <= LOW ? "supply-low" : ""}`}>{t("supply.left", { n: rest })}</span>
-                )}
-                {on && <span className="absolute top-1.5 end-2 text-sm" aria-hidden>✓</span>}
-              </button>
+              <li key={s.id} className="flex items-center gap-2 text-[14px] text-ink-2">
+                <span aria-hidden>{s.emoji}</span>
+                <span className="flex-1"><bdi>{displayName(s.name, lang)}</bdi></span>
+                <span className={`supply-pill tabular ${rest !== null && rest <= LOW ? "supply-low" : ""}`}>
+                  {rest !== null ? t("supply.left", { n: rest }) : "—"}
+                </span>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
       {settings.supplementsEnabled && supps.some((s) => (left(s.id) ?? LOW + 1) <= LOW) && (
         <p className="mt-3 rounded-2xl bg-gold-soft px-3 py-2 text-[13px] leading-snug text-gold">

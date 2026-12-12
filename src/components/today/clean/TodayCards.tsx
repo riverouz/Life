@@ -170,7 +170,6 @@ export function TaskList({ items }: { items: TodoItem[] }) {
     <section id="todo" className="card px-4 pt-3 pb-1" aria-label={t("clean.list")}>
       <header className="flex items-baseline justify-between pb-1">
         <h2 className="text-[17px] font-bold text-ink">{t("clean.list")}</h2>
-        <span className="text-[13px] font-semibold text-ink-3 tabular">{t("clean.of", { n: done, total: items.length })}</span>
       </header>
       {ordered.map((item) => {
         const hue = item.kind === "habit" ? HABIT_HUES[habitN++ % HABIT_HUES.length] : KIND_HUE[item.kind];

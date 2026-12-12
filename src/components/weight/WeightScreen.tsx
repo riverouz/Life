@@ -72,7 +72,7 @@ export function BodyPanel() {
                   {latest.kg.toFixed(1)}
                   <span className="text-xl text-ink-2"> {t("unit.kg")}</span>
                 </p>
-                <dl className="grid grid-cols-2 gap-2">
+                <dl className="grid grid-cols-3 gap-2">
                   <Stat
                     value={`${Math.abs(change) < 0.05 ? "" : change < 0 ? "−" : "+"}${Math.abs(change).toFixed(1)}`}
                     unit={t("unit.kg")}
@@ -88,9 +88,6 @@ export function BodyPanel() {
                     />
                   )}
                   {bmi != null && <Stat value={bmi.toFixed(1)} label={t("wt.bmiLabel")} />}
-                  {settings.showWaist !== false && waists.at(-1) && (
-                    <Stat value={String(waists.at(-1)!.cm)} unit={t("unit.cm")} label={t("waist.trend")} />
-                  )}
                 </dl>
                 {thing && (
                   <p className="lost-thing mt-3">
@@ -232,7 +229,7 @@ export function BodyPanel() {
 function Stat({ value, unit, label, good }: { value: string; unit?: string; label: string; good?: boolean }) {
   return (
     <div className="stat-tile">
-      <p className={`figure text-[1.7rem] leading-none font-bold ${good ? "text-accent" : ""}`}>
+      <p className={`figure text-[1.45rem] leading-none font-bold ${good ? "text-accent" : ""}`}>
         <bdi>{value}</bdi>
         {unit && <span className="ms-1 text-sm font-semibold text-ink-3">{unit}</span>}
       </p>

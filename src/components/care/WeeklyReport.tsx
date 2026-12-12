@@ -57,7 +57,8 @@ export function WeeklyReport({ today }: { today: Day }) {
         {t("report.title")}
       </CardTitle>
       <div className="divide-y divide-line">
-        {rows.map(([e, label, val]) => (
+        {/* Sleep, water and workouts already sit in the week card above; the shared picture keeps them. */}
+        {rows.slice(3).map(([e, label, val]) => (
           <div key={label} className="flex items-center justify-between gap-3 py-2.5 text-[15px]">
             <span className="flex items-center gap-2.5 text-ink-2"><span aria-hidden>{e}</span>{label}</span>
             <span className="tabular font-bold">{val}</span>
