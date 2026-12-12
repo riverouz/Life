@@ -5,6 +5,7 @@ import { claimDevice, clearLocalBook, DIRTY_EVENT, ensureSeed, getSettings } fro
 import { DEFAULT_TZ } from "@/lib/dates";
 import { initHealth, isNativeApp, syncHealth } from "@/lib/healthBridge";
 import { getSupabase } from "@/lib/supabase";
+import { seedDemo, wantsDemo } from "@/lib/demo";
 import { syncOnce } from "@/lib/sync";
 import { setSyncRunner, setSyncState } from "@/lib/syncStatus";
 import { applyTheme } from "@/lib/theme";
@@ -40,7 +41,9 @@ export function Boot() {
   }, []);
 
   useEffect(() => {
-    ensureSeed();
+    if (wantsDemo(location.search)) {
+      void seedDemo().then(() => history.replaceState(history.state, "", location.pathname));
+    } else ensureSeed();
     // Ask the browser not to evict our IndexedDB under storage pressure: until sync is on,
     // the phone holds the only copy.
     void navigator.storage?.persist?.().catch(() => {});

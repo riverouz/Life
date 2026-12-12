@@ -77,6 +77,7 @@ export function WeightScreen() {
         unit={!latest ? t("clean.startKg") : toGoal == null ? t("scene.now") : toGoal <= 0 ? t("scene.atGoal") : t("scene.toGoal", { n: toGoal.toFixed(1) })}
         scene="body"
         mood="proud"
+        progress={latest && settings.goalWeightKg != null && settings.startWeightKg > settings.goalWeightKg ? (settings.startWeightKg - latest.kg) / (settings.startWeightKg - settings.goalWeightKg) : null}
         chapterNo={4}
       />
 

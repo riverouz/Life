@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { toggleHabit } from "@/lib/actions";
 import type { Habit, Machine, WorkoutSet } from "@/lib/db";
-import { addDays, addMonths, formatDay, monthStart, type Day } from "@/lib/dates";
+import { addDays, addMonths, daysBetween, formatDay, monthStart, type Day } from "@/lib/dates";
 import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useMachines, useNotes, useSets, useSettings, useToday, useWeights } from "@/lib/hooks";
 import { moodByHabit, moodLabel, weekStartOf, weekStats } from "@/lib/insights";
 import { isDue, scheduleOf } from "@/lib/schedule";
@@ -146,7 +146,12 @@ export function HistoryScreen() {
 
   return (
     <div className="stage space-y-4">
-      <PageHeader title={t("nav.history")} sub={formatDay(ws, { day: "numeric", month: "short" }) + " – " + formatDay(addDays(ws, 6), { day: "numeric", month: "short" })} scene="progress" />
+      <PageHeader title={t("nav.history")} sub={formatDay(ws, { day: "numeric", month: "short" }) + " – " + formatDay(addDays(ws, 6), { day: "numeric", month: "short" })} scene="progress"
+        figure={Math.max(1, daysBetween(settings.journeyStart, today) + 1)}
+        unit={t("scene.journeyDays")}
+        mood="proud"
+        progress={daysBetween(settings.journeyStart, today) / Math.max(1, daysBetween(settings.journeyStart, settings.weddingDate))}
+      />
 
       <Segments
         value={tab}

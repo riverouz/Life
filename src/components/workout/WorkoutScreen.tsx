@@ -64,6 +64,7 @@ export function WorkoutScreen() {
         unit={t("scene.gym")}
         scene="workout"
         mood="focus"
+        progress={plan.goal ? plan.done / plan.goal : 0}
         chapterNo={3}
       />
 

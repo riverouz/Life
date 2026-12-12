@@ -585,6 +585,7 @@ const COPY = {
   "falcon.aria": { en: "Your falcon", ar: "صقرك" },
   "hero.daysTo": { en: "days to the wedding", ar: "يوم للعرس" },
   "scene.week": { en: "of this week done", ar: "من هالأسبوع خلص" },
+  "scene.journeyDays": { en: "days on the journey", ar: "يوم من الرحلة" },
   "scene.gym": { en: "gym days this week", ar: "أيام جيم هالأسبوع" },
   "scene.toGoal": { en: "{n} kg to your goal", ar: "باقي {n} كغم للهدف" },
   "scene.atGoal": { en: "at your goal", ar: "وصلت للهدف" },

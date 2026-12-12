@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useI18n } from "@/lib/useI18n";
-import { Icon, type IconName } from "./Icon";
+import { Icon, iconFor, type IconName } from "./Icon";
 import { CountUp } from "./cinema/CountUp";
-import type { FalconMood } from "./mascot/Falcon";
+import { Falcon, type FalconMood } from "./mascot/Falcon";
+import { SceneArt } from "./SceneArt";
 
 export { vibrate } from "@/lib/haptics";
 
@@ -57,12 +58,13 @@ export function Card({ children, className = "", id }: { children: ReactNode; cl
   return <section id={id} className={`lift card rounded-[var(--radius-card)] border border-line bg-card p-4 ${className}`}>{children}</section>;
 }
 
-/** An emoji or glyph on a soft tile in its area's color. */
+/** A round chip in its area's colour. Known emoji become line icons, so every card speaks one icon language. */
 export function IconTile({ tone = "accent", children, size = "md" }: { tone?: Tone; children: ReactNode; size?: "sm" | "md" | "lg" }) {
-  const box = size === "sm" ? "size-8 rounded-[10px] text-base" : size === "lg" ? "size-12 rounded-[var(--radius-tile)] text-2xl" : "size-10 rounded-xl text-xl";
+  const box = size === "sm" ? "size-9 text-base" : size === "lg" ? "size-12 text-2xl" : "size-10 text-xl";
+  const name = iconFor(children);
   return (
-    <span className={`grid shrink-0 place-items-center ${box} ${TONE_TILE[tone]}`} aria-hidden>
-      {children}
+    <span className={`icon-tile grid shrink-0 place-items-center rounded-full ${box} ${TONE_TILE[tone]}`} aria-hidden>
+      {name ? <Icon name={name} className={size === "lg" ? "size-6" : "size-[18px]"} /> : children}
     </span>
   );
 }
@@ -127,8 +129,9 @@ const SCENE_ICON: Record<SceneName, IconName> = {
 };
 
 /**
- * The top of every tab: a big navy title with a short grey line, and the one number this
- * tab is about in a white card with a coloured icon chip. The number counts up when it changes.
+ * The top of every tab: a big navy title, then a card with the one number this tab is about,
+ * a thin bar toward its target, and a small illustrated scene with Saqr in the tab's colour.
+ * The number counts up and the bar fills when they change.
  */
 export function PageHeader({
   title,
@@ -140,6 +143,8 @@ export function PageHeader({
   figureTail,
   unit,
   scene = "progress",
+  mood = "idle",
+  progress,
 }: {
   title: string;
   sub?: ReactNode;
@@ -153,11 +158,14 @@ export function PageHeader({
   /** One short line under the number. */
   unit?: string;
   scene?: SceneName;
-  /** Kept for older callers; the clean header has no mascot. */
+  /** Saqr's face in the header scene. */
   mood?: FalconMood;
+  /** 0 to 1: how far toward this tab's target. Shows a bar under the number. */
+  progress?: number | null;
   chapterNo?: number;
 }) {
   const hasFigure = figure != null && figure !== "";
+  const p = progress == null || !Number.isFinite(progress) ? null : Math.min(1, Math.max(0, progress));
   return (
     <header className="ph" data-scene={scene}>
       <div className="ph-top">
@@ -170,15 +178,26 @@ export function PageHeader({
       {sub && <p className="ph-sub">{sub}</p>}
       {hasFigure && (
         <div className="ph-card card">
-          <span className="ph-chip" aria-hidden>
-            <Icon name={SCENE_ICON[scene]} className="size-6" />
-          </span>
-          <div className="min-w-0">
+          <div className="ph-copy min-w-0">
+            <span className="ph-chip" aria-hidden>
+              <Icon name={SCENE_ICON[scene]} className="size-5" />
+            </span>
             <p className="ph-figure figure">
               {typeof figure === "number" ? <CountUp value={figure} decimals={decimals} /> : figure}
               {figureTail && <span className="ph-tail">{figureTail}</span>}
             </p>
             {unit && <p className="ph-unit">{unit}</p>}
+            {p != null && (
+              <div className="bar mt-3 max-w-44" style={{ "--bar": "var(--ph-hue)" } as React.CSSProperties}>
+                <i style={{ "--v": String(Math.max(p, 0.03)) } as React.CSSProperties} />
+              </div>
+            )}
+          </div>
+          <div className="ph-art" aria-hidden>
+            <SceneArt scene={scene} />
+            <span className="ph-saqr">
+              <Falcon size={76} mood={mood} />
+            </span>
           </div>
         </div>
       )}

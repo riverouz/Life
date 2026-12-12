@@ -1,6 +1,8 @@
 // The illustrated scene behind the countdown: a garden wedding arch under string lights,
 // palms either side, rolling hills, a sandy path. Flat shapes with soft gradients, in
-// three moods by the clock (day, golden hour, night). Pure SVG, no animation loop.
+// three moods by the clock (day, golden hour, night). Small CSS loops bring it to life:
+// clouds drift, fronds sway, bulbs twinkle, birds cross, petals fall from the arch,
+// fireflies at night. Transform and opacity only; paused when the hero is off screen.
 
 export type HeroSky = "day" | "dusk" | "night";
 
@@ -86,6 +88,7 @@ function Palm({ x, base, h, flip = 1, p }: { x: number; base: number; h: number;
       {[0.2, 0.38, 0.56, 0.74].map((k) => (
         <path key={k} d={`M ${x - 4 + lean * k * 0.9} ${base - h * k} q 5 -3 9 0`} stroke="#00000022" strokeWidth="1.4" fill="none" />
       ))}
+      <g className="wh-sway" style={{ transformOrigin: `${x + lean}px ${top}px`, animationDelay: `${flip * -1.7}s` }}>
       {fronds.map((a, i) => {
         const rad = ((a * flip + (flip < 0 ? 180 : 0)) * Math.PI) / 180;
         const len = h * 0.55;
@@ -95,6 +98,7 @@ function Palm({ x, base, h, flip = 1, p }: { x: number; base: number; h: number;
         const my = top + Math.sin(rad) * len * 0.5 - 8;
         return <path key={a} d={`M ${x + lean} ${top} Q ${mx} ${my - 6} ${ex} ${ey} Q ${mx} ${my + 6} ${x + lean} ${top} Z`} fill={i % 2 ? p.leaf1 : p.leaf0} />;
       })}
+      </g>
     </g>
   );
 }
@@ -134,16 +138,22 @@ export function HeroArt({ sky, rtl = false }: { sky: HeroSky; rtl?: boolean }) {
       {night &&
         [
           [40, 30], [92, 18], [150, 44], [204, 22], [252, 52], [318, 30], [120, 80], [300, 86], [64, 92], [180, 70],
-        ].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i % 3 ? 1.1 : 1.7} fill="#ffffff" opacity={0.85} />)}
+        ].map(([x, y], i) => <circle key={i} className="wh-twinkle" cx={x} cy={y} r={i % 3 ? 1.1 : 1.7} fill="#ffffff" style={{ animationDelay: `${(i * 0.73) % 3}s` }} />)}
       {/* Sun or moon. */}
       <circle cx="226" cy={sky === "dusk" ? 118 : 70} r="58" fill="url(#wh-halo)" />
       <circle cx="226" cy={sky === "dusk" ? 118 : 70} r={night ? 18 : 24} fill={p.sun} />
       {night && <circle cx="234" cy="64" r="16" fill={p.sky1} />}
       {/* Clouds. */}
-      <g fill={p.cloud} opacity={night ? 0.35 : 0.9}>
+      <g className="wh-drift" fill={p.cloud} opacity={night ? 0.35 : 0.9}>
         <path d="M 252 54 a 12 12 0 0 1 22 -6 a 15 15 0 0 1 27 6 a 10 10 0 0 1 2 20 h -48 a 10 10 0 0 1 -3 -20 z" />
         <path d="M 40 112 a 9 9 0 0 1 16 -5 a 12 12 0 0 1 22 4 a 8 8 0 0 1 1 15 h -38 a 7 7 0 0 1 -1 -14 z" opacity="0.8" />
       </g>
+      {!night && (
+        <g fill="none" stroke={sky === "dusk" ? "#7a4a4a" : "#4a5a7a"} strokeWidth="1.6" strokeLinecap="round" opacity="0.7">
+          <path className="wh-bird" d="M 0 0 q 4 -4 8 0 q 4 -4 8 0" style={{ animationDelay: "-4s" }} />
+          <path className="wh-bird" d="M 0 0 q 3 -3 6 0 q 3 -3 6 0" style={{ animationDelay: "-11s", ["--by" as string]: "30px" }} />
+        </g>
+      )}
       {/* Hills, back to front. */}
       <path d="M 0 196 C 60 168 120 172 180 186 C 240 200 300 170 360 178 L 360 330 L 0 330 Z" fill={p.hill0} />
       <path d="M 0 218 C 70 196 140 206 200 214 C 260 222 310 200 360 206 L 360 330 L 0 330 Z" fill={p.hill1} />
@@ -174,7 +184,7 @@ export function HeroArt({ sky, rtl = false }: { sky: HeroSky; rtl?: boolean }) {
       <path d={`M 36 150 Q 181 215 326 120`} stroke={p.wire} strokeWidth="1.2" fill="none" opacity="0.8" />
       {bulbs.map(([x, y], i) => (
         <g key={i}>
-          {(night || sky === "dusk") && <circle cx={x} cy={y + 4} r="9" fill="url(#wh-bulb)" />}
+          {(night || sky === "dusk") && <circle className="wh-twinkle" cx={x} cy={y + 4} r="9" fill="url(#wh-bulb)" style={{ animationDelay: `${(i * 0.41) % 2.4}s` }} />}
           <circle cx={x} cy={y + 4} r="2.6" fill={p.bulb} />
         </g>
       ))}
@@ -190,6 +200,19 @@ export function HeroArt({ sky, rtl = false }: { sky: HeroSky; rtl?: boolean }) {
           <circle cx={x + 14} cy={y - 4} r="3" fill="#ff5a7a" />
         </g>
       ))}
+      {/* Petals drifting down from the garland. */}
+      {[
+        [252, 186, "#ff8fb1", 0],
+        [292, 180, "#ffd0dc", 2.2],
+        [270, 172, "#ff5a7a", 4.1],
+        [300, 200, "#ffffff", 5.6],
+      ].map(([x, y, c, d], i) => (
+        <ellipse key={i} className="wh-petal" cx={x as number} cy={y as number} rx="2.6" ry="1.6" fill={c as string} style={{ animationDelay: `${-(d as number)}s` }} />
+      ))}
+      {night &&
+        [
+          [60, 270], [130, 284], [200, 262], [300, 276], [90, 250],
+        ].map(([x, y], i) => <circle key={i} className="wh-fly" cx={x} cy={y} r="1.8" fill="#fff3a6" style={{ animationDelay: `${-i * 1.3}s` }} />)}
     </svg>
   );
 }

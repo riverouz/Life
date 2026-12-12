@@ -11,6 +11,8 @@ import { FALCON_EVENT, falconMood, falconReact, reactionFor, type Reaction } fro
 import type { Prefs } from "@/lib/prefs";
 import { useI18n } from "@/lib/useI18n";
 import { Falcon, type FalconMood } from "../../mascot/Falcon";
+import { CountUp } from "../../cinema/CountUp";
+import { useAway } from "../../ui";
 import { CountdownPoster } from "../Poster";
 import { HeroArt, heroSkyAt } from "./HeroArt";
 import type { Day } from "@/lib/dates";
@@ -68,12 +70,14 @@ export function WeddingHero({ settings, prefs, today, hour, score }: { settings:
     };
   }, [lang, dayN, prefs.quiet, fasting]);
 
+  const heroRef = useRef<HTMLElement>(null);
+  useAway(heroRef);
   const holdTimer = useRef<number | undefined>(undefined);
   const held = useRef(false);
   const stopHold = () => window.clearTimeout(holdTimer.current);
 
   return (
-    <section className="wh" data-sky={sky} aria-label={t("clean.weddingIn")}>
+    <section ref={heroRef} className="wh" data-sky={sky} aria-label={t("clean.weddingIn")}>
       <HeroArt sky={sky} rtl={dir === "rtl"} />
       {poster && <CountdownPoster wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} prefs={prefs} onClose={() => setPoster(false)} />}
 
@@ -104,7 +108,7 @@ export function WeddingHero({ settings, prefs, today, hour, score }: { settings:
             }}
           >
             <span key={big + countUnit} className="wh-num figure tabular count-pop block font-extrabold">
-              {big}
+              {/^\d+$/.test(big) ? <CountUp value={Number(big)} ms={900} /> : big}
             </span>
             <span className="wh-unit mt-1 flex items-center gap-2">
               {unit}

@@ -93,10 +93,10 @@ export function CareScreen() {
   const left = daysBetween(today, settings.weddingDate);
   // The scene's number follows the tab you're on: water, last night's sleep, today's mood, the days left.
   const careFigure = () => {
-    if (tab === "fuel") return { figure: water?.count ?? 0, figureTail: `/${water?.goal ?? settings.waterGoal}`, unit: t("scene.water"), mood: "happy" as const };
+    if (tab === "fuel") return { figure: water?.count ?? 0, figureTail: `/${water?.goal ?? settings.waterGoal}`, unit: t("scene.water"), mood: "happy" as const, progress: (water?.count ?? 0) / Math.max(1, water?.goal ?? settings.waterGoal) };
     if (tab === "sleep") {
       const h = checkin?.sleep;
-      return h != null ? { figure: h, decimals: Number.isInteger(h) ? 0 : 1, unit: t("scene.sleep"), mood: "sleepy" as const } : { figure: "—", unit: t("scene.sleep"), mood: "sleepy" as const };
+      return h != null ? { figure: h, decimals: Number.isInteger(h) ? 0 : 1, unit: t("scene.sleep"), mood: "sleepy" as const, progress: h / 8 } : { figure: "—", unit: t("scene.sleep"), mood: "sleepy" as const };
     }
     if (tab === "mind") {
       const m = checkin?.mood;

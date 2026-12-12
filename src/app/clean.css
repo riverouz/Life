@@ -247,45 +247,118 @@ body::before {
   color: var(--ink-3);
 }
 .ph-card {
+  position: relative;
   margin-top: 14px;
   display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 18px;
+  min-height: 150px;
+  align-items: stretch;
+  overflow: hidden;
+  padding: 18px 0 18px 18px;
+  background:
+    radial-gradient(120% 140% at 100% 100%, color-mix(in srgb, var(--ph-hue) 16%, transparent), transparent 60%),
+    linear-gradient(135deg, var(--card) 40%, color-mix(in srgb, var(--ph-hue) 9%, var(--card)));
+}
+[dir="rtl"] .ph-card {
+  padding: 18px 18px 18px 0;
+  background:
+    radial-gradient(120% 140% at 0% 100%, color-mix(in srgb, var(--ph-hue) 16%, transparent), transparent 60%),
+    linear-gradient(225deg, var(--card) 40%, color-mix(in srgb, var(--ph-hue) 9%, var(--card)));
+}
+.ph-copy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
 }
 .ph-chip {
   display: grid;
-  width: 48px;
-  height: 48px;
+  width: 38px;
+  height: 38px;
   flex-shrink: 0;
+  margin-bottom: 10px;
   place-items: center;
-  border-radius: 16px;
+  border-radius: 999px;
   color: #fff;
   background: var(--ph-hue, var(--accent));
   box-shadow: 0 10px 20px -10px var(--ph-hue, var(--accent));
+}
+.ph-art {
+  position: relative;
+  width: 150px;
+  flex-shrink: 0;
+  margin-block: -18px;
+}
+.ph-art-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+[dir="rtl"] .ph-art-svg {
+  transform: scaleX(-1);
+}
+.ph-saqr {
+  position: absolute;
+  bottom: 2px;
+  inset-inline-start: 22px;
+}
+.ph-float {
+  transform-box: fill-box;
+  animation: ph-float 4.8s ease-in-out infinite;
+}
+@keyframes ph-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.ph-rise {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: ph-rise 700ms var(--ease-out) both;
+}
+@keyframes ph-rise {
+  from { transform: scaleY(0.2); opacity: 0; }
+  to { transform: none; opacity: 1; }
 }
 .ph[data-scene="progress"] { --ph-hue: #7356ff; }
 .ph[data-scene="workout"] { --ph-hue: #f0582f; }
 .ph[data-scene="body"] { --ph-hue: #2577f5; }
 .ph[data-scene="care"] { --ph-hue: #d9468c; }
 .ph[data-scene="settings"] { --ph-hue: #5c6584; }
+[data-theme="dark"] .ph[data-scene="progress"] { --ph-hue: #a08cff; }
+[data-theme="dark"] .ph[data-scene="workout"] { --ph-hue: #ff8a6a; }
+[data-theme="dark"] .ph[data-scene="body"] { --ph-hue: #5ea7ff; }
+[data-theme="dark"] .ph[data-scene="care"] { --ph-hue: #f27fb8; }
 .ph-figure {
-  font-size: 34px;
+  font-size: 40px;
   line-height: 1;
   color: var(--ink);
 }
 .ph-tail {
   margin-inline-start: 3px;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
   letter-spacing: 0;
   color: var(--ink-3);
 }
 .ph-unit {
-  margin-top: 4px;
+  margin-top: 6px;
   font-size: 13px;
   font-weight: 500;
   color: var(--ink-3);
+}
+
+/* Card title chips: round, tinted, one line-icon family everywhere. */
+.icon-tile svg {
+  stroke-width: 2.1;
+}
+.seg-btn svg {
+  opacity: 0.75;
+}
+.seg-btn[aria-selected="true"] svg {
+  opacity: 1;
+  color: var(--accent);
 }
 
 /* ---------- Section labels and small type ---------- */
@@ -709,5 +782,134 @@ body::before {
   .count-pop,
   .wh-bubble {
     animation: none;
+  }
+}
+
+/* ---------- The garden moves a little (Dec 12, round 2) ---------- */
+.wh-art .wh-drift {
+  animation: wh-drift 26s ease-in-out infinite alternate;
+}
+@keyframes wh-drift {
+  from { transform: translateX(-10px); }
+  to { transform: translateX(14px); }
+}
+.wh-art .wh-sway {
+  transform-box: view-box;
+  animation: wh-sway 5.5s ease-in-out infinite;
+}
+@keyframes wh-sway {
+  0%, 100% { transform: rotate(-1.6deg); }
+  50% { transform: rotate(1.8deg); }
+}
+.wh-art .wh-twinkle {
+  animation: wh-twinkle 2.8s ease-in-out infinite;
+}
+@keyframes wh-twinkle {
+  0%, 100% { opacity: 0.95; }
+  50% { opacity: 0.35; }
+}
+.wh-art .wh-bird {
+  animation: wh-bird 22s linear infinite;
+}
+@keyframes wh-bird {
+  from { transform: translate(-30px, calc(60px + var(--by, 0px))); }
+  to { transform: translate(390px, calc(28px + var(--by, 0px))); }
+}
+.wh-art .wh-petal {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wh-petal 7s ease-in infinite;
+  opacity: 0;
+}
+@keyframes wh-petal {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  10% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-26px, 74px) rotate(320deg); }
+}
+.wh-art .wh-fly {
+  animation: wh-fly 6s ease-in-out infinite;
+}
+@keyframes wh-fly {
+  0%, 100% { opacity: 0; transform: translate(0, 0); }
+  30% { opacity: 1; }
+  60% { opacity: 0.6; transform: translate(10px, -12px); }
+}
+.wh[data-away] *,
+.ph-card[data-away] * {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wh-art *,
+  .ph-float,
+  .ph-rise {
+    animation: none !important;
+  }
+}
+
+/* Water tile fills like a glass, with a slow wave on top. */
+.qa-water {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.qa-wave {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  transform: translateY(calc((1 - var(--v, 0)) * 100% + 8px));
+  transition: transform 1100ms var(--ease-out);
+  background: color-mix(in srgb, var(--c-water) 11%, transparent);
+}
+.qa-wave svg {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: 200%;
+  height: 10px;
+  fill: color-mix(in srgb, var(--c-water) 11%, transparent);
+  animation: qa-wave 5s linear infinite;
+}
+@keyframes qa-wave {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* A fresh tick: a ring pulses out of the circle and the row glows for a beat. */
+.tick {
+  position: relative;
+}
+.task-flash .tick::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 999px;
+  border: 2px solid var(--hue, var(--accent));
+  animation: tick-ring 620ms var(--ease-out) both;
+  pointer-events: none;
+}
+@keyframes tick-ring {
+  from { opacity: 0.9; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.9); }
+}
+.task-flash .ico {
+  animation: chip-bump 520ms var(--ease-out);
+}
+@keyframes chip-bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.14) rotate(-6deg); }
+  100% { transform: none; }
+}
+.ring-seg {
+  transition: opacity 300ms ease, stroke 520ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qa-wave,
+  .qa-wave svg,
+  .task-flash .tick::after,
+  .task-flash .ico {
+    animation: none !important;
+    transition: none !important;
   }
 }

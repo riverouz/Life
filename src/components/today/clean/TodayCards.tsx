@@ -119,8 +119,13 @@ export function QuickActions({
     <section aria-label={t("clean.quick")}>
       <h2 className="section-label">{t("clean.quick")}</h2>
       <div className="grid grid-cols-2 gap-3">
-        <div className="card qa" style={{ "--hue": "var(--c-water)" } as CSSProperties}>
-          <div className="flex items-start justify-between">
+        <div className="card qa qa-water" style={{ "--hue": "var(--c-water)" } as CSSProperties}>
+          <span className="qa-wave" aria-hidden style={{ "--v": String(facts.waterGoal ? Math.min(1, facts.water / facts.waterGoal) : 0) } as CSSProperties}>
+            <svg viewBox="0 0 120 10" preserveAspectRatio="none">
+              <path d="M0 5 Q 15 0 30 5 T 60 5 T 90 5 T 120 5 V 10 H 0 Z" />
+            </svg>
+          </span>
+          <div className="relative flex items-start justify-between">
             <span className="ico size-10">
               <Icon name="drop" className="size-5" />
             </span>
@@ -136,10 +141,10 @@ export function QuickActions({
               <Icon name="plus" className="size-5" />
             </button>
           </div>
-          <div>
+          <div className="relative">
             <p className="text-[13px] font-semibold text-ink-3">{t("clean.water")}</p>
             <p className="figure tabular text-[24px] leading-tight font-extrabold text-ink">
-              {facts.water}
+              <span key={facts.water} className="count-pop inline-block">{facts.water}</span>
               <span className="text-[14px] font-bold text-ink-3"> / {facts.waterGoal}</span>
             </p>
             <div className="bar mt-2" style={{ "--bar": "var(--c-water)" } as CSSProperties}>
@@ -278,7 +283,7 @@ export function TaskList({ items }: { items: TodoItem[] }) {
           item.onTap(el);
         };
         return (
-          <div key={item.key} className={`task ${isDone && !item.counter ? "task-done" : ""}`} style={{ "--hue": hue } as CSSProperties}>
+          <div key={item.key} className={`task ${isDone && !item.counter ? "task-done" : ""} ${item.flash ? "task-flash" : ""}`} style={{ "--hue": hue } as CSSProperties}>
             <span className="ico ico-soft size-10 text-[18px]" aria-hidden>
               {item.kind === "habit" || item.kind === "supp" ? <span>{item.emoji}</span> : <Icon name={KIND_ICON[item.kind]} className="size-5" />}
             </span>

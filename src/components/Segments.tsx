@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { vibrate } from "@/lib/haptics";
+import { Icon, iconFor } from "./Icon";
 
 /** A sliding segmented control. The choice is remembered per page. */
 export function Segments<T extends string>({
@@ -29,7 +30,7 @@ export function Segments<T extends string>({
           }}
           className="seg-btn press"
         >
-          {it.emoji && <span aria-hidden>{it.emoji}</span>}
+          {it.emoji && (iconFor(it.emoji) ? <Icon name={iconFor(it.emoji)!} className="size-4 shrink-0" /> : <span aria-hidden>{it.emoji}</span>)}
           {it.label}
         </button>
       ))}

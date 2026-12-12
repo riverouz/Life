@@ -3,7 +3,7 @@
 // Hashed build assets and icons: cache first (they never change in place).
 // Supabase and other cross-origin requests are never touched.
 
-const VERSION = "v11";
+const VERSION = "v12";
 const CACHE = `life-${VERSION}`;
 const PAGES = ["/", "/care", "/history", "/workout", "/weight", "/settings"];
 const NETWORK_TIMEOUT_MS = 3500;
