@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { markSeen } from "@/lib/entries";
 import { weekday, type Day } from "@/lib/dates";
 import { vibrate } from "@/lib/haptics";
 import type { Key } from "@/lib/i18n";
-import { weekStartOf } from "@/lib/insights";
+import { storyWeekDay, weekStartOf } from "@/lib/insights";
 import { usePrefs } from "@/lib/hooks";
 import { useI18n } from "@/lib/useI18n";
 import { Falcon, type FalconMood } from "../mascot/Falcon";
@@ -19,6 +20,7 @@ export const storyId = (today: Day) => `story-${weekStartOf(today)}`;
 
 /** Friday is the last day of the Saturday-to-Friday week: the story's day. */
 export const storyDay = (today: Day) => weekday(today) === 5;
+
 
 interface StoryCard {
   tone: "intro" | "move" | "rest" | "next";
@@ -34,7 +36,7 @@ interface StoryCard {
 export function WeekStory({ open, onClose, today }: { open: boolean; onClose: () => void; today: Day }) {
   const { t, lang } = useI18n();
   const prefs = usePrefs();
-  const week = useWeek(today);
+  const week = useWeek(storyWeekDay(today), today);
   const [i, setI] = useState(0);
   const [held, setHeld] = useState(false);
   const [wasOpen, setWasOpen] = useState(open);
@@ -44,7 +46,7 @@ export function WeekStory({ open, onClose, today }: { open: boolean; onClose: ()
     if (open) setI(0);
   }
   const close = () => {
-    void markSeen(storyId(today));
+    void markSeen(storyId(storyWeekDay(today)));
     onClose();
   };
   useBackClose(open, close);
@@ -121,7 +123,7 @@ export function WeekStory({ open, onClose, today }: { open: boolean; onClose: ()
     setI((n) => Math.min(Math.max(n + d, 0), cards.length - 1));
   };
 
-  return (
+  return createPortal(
     <div
       className="story"
       data-tone={card.tone}
@@ -193,7 +195,8 @@ export function WeekStory({ open, onClose, today }: { open: boolean; onClose: ()
           </button>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

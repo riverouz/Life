@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./dates";
 import type { Habit, MealLog } from "./db";
-import { moodByHabit, weekStartOf, weekStats } from "./insights";
+import { moodByHabit, storyWeekDay, weekStartOf, weekStats } from "./insights";
 
 const T = "2026-12-09"; // a Wednesday
 const ago = (n: number) => addDays(T, -n);
@@ -78,5 +78,14 @@ describe("active run", () => {
     expect(activeRun(s, "2026-12-12")).toBe(3);
     expect(activeRun(new Set([...s, "2026-12-12"]), "2026-12-12")).toBe(4);
     expect(activeRun(s, "2026-12-14")).toBe(0);
+  });
+});
+
+describe("storyWeekDay", () => {
+  it("tells the week just ended on Saturday and Sunday, and this week from Monday", () => {
+    expect(storyWeekDay("2026-12-12")).toBe("2026-12-11"); // Saturday
+    expect(storyWeekDay("2026-12-13")).toBe("2026-12-11"); // Sunday
+    expect(storyWeekDay("2026-12-14")).toBe("2026-12-14"); // Monday
+    expect(storyWeekDay("2026-12-18")).toBe("2026-12-18"); // Friday
   });
 });

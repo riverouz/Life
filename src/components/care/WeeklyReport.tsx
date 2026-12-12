@@ -16,7 +16,8 @@ import { WeekStory } from "./WeekStory";
 export type ReportRow = [emoji: string, label: string, value: string];
 
 /** The week's numbers, Saturday to Friday, shared by the card and the story. */
-export function useWeek(today: Day) {
+/** The Saturday-to-Friday week holding `today`; `now` is the real date, for the days left to the wedding. */
+export function useWeek(today: Day, now: Day = today) {
   const { t, lang } = useI18n();
   const prefs = usePrefs();
   const settings = useSettings();
@@ -55,7 +56,7 @@ export function useWeek(today: Day) {
   const danceMin = (dance ?? []).reduce((n, d) => (d.day && d.day >= start && d.day <= addDays(start, 6) ? n + (Number(d.data.min) || 0) : n), 0);
   if (danceMin > 0) rows.push(["💃", t("dance.title"), t("dance.weekVal", { n: danceMin })]);
   const span = `${formatDay(start, { day: "numeric", month: "short" })} – ${formatDay(addDays(start, 6), { day: "numeric", month: "short" })}`;
-  const left = settings ? daysBetween(today, settings.weddingDate) : -1;
+  const left = settings ? daysBetween(now, settings.weddingDate) : -1;
   const name = prefs.falconName.trim() || t("falcon.name");
   const share = async () => {
     const blob = await drawReportCard({
@@ -93,7 +94,7 @@ export function WeeklyReport({ today }: { today: Day }) {
           </div>
         ))}
       </div>
-      <div className="mt-2 flex items-end justify-between gap-3">
+      <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
         <p className="text-[0.8125rem] text-ink-3">{t(focus ? (`report.next.${focus}` as Key) : "report.note")}</p>
         <div className="flex shrink-0 gap-1.5">
           <button type="button" className="press min-h-10 rounded-full bg-accent px-3.5 text-[0.8125rem] font-bold on-fill" onClick={() => setStory(true)}>

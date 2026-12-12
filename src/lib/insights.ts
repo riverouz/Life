@@ -9,6 +9,12 @@ export function weekStartOf(day: Day): Day {
   return addDays(day, -((weekday(day) - WEEK_START + 7) % 7));
 }
 
+/** The day whose week the weekly story tells: on Saturday and Sunday the new week has barely begun, so it is the Friday just gone. */
+export function storyWeekDay(today: Day): Day {
+  const start = weekStartOf(today);
+  return today < addDays(start, 2) ? addDays(start, -1) : today;
+}
+
 type DoneMap = ReadonlyMap<string, ReadonlySet<Day>>;
 
 // Mood vs habits ----------------------------------------------------------------
