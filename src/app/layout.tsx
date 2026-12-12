@@ -3,6 +3,7 @@ import { Boot } from "@/components/Boot";
 import { Reminders } from "@/components/Reminders";
 import { BottomNav } from "@/components/BottomNav";
 import { PageEnter } from "@/components/PageEnter";
+import { MotionCalm } from "@/components/MotionCalm";
 import { PullToRefresh } from "@/components/PullToRefresh";
 import { NightTint } from "@/components/NightTint";
 import { QuickLaunch } from "@/components/QuickLaunch";
@@ -78,6 +79,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Safe name="Toaster">
           <Toaster />
         </Safe>
+        <MotionCalm />
         <Safe name="UndoBar">
           <UndoBar />
         </Safe>

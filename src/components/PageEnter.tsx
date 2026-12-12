@@ -6,9 +6,9 @@ import { usePathname } from "next/navigation";
 const ORDER = ["/", "/history", "/workout", "/weight", "/care", "/settings"];
 
 /**
- * Changing tabs is a cut: a black curtain with a gold edge wipes across in the direction
- * you moved, and the new scene settles in behind it. Transform and opacity only.
- * Reduce Motion keeps it still.
+ * Changing tabs: the new page rises a few pixels and fades in, quickly, so the next
+ * tap is never waiting on it. Transform and opacity only, no scaling of the whole page
+ * (that re-rasterises everything on a mid-range phone). Reduce Motion keeps it still.
  */
 export function PageEnter({ children }: { children: ReactNode }) {
   const path = usePathname();
@@ -32,10 +32,10 @@ export function PageEnter({ children }: { children: ReactNode }) {
     try {
       el.animate?.(
         [
-          { opacity: 0, transform: "scale(1.04)" },
+          { opacity: 0, transform: "translateY(10px)" },
           { opacity: 1, transform: "none" },
         ],
-        { duration: 620, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+        { duration: 340, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
       );
       const c = curtain.current;
       if (c?.animate) {

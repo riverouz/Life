@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { heroNudge, reactionFor } from "./mascot";
+import { countdownMark, heroNudge, reactionFor, saqrHello } from "./mascot";
 
 describe("heroNudge", () => {
   it("speaks up after a short night, in the morning", () => {
@@ -36,5 +36,29 @@ describe("heroNudge", () => {
       expect(reactionFor("pet", "en", n, true).text).not.toMatch(/water/i);
       expect(reactionFor("pet", "ar", n, true).text).not.toMatch(/ماي/);
     }
+  });
+});
+
+describe("saqrHello", () => {
+  const base = { run: 0, activeToday: false, activeYesterday: false, everActive: false, left: 103, hour: 10, nudge: null } as const;
+  it("welcomes you back after days away", () => {
+    expect(saqrHello({ ...base, everActive: true })?.key).toBe("hello.back");
+  });
+  it("names a run worth naming once today counts", () => {
+    expect(saqrHello({ ...base, run: 7, activeToday: true, activeYesterday: true, everActive: true })).toMatchObject({ key: "hello.streak", n: 7 });
+    expect(saqrHello({ ...base, run: 8, activeToday: true, activeYesterday: true, everActive: true })).toBeNull();
+  });
+  it("marks round countdown days", () => {
+    expect(saqrHello({ ...base, left: 100 })).toMatchObject({ key: "hello.countdown", n: 100 });
+    expect(countdownMark(14)).toBe(true);
+    expect(countdownMark(1)).toBe(false);
+    expect(countdownMark(103)).toBe(false);
+  });
+  it("asks to keep a run going in the evening", () => {
+    expect(saqrHello({ ...base, run: 4, activeYesterday: true, everActive: true, hour: 18 })).toMatchObject({ key: "hello.keepRun", n: 4 });
+  });
+  it("falls back to the day's nudge, and sleeps at night", () => {
+    expect(saqrHello({ ...base, nudge: "nudge.noWater" })?.key).toBe("nudge.noWater");
+    expect(saqrHello({ ...base, everActive: true, hour: 23 })).toBeNull();
   });
 });

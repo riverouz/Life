@@ -20,7 +20,7 @@ import { HabitSheet, type HabitSheetState } from "./HabitSheet";
 import { ModesCard } from "./ModesCard";
 import { FalconCard } from "./FalconCard";
 import { RemindersCard } from "../care/RemindersCard";
-import { Segments, useSegment } from "../Segments";
+import { Segments, useSegDir, useSegment } from "../Segments";
 import { normalizeNum } from "@/lib/num";
 
 const SET_TABS = ["you", "day", "alerts", "data"] as const;
@@ -32,6 +32,7 @@ export function SettingsScreen() {
   const lists = useHabits({ includeArchived: true });
   const [sheet, setSheet] = useState<HabitSheetState>(null);
   const [tab, setTab] = useSegment("settings", "you", SET_TABS);
+  const segDir = useSegDir(tab, SET_TABS);
   const latestKg = useWeights()?.at(-1)?.weightKg;
 
   if (!settings || !lists) {
@@ -58,7 +59,7 @@ export function SettingsScreen() {
           { id: "data", emoji: "☁️", label: t("setTab.data") },
         ]}
       />
-      <div key={tab} className="stage space-y-4">
+      <div key={tab} className="stage seg-panel space-y-4" data-dir={segDir}>
         {tab === "you" && (
           <>
             <FalconCard />

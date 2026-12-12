@@ -1030,3 +1030,182 @@ body::before {
 @media (prefers-reduced-motion: reduce) {
   .week-bar-fill, .grat-note { animation: none; }
 }
+
+/* ---------- Round 3: the day is done ---------- */
+.pc-check {
+  background: var(--c-food);
+  box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--c-food) 70%, transparent);
+}
+.pc-burst {
+  position: absolute;
+  inset: -6px;
+  border-radius: 999px;
+  border: 3px solid var(--c-food);
+  opacity: 0;
+  pointer-events: none;
+}
+.pc[data-pop] .pc-ring > :first-child {
+  animation: pc-pop 620ms var(--ease-out) both;
+}
+.pc[data-pop] .pc-burst {
+  animation: pc-burst 900ms var(--ease-out) both;
+}
+.pc[data-pop] .pc-check {
+  animation: pc-check-in 480ms var(--ease-out) both;
+}
+.pc[data-pop] .pc-tick {
+  stroke-dasharray: 24;
+  animation: pc-draw 420ms 160ms var(--ease-out) both;
+}
+@keyframes pc-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+@keyframes pc-burst {
+  from { opacity: 0.7; transform: scale(0.9); }
+  to { opacity: 0; transform: scale(1.35); }
+}
+@keyframes pc-check-in {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pc-draw {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* ---------- Round 3: tab panels slide in from the side you moved to ---------- */
+.seg-panel[data-dir="fwd"] {
+  animation: seg-panel-fwd 300ms var(--ease-out) both;
+}
+.seg-panel[data-dir="back"] {
+  animation: seg-panel-back 300ms var(--ease-out) both;
+}
+@keyframes seg-panel-fwd {
+  from { opacity: 0; transform: translateX(22px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes seg-panel-back {
+  from { opacity: 0; transform: translateX(-22px); }
+  to { opacity: 1; transform: none; }
+}
+[dir="rtl"] .seg-panel[data-dir="fwd"] { animation-name: seg-panel-back; }
+[dir="rtl"] .seg-panel[data-dir="back"] { animation-name: seg-panel-fwd; }
+
+/* ---------- Round 3: calm mode ----------
+   Decorative loops (the garden, Saqr's idle bob and blink, twinkles) pause while you scroll
+   and after a stretch with no touch, so a mid-range phone spends its frames on what you do. */
+html[data-calm] :is(.wh-art *, .falcon *, .falcon, .qa-wave svg, .ph-float, .night::before, .wave),
+html[data-scrolling] :is(.wh-art *, .falcon *, .falcon, .qa-wave svg, .ph-float, .wave) {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc[data-pop] :is(.pc-ring > :first-child, .pc-burst, .pc-check, .pc-tick),
+  .seg-panel {
+    animation: none !important;
+  }
+}
+
+/* ---------- Round 3: first open in the light style ----------
+   The garden from Today on top with Saqr on the lawn, then one clean card per step. */
+.welcome.wl {
+  justify-content: flex-start;
+  padding: 0 0 max(1.5rem, env(safe-area-inset-bottom));
+  background: var(--bg);
+  color: var(--ink);
+}
+.wl-scene {
+  position: relative;
+  flex-shrink: 0;
+  height: min(42vh, 300px);
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 0 0 32px 32px;
+  box-shadow: 0 26px 50px -30px rgb(47 73 232 / 0.45);
+}
+.wl-saqr {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  translate: -50% 0;
+}
+.wl .welcome-dots {
+  position: static;
+  margin-top: 18px;
+}
+.wl .welcome-dots i {
+  background: var(--ring-off);
+}
+.wl .welcome-dots i[data-on="1"] {
+  background: var(--accent);
+}
+.wl .welcome-dots i[data-on="past"] {
+  background: color-mix(in srgb, var(--accent) 40%, var(--ring-off));
+}
+.wl .welcome-step {
+  margin-top: 6px;
+  padding: 0 1.5rem;
+  max-width: 26rem;
+}
+.wl .welcome-title {
+  color: var(--ink);
+  font-size: 1.6rem;
+}
+.wl .welcome-body {
+  color: var(--ink-3);
+  font-size: 0.98rem;
+}
+.wl .welcome-pill {
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink-2);
+  box-shadow: var(--shadow-card);
+}
+.wl .welcome-pill.is-on {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.wl .welcome-field > span:first-child {
+  color: var(--ink-3);
+}
+.wl .welcome-input {
+  color: var(--ink);
+  color-scheme: light;
+  border: 1px solid var(--line);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+[data-theme="dark"] .wl .welcome-input {
+  color-scheme: dark;
+}
+.wl .welcome-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.wl .welcome-input::placeholder {
+  color: var(--ink-3);
+  opacity: 0.7;
+}
+.wl .welcome-go {
+  color: #fff;
+  background: var(--accent-grad, var(--accent));
+  box-shadow: 0 14px 30px -14px rgb(47 73 232 / 0.7);
+}
+[data-theme="dark"] .wl .welcome-go {
+  color: var(--accent-ink);
+}
+.wl .welcome-back {
+  color: var(--ink-3);
+}
+.wl .welcome-tips li {
+  border: 0;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+}
+.wl-big {
+  color: var(--accent);
+}

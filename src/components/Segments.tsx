@@ -57,3 +57,14 @@ export function useSegment<T extends string>(key: string, fallback: T, allowed: 
   };
   return [v, set];
 }
+
+/** Which way the last tab change went, so the new panel can slide in from that side. */
+export function useSegDir<T extends string>(value: T, order: readonly T[]): "fwd" | "back" | undefined {
+  const [s, setS] = useState<{ v: T; dir: "fwd" | "back" | undefined }>({ v: value, dir: undefined });
+  if (s.v !== value) {
+    const dir = order.indexOf(value) > order.indexOf(s.v) ? "fwd" : "back";
+    setS({ v: value, dir });
+    return dir;
+  }
+  return s.dir;
+}

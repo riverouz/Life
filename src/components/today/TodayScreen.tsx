@@ -5,7 +5,8 @@ import { useState } from "react";
 import { addStand, addWater, deleteSet, repeatSession, toggleHabit, updateSettings } from "@/lib/actions";
 import { addDays, daysBetween, DEFAULT_TZ, formatDay, weekday, type Day } from "@/lib/dates";
 import { EMPTY_DAYS, usePrefs, useDayCheckin, useDoneDays, useHabits, useImported, useMachines, useNotes, useSets, useSettings, useStand, useToday, useWater, useWaists, useWeights } from "@/lib/hooks";
-import { MOODS } from "@/lib/insights";
+import { activeRun, MOODS } from "@/lib/insights";
+import { heroNudge, saqrHello } from "@/lib/mascot";
 import { lastSessionBefore, weekGym, workoutDays } from "@/lib/workouts";
 import { MEAL_SLOTS } from "@/lib/db";
 import { celebrationFor } from "@/lib/celebrate";
@@ -138,7 +139,7 @@ export function TodayScreen() {
   const standCount = stand?.count ?? 0;
   const unit = settings.waterUnit === "glass" ? t("unit.glass") : t("unit.bottle");
   const addGlass = (d: number, from?: HTMLElement) => {
-    if (d > 0) flySpark(from, "water");
+    if (d > 0) flySpark(from, waterCount + d === settings.waterGoal ? "waterGoal" : "water");
     void (async () => {
       const after = await addWater(today, d);
       if (after === waterCount) return;
@@ -341,6 +342,25 @@ export function TodayScreen() {
 
   const closed = todos.filter((i) => i.done).length;
   const occasion = occasionOf(today);
+  const hour = hourIn(settings.timezone || DEFAULT_TZ);
+  const activeSet = new Set([...doneDays.values()].flatMap((d) => [...d]));
+  const hello = saqrHello({
+    run: activeRun(activeSet, today),
+    activeToday: activeSet.has(today),
+    activeYesterday: activeSet.has(addDays(today, -1)),
+    everActive: [...activeSet].some((d) => d < today),
+    left: daysBetween(today, settings.weddingDate),
+    hour,
+    nudge: heroNudge({
+      sleep: checkin.sleep,
+      water: waterCount,
+      hour,
+      sinceWeigh: latest ? daysBetween(latest.day, today) : null,
+      month: Number(today.slice(5, 7)),
+      goal: settings.waterGoal,
+      fasting: prefs.ramadan || occasion === "ramadan",
+    }),
+  });
 
   return (
     <div className="stage space-y-4">
@@ -361,8 +381,9 @@ export function TodayScreen() {
           settings={settings}
           prefs={prefs}
           today={today}
-          hour={hourIn(settings.timezone || DEFAULT_TZ)}
+          hour={hour}
           score={todos.length ? closed / todos.length : 0}
+          hello={hello}
         />
       </Safe>
       <Safe name="ProgressCard">

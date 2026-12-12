@@ -7,7 +7,7 @@ import { COUNT_UNITS, countIn, falconOutfit } from "@/lib/journey";
 import { vibrate } from "@/lib/haptics";
 import { countWords, type Key } from "@/lib/i18n";
 import { occasionOf } from "@/lib/hijri";
-import { FALCON_EVENT, falconMood, falconReact, reactionFor, type Reaction } from "@/lib/mascot";
+import { FALCON_EVENT, falconMood, falconReact, reactionFor, type Hello, type Reaction } from "@/lib/mascot";
 import type { Prefs } from "@/lib/prefs";
 import { useI18n } from "@/lib/useI18n";
 import { Falcon, type FalconMood } from "../../mascot/Falcon";
@@ -28,7 +28,7 @@ export function heroCount(left: number, unitIdx: number, today: Day, wedding: Da
  * The top of Today: an illustrated garden wedding that follows the clock, the countdown
  * in big type, Saqr on the lawn, and how far along the journey you are.
  */
-export function WeddingHero({ settings, prefs, today, hour, score }: { settings: Settings; prefs: Prefs; today: Day; hour: number; score: number }) {
+export function WeddingHero({ settings, prefs, today, hour, score, hello = null }: { settings: Settings; prefs: Prefs; today: Day; hour: number; score: number; hello?: Hello | null }) {
   const { t, lang, dir } = useI18n();
   const left = daysBetween(today, settings.weddingDate);
   const span = Math.max(1, daysBetween(settings.journeyStart, settings.weddingDate));
@@ -69,6 +69,28 @@ export function WeddingHero({ settings, prefs, today, hour, score }: { settings:
       window.clearTimeout(timer.current);
     };
   }, [lang, dayN, prefs.quiet, fasting]);
+
+  // Once a day (per app session), Saqr opens with what stands out: a streak, a welcome back,
+  // a countdown mark or the day's nudge. It fades by itself; taps and logs take over.
+  const helloKey = hello ? `${hello.key}:${hello.n ?? ""}` : "";
+  useEffect(() => {
+    if (!hello || prefs.quiet) return;
+    const seenKey = `saqr-hello-${today}`;
+    try {
+      const seen: string[] = JSON.parse(sessionStorage.getItem(seenKey) || "[]");
+      if (seen.includes(helloKey)) return;
+      sessionStorage.setItem(seenKey, JSON.stringify([...seen, helloKey]));
+    } catch {}
+    const text = countWords(t(hello.key, { n: hello.n ?? 0 }), lang);
+    const show = window.setTimeout(() => {
+      hops.current += 1;
+      setReact({ mood: hello.mood, text, hop: hops.current });
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setReact(null), 5200);
+    }, 900);
+    return () => window.clearTimeout(show);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [helloKey, today, prefs.quiet]);
 
   const heroRef = useRef<HTMLElement>(null);
   useAway(heroRef);

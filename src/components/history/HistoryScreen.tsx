@@ -18,7 +18,7 @@ import { MoodHabitsCard } from "./MoodHabitsCard";
 import { FlightPath } from "./FlightPath";
 import { WeekCard } from "./WeekCard";
 import { Nest, YearCard } from "./Nest";
-import { Segments, useSegment } from "../Segments";
+import { Segments, useSegDir, useSegment } from "../Segments";
 import { Safe } from "../Safe";
 import { StatsCard } from "./StatsCard";
 
@@ -67,6 +67,7 @@ export function HistoryScreen() {
   const [filter, setFilter] = useState<string>("all");
   const [selected, setSelected] = useState<Day | null>(null);
   const [tab, setTab] = useSegment("history", "week", HIST_TABS);
+  const segDir = useSegDir(tab, HIST_TABS);
 
   if (!today || !settings || !lists || !doneDays || !checkins || !sets || !machines || !weightLogs) {
     return (
@@ -163,7 +164,7 @@ export function HistoryScreen() {
           { id: "nest", emoji: "🪺", label: t("histTab.nest") },
         ]}
       />
-      <div key={tab} className="stage space-y-4">
+      <div key={tab} className="stage seg-panel space-y-4" data-dir={segDir}>
         {tab === "week" && (
           <>
           <Safe name="StatsCard">

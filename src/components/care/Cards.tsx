@@ -21,6 +21,7 @@ import { useCheckins, useDoneDays, useEntries, useHabits, usePrefs, useSettings,
 import { vibrate } from "@/lib/haptics";
 import { displayName, type Key } from "@/lib/i18n";
 import { falconReact } from "@/lib/mascot";
+import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
 import { LOW, readStock, servingsLeft } from "@/lib/supply";
 import { Button, Card, CardTitle, Sheet } from "../ui";
@@ -69,6 +70,7 @@ export function WaterBottle({ today }: { today: Day }) {
     if (d < 0 && count === 0) return;
     vibrate(d > 0 ? "tap" : "tick");
     if (d > 0) falconReact("water");
+    if (d > 0 && count + d === goal) toast("💧", t("bottle.goal"));
     void addWater(today, d);
   };
   const y = 150 - frac * 118; // water surface inside the bottle body

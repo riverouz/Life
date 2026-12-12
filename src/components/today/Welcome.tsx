@@ -15,6 +15,7 @@ import { normalizePrefs, type Prefs } from "@/lib/prefs";
 import { useI18n } from "@/lib/useI18n";
 import { Falcon } from "../mascot/Falcon";
 import { WHATS_NEW_ID } from "./WhatsNew";
+import { HeroArt, heroSkyAt } from "./clean/HeroArt";
 import { readNum } from "@/lib/num";
 
 const SEEN = "welcome";
@@ -30,8 +31,9 @@ export function useWelcomeDue(): boolean {
 
 /** First open: Saqr says hello, learns your name, checks the date and the goal, then gets out of the way. */
 export function Welcome({ settings, prefs, today }: { settings: Settings; prefs: Prefs; today: Day }) {
-  const { t, lang } = useI18n();
+  const { t, lang, dir } = useI18n();
   const [step, setStep] = useState(0);
+  const [sky] = useState(() => heroSkyAt(new Date().getHours()));
   const [name, setName] = useState(prefs.myName);
   const [date, setDate] = useState(settings.weddingDate);
   const [goal, setGoal] = useState(settings.goalWeightKg != null ? String(settings.goalWeightKg) : "");
@@ -75,17 +77,19 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
   };
 
   return (
-    <div className="welcome night" role="dialog" aria-modal="true" aria-label={t("wel.aria")}>
-      <span className="sky-moon" aria-hidden />
+    <div className="welcome wl" role="dialog" aria-modal="true" aria-label={t("wel.aria")}>
+      <div className="wl-scene" data-sky={sky} aria-hidden>
+        <HeroArt sky={sky} rtl={dir === "rtl"} />
+        <div key={`f${step}`} className="wl-saqr fly-in">
+          <Falcon mood={step === 3 ? "cheer" : step === 2 ? "focus" : "happy"} outfit={falconOutfit(left)} size={step === 0 ? 132 : 108} hop={step} hat={prefs.accessory} />
+        </div>
+      </div>
       <div className="welcome-dots" aria-hidden>
         {[0, 1, 2, 3].map((n) => (
           <i key={n} data-on={n === step ? "1" : n < step ? "past" : "0"} />
         ))}
       </div>
       <div key={step} className="welcome-step">
-        <div className="fly-in mx-auto w-fit">
-          <Falcon mood={step === 3 ? "cheer" : step === 2 ? "focus" : "happy"} outfit={falconOutfit(left)} size={step === 0 ? 150 : 118} hop={step} hat={prefs.accessory} />
-        </div>
 
         {step === 0 && (
           <>
@@ -181,7 +185,8 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
 
         {step === 3 && (
           <>
-            <p className="figure gold-text digit-roll mt-1 text-[5rem] leading-none font-extrabold tracking-[-0.05em]">{left}</p>
+            <p className="wl-big figure tabular digit-roll mt-1 text-[4.5rem] leading-none font-extrabold tracking-[-0.05em]">{left}</p>
+            <p className="text-[14px] font-semibold text-ink-3">{t("hero.daysTo")}</p>
             <h2 className="welcome-title mt-1">{t(name.trim() ? "wel.ready" : "wel.readyNo", { name: name.trim() })}</h2>
             <ul className="welcome-tips">
               <li>

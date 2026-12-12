@@ -24,7 +24,7 @@ import { FastingCard, FeastCard, IraqiDishes, PortionGuide } from "./Food";
 import { GroomingCard, LetterCard, DanceCard, NervesCard, TimelineCard } from "./Wedding";
 import { SoundsCard } from "./Sounds";
 import { SleepChart } from "./SleepChart";
-import { Segments, useSegment } from "../Segments";
+import { Segments, useSegDir, useSegment } from "../Segments";
 
 const TABS = ["fuel", "mind", "sleep", "groom"] as const;
 type Tab = (typeof TABS)[number];
@@ -80,6 +80,7 @@ export function CareScreen() {
   const water = useWater(today);
   const checkin = useDayCheckin(today);
   const [tab, setTab] = useSegment("care", "fuel", TABS);
+  const segDir = useSegDir(tab, TABS);
   const prefs = usePrefs();
   const [editing, setEditing] = useState(false);
   if (!today || !settings) {
@@ -121,7 +122,7 @@ export function CareScreen() {
           { id: "groom", emoji: "🤵", label: t("seg.groom") },
         ]}
       />
-      <div key={tab} className="stage space-y-4">
+      <div key={tab} className="stage seg-panel space-y-4" data-dir={segDir}>
         {CARDS[tab]
           .filter((c) => !prefs.careHidden.includes(c.id))
           .map((c) => (

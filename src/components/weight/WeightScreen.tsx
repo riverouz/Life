@@ -15,7 +15,7 @@ import { WaistChart, WeightChart } from "./WeightChart";
 import { Measurements } from "./Measures";
 import { ProgressPhotos } from "./Photos";
 import { SuitCard } from "./Suit";
-import { Segments, useSegment } from "../Segments";
+import { Segments, useSegDir, useSegment } from "../Segments";
 
 const BODY_TABS = ["weight", "photos", "tape"] as const;
 const THING_EMOJI: Record<number, string> = { 1: "💧", 2: "🍗", 3: "🥔", 5: "🍚", 7: "🍉", 10: "🍚", 15: "🧳", 20: "🐑" };
@@ -37,6 +37,7 @@ export function WeightScreen() {
   const [showAll, setShowAll] = useState(false);
   const [editing, setEditing] = useState<{ day: Day; kg: number; existing: boolean } | null>(null);
   const [tab, setTab] = useSegment("body", "weight", BODY_TABS);
+  const segDir = useSegDir(tab, BODY_TABS);
 
   if (!today || !settings || !weights || !waists) {
     return (
@@ -91,7 +92,7 @@ export function WeightScreen() {
           { id: "tape", emoji: "📏", label: t("bodyTab.tape") },
         ]}
       />
-      <div key={tab} className="stage space-y-4">
+      <div key={tab} className="stage seg-panel space-y-4" data-dir={segDir}>
         {tab === "weight" && (
           <>
           <Card>

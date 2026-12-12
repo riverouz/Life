@@ -56,22 +56,48 @@ export function TodayTop({ greeting, today, left, wedding, falconName }: { greet
 export function ProgressCard({ done, total }: { done: number; total: number }) {
   const { t } = useI18n();
   const pct = total ? Math.round((done / total) * 100) : 0;
+  const complete = total > 0 && done >= total;
+  // The moment the last row is ticked the ring turns green and pops once; on a later load it just shows done.
+  const was = useRef<boolean | null>(null);
+  const [justDone, setJustDone] = useState(false);
+  useEffect(() => {
+    if (was.current === false && complete) {
+      setJustDone(true);
+      const id = window.setTimeout(() => setJustDone(false), 1400);
+      was.current = complete;
+      return () => window.clearTimeout(id);
+    }
+    was.current = complete;
+  }, [complete]);
   return (
-    <section className="card flex items-center gap-5 p-5" aria-label={t("clean.today")}>
-      <SegRing value={total ? done / total : 0} size={128} thickness={12} segments={24} label={t("clean.of", { n: done, total })}>
-        <span className="figure tabular text-[30px] leading-none font-extrabold text-ink">
-          <CountUp value={pct} />
-          <span className="text-[16px] text-ink-3">%</span>
-        </span>
-        <span className="mt-1 text-[11px] font-semibold text-ink-3">{t("clean.complete")}</span>
-      </SegRing>
+    <section className="card pc flex items-center gap-5 p-5" data-done={complete ? "1" : undefined} data-pop={justDone ? "1" : undefined} aria-label={t("clean.today")}>
+      <span className="pc-ring relative">
+        <SegRing value={total ? done / total : 0} size={128} thickness={12} segments={24} hue={complete ? "var(--c-food)" : undefined} label={t("clean.of", { n: done, total })}>
+          {complete ? (
+            <span className="pc-check grid size-14 place-items-center rounded-full text-white" aria-hidden>
+              <svg viewBox="0 0 24 24" className="size-8" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                <path className="pc-tick" d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            </span>
+          ) : (
+            <>
+              <span className="figure tabular text-[30px] leading-none font-extrabold text-ink">
+                <CountUp value={pct} />
+                <span className="text-[16px] text-ink-3">%</span>
+              </span>
+              <span className="mt-1 text-[11px] font-semibold text-ink-3">{t("clean.complete")}</span>
+            </>
+          )}
+        </SegRing>
+        <i className="pc-burst" aria-hidden />
+      </span>
       <div className="min-w-0 flex-1 space-y-3">
         <div>
           <p className="text-[13px] font-semibold text-ink-3">{t("clean.today")}</p>
           <p className="text-[17px] font-bold text-ink">{total === 0 ? t("clean.allDone") : done === total ? t("clean.allDone") : t("clean.of", { n: done, total })}</p>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <Legend hue="var(--accent)" label={t("clean.done")} value={done} />
+          <Legend hue={complete ? "var(--c-food)" : "var(--accent)"} label={t("clean.done")} value={done} />
           <Legend hue="var(--ring-off)" label={t("clean.left")} value={Math.max(0, total - done)} />
         </div>
       </div>

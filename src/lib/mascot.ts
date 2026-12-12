@@ -59,11 +59,12 @@ export function falconLine(mood: FalconMood, lang: Lang, dayNumber: number): str
   return options[Math.abs(dayNumber) % options.length];
 }
 
-export type Reaction = "tick" | "water" | "stand" | "log" | "all" | "workout" | "breathe" | "pet";
+export type Reaction = "tick" | "water" | "waterGoal" | "stand" | "log" | "all" | "workout" | "breathe" | "pet";
 
 const REACTIONS: Record<Reaction, { mood: FalconMood; en: string[]; ar: string[] }> = {
   tick: { mood: "happy", en: ["Nice!", "Got it.", "One down.", "Yes!"], ar: ["حلو!", "تمام.", "واحد خلص.", "عاش!"] },
   water: { mood: "happy", en: ["Glug glug 💧", "Hydrated.", "Good sip."], ar: ["غلغل 💧", "ماي زين.", "زين."] },
+  waterGoal: { mood: "cheer", en: ["Water goal done! 💧", "Full tank. Well done.", "That's the whole bottle count!"], ar: ["خلّصت هدف الماي! 💧", "التانكي مليان. عاش.", "كمّلت كل الماي!"] },
   stand: { mood: "happy", en: ["Legs say thanks.", "Up and moving.", "Good stretch."], ar: ["رجولك تشكرك.", "قمت وتحركت.", "زين."] },
   log: { mood: "proud", en: ["Logged.", "Noted.", "Thanks for telling me."], ar: ["انسجل.", "تمام.", "شكراً."] },
   all: { mood: "cheer", en: ["THE WHOLE LIST! 🎉", "Perfect day!"], ar: ["كل القائمة! 🎉", "يوم كامل!"] },
@@ -147,5 +148,63 @@ export function heroNudge({
   if (water === 0 && hour >= 11 && hour < 20) return "nudge.noWater";
   // June to September afternoons: the heat takes water faster than you think.
   if (month >= 6 && month <= 9 && goal > 0 && water < goal / 2 && hour >= 12 && hour < 18) return "nudge.heat";
+  return null;
+}
+
+/** Run lengths worth a word from Saqr. */
+export const RUN_MARKS = [3, 5, 7, 10, 14, 21, 30, 45, 60, 75, 90, 100] as const;
+
+export type HelloKey =
+  | "hello.countdown"
+  | "hello.streak"
+  | "hello.back"
+  | "hello.keepRun"
+  | "nudge.shortNight"
+  | "nudge.weigh"
+  | "nudge.noWater"
+  | "nudge.heat";
+
+export interface Hello {
+  key: HelloKey;
+  n?: number;
+  mood: FalconMood;
+}
+
+/** True on days-left counts worth naming: every 25, two months, two weeks, and each of the last ten. */
+export function countdownMark(left: number): boolean {
+  if (left <= 1) return false; // the wedding cards take over from here
+  return left % 25 === 0 || left === 60 || left === 14 || left <= 10;
+}
+
+/**
+ * What Saqr says when Today opens. A streak worth naming, a welcome back after days away,
+ * a countdown mark, a run that still needs today's tick, or one of the day's nudges.
+ * Null when nothing stands out, and then he stays quiet.
+ */
+export function saqrHello({
+  run,
+  activeToday,
+  activeYesterday,
+  everActive,
+  left,
+  hour,
+  nudge,
+}: {
+  /** Days in a row with at least one tick, counting today if it has one. */
+  run: number;
+  activeToday: boolean;
+  activeYesterday: boolean;
+  /** Any tick before today. */
+  everActive: boolean;
+  left: number;
+  hour: number;
+  nudge: ReturnType<typeof heroNudge>;
+}): Hello | null {
+  if (hour >= 23 || hour < 5) return null; // let him sleep
+  if (!activeToday && !activeYesterday && everActive) return { key: "hello.back", mood: "happy" };
+  if (activeToday && (RUN_MARKS as readonly number[]).includes(run)) return { key: "hello.streak", n: run, mood: "cheer" };
+  if (countdownMark(left)) return { key: "hello.countdown", n: left, mood: left <= 10 ? "focus" : "proud" };
+  if (!activeToday && run >= 3 && hour >= 17) return { key: "hello.keepRun", n: run, mood: "worried" };
+  if (nudge) return { key: nudge, mood: "idle" };
   return null;
 }
