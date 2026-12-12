@@ -45,6 +45,8 @@ import { WatchCard } from "./WatchCard";
 import { useHealth } from "@/lib/healthBridge";
 import { PlainList } from "./PlainList";
 import { MilestoneOverlay } from "./MilestoneOverlay";
+import { LettersOpen } from "./LettersOpen";
+import { milestoneId } from "@/lib/journey";
 import { MealsSheet, MoodSheet, NoteSheet, SleepSheet, type TodaySheet } from "./TodaySheets";
 import { type Tone, type TodoItem } from "./TodoList";
 import { WeddingHero } from "./clean/WeddingHero";
@@ -399,6 +401,9 @@ export function TodayScreen() {
       {welcome && <Welcome settings={settings} prefs={prefs} today={today} />}
       {/* A milestone waits for the welcome and the what's new sheet, so two overlays never stack. */}
       <MilestoneOverlay left={daysBetween(today, settings.weddingDate)} prefs={prefs} ready={!welcome && prefs.seen.includes(WHATS_NEW_ID)} wedding={settings.weddingDate} />
+      {daysBetween(today, settings.weddingDate) === 0 && (
+        <Safe name="LettersOpen"><LettersOpen prefs={prefs} wedding={settings.weddingDate} ready={!welcome && prefs.seen.includes(milestoneId(0))} /></Safe>
+      )}
       <Safe name="FridayStory"><FridayStory today={today} ready={!welcome && prefs.seen.includes(WHATS_NEW_ID)} /></Safe>
       <DayDoneWatch done={closed} total={todos.length} today={today} />
       <DayDoneBurst quiet={prefs.quiet} />

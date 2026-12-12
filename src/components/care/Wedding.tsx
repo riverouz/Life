@@ -64,8 +64,8 @@ export function GroomingCard({ today, left }: { today: Day; left: number }) {
   };
   const all = [...ROUTINE.am, ...ROUTINE.pm];
   const n = all.filter((s) => doneToday.has(s.id)).length;
-  const steps = GROOM_STEPS.filter((s) => !prefs.groomOff.includes(s.id));
-  const soon = left >= 0 ? steps : [];
+  const [editing, setEditing] = useState(false);
+  const shown = editing ? GROOM_STEPS : GROOM_STEPS.filter((s) => !prefs.groomOff.includes(s.id));
 
   return (
     <Card>
@@ -82,19 +82,42 @@ export function GroomingCard({ today, left }: { today: Day; left: number }) {
           </div>
         </div>
       ))}
-      {soon.length > 0 && (
+      {left >= 0 && (
         <div className="mt-4 rounded-2xl border border-gold/30 bg-gold-soft p-3">
-          <p className="mb-2 text-[0.8125rem] font-bold text-gold">{t("groom.countdown")}</p>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="text-[0.8125rem] font-bold text-gold">{t("groom.countdown")}</p>
+            <button onClick={() => setEditing((e) => !e)} className="press rounded-full px-2.5 py-1 text-[0.75rem] font-semibold text-ink-2" aria-pressed={editing}>
+              {editing ? t("close.done") : t("today.edit")}
+            </button>
+          </div>
+          {editing && <p className="mb-2 text-[0.75rem] text-ink-3">{t("groom.hide")}</p>}
           <ul className="space-y-1.5">
-            {soon.map((s) => {
+            {shown.map((s) => {
+              const off = prefs.groomOff.includes(s.id);
               const on = doneSteps.has(s.id);
               const inDays = left - s.daysBefore;
+              const label = t(`groom.s.${s.id}` as Key);
+              if (editing) {
+                return (
+                  <li key={s.id}>
+                    <button
+                      onClick={() => void updatePrefs((p) => ({ groomOff: off ? p.groomOff.filter((x) => x !== s.id) : [...p.groomOff, s.id] }))}
+                      className="press flex min-h-9 w-full items-center gap-3 text-start"
+                      aria-pressed={!off}
+                    >
+                      <span className={`grid size-7 shrink-0 place-items-center rounded-full text-xs ${off ? "bg-sunken text-ink-3" : "bg-gold on-fill"}`} aria-hidden>{off ? "–" : "👁"}</span>
+                      <span className="text-lg" aria-hidden>{s.emoji}</span>
+                      <span className={`min-w-0 flex-1 text-[0.875rem] font-semibold ${off ? "text-ink-3 line-through" : ""}`}>{label}</span>
+                    </button>
+                  </li>
+                );
+              }
               return (
                 <li key={s.id}>
-                  <button onClick={() => toggle(s.id, doneSteps, "groom-steps", null)} className="press flex w-full items-center gap-3 text-start" aria-pressed={on}>
+                  <button onClick={() => toggle(s.id, doneSteps, "groom-steps", null)} className="press flex min-h-9 w-full items-center gap-3 text-start" aria-pressed={on}>
                     <span className={`grid size-7 shrink-0 place-items-center rounded-full border-2 text-xs ${on ? "border-gold bg-gold on-fill" : "border-gold/50"}`}>{on ? "✓" : ""}</span>
                     <span className="text-lg" aria-hidden>{s.emoji}</span>
-                    <span className={`min-w-0 flex-1 text-[0.875rem] font-semibold ${on ? "text-ink-3 line-through" : ""}`}>{t(`groom.s.${s.id}` as Key)}</span>
+                    <span className={`min-w-0 flex-1 text-[0.875rem] font-semibold ${on ? "text-ink-3 line-through" : ""}`}>{label}</span>
                     <span className="text-[0.75rem] font-semibold text-ink-3 tabular">
                       {inDays > 0 ? t("groom.inDays", { n: inDays }) : t("groom.now")}
                     </span>
@@ -103,21 +126,6 @@ export function GroomingCard({ today, left }: { today: Day; left: number }) {
               );
             })}
           </ul>
-          <p className="mt-2 text-[0.75rem] text-ink-3">{t("groom.hide")}</p>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {GROOM_STEPS.map((s) => {
-              const off = prefs.groomOff.includes(s.id);
-              return (
-                <button
-                  key={s.id}
-                  onClick={() => void updatePrefs((p) => ({ groomOff: off ? p.groomOff.filter((x) => x !== s.id) : [...p.groomOff, s.id] }))}
-                  className={`press rounded-full px-2.5 py-1 text-[0.75rem] font-semibold ${off ? "bg-sunken text-ink-3 line-through" : "bg-card text-ink-2 border border-line"}`}
-                >
-                  {s.emoji} {t(`groom.s.${s.id}` as Key)}
-                </button>
-              );
-            })}
-          </div>
         </div>
       )}
     </Card>
@@ -193,7 +201,7 @@ export function TimelineCard({ left }: { left: number }) {
           setLabel("");
         }}
       >
-        <input type="time" value={time} onChange={(e) => setTime(e.target.value || "09:00")} className="w-[6.5rem] rounded-xl border border-line bg-sunken px-2 py-2" />
+        <input type="time" value={time} onChange={(e) => setTime(e.target.value || "09:00")} className="w-[7.75rem] shrink-0 rounded-xl border border-line bg-sunken px-2 py-2 tabular" />
         <input dir="auto" value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t("tl.ph")} className="min-w-0 flex-1 rounded-xl border border-line bg-sunken px-3 py-2" />
         <button type="submit" disabled={!label.trim()} className="press btn-gold rounded-xl px-4 font-bold disabled:opacity-40" aria-label={t("tl.add")}>
           +
@@ -361,8 +369,8 @@ export function DanceCard({ today }: { today: Day }) {
         <div className="min-w-0 flex-1">
           <p className="text-[0.75rem] text-ink-3">{t("dance.week")}</p>
           <p className="text-3xl font-bold tabular">
-            {s.weekMin}
-            <span className="ms-1 text-[0.875rem] font-semibold text-ink-3">{t("dance.min")}</span>
+            {s.weekMin}{" "}
+            <span className="text-[0.875rem] font-semibold text-ink-3">{t("dance.min")}</span>
           </p>
         </div>
         <div className="dance-bars flex h-12 items-end gap-1" aria-hidden>

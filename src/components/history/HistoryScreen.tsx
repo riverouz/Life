@@ -61,6 +61,13 @@ function level(frac: number): HeatLevel {
 }
 
 /** Everything that looks back, in one place: the week, the month, the body and the badges. */
+/** "12 – 18 Dec", or "28 Nov – 4 Dec" when the week crosses months. */
+function weekRange(ws: Day): string {
+  const end = addDays(ws, 6);
+  const sameMonth = ws.slice(0, 7) === end.slice(0, 7);
+  return (sameMonth ? formatDay(ws, { day: "numeric" }) : formatDay(ws, { day: "numeric", month: "short" })) + " – " + formatDay(end, { day: "numeric", month: "short" });
+}
+
 export function JourneyScreen() {
   const { lang, t } = useI18n();
   const today = useToday();
@@ -148,6 +155,7 @@ export function JourneyScreen() {
   const weightPoints = withAverage(weightLogs);
   const ws = weekStartOf(today);
   const week = weekStats(ws, addDays(ws, 6), today, insightInput);
+  const lastWeek = weekStats(addDays(ws, -7), addDays(ws, -1), today, insightInput);
   const chartFrom = [addDays(today, -29), settings.journeyStart].sort()[1];
   const firstWorkout = [...wDays].sort()[0];
   const lifts = firstWorkout
@@ -156,7 +164,7 @@ export function JourneyScreen() {
 
   return (
     <div className="stage space-y-4">
-      <PageHeader title={t("nav.journey")} sub={formatDay(ws, { day: "numeric", month: "short" }) + " – " + formatDay(addDays(ws, 6), { day: "numeric", month: "short" })} scene="progress"
+      <PageHeader title={t("nav.journey")} sub={tab === "week" ? weekRange(ws) : undefined} scene="progress"
         figure={activeRun(new Set([...doneDays.values()].flatMap((d) => [...d])), today)}
         unit={t("scene.run")}
         mood="proud"
@@ -198,7 +206,7 @@ export function JourneyScreen() {
             />
           </Safe>
           <Safe name="StatsCard">
-            <StatsCard week={week} workoutGoal={settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3} />
+            <StatsCard week={week} last={lastWeek} workoutGoal={settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3} />
           </Safe>
           <Safe name="WeeklyReport"><WeeklyReport today={today} /></Safe>
           <Safe name="SleepChart"><SleepChart today={today} /></Safe>
@@ -219,7 +227,7 @@ export function JourneyScreen() {
         )}
         {tab === "month" && (
           <>
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label={t("hist.filter")}>
+          <div className="-mx-4 flex gap-2 no-scrollbar overflow-x-auto px-4 pb-1" role="tablist" aria-label={t("hist.filter")}>
             {[{ id: "all", emoji: "✨", name: t("hist.all") } as const, ...tracked.map((h) => ({ ...h, name: displayName(h.name, lang) }))].map((h) => (
               <button
                 key={h.id}
@@ -320,26 +328,33 @@ export function JourneyScreen() {
         {tab === "body" && <Safe name="BodyPanel"><BodyPanel /></Safe>}
         {tab === "badges" && (
           <>
+          <Safe name="Nest"><Nest settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} /></Safe>
           <Card>
-            <CardTitle>{t("hist.streaks")}</CardTitle>
-            <ul className="space-y-3">
+            <CardTitle sub={t("hist.streakNote")}>{t("hist.streaks")}</CardTitle>
+            <div className="grid grid-cols-[1fr_3.25rem_3.25rem_3.5rem] items-center gap-x-2 text-[0.6875rem] font-semibold text-ink-3" aria-hidden>
+              <span />
+              <span className="text-center">{t("hist.current")}</span>
+              <span className="text-center">{t("hist.best")}</span>
+              <span className="text-center">{t("hist.d30")}</span>
+            </div>
+            <ul className="mt-1 divide-y divide-[var(--line)]">
               {tracked.map((h) => {
                 const s = habitStats(daysFor(h.id), h.startDay, today, scheduleOf(h), away);
+                const name = displayName(h.name, lang);
                 return (
-                  <li key={h.id} className="todo-row rounded-2xl p-3">
-                    <p className="mb-2 font-semibold">
-                      <span aria-hidden>{h.emoji}</span> <bdi>{displayName(h.name, lang)}</bdi>
-                    </p>
-                    <dl className="grid grid-cols-3 gap-2">
-                      <Stat label={t("hist.current")} value={t("hist.days", { n: s.current })} />
-                      <Stat label={t("hist.best")} value={t("hist.days", { n: s.best })} />
-                      <Stat label={t("hist.d30")} value={`${Math.round(s.last30 * 100)}%`} />
-                    </dl>
+                  <li key={h.id} className="grid min-h-12 grid-cols-[1fr_3.25rem_3.25rem_3.5rem] items-center gap-x-2 py-2"
+                    aria-label={`${name}: ${t("hist.current")} ${s.current}, ${t("hist.best")} ${s.best}, ${t("hist.d30")} ${Math.round(s.last30 * 100)}%`}>
+                    <span className="flex min-w-0 items-center gap-2 font-semibold">
+                      <span aria-hidden>{h.emoji}</span>
+                      <bdi className="truncate">{name}</bdi>
+                    </span>
+                    <span className="figure tabular text-center font-bold" aria-hidden>{s.current > 0 ? <>🔥{s.current}</> : <span className="text-ink-3">0</span>}</span>
+                    <span className="figure tabular text-center font-bold text-ink-2" aria-hidden>{s.best}</span>
+                    <span className="figure tabular text-center text-[0.8125rem] font-bold" aria-hidden style={{ color: s.last30 >= 0.7 ? "var(--c-food)" : "var(--ink-2)" }}>{Math.round(s.last30 * 100)}%</span>
                   </li>
                 );
               })}
             </ul>
-            <p className="mt-3 text-sm text-ink-3">{t("hist.streakNote")}</p>
           </Card>
           <Moments
             habits={tracked}
@@ -347,7 +362,6 @@ export function JourneyScreen() {
             today={today}
             away={away}
           />
-          <Safe name="Nest"><Nest settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} /></Safe>
           </>
         )}
       </div>
@@ -389,14 +403,5 @@ function Moments({
         ))}
       </ul>
     </Card>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="stat-tile px-2 py-2 text-center">
-      <dd className="figure text-lg font-bold"><bdi>{value}</bdi></dd>
-      <dt className="text-xs text-ink-2">{label}</dt>
-    </div>
   );
 }

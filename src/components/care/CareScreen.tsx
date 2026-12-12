@@ -16,7 +16,7 @@ import { Breathing } from "./Breathing";
 import { StretchCard, SupplementShelf, WindDownCard } from "./Cards";
 import { Craving } from "./Craving";
 import { FastingCard, FeastCard, IraqiDishes, PortionGuide } from "./Food";
-import { GroomingCard, DanceCard, NervesCard, TimelineCard } from "./Wedding";
+import { GroomingCard, DanceCard, LetterCard, NervesCard, TimelineCard } from "./Wedding";
 import { SoundsCard } from "./Sounds";
 import { SuitCard } from "../weight/Suit";
 import { WorkoutScreen } from "../workout/WorkoutScreen";
@@ -56,6 +56,7 @@ export const CARDS: Record<Tab, { id: string; render: (c: Ctx) => ReactNode }[]>
   wedding: [
     { id: "tip-groom", render: ({ today }) => <TipStrip tab="groom" today={today} /> },
     { id: "timeline", render: ({ left }) => <TimelineCard left={left} /> },
+    { id: "letter", render: ({ today }) => <LetterCard today={today} /> },
     { id: "grooming", render: ({ today, left }) => <GroomingCard today={today} left={left} /> },
     { id: "suit", render: ({ today, wedding }) => <SuitCard today={today} wedding={wedding} /> },
     { id: "speech", render: ({ today }) => <SpeechCard today={today} /> },

@@ -12,7 +12,6 @@ import { applyLocale, displayName } from "@/lib/i18n";
 import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
 import { useI18n } from "@/lib/useI18n";
 import { Icon } from "../Icon";
-import { GymDays } from "../GymDays";
 import { Card, CardTitle, PageHeader, Skeleton } from "../ui";
 import { AccountSection } from "./AccountSection";
 import { BackupSection } from "./BackupSection";
@@ -23,15 +22,12 @@ import { FalconCard } from "./FalconCard";
 import { ReminderRows } from "../care/RemindersCard";
 import { Segments, useSegDir, useSegment } from "../Segments";
 import { normalizeNum } from "@/lib/num";
-import { Safe } from "../Safe";
-import { LetterCard } from "../care/Wedding";
 
 const SET_TABS = ["you", "alerts", "data"] as const;
 
 export function SettingsScreen() {
   const { lang, t } = useI18n();
   const settings = useSettings();
-  const today = useToday();
   const lists = useHabits({ includeArchived: true });
   const [tab, setTab] = useSegment("settings", "you", SET_TABS);
   const segDir = useSegDir(tab, SET_TABS);
@@ -118,7 +114,6 @@ export function SettingsScreen() {
             <CardTitle>{t("set.look")}</CardTitle>
             <ThemePicker />
           </Card>
-          {today && <Safe name="LetterCard"><LetterCard today={today} /></Safe>}
           </>
         )}
         {tab === "alerts" && (
@@ -254,7 +249,7 @@ export function DaySetup() {
               />
             </Row>
             <Row label={t("set.oneUnit", { unit: settings.waterUnit === "glass" ? t("unit.glass") : t("unit.bottle") })}>
-              <NumberField value={settings.waterUnitMl} suffix="ml" min={50} max={5000} step={50} onSave={(v) => v != null && updateSettings({ waterUnitMl: v })} />
+              <NumberField value={settings.waterUnitMl} suffix={t("unit.ml")} min={50} max={5000} step={50} onSave={(v) => v != null && updateSettings({ waterUnitMl: v })} />
             </Row>
             <Row label={t("set.daily")}>
               <Stepper
@@ -266,23 +261,6 @@ export function DaySetup() {
               />
             </Row>
             <WaterHint kg={latestKg ?? settings.startWeightKg} goal={settings.waterGoal} unitMl={settings.waterUnitMl} bottle={settings.waterUnit === "bottle"} />
-          </Card>
-          <Card>
-            <CardTitle>{t("set.gym")}</CardTitle>
-            <GymDays
-              value={settings.gymDays || ""}
-              onChange={(gymDays) => updateSettings({ gymDays, ...(gymDays ? { workoutGoalDays: gymDays.length } : {}) })}
-            />
-            {!settings.gymDays && (
-              <Row label={t("set.daysWeek")}>
-                <Stepper
-                  value={settings.workoutGoalDays}
-                  min={1}
-                  max={7}
-                  onChange={(v) => updateSettings({ workoutGoalDays: v })}
-                />
-              </Row>
-            )}
           </Card>
           <Card>
             <CardTitle>{t("set.stood")}</CardTitle>
@@ -560,18 +538,28 @@ function ThemePicker() {
   const [pref, setPref] = useState<ThemePref | null>(null);
   const value = pref ?? initial;
   return (
-    <Segmented<ThemePref>
-      value={value}
-      options={[
-        { value: "system", label: t("set.auto") },
-        { value: "light", label: t("set.light") },
-        { value: "dark", label: t("set.dark") },
-      ]}
-      onChange={(v) => {
-        setPref(v);
-        setThemePref(v);
-      }}
-    />
+    <div className="grid grid-cols-3 gap-2">
+      {(
+        [
+          { value: "system", label: t("set.auto") },
+          { value: "light", label: t("set.light") },
+          { value: "dark", label: t("set.dark") },
+        ] as const
+      ).map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={value === o.value}
+          onClick={() => {
+            setPref(o.value);
+            setThemePref(o.value);
+          }}
+          className={`press min-h-14 rounded-2xl text-[1rem] font-bold ${value === o.value ? "bg-accent text-accent-ink" : "bg-sunken"}`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
   );
 }
 

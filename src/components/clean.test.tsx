@@ -6,7 +6,7 @@ import { litCount, partHues, ringSegments, SegRing } from "./SegRing";
 import { heroSkyAt } from "./today/clean/HeroArt";
 import { heroCount } from "./today/clean/WeddingHero";
 import { orderTasks } from "./today/clean/TodayCards";
-import { statRows } from "./history/StatsCard";
+import { statRows, weekScore } from "./history/StatsCard";
 import { t as tr, type Key } from "@/lib/i18n";
 import type { WeekStats } from "@/lib/insights";
 
@@ -121,5 +121,12 @@ describe("week stats rows", () => {
   it("an empty week doesn't divide by zero", () => {
     const rows = statRows({ ...week, habitsPossible: 0, habitsDone: 0, waterDays: 0, waterGoalDays: 0, sleepAvg: null, workouts: 0 }, 0, (k: Key, v) => tr("en", k, v));
     for (const r of rows) expect(r.frac).toBe(0);
+    expect(rows[1].value).toBe("—");
+    expect(weekScore({ ...week, habitsPossible: 0, habitsDone: 0, waterDays: 0, waterGoalDays: 0, sleepAvg: null, workouts: 0 }, 0, (k: Key, v) => tr("en", k, v))).toBe(0);
+  });
+  it("the week score is the average of the four bars", () => {
+    const rows = statRows(week, 3, (k: Key, v) => tr("en", k, v));
+    const avg = Math.round((rows.reduce((s, r) => s + r.frac, 0) / 4) * 100);
+    expect(weekScore(week, 3, (k: Key, v) => tr("en", k, v))).toBe(avg);
   });
 });

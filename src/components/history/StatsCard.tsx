@@ -22,18 +22,26 @@ export function statRows(week: WeekStats, workoutGoal: number, tt: (k: Key, v?: 
   const clamp = (n: number) => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0);
   return [
     { key: "habits", icon: "check", hue: "var(--accent)", label: tt("clean.habits"), value: tt("clean.of", { n: week.habitsDone, total: week.habitsPossible }), frac: clamp(week.habitsPossible ? week.habitsDone / week.habitsPossible : 0) },
-    { key: "water", icon: "drop", hue: "var(--c-water)", label: tt("clean.water"), value: tt("clean.daysOf", { n: week.waterGoalDays, total: week.waterDays }), frac: clamp(week.waterDays ? week.waterGoalDays / week.waterDays : 0) },
+    { key: "water", icon: "drop", hue: "var(--c-water)", label: tt("clean.water"), value: week.waterDays ? tt("clean.daysOf", { n: week.waterGoalDays, total: week.waterDays }) : "—", frac: clamp(week.waterDays ? week.waterGoalDays / week.waterDays : 0) },
     { key: "sleep", icon: "moon", hue: "var(--c-sleep)", label: tt("clean.sleep"), value: week.sleepAvg == null ? "—" : tt("clean.avgSleep", { n: week.sleepAvg.toFixed(1) }), frac: clamp((week.sleepAvg ?? 0) / 8) },
     { key: "gym", icon: "dumbbell", hue: "var(--c-move)", label: tt("clean.gym"), value: tt("clean.of", { n: week.workouts, total: workoutGoal }), frac: clamp(workoutGoal ? week.workouts / workoutGoal : 0) },
   ];
 }
 
+/** One number for a week: the average of its four bars, 0 to 100. */
+export function weekScore(week: WeekStats, workoutGoal: number, tt: (k: Key, v?: Record<string, string | number>) => string): number {
+  const rows = statRows(week, workoutGoal, tt);
+  return Math.round((rows.reduce((s, r) => s + r.frac, 0) / rows.length) * 100);
+}
+
 /** The week at a glance: one segmented ring and a bar for each area, like a storage screen. */
-export function StatsCard({ week, workoutGoal }: { week: WeekStats; workoutGoal: number }) {
+export function StatsCard({ week, last, workoutGoal }: { week: WeekStats; last?: WeekStats; workoutGoal: number }) {
   const { t } = useI18n();
   const rows = statRows(week, workoutGoal, t);
   const score = rows.reduce((s, r) => s + r.frac, 0) / rows.length;
   const pct = Math.round(score * 100);
+  const before = last && last.habitsPossible > 0 ? weekScore(last, workoutGoal, t) : null;
+  const diff = before == null ? 0 : pct - before;
   return (
     <section className="card p-5" aria-label={t("clean.week")}>
       <div className="flex items-center gap-5">
@@ -42,17 +50,18 @@ export function StatsCard({ week, workoutGoal }: { week: WeekStats; workoutGoal:
             <CountUp value={pct} />
             <span className="text-[1.0625rem] text-ink-3">%</span>
           </span>
-          <span className="mt-1 text-[0.6875rem] font-semibold text-ink-3">{t("clean.week")}</span>
         </SegRing>
-        <ul className="min-w-0 flex-1 space-y-2.5">
-          {rows.map((r) => (
-            <li key={r.key} className="flex items-center gap-2">
-              <i className="size-2.5 shrink-0 rounded-full" style={{ background: r.hue }} />
-              <span className="truncate text-[0.8125rem] text-ink-2">{r.label}</span>
-              <span className="figure tabular ms-auto text-[0.8125rem] font-bold text-ink">{Math.round(r.frac * 100)}%</span>
-            </li>
-          ))}
-        </ul>
+        <div className="min-w-0 flex-1">
+          <p className="text-[1.0625rem] font-bold text-ink">{t("clean.week")}</p>
+          <p className="mt-1 text-[0.8125rem] text-ink-2">{t("stats.ticks", { n: week.habitsDone, total: week.habitsPossible })}</p>
+          {before != null && (
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.75rem] font-semibold"
+              style={{ background: "color-mix(in srgb, var(--hue) 14%, transparent)", color: "var(--hue)", "--hue": diff > 0 ? "var(--c-food)" : diff < 0 ? "var(--warm)" : "var(--ink-3)" } as CSSProperties}>
+              <span aria-hidden>{diff > 0 ? "▲" : diff < 0 ? "▼" : "●"}</span>
+              {t("stats.lastWeek", { n: before })}
+            </p>
+          )}
+        </div>
       </div>
       <div className="mt-5 space-y-4">
         {rows.map((r) => (

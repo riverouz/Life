@@ -752,7 +752,8 @@ body::before {
   font-size: 2.75rem;
 }
 .wh-dots {
-  display: inline-flex;
+  display: flex;
+  width: max-content;
   gap: 4px;
 }
 .wh-dots i {
@@ -1484,3 +1485,254 @@ html:has(.welcome) .dock { visibility: hidden; }
 [data-theme="light"] .text-move:not(:is(.night, .banner, .page-hero) *) { color: #08706b; }
 [data-theme="light"] .text-water:not(:is(.night, .banner, .page-hero) *) { color: #1a5fcc; }
 [data-theme="light"] .text-sleep:not(:is(.night, .banner, .page-hero) *) { color: #5b3fe0; }
+
+/* Swipeable chip rows: keep the swipe, hide the bar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Final week: string lights over the garden and seven nights counting down to the ring. */
+.wh-lights {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 0;
+  height: 30px;
+  pointer-events: none;
+}
+.wh-lights i {
+  position: absolute;
+  top: calc(3px + 12px * sin(calc((var(--i) / 12) * 180deg)));
+  left: calc(4% + var(--i) * 7.6%);
+  width: 7px;
+  height: 9px;
+  border-radius: 50% 50% 45% 45%;
+  background: #ffd36e;
+  box-shadow: 0 0 10px 3px rgb(255 205 100 / 0.7);
+  animation: wh-twinkle 2.4s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.37s);
+}
+.wh-lights i:nth-child(3n + 1) {
+  background: #ffb4c9;
+  box-shadow: 0 0 10px 3px rgb(255 160 190 / 0.6);
+}
+@keyframes wh-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.wh[data-final] .wh-copy {
+  position: relative;
+  padding-top: 30px;
+}
+.wh-final {
+  border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent);
+}
+.wh-nights {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wh-nights i {
+  height: 8px;
+  flex: 1;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gold) 22%, transparent);
+}
+.wh-nights i[data-s="past"] {
+  background: var(--gold);
+}
+.wh-nights i[data-s="now"] {
+  background: linear-gradient(90deg, var(--gold), var(--gold-hi));
+  box-shadow: 0 0 10px rgb(255 190 92 / 0.7);
+  animation: wh-twinkle 1.8s ease-in-out infinite;
+}
+.wh-nights b {
+  font-size: 1rem;
+  line-height: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wh-lights i,
+  .wh-nights i {
+    animation: none;
+  }
+}
+.wh[data-away] .wh-lights i,
+.wh[data-away] .wh-nights i {
+  animation-play-state: paused;
+}
+
+/* Wedding morning: sealed letters open. */
+.lo {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 1.25rem;
+  color: #fff8ea;
+  background:
+    radial-gradient(90% 50% at 50% 0%, rgb(255 196 120 / 0.35), transparent 70%),
+    radial-gradient(70% 60% at 50% 100%, rgb(217 70 140 / 0.28), transparent 70%),
+    linear-gradient(180deg, #3a2257, #160d26);
+  animation: ms-fade 400ms ease both;
+}
+.lo-inner {
+  position: relative;
+  display: flex;
+  width: 100%;
+  max-width: 22rem;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.lo-kicker {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #ffd27a;
+  text-transform: uppercase;
+}
+.lo-title {
+  margin-top: 0.25rem;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.lo-count {
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  opacity: 0.7;
+}
+.lo-env {
+  position: relative;
+  width: 100%;
+  height: 22rem;
+  margin-top: 1.25rem;
+  perspective: 900px;
+  animation: ms-pop 600ms cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+.lo-back,
+.lo-front,
+.lo-flap {
+  position: absolute;
+  inset: auto 0 0;
+  height: 12rem;
+  border-radius: 14px;
+}
+.lo-back {
+  background: #c9a46a;
+}
+.lo-front {
+  z-index: 3;
+  background:
+    linear-gradient(to top right, #f3dfb6 49.6%, transparent 50%) left / 50.5% 100% no-repeat,
+    linear-gradient(to top left, #ecd5a6 49.6%, transparent 50%) right / 50.5% 100% no-repeat;
+  filter: drop-shadow(0 -2px 3px rgb(80 50 20 / 0.15));
+  pointer-events: none;
+}
+.lo-flap {
+  z-index: 4;
+  top: 10rem;
+  height: 7rem;
+  background: linear-gradient(to bottom, #e8cd97, #dcbb7c);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: 50% 0;
+  transition: transform 700ms cubic-bezier(0.4, 0, 0.2, 1), z-index 0s 350ms;
+}
+.lo-env[data-open="1"] .lo-flap {
+  z-index: 1;
+  transform: rotateX(180deg);
+}
+.lo-paper {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0.75rem 0.75rem;
+  height: 10.5rem;
+  overflow: hidden;
+  padding: 1rem 1.1rem;
+  border-radius: 10px;
+  color: #2a1e10;
+  text-align: start;
+  background: #fffaf0;
+  box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.5);
+  transition: height 700ms cubic-bezier(0.22, 1, 0.36, 1) 450ms, bottom 700ms cubic-bezier(0.22, 1, 0.36, 1) 450ms, z-index 0s 900ms;
+}
+.lo-env[data-open="1"] .lo-paper {
+  z-index: 5;
+  bottom: 1.5rem;
+  height: 20.5rem;
+  overflow-y: auto;
+}
+.lo-date {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #a0763a;
+}
+.lo-text {
+  margin-top: 0.5rem;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.lo-seal {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  top: 16rem;
+  display: grid;
+  width: 3.75rem;
+  height: 3.75rem;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 1.5rem;
+  background: radial-gradient(circle at 35% 30%, #e45a7c, #9c1f45 70%);
+  box-shadow: 0 0 0 4px rgb(156 31 69 / 0.35), 0 8px 18px rgb(80 10 30 / 0.5);
+  transform: translate(-50%, -50%);
+  animation: lo-pulse 1.8s ease-in-out infinite;
+}
+@keyframes lo-pulse {
+  0%, 100% { box-shadow: 0 0 0 4px rgb(156 31 69 / 0.35), 0 8px 18px rgb(80 10 30 / 0.5); }
+  50% { box-shadow: 0 0 0 12px rgb(228 90 124 / 0.12), 0 8px 18px rgb(80 10 30 / 0.5); }
+}
+.lo-hint {
+  margin-top: 1rem;
+  font-size: 0.875rem;
+  opacity: 0.8;
+}
+.lo-btn {
+  margin-top: 1rem;
+  min-height: 3.25rem;
+  width: 100%;
+  border-radius: 999px;
+  font-weight: 800;
+  color: #2a1a05;
+  background: linear-gradient(135deg, #ffe1a6, #ffbe5c);
+  box-shadow: 0 12px 30px -10px rgb(255 190 92 / 0.6);
+  animation: ms-fade 400ms ease 900ms both;
+}
+.lo-petals i {
+  position: absolute;
+  top: -6%;
+  left: calc(var(--i) * 7.3%);
+  width: 10px;
+  height: 14px;
+  border-radius: 80% 0 80% 0;
+  background: #ffb4c9;
+  opacity: 0.7;
+  animation: lo-fall calc(7s + var(--i) * 0.4s) linear infinite;
+  animation-delay: calc(var(--i) * -0.9s);
+}
+.lo-petals i:nth-child(odd) {
+  background: #ffe1a6;
+}
+@keyframes lo-fall {
+  to { transform: translate(40px, 110vh) rotate(540deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lo-petals { display: none; }
+  .lo-seal { animation: none; }
+  .lo-flap, .lo-paper { transition-duration: 0s; transition-delay: 0s; }
+}

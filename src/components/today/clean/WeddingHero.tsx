@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Settings } from "@/lib/db";
 import { daysBetween, DEFAULT_TZ } from "@/lib/dates";
-import { COUNT_UNITS, countIn, falconOutfit } from "@/lib/journey";
+import { COUNT_UNITS, countIn, falconOutfit, isFinalWeek } from "@/lib/journey";
 import { vibrate } from "@/lib/haptics";
 import { countWords, type Key } from "@/lib/i18n";
 import { occasionOf } from "@/lib/hijri";
@@ -41,10 +41,12 @@ export function WeddingHero({ settings, prefs, today, hour, score, hello = null 
 
   let unit: string | null = null;
   if (big) {
-    unit = countUnit === "days" ? t("hero.daysTo") : t(`hero.unit.${countUnit}` as Key, { n: perWeek });
+    unit = countUnit === "days" ? t("hero.days") : t(`hero.unit.${countUnit}` as Key, { n: perWeek });
     const joined = countWords(`${big} ${unit}`, lang);
     if (joined.startsWith(`${big} `)) unit = joined.slice(big.length + 1);
   }
+  const final = left > 0 && isFinalWeek(left, prefs.finalWeek);
+  const nights = Math.min(7, left);
   const word = left === 1 ? t("wedding.tomorrow") : left === 0 ? t("wedding.today") : left < 0 ? t("wedding.married") : null;
 
   // Saqr's face follows the day; a log anywhere makes him react for a moment.
@@ -102,12 +104,19 @@ export function WeddingHero({ settings, prefs, today, hour, score, hello = null 
   const stopHold = () => window.clearTimeout(holdTimer.current);
 
   return (
-    <section ref={heroRef} className="wh" data-sky={sky} aria-label={t("clean.weddingIn")}>
+    <section ref={heroRef} className="wh" data-sky={sky} data-final={final ? "1" : undefined} aria-label={t("clean.weddingIn")}>
       <HeroArt sky={sky} rtl={dir === "rtl"} />
+      {final && (
+        <span className="wh-lights" aria-hidden>
+          {Array.from({ length: 13 }, (_, i) => (
+            <i key={i} style={{ "--i": i } as React.CSSProperties} />
+          ))}
+        </span>
+      )}
       {poster && <CountdownPoster wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} prefs={prefs} onClose={() => setPoster(false)} />}
 
       <div className="wh-copy">
-        <p className="wh-kicker">{t("clean.weddingIn")}</p>
+        <p className="wh-kicker">{t(!big || countUnit === "days" ? "clean.weddingIn" : "clean.before")}</p>
         {big ? (
           <button
             type="button"
@@ -135,13 +144,11 @@ export function WeddingHero({ settings, prefs, today, hour, score, hello = null 
             <span key={big + countUnit} className="wh-num figure tabular count-pop block font-extrabold">
               {/^\d+$/.test(big) ? <CountUp value={Number(big)} ms={900} /> : big}
             </span>
-            <span className="wh-unit mt-1 flex items-center gap-2">
-              {unit}
-              <span className="wh-dots" aria-hidden>
-                {COUNT_UNITS.map((u) => (
-                  <i key={u} data-on={u === countUnit ? "1" : "0"} />
-                ))}
-              </span>
+            <span className="wh-unit mt-1 block">{unit}</span>
+            <span className="wh-dots mt-2" aria-hidden>
+              {COUNT_UNITS.map((u) => (
+                <i key={u} data-on={u === countUnit ? "1" : "0"} />
+              ))}
             </span>
           </button>
         ) : (
@@ -173,6 +180,20 @@ export function WeddingHero({ settings, prefs, today, hour, score, hello = null 
         </button>
       </div>
 
+      {final ? (
+        <div className="wh-foot wh-final" role="img" aria-label={`${t("hero.finalWeek")}. ${countWords(`${left} ${t("hero.days")}`, lang)}`}>
+          <div className="mb-2 flex items-baseline justify-between gap-3">
+            <span className="text-[0.8125rem] font-bold text-gold">{t("hero.finalWeek")}</span>
+            {left <= 7 && <span className="text-[0.8125rem] font-bold tabular">{countWords(t("hero.nightsLeft", { n: left }), lang)}</span>}
+          </div>
+          <div className="wh-nights" aria-hidden>
+            {Array.from({ length: 7 }, (_, i) => (
+              <i key={i} data-s={i < 7 - nights ? "past" : i === 7 - nights ? "now" : "next"} />
+            ))}
+            <b>💍</b>
+          </div>
+        </div>
+      ) : (
       <div
         className="wh-foot"
         role="progressbar"
@@ -189,6 +210,7 @@ export function WeddingHero({ settings, prefs, today, hour, score, hello = null 
           <i style={{ "--v": String(Math.max(pct, 2) / 100) } as React.CSSProperties} />
         </div>
       </div>
+      )}
     </section>
   );
 }
