@@ -9,9 +9,10 @@ export function useI18n() {
   const settings = useSettings();
   const stored = useSyncExternalStore(subscribeLang, getStoredLang, () => "en" as Lang);
   const lang: Lang = settings?.language === "ar" || settings?.language === "en" ? settings.language : stored;
+  // Set before this render formats any date, so a language switch doesn't leave dates in the old one.
+  setDateLocale(lang);
 
   useEffect(() => {
-    setDateLocale(lang);
     applyLocale(lang);
   }, [lang]);
 

@@ -1222,3 +1222,5 @@ html[data-scrolling] :is(.wh-art *, .falcon *, .falcon, .qa-wave svg, .ph-float,
 }
 [data-theme="dark"] .milestone { background: rgb(4 6 18 / 0.7); }
 [data-theme="dark"] .milestone-card { box-shadow: 0 30px 70px -24px rgb(0 0 0 / 0.8); }
+/* The first-run screen owns the whole view: no dock peeking under it. */
+html:has(.welcome) .dock { visibility: hidden; }
