@@ -94,7 +94,7 @@ describe("cards render", () => {
     expect(html).not.toMatch(/(hero|clean|wedding)\.[a-z]/);
   });
   it("in the final week the hero hangs lights and counts nights to the ring", () => {
-    const settings = { ...DEFAULT_SETTINGS, journeyStart: "2026-12-01", weddingDate: "2027-03-27", updatedAt: "", dirty: 0 };
+    const settings = { ...DEFAULT_SETTINGS, journeyStart: "2026-12-01", weddingDate: "2027-03-27", updatedAt: "", dirty: 0 as const };
     const html = renderToStaticMarkup(<WeddingHero settings={settings} prefs={DEFAULT_PREFS} today="2027-03-22" hour={14} score={0.4} />);
     expect(html).toContain('data-final="1"');
     expect(html).toContain("Final week");
