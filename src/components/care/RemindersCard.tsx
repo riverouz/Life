@@ -13,8 +13,9 @@ export function ReminderRows() {
   const [perm, setPerm] = useState<NotificationPermission | "none">(() => (typeof Notification === "undefined" ? "none" : Notification.permission));
   const toggle = async (key: "water" | "bedtime") => {
     const on = !prefs.notify[key];
-    if (on && typeof Notification !== "undefined" && Notification.permission === "default") setPerm(await Notification.requestPermission());
+    // Flip first: the switch should move even while the phone's permission prompt is still open.
     await updatePrefs((p) => ({ notify: { ...p.notify, [key]: on } }));
+    if (on && typeof Notification !== "undefined" && Notification.permission === "default") setPerm(await Notification.requestPermission());
   };
   const rows = [
     { key: "water" as const, e: "💧", label: t("rem.water"), sub: t("rem.waterSub") },
