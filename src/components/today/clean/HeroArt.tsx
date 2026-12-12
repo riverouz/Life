@@ -104,8 +104,8 @@ export function HeroArt({ sky, rtl = false }: { sky: HeroSky; rtl?: boolean }) {
   const night = sky === "night";
   // Lights hang on a wire between the palms; drawn as a sagging curve with bulbs along it.
   const wire = (t: number) => {
-    const x = 30 + 300 * t;
-    const y = 128 + 34 * 4 * t * (1 - t);
+    const x = 36 + 290 * t;
+    const y = 150 - 30 * t + 40 * 4 * t * (1 - t);
     return [x, y] as const;
   };
   const bulbs = Array.from({ length: 13 }, (_, i) => wire((i + 0.5) / 13));
@@ -168,10 +168,10 @@ export function HeroArt({ sky, rtl = false }: { sky: HeroSky; rtl?: boolean }) {
         ))}
       </g>
       {/* Palms. */}
-      <Palm x={26} base={262} h={150} p={p} />
+      <Palm x={26} base={262} h={112} p={p} />
       <Palm x={338} base={256} h={140} flip={-1} p={p} />
       {/* String lights. */}
-      <path d={`M 30 128 Q 180 196 330 128`} stroke={p.wire} strokeWidth="1.2" fill="none" opacity="0.8" />
+      <path d={`M 36 150 Q 181 215 326 120`} stroke={p.wire} strokeWidth="1.2" fill="none" opacity="0.8" />
       {bulbs.map(([x, y], i) => (
         <g key={i}>
           {(night || sky === "dusk") && <circle cx={x} cy={y + 4} r="9" fill="url(#wh-bulb)" />}

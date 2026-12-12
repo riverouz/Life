@@ -23,7 +23,7 @@ export function statRows(week: WeekStats, workoutGoal: number, tt: (k: Key, v?: 
   return [
     { key: "habits", icon: "check", hue: "var(--accent)", label: tt("clean.habits"), value: tt("clean.of", { n: week.habitsDone, total: week.habitsPossible }), frac: clamp(week.habitsPossible ? week.habitsDone / week.habitsPossible : 0) },
     { key: "water", icon: "drop", hue: "var(--c-water)", label: tt("clean.water"), value: tt("clean.daysOf", { n: week.waterGoalDays, total: week.waterDays }), frac: clamp(week.waterDays ? week.waterGoalDays / week.waterDays : 0) },
-    { key: "sleep", icon: "moon", hue: "var(--c-sleep)", label: tt("clean.avgSleep"), value: week.sleepAvg == null ? "—" : `${week.sleepAvg.toFixed(1)} ${tt("clean.hours")}`, frac: clamp((week.sleepAvg ?? 0) / 8) },
+    { key: "sleep", icon: "moon", hue: "var(--c-sleep)", label: tt("clean.sleep"), value: week.sleepAvg == null ? "—" : tt("clean.avgSleep", { n: week.sleepAvg.toFixed(1) }), frac: clamp((week.sleepAvg ?? 0) / 8) },
     { key: "gym", icon: "dumbbell", hue: "var(--c-move)", label: tt("clean.gym"), value: tt("clean.of", { n: week.workouts, total: workoutGoal }), frac: clamp(workoutGoal ? week.workouts / workoutGoal : 0) },
   ];
 }
@@ -37,7 +37,7 @@ export function StatsCard({ week, workoutGoal }: { week: WeekStats; workoutGoal:
   return (
     <section className="card p-5" aria-label={t("clean.week")}>
       <div className="flex items-center gap-5">
-        <SegRing value={score} size={150} thickness={13} segments={28} hue="var(--c-sleep)" label={`${pct}%`}>
+        <SegRing value={score} size={150} thickness={13} segments={28} parts={rows.map((r) => ({ value: r.frac / rows.length, hue: r.hue }))} label={`${pct}%`}>
           <span className="figure tabular text-[34px] leading-none font-extrabold text-ink">
             <CountUp value={pct} />
             <span className="text-[17px] text-ink-3">%</span>

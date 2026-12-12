@@ -90,6 +90,7 @@ const COPY = {
   "clean.daysOf": { en: "{n}/{total} days", ar: "{n}/{total} أيام" },
   "clean.habits": { en: "Habits", ar: "العادات" },
   "clean.gym": { en: "Workouts", ar: "التمارين" },
+  "clean.startKg": { en: "Starting weight · not weighed yet", ar: "وزن البداية · بعد ما وزنت" },
   "clean.avgSleep": { en: "{n} h average", ar: "معدل {n} ساعة" },
   "clean.avgWater": { en: "{n} a day on average", ar: "معدل {n} باليوم" },
   "clean.ticks": { en: "{n} ticks", ar: "{n} علامة" },

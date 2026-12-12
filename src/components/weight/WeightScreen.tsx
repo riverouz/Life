@@ -71,10 +71,10 @@ export function WeightScreen() {
     <div className="stage space-y-4">
       <PageHeader
         title={t("nav.weight")}
-        figure={latest ? latest.kg : null}
+        figure={latest ? latest.kg : settings.startWeightKg}
         decimals={1}
         figureTail={t("unit.kg")}
-        unit={toGoal == null ? t("scene.now") : toGoal <= 0 ? t("scene.atGoal") : t("scene.toGoal", { n: toGoal.toFixed(1) })}
+        unit={!latest ? t("clean.startKg") : toGoal == null ? t("scene.now") : toGoal <= 0 ? t("scene.atGoal") : t("scene.toGoal", { n: toGoal.toFixed(1) })}
         scene="body"
         mood="proud"
         chapterNo={4}

@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PageHeader } from "./ui";
 import { CountUp } from "./cinema/CountUp";
-import { litCount, ringSegments, SegRing } from "./SegRing";
+import { litCount, partHues, ringSegments, SegRing } from "./SegRing";
 import { heroSkyAt } from "./today/clean/HeroArt";
 import { heroCount } from "./today/clean/WeddingHero";
 import { orderTasks } from "./today/clean/TodayCards";
@@ -47,6 +47,12 @@ describe("segmented ring", () => {
     expect(litCount(0.001, 24)).toBe(1);
     expect(litCount(0.5, 24)).toBe(12);
     expect(litCount(1.4, 24)).toBe(24);
+  });
+  it("splits the lit part into coloured shares, in order", () => {
+    const out = partHues([{ value: 0.25, hue: "a" }, { value: 0, hue: "b" }, { value: 0.25, hue: "c" }], 8);
+    expect(out).toEqual(["a", "a", null, null, null, null, null, null].map((x, i) => (i < 2 ? "a" : i < 4 ? "c" : x)));
+    expect(partHues([{ value: Number.NaN, hue: "a" }], 4)).toEqual([null, null, null, null]);
+    expect(partHues([{ value: 2, hue: "a" }], 3)).toEqual(["a", "a", "a"]);
   });
   it("renders its label and its centre", () => {
     const html = renderToStaticMarkup(<SegRing value={0.5} label="half"><b>50%</b></SegRing>);

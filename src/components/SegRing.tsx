@@ -8,6 +8,23 @@ export function ringSegments(n: number, gapDeg = 3.2): { from: number; to: numbe
   return Array.from({ length: n }, (_, i) => ({ from: i * step + gapDeg / 2, to: (i + 1) * step - gapDeg / 2 }));
 }
 
+/**
+ * Colours for each segment when the ring is split into parts (like a storage chart):
+ * each part lights its share of the ring in its own colour, in order. Null = unlit.
+ */
+export function partHues(parts: { value: number; hue: string }[], n: number): (string | null)[] {
+  const out: (string | null)[] = Array(n).fill(null);
+  let acc = 0;
+  let from = 0;
+  for (const p of parts) {
+    acc += Number.isFinite(p.value) && p.value > 0 ? p.value : 0;
+    const to = Math.min(n, Math.round(acc * n));
+    for (let i = from; i < to; i++) out[i] = p.hue;
+    from = Math.max(from, to);
+  }
+  return out;
+}
+
 /** How many segments light up for a value between 0 and 1 (any progress at all shows one). */
 export function litCount(value: number, n: number): number {
   if (!(value > 0)) return 0;
@@ -34,6 +51,7 @@ export function SegRing({
   hue = "var(--accent)",
   children,
   label,
+  parts,
 }: {
   value: number;
   size?: number;
@@ -42,10 +60,13 @@ export function SegRing({
   hue?: string;
   children?: ReactNode;
   label?: string;
+  /** Split the lit part into coloured shares instead of one hue. */
+  parts?: { value: number; hue: string }[];
 }) {
   const r = (size - thickness) / 2;
   const c = size / 2;
-  const lit = litCount(value, segments);
+  const hues = parts ? partHues(parts, segments) : null;
+  const lit = hues ? hues.filter(Boolean).length : litCount(value, segments);
   return (
     <div className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }} role={label ? "img" : undefined} aria-label={label}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="ring-in absolute inset-0" aria-hidden>
@@ -58,7 +79,7 @@ export function SegRing({
             strokeLinecap="butt"
             className="ring-seg"
             style={{
-              stroke: i < lit ? hue : "var(--ring-off, var(--sunken))",
+              stroke: (hues ? hues[i] : i < lit ? hue : null) ?? "var(--ring-off, var(--sunken))",
               animationDelay: `${Math.min(i, lit) * 22}ms`,
               transformBox: "fill-box",
               transformOrigin: "center",
@@ -66,7 +87,7 @@ export function SegRing({
           />
         ))}
       </svg>
-      <div className="relative text-center">{children}</div>
+      <div className="relative flex flex-col items-center text-center">{children}</div>
     </div>
   );
 }
