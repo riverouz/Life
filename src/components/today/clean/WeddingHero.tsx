@@ -1,0 +1,165 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { Settings } from "@/lib/db";
+import { daysBetween, DEFAULT_TZ } from "@/lib/dates";
+import { COUNT_UNITS, countIn, falconOutfit } from "@/lib/journey";
+import { vibrate } from "@/lib/haptics";
+import { countWords, type Key } from "@/lib/i18n";
+import { occasionOf } from "@/lib/hijri";
+import { FALCON_EVENT, falconMood, falconReact, reactionFor, type Reaction } from "@/lib/mascot";
+import type { Prefs } from "@/lib/prefs";
+import { useI18n } from "@/lib/useI18n";
+import { Falcon, type FalconMood } from "../../mascot/Falcon";
+import { CountdownPoster } from "../Poster";
+import { HeroArt, heroSkyAt } from "./HeroArt";
+import type { Day } from "@/lib/dates";
+
+/** The countdown in the units you can tap through. Pure, so it can be tested. */
+export function heroCount(left: number, unitIdx: number, today: Day, wedding: Day, perWeek: number) {
+  const unit = COUNT_UNITS[((unitIdx % COUNT_UNITS.length) + COUNT_UNITS.length) % COUNT_UNITS.length];
+  if (left <= 1) return { unit, big: null as string | null };
+  return { unit, big: unit === "days" ? String(left) : String(countIn(unit, today, wedding, perWeek)) };
+}
+
+/**
+ * The top of Today: an illustrated garden wedding that follows the clock, the countdown
+ * in big type, Saqr on the lawn, and how far along the journey you are.
+ */
+export function WeddingHero({ settings, prefs, today, hour, score }: { settings: Settings; prefs: Prefs; today: Day; hour: number; score: number }) {
+  const { t, lang, dir } = useI18n();
+  const left = daysBetween(today, settings.weddingDate);
+  const span = Math.max(1, daysBetween(settings.journeyStart, settings.weddingDate));
+  const pct = Math.round(Math.min(100, Math.max(0, (daysBetween(settings.journeyStart, today) / span) * 100)));
+  const sky = heroSkyAt(hour);
+  const perWeek = settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3;
+  const [unitIdx, setUnitIdx] = useState(0);
+  const [poster, setPoster] = useState(false);
+  const { unit: countUnit, big } = heroCount(left, unitIdx, today, settings.weddingDate, perWeek);
+
+  let unit: string | null = null;
+  if (big) {
+    unit = countUnit === "days" ? t("hero.daysTo") : t(`hero.unit.${countUnit}` as Key, { n: perWeek });
+    const joined = countWords(`${big} ${unit}`, lang);
+    if (joined.startsWith(`${big} `)) unit = joined.slice(big.length + 1);
+  }
+  const word = left === 1 ? t("wedding.tomorrow") : left === 0 ? t("wedding.today") : left < 0 ? t("wedding.married") : null;
+
+  // Saqr's face follows the day; a log anywhere makes him react for a moment.
+  const dayN = Number(today.replaceAll("-", ""));
+  const fasting = prefs.ramadan || occasionOf(today) === "ramadan";
+  const base = falconMood({ score, hour, left });
+  const [react, setReact] = useState<{ mood: FalconMood; text: string; hop: number } | null>(null);
+  const hops = useRef(0);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    const onReact = (e: Event) => {
+      if (prefs.quiet) return;
+      hops.current += 1;
+      const r = reactionFor((e as CustomEvent<Reaction>).detail, lang, hops.current + dayN, fasting);
+      setReact({ ...r, hop: hops.current });
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setReact(null), 3200);
+    };
+    window.addEventListener(FALCON_EVENT, onReact);
+    return () => {
+      window.removeEventListener(FALCON_EVENT, onReact);
+      window.clearTimeout(timer.current);
+    };
+  }, [lang, dayN, prefs.quiet, fasting]);
+
+  const holdTimer = useRef<number | undefined>(undefined);
+  const held = useRef(false);
+  const stopHold = () => window.clearTimeout(holdTimer.current);
+
+  return (
+    <section className="wh" data-sky={sky} aria-label={t("clean.weddingIn")}>
+      <HeroArt sky={sky} rtl={dir === "rtl"} />
+      {poster && <CountdownPoster wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} prefs={prefs} onClose={() => setPoster(false)} />}
+
+      <div className="wh-copy">
+        <p className="wh-kicker">{t("clean.weddingIn")}</p>
+        {big ? (
+          <button
+            type="button"
+            className="mt-1 block text-start"
+            aria-label={t("hero.unitTap")}
+            onPointerDown={() => {
+              held.current = false;
+              stopHold();
+              holdTimer.current = window.setTimeout(() => {
+                held.current = true;
+                vibrate("confirm");
+                setPoster(true);
+              }, 550);
+            }}
+            onPointerUp={stopHold}
+            onPointerCancel={stopHold}
+            onPointerLeave={stopHold}
+            onContextMenu={(e) => e.preventDefault()}
+            onClick={() => {
+              if (held.current) return;
+              vibrate("tick");
+              setUnitIdx((i) => i + 1);
+            }}
+          >
+            <span key={big + countUnit} className="wh-num figure tabular count-pop block font-extrabold">
+              {big}
+            </span>
+            <span className="wh-unit mt-1 flex items-center gap-2">
+              {unit}
+              <span className="wh-dots" aria-hidden>
+                {COUNT_UNITS.map((u) => (
+                  <i key={u} data-on={u === countUnit ? "1" : "0"} />
+                ))}
+              </span>
+            </span>
+          </button>
+        ) : (
+          <p className="wh-num wh-word figure mt-1 font-extrabold">{word}</p>
+        )}
+        {left > 0 && (
+          <button type="button" className="sr-only" onClick={() => setPoster(true)}>
+            {t("poster.open")}
+          </button>
+        )}
+      </div>
+
+      <div className="wh-saqr" id="saqr">
+        {react && (
+          <p key={react.hop} className="wh-bubble" role="status">
+            {react.text}
+          </p>
+        )}
+        <button
+          type="button"
+          className="press"
+          aria-label={t("falcon.aria")}
+          onClick={() => {
+            vibrate("tap");
+            falconReact("pet");
+          }}
+        >
+          <Falcon mood={react?.mood ?? base} outfit={falconOutfit(left)} size={96} hop={react?.hop ?? 0} hat={prefs.accessory} />
+        </button>
+      </div>
+
+      <div
+        className="wh-foot"
+        role="progressbar"
+        aria-label={t("clean.journey")}
+        aria-valuenow={pct}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <div className="mb-2 flex items-baseline justify-between gap-3">
+          <span className="text-[13px] font-semibold opacity-70">{t("clean.journey")}</span>
+          <span className="text-[13px] font-bold tabular">{t("clean.ofWay", { n: pct })}</span>
+        </div>
+        <div className="bar" style={{ "--bar": "var(--accent-grad, var(--accent))" } as React.CSSProperties}>
+          <i style={{ "--v": String(Math.max(pct, 2) / 100) } as React.CSSProperties} />
+        </div>
+      </div>
+    </section>
+  );
+}

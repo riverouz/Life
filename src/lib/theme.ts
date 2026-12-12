@@ -1,16 +1,17 @@
 export type ThemePref = "system" | "light" | "dark";
 
-const KEY = "theme";
+// A new key: the clean redesign opens light for everyone once; dark stays one tap away in Settings.
+const KEY = "theme-v2";
 /** Browser bar colours: they follow the app's theme, not the phone's. */
-const DARK_BAR = "#040309";
-const LIGHT_BAR = "#f4f1ea";
+const DARK_BAR = "#0b0e1b";
+const LIGHT_BAR = "#f3f5fa";
 
 /** Runs in <head> before first paint, so there's no light flash at night. */
-export const THEME_SCRIPT = `(function(){try{var p=localStorage.getItem("${KEY}")||"dark";var d=p==="dark"||(p==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",d?"dark":"light");document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.removeAttribute("media");m.setAttribute("content",d?"${DARK_BAR}":"${LIGHT_BAR}")})}catch(e){}})()`;
+export const THEME_SCRIPT = `(function(){try{var p=localStorage.getItem("${KEY}")||"light";var d=p==="dark"||(p==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",d?"dark":"light");document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.removeAttribute("media");m.setAttribute("content",d?"${DARK_BAR}":"${LIGHT_BAR}")})}catch(e){}})()`;
 
 export function getThemePref(): ThemePref {
   try {
-    return (localStorage.getItem(KEY) as ThemePref) || "dark";
+    return (localStorage.getItem(KEY) as ThemePref) || "light";
   } catch {
     return "system";
   }

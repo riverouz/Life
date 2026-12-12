@@ -16,7 +16,8 @@ import { DEFAULT_SETTINGS } from "@/lib/actions";
 import { DEFAULT_PREFS } from "@/lib/prefs";
 import { t as tr, type Key } from "@/lib/i18n";
 import { CARDS } from "./care/CareScreen";
-import { HomeHero } from "./today/HomeHero";
+import { WeddingHero } from "./today/clean/WeddingHero";
+import { ProgressCard, QuickActions, TaskList, TodayTop } from "./today/clean/TodayCards";
 
 // Server-renders small cards that take plain props, to catch crashes and missing copy.
 describe("cards render", () => {
@@ -74,25 +75,56 @@ describe("cards render", () => {
       expect(hasCopy(`new.${item.key}`) && hasCopy(`new.${item.key}.sub`), item.key).toBe(true);
     }
   });
-  it("the hero renders with the countdown, the Hijri date and a summer water line", () => {
+  it("the wedding hero renders the countdown and the journey bar", () => {
     const html = renderToStaticMarkup(
-      <HomeHero
-        settings={{ ...DEFAULT_SETTINGS, journeyStart: "2026-12-01", updatedAt: "", dirty: 0 }}
+      <WeddingHero
+        settings={{ ...DEFAULT_SETTINGS, journeyStart: "2026-12-01", weddingDate: "2027-03-27", updatedAt: "", dirty: 0 }}
         prefs={DEFAULT_PREFS}
-        today="2026-07-15"
+        today="2026-12-12"
         hour={14}
         score={0.4}
-        latestKg={90}
-        greeting="Good afternoon"
-        dateLabel="Wednesday, 15 July"
-        ring={null}
-        sleep={7}
-        water={1}
       />,
     );
-    expect(html).toContain("Good afternoon");
-    expect(html).toContain(" · ");
-    expect(html).toContain("Hot day");
-    expect(html).not.toMatch(/(hero|nudge|plan|wedding)\.[a-z]/);
+    expect(html).toContain(">105<");
+    expect(html).toContain("Wedding in");
+    expect(html).toContain('data-sky="day"');
+    expect(html).toContain('id="saqr"');
+    expect(html).toContain("of the way");
+    expect(html).not.toMatch(/(hero|clean|wedding)\.[a-z]/);
+  });
+  it("on the day itself the hero shows a word, not a number", () => {
+    const html = renderToStaticMarkup(
+      <WeddingHero settings={{ ...DEFAULT_SETTINGS, journeyStart: "2026-12-01", weddingDate: "2027-03-27", updatedAt: "", dirty: 0 }} prefs={DEFAULT_PREFS} today="2027-03-27" hour={22} score={1} />,
+    );
+    expect(html).toContain('data-sky="night"');
+    expect(html).toContain("wh-word");
+  });
+  it("the top bar, ring card, quick actions and task list render", () => {
+    const html = renderToStaticMarkup(
+      <>
+        <TodayTop greeting="Good morning" today="2026-12-12" left={105} wedding="2027-03-27" />
+        <ProgressCard done={3} total={8} />
+        <QuickActions
+          facts={{ water: 3, waterGoal: 8, sleep: 7.5, kg: 92.4, goalKg: 85, moodEmoji: "🙂", moodLabel: "Good" }}
+          onWater={() => {}}
+          onSleep={() => {}}
+          onWeight={() => {}}
+          onMood={() => {}}
+        />
+        <TaskList
+          items={[
+            { key: "h1", kind: "habit", done: false, emoji: "📖", title: "Read", onTap: () => {} },
+            { key: "w", kind: "water", done: false, emoji: "💧", title: "Water", sub: "3 of 8", onTap: () => {}, counter: { onMinus: () => {}, canMinus: true, minusLabel: "less", plusLabel: "more", frac: 0.4 } },
+            { key: "s", kind: "sleep", done: true, emoji: "😴", title: "Sleep", onTap: () => {} },
+          ]}
+        />
+      </>,
+    );
+    expect(html).toContain("Good morning");
+    expect(html).toContain("3 of 8");
+    expect(html).toContain("7.5");
+    expect(html).toContain("7.4 kg to goal");
+    expect(html).toContain("task-done");
+    expect(html).not.toMatch(/clean\.[a-z]/);
   });
 });

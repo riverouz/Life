@@ -13,12 +13,10 @@ import { LOCALE_SCRIPT } from "@/lib/i18n";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/readex-pro";
-import "@fontsource-variable/archivo/wdth.css";
-import { LogFlash } from "@/components/cinema/LogFlash";
 import "./globals.css";
-import "./cinema.css";
+import "./clean.css";
 
-const FIRST_PAINT_CSS = 'html{background:#040309;color:#f3efe4}html[data-theme="light"]{background:#f4f1ea;color:#17132b}';
+const FIRST_PAINT_CSS = 'html{background:#f3f5fa;color:#1c2340}html[data-theme="dark"]{background:#0b0e1b;color:#eef1fb}';
 
 export const metadata: Metadata = {
   title: "Life",
@@ -39,17 +37,16 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  // The page canvas starts dark, before any CSS arrives (no white flash on open).
-  colorScheme: "dark",
+  colorScheme: "light dark",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4f1ea" },
-    { media: "(prefers-color-scheme: dark)", color: "#040309" },
+    { media: "(prefers-color-scheme: light)", color: "#f3f5fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0e1b" },
   ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning className="h-full antialiased">
+    <html lang="en" data-theme="light" suppressHydrationWarning className="h-full antialiased">
       <head>
         {/* First paint is the night colour, even before the stylesheet loads. */}
         <style dangerouslySetInnerHTML={{ __html: FIRST_PAINT_CSS }} />
@@ -83,9 +80,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </Safe>
         <Safe name="UndoBar">
           <UndoBar />
-        </Safe>
-        <Safe name="LogFlash">
-          <LogFlash />
         </Safe>
         <Safe name="NightTint">
           <NightTint />

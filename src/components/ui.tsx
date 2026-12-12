@@ -4,10 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useI18n } from "@/lib/useI18n";
-import { chapter as pad } from "@/lib/cinema";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 import { CountUp } from "./cinema/CountUp";
-import { Falcon, type FalconMood } from "./mascot/Falcon";
+import type { FalconMood } from "./mascot/Falcon";
 
 export { vibrate } from "@/lib/haptics";
 
@@ -91,7 +90,7 @@ export function CardTitle({ children, right, icon, tone = "accent", sub }: { chi
 export function GearLink({ className = "" }: { className?: string }) {
   const { t } = useI18n();
   return (
-    <Link href="/settings" aria-label={t("hero.settings")} className={`scene-btn press grid size-11 shrink-0 place-items-center rounded-full text-white ${className}`}>
+    <Link href="/settings" aria-label={t("hero.settings")} className={`icon-btn press ${className}`}>
       <Icon name="gear" className="size-5" />
     </Link>
   );
@@ -119,10 +118,17 @@ export function useAway(ref: React.RefObject<HTMLElement | null>) {
   }, [ref]);
 }
 
+const SCENE_ICON: Record<SceneName, IconName> = {
+  progress: "chart",
+  workout: "dumbbell",
+  body: "scale",
+  care: "heart",
+  settings: "gear",
+};
+
 /**
- * The top of every tab is a scene, not a header: full bleed, lit from above, a big number
- * that rolls in, a ghost chapter number behind and Saqr backlit at the edge. It drifts
- * apart in layers as you scroll (scroll-driven CSS, nothing on the main thread).
+ * The top of every tab: a big navy title with a short grey line, and the one number this
+ * tab is about in a white card with a coloured icon chip. The number counts up when it changes.
  */
 export function PageHeader({
   title,
@@ -134,14 +140,12 @@ export function PageHeader({
   figureTail,
   unit,
   scene = "progress",
-  mood,
-  chapterNo,
 }: {
   title: string;
   sub?: ReactNode;
   right?: ReactNode;
   noGear?: boolean;
-  /** The one number this tab is about. Numbers roll in; text shows as is. */
+  /** The one number this tab is about. Numbers count up; text shows as is. */
   figure?: number | string | null;
   decimals?: number;
   /** Small text after the number, like "/3" or "kg". */
@@ -149,66 +153,35 @@ export function PageHeader({
   /** One short line under the number. */
   unit?: string;
   scene?: SceneName;
-  /** Saqr's mood in this scene; leave out to keep him off stage. */
+  /** Kept for older callers; the clean header has no mascot. */
   mood?: FalconMood;
   chapterNo?: number;
 }) {
-  const ref = useRef<HTMLElement>(null);
-  useAway(ref);
   const hasFigure = figure != null && figure !== "";
   return (
-    <header ref={ref} className="scene" data-scene={scene}>
-      <div className="scene-layer scene-par-bg" aria-hidden>
-        <span className="scene-bg" />
-        <span className="scene-dust" />
-      </div>
-      {chapterNo != null && (
-        <div className="scene-layer scene-par-ghost" aria-hidden>
-          <span className="scene-ghost">{pad(chapterNo)}</span>
-        </div>
-      )}
-      {mood && (
-        <div className="scene-par-saqr" aria-hidden>
-          <div className="scene-saqr">
-            <span className="scene-rim" />
-            <Falcon mood={mood} size={168} />
-          </div>
-        </div>
-      )}
-      <div className="scene-top">
-        {hasFigure ? <h1 className="scene-kicker">{title}</h1> : <span />}
+    <header className="ph" data-scene={scene}>
+      <div className="ph-top">
+        <h1 className="ph-title">{title}</h1>
         <div className="flex shrink-0 items-center gap-2">
           {right}
           {!noGear && <GearLink />}
         </div>
       </div>
-      <div className="scene-par-copy">
-        {sub && <p className="scene-sub">{sub}</p>}
-        {hasFigure ? (
-          <>
-            <p className="scene-figure figure">
-              <span key={`${figure}|${unit ?? ""}`} className="reel-line">
-                <span className={`reel${typeof figure === "number" ? " gold-text" : ""}`}>
-                  {typeof figure === "number" ? <CountUp value={figure} decimals={decimals} /> : figure}
-                  {figureTail && <span className="scene-tail">{figureTail}</span>}
-                </span>
-              </span>
+      {sub && <p className="ph-sub">{sub}</p>}
+      {hasFigure && (
+        <div className="ph-card card">
+          <span className="ph-chip" aria-hidden>
+            <Icon name={SCENE_ICON[scene]} className="size-6" />
+          </span>
+          <div className="min-w-0">
+            <p className="ph-figure figure">
+              {typeof figure === "number" ? <CountUp value={figure} decimals={decimals} /> : figure}
+              {figureTail && <span className="ph-tail">{figureTail}</span>}
             </p>
-            {unit && (
-              <p key={unit} className="scene-unit">
-                {unit}
-              </p>
-            )}
-          </>
-        ) : (
-          <h1 className="scene-title">
-            <span className="reel-line">
-              <span className="reel">{title}</span>
-            </span>
-          </h1>
-        )}
-      </div>
-      <span className="scene-beam" aria-hidden />
+            {unit && <p className="ph-unit">{unit}</p>}
+          </div>
+        </div>
+      )}
     </header>
   );
 }
@@ -364,11 +337,11 @@ export function Sheet({
       className={`sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 open:flex sm:mx-auto sm:max-w-md${inView ? " sheet-in" : ""}`}
     >
       <div className="sheet-panel pb-safe w-full overflow-hidden rounded-t-[30px] text-ink">
-        <div className="sheet-hero night px-5 pt-2 pb-4">
+        <div className="sheet-hero px-5 pt-2 pb-2">
           <div className="sheet-grab mx-auto mb-3" aria-hidden />
           <div className="flex items-center justify-between gap-3">
             <h2 id={titleId} className="min-w-0 text-xl font-bold">{title}</h2>
-            <button onClick={onClose} aria-label={t("close.aria")} className="press grid size-11 shrink-0 place-items-center rounded-full bg-white/15 text-white">
+            <button onClick={onClose} aria-label={t("close.aria")} className="press grid size-11 shrink-0 place-items-center rounded-full bg-sunken text-ink">
               <Icon name="close" />
             </button>
           </div>

@@ -20,6 +20,7 @@ import { WeekCard } from "./WeekCard";
 import { Nest, YearCard } from "./Nest";
 import { Segments, useSegment } from "../Segments";
 import { Safe } from "../Safe";
+import { StatsCard } from "./StatsCard";
 
 const HIST_TABS = ["week", "month", "streaks", "nest"] as const;
 
@@ -145,15 +146,7 @@ export function HistoryScreen() {
 
   return (
     <div className="stage space-y-4">
-      <PageHeader
-        title={t("nav.history")}
-        figure={week.habitsPossible ? Math.round((week.habitsDone / week.habitsPossible) * 100) : 0}
-        figureTail="%"
-        unit={t("scene.week")}
-        scene="progress"
-        mood="proud"
-        chapterNo={2}
-      />
+      <PageHeader title={t("nav.history")} sub={formatDay(ws, { day: "numeric", month: "short" }) + " – " + formatDay(addDays(ws, 6), { day: "numeric", month: "short" })} scene="progress" />
 
       <Segments
         value={tab}
@@ -168,6 +161,9 @@ export function HistoryScreen() {
       <div key={tab} className="stage space-y-4">
         {tab === "week" && (
           <>
+          <Safe name="StatsCard">
+            <StatsCard week={week} workoutGoal={settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3} />
+          </Safe>
           <Safe name="FlightPath"><FlightPath start={settings.journeyStart} wedding={settings.weddingDate} today={today} /></Safe>
           <WeekCard week={week} last={lastWeek} />
             <Safe name="YearCard"><YearCard settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} /></Safe>

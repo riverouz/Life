@@ -4,14 +4,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { addStand, addWater, deleteSet, repeatSession, toggleHabit, updateSettings } from "@/lib/actions";
 import { addDays, daysBetween, DEFAULT_TZ, formatDay, weekday, type Day } from "@/lib/dates";
-import { EMPTY_DAYS, usePrefs, useDayCheckin, useDoneDays, useHabits, useDayFacts, useImported, useMachines, useNotes, useSets, useSettings, useStand, useToday, useWater, useWaists, useWeights } from "@/lib/hooks";
-import { MOODS, weekStartOf } from "@/lib/insights";
+import { EMPTY_DAYS, usePrefs, useDayCheckin, useDoneDays, useHabits, useImported, useMachines, useNotes, useSets, useSettings, useStand, useToday, useWater, useWaists, useWeights } from "@/lib/hooks";
+import { MOODS } from "@/lib/insights";
 import { lastSessionBefore, weekGym, workoutDays } from "@/lib/workouts";
 import { MEAL_SLOTS } from "@/lib/db";
 import { celebrationFor } from "@/lib/celebrate";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { dayIsAway, habitStats, type HabitStats } from "@/lib/streaks";
-import { countWords, displayName, greetingKey, MOOD_KEYS, type Key } from "@/lib/i18n";
+import { displayName, greetingKey, MOOD_KEYS, type Key } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { flySpark } from "@/lib/spark";
 import { chime } from "@/lib/chime";
@@ -40,12 +40,13 @@ import { AppUpdateCard } from "./AppUpdateCard";
 import { WatchCard } from "./WatchCard";
 import { useHealth } from "@/lib/healthBridge";
 import { SaturdayCard } from "./SaturdayCard";
-import { HomeHero } from "./HomeHero";
 import { PlainList } from "./PlainList";
 import { WeeklyReport } from "../care/WeeklyReport";
 import { MilestoneOverlay } from "./MilestoneOverlay";
 import { MealsSheet, MoodSheet, NoteSheet, SleepSheet, type TodaySheet } from "./TodaySheets";
-import { TodoList, type Tone, type TodoItem } from "./TodoList";
+import { type Tone, type TodoItem } from "./TodoList";
+import { WeddingHero } from "./clean/WeddingHero";
+import { ProgressCard, QuickActions, TaskList, TodayTop } from "./clean/TodayCards";
 import { ModeChips } from "../settings/ModesCard";
 import { NewYearCard } from "./NewYearCard";
 import { WeddingDayCard } from "./WeddingDay";
@@ -54,12 +55,10 @@ import { MonthAgoCard } from "./MonthAgo";
 import { DayDoneBurst, DayDoneWatch } from "./DayDone";
 import { MonthRecapCard } from "./MonthRecap";
 import { Safe } from "@/components/Safe";
-import { TitleSequence } from "@/components/cinema/TitleSequence";
-import { checklist, dayScore, withModes, type ChecklistConfig, type ChecklistInput, type DayFacts, type TodoBase } from "@/lib/todo";
+import { checklist, withModes, type ChecklistConfig, type ChecklistInput, type DayFacts, type TodoBase } from "@/lib/todo";
 import { occasionOf } from "@/lib/hijri";
 import { waterBehind } from "@/lib/waterGoal";
 
-const NO_FACTS: DayFacts = { sleep: false, weight: false, water: 0, stand: 0, meals: 0, mood: false, note: false };
 
 /** "Good morning" becomes "Good morning, Mohammed" once a name is set. A question keeps its mark at the end. */
 function withName(greeting: string, name: string, lang: string) {
@@ -70,9 +69,6 @@ function withName(greeting: string, name: string, lang: string) {
   return q ? `${greeting.slice(0, -1)}${sep}${n}${q[0]}` : `${greeting}${sep}${n}`;
 }
 
-function hhmmIn(tz: string) {
-  return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: tz }).format(new Date());
-}
 
 function hourIn(tz: string) {
   return Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: tz }).format(new Date()));
@@ -98,8 +94,6 @@ export function TodayScreen() {
   const router = useRouter();
   const [weightOpen, setWeightOpen] = useState(false);
   const [sheet, setSheet] = useState<TodaySheet>(null);
-  const weekDays = today ? Array.from({ length: 7 }, (_, i) => addDays(weekStartOf(today), i)) : null;
-  const weekFacts = useDayFacts(weekDays);
   const welcome = useWelcomeDue();
 
   if (!today || !settings || !lists || !doneDays || !weights || !checkin || !sets) {
@@ -344,46 +338,51 @@ export function TodayScreen() {
   };
   const todos = todayRows.map(decorate);
 
-  const week = (weekDays ?? []).map((d) => {
-    const gym = gymFor(d);
-    return {
-      day: d,
-      score: d > today ? null : d === today ? dayScore(todayRows) : dayScore(rowsFor(d, weekFacts?.get(d) ?? NO_FACTS)),
-      gym: gym.plan == null ? true : gym.plan.has(weekday(d)),
-    };
-  });
 
   const closed = todos.filter((i) => i.done).length;
   const occasion = occasionOf(today);
 
   return (
     <div className="stage space-y-4">
+      <Safe name="TodayTop">
+        <TodayTop
+          greeting={withName(t(occasion ? (`greet.${occasion}` as Key) : greetingKey(hourIn(settings.timezone || DEFAULT_TZ))), prefs.myName, lang)}
+          today={today}
+          left={daysBetween(today, settings.weddingDate)}
+          wedding={settings.weddingDate}
+          falconName={prefs.falconName}
+        />
+      </Safe>
       <Safe
-        name="HomeHero"
-        fallback={
-          <p className="figure gold-text pt-6 text-6xl font-extrabold">{Math.max(0, daysBetween(today, settings.weddingDate))}</p>
-        }
+        name="WeddingHero"
+        fallback={<p className="figure pt-6 text-6xl font-extrabold">{Math.max(0, daysBetween(today, settings.weddingDate))}</p>}
       >
-        <HomeHero
+        <WeddingHero
           settings={settings}
           prefs={prefs}
           today={today}
           hour={hourIn(settings.timezone || DEFAULT_TZ)}
           score={todos.length ? closed / todos.length : 0}
-          latestKg={latest?.weightKg}
-          greeting={withName(t(occasion ? (`greet.${occasion}` as Key) : greetingKey(hourIn(settings.timezone || DEFAULT_TZ))), prefs.myName, lang)}
-          dateLabel={formatDay(today, { weekday: "long", day: "numeric", month: "long" })}
-          stars={todos.map((i) => i.done)}
-          sleep={checkin.sleep}
-          water={waterCount}
-          sinceWeigh={latest ? daysBetween(latest.day, today) : null}
         />
       </Safe>
-      <Safe name="TitleSequence">
-        <TitleSequence
-          left={daysBetween(today, settings.weddingDate)}
-          today={today}
-          unit={countWords(`${daysBetween(today, settings.weddingDate)} ${t("hero.daysTo")}`, lang).replace(/^\S+\s/, "")}
+      <Safe name="ProgressCard">
+        <ProgressCard done={closed} total={todos.length} />
+      </Safe>
+      <Safe name="QuickActions">
+        <QuickActions
+          facts={{
+            water: waterCount,
+            waterGoal: settings.waterGoal,
+            sleep: checkin.sleep,
+            kg: todayWeight?.weightKg ?? latest?.weightKg ?? null,
+            goalKg: settings.goalWeightKg ?? null,
+            moodEmoji: mood?.emoji ?? null,
+            moodLabel: mood ? t(MOOD_KEYS[mood.value - 1]) : null,
+          }}
+          onWater={(el) => addGlass(1, el)}
+          onSleep={() => setSheet("sleep")}
+          onWeight={() => setWeightOpen(true)}
+          onMood={() => setSheet("mood")}
         />
       </Safe>
       {welcome && <Welcome settings={settings} prefs={prefs} today={today} />}
@@ -419,15 +418,8 @@ export function TodayScreen() {
 
       {lists.habits.length === 0 && <p className="px-1 text-[15px] text-ink-2">{t("habits.empty")}</p>}
 
-      <Safe name="TodoList" fallback={<PlainList items={todos} />}>
-        <TodoList
-          items={todos}
-          nowHHMM={hhmmIn(settings.timezone || DEFAULT_TZ)}
-          hour={hourIn(settings.timezone || DEFAULT_TZ)}
-          notToday={null}
-          week={week}
-          today={today}
-        />
+      <Safe name="TaskList" fallback={<PlainList items={todos} />}>
+        <TaskList items={todos} />
       </Safe>
 
       <Safe name="ChallengeCard"><ChallengeCard today={today} /></Safe>
