@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { dayDoneSay, falconSay, firstTickSay, type Say } from "@/lib/mascot";
 
 export const DAY_DONE_EVENT = "life:day-done";
 const COLORS = ["#f2c75c", "#fff0b8", "#ffb65c", "#a597ff", "#7fd6b5"];
@@ -54,5 +55,26 @@ export function DayDoneWatch({ done, total, today }: { done: number; total: numb
     if (was.current === false && complete) celebrateDayDone(today);
     was.current = complete;
   }, [complete, today]);
+  return null;
+}
+
+/**
+ * Saqr's word at the two moments of a day that matter: the first tick (which grows the run)
+ * and the last one (the day closes). Waits for the spark to land so his line isn't covered.
+ */
+export function SaqrWatch({ activeToday, run, complete, hour }: { activeToday: boolean; run: number; complete: boolean; hour: number }) {
+  const was = useRef<{ active: boolean; complete: boolean } | null>(null);
+  useEffect(() => {
+    const before = was.current;
+    was.current = { active: activeToday, complete };
+    if (!before) return;
+    let say: Say | null = null;
+    if (!before.complete && complete) say = dayDoneSay(run, hour);
+    else if (!before.active && activeToday) say = firstTickSay(run - 1);
+    if (!say) return;
+    const s = say;
+    const id = window.setTimeout(() => falconSay(s), 900);
+    return () => window.clearTimeout(id);
+  }, [activeToday, complete, run, hour]);
   return null;
 }

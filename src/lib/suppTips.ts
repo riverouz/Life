@@ -24,3 +24,10 @@ export function suppTip(name: string): SuppTip | null {
   const hit = TIPS.find((x) => x.match.test(name));
   return hit ? { id: hit.id, en: hit.en, ar: hit.ar } : null;
 }
+
+/** When a supplement belongs on the list: calming ones at night, protein after the gym, the rest in the morning. */
+export function suppPart(name: string): "morning" | "day" | "evening" {
+  if (/magnes|melaton|zma|ashwa|glycin|مغنيسيوم|ماغنيسيوم|ميلاتونين|اشواغندا|أشواغندا/i.test(name)) return "evening";
+  if (/whey|protein|واي|بروتين/i.test(name)) return "day";
+  return "morning";
+}

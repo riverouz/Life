@@ -7,7 +7,7 @@ import { COUNT_UNITS, countIn, falconOutfit } from "@/lib/journey";
 import { vibrate } from "@/lib/haptics";
 import { countWords, type Key } from "@/lib/i18n";
 import { occasionOf } from "@/lib/hijri";
-import { FALCON_EVENT, falconMood, falconReact, reactionFor, type Hello, type Reaction } from "@/lib/mascot";
+import { FALCON_EVENT, falconMood, falconReact, reactionFor, type Hello, type Reaction, type Say } from "@/lib/mascot";
 import type { Prefs } from "@/lib/prefs";
 import { useI18n } from "@/lib/useI18n";
 import { Falcon, type FalconMood } from "../../mascot/Falcon";
@@ -58,16 +58,19 @@ export function WeddingHero({ settings, prefs, today, hour, score, hello = null 
     const onReact = (e: Event) => {
       if (prefs.quiet) return;
       hops.current += 1;
-      const r = reactionFor((e as CustomEvent<Reaction>).detail, lang, hops.current + dayN, fasting);
+      const detail = (e as CustomEvent<Reaction | Say>).detail;
+      // His own lines (a run, the day closing) stay up a little longer than a quick reaction.
+      const r = typeof detail === "string" ? reactionFor(detail, lang, hops.current + dayN, fasting) : { mood: detail.mood, text: countWords(t(detail.key, { n: detail.n ?? 0 }), lang) };
       setReact({ ...r, hop: hops.current });
       window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setReact(null), 3200);
+      timer.current = window.setTimeout(() => setReact(null), typeof detail === "string" ? 3200 : 4600);
     };
     window.addEventListener(FALCON_EVENT, onReact);
     return () => {
       window.removeEventListener(FALCON_EVENT, onReact);
       window.clearTimeout(timer.current);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lang, dayN, prefs.quiet, fasting]);
 
   // Once a day (per app session), Saqr opens with what stands out: a streak, a welcome back,

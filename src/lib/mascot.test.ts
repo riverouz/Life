@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countdownMark, heroNudge, reactionFor, saqrHello } from "./mascot";
+import { countdownMark, dayDoneSay, firstTickSay, heroNudge, reactionFor, saqrHello } from "./mascot";
 
 describe("heroNudge", () => {
   it("speaks up after a short night, in the morning", () => {
@@ -61,5 +61,23 @@ describe("saqrHello", () => {
   it("falls back to the day's nudge, and sleeps at night", () => {
     expect(saqrHello({ ...base, nudge: "nudge.noWater" })?.key).toBe("nudge.noWater");
     expect(saqrHello({ ...base, everActive: true, hour: 23 })).toBeNull();
+  });
+});
+
+describe("Saqr's own lines", () => {
+  it("names the run when the first tick of the day lands", () => {
+    expect(firstTickSay(0)).toBeNull();
+    expect(firstTickSay(1)).toMatchObject({ key: "say.run", n: 2, mood: "proud" });
+    expect(firstTickSay(6)).toMatchObject({ key: "say.run", n: 7, mood: "cheer" });
+  });
+  it("closes the day by the hour and the run", () => {
+    expect(dayDoneSay(1, 15).key).toBe("say.dayDone");
+    expect(dayDoneSay(4, 15)).toMatchObject({ key: "say.dayDoneRun", n: 4 });
+    expect(dayDoneSay(9, 23).key).toBe("say.dayDoneNight");
+  });
+  it("says a kind word when only yesterday slipped", () => {
+    const base = { run: 0, activeToday: false, activeYesterday: false, everActive: true, left: 120, hour: 9, nudge: null };
+    expect(saqrHello({ ...base, activeDayBefore: true })?.key).toBe("hello.fresh");
+    expect(saqrHello(base)?.key).toBe("hello.back");
   });
 });

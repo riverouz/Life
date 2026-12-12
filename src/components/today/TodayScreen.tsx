@@ -1,5 +1,6 @@
 "use client";
 
+import { suppPart } from "@/lib/suppTips";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { addStand, addWater, deleteSet, repeatSession, toggleHabit, updateSettings } from "@/lib/actions";
@@ -50,7 +51,7 @@ import { ModeChips } from "../settings/ModesCard";
 import { NewYearCard } from "./NewYearCard";
 import { WeddingDayCard } from "./WeddingDay";
 import { useWelcomeDue, Welcome } from "./Welcome";
-import { DayDoneBurst, DayDoneWatch } from "./DayDone";
+import { DayDoneBurst, DayDoneWatch, SaqrWatch } from "./DayDone";
 import { Safe } from "@/components/Safe";
 import { checklist, withModes, type ChecklistConfig, type ChecklistInput, type DayFacts, type TodoBase } from "@/lib/todo";
 import { occasionOf } from "@/lib/hijri";
@@ -260,7 +261,7 @@ export function TodayScreen() {
       }
       case "supp": {
         const s = habitById.get(row.key)!;
-        return { ...row, emoji: s.emoji, title: displayName(s.name, lang), sub: null, onTap: (el) => toggle(s.id, today, el) };
+        return { ...row, part: suppPart(s.name), emoji: s.emoji, title: displayName(s.name, lang), sub: null, onTap: (el) => toggle(s.id, today, el) };
       }
       case "workout": {
         const previous = lastSessionBefore(sets, today);
@@ -349,6 +350,7 @@ export function TodayScreen() {
     run: activeRun(activeSet, today),
     activeToday: activeSet.has(today),
     activeYesterday: activeSet.has(addDays(today, -1)),
+    activeDayBefore: activeSet.has(addDays(today, -2)),
     everActive: [...activeSet].some((d) => d < today),
     left: daysBetween(today, settings.weddingDate),
     hour,
@@ -395,6 +397,7 @@ export function TodayScreen() {
       <MilestoneOverlay left={daysBetween(today, settings.weddingDate)} prefs={prefs} ready={!welcome && prefs.seen.includes(WHATS_NEW_ID)} wedding={settings.weddingDate} />
       <DayDoneWatch done={closed} total={todos.length} today={today} />
       <DayDoneBurst quiet={prefs.quiet} />
+      <SaqrWatch activeToday={activeSet.has(today)} run={activeRun(activeSet, today)} complete={todos.length > 0 && closed >= todos.length} hour={hour} />
       <WidgetSync wedding={settings.weddingDate} lang={lang} done={closed} total={todos.length} falcon={prefs.falconName || undefined} />
       <ModeChips />
       {!welcome && <Safe name="WhatsNew"><WhatsNew /></Safe>}
@@ -423,7 +426,7 @@ export function TodayScreen() {
       {lists.habits.length === 0 && <p className="px-1 text-[15px] text-ink-2">{t("habits.empty")}</p>}
 
       <Safe name="TaskList" fallback={<PlainList items={todos} />}>
-        <TaskList items={todos} />
+        <TaskList items={todos} hour={hour} />
       </Safe>
 
       <Safe name="ChallengeCard"><ChallengeCard today={today} /></Safe>

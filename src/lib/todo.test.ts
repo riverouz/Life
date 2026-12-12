@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checklist, dayScore, withModes, groupByPart, isLate, partNow, partOf, splitTodos, type ChecklistInput, type TodoBase } from "./todo";
+import { checklist, dayScore, withModes, groupByPart, isLate, partNow, partOf, slotOf, splitTodos, todayOrder, type ChecklistInput, type TodoBase } from "./todo";
 
 const item = (key: string, kind: TodoBase["kind"], extra: Partial<TodoBase> = {}): TodoBase => ({ key, kind, done: false, ...extra });
 
@@ -102,5 +102,32 @@ describe("a day's checklist", () => {
     expect(checklist(two).find((r) => r.key === "meals")?.done).toBe(false);
     expect(checklist(withModes(two, { travel: false, ramadan: true })).find((r) => r.key === "meals")?.done).toBe(true);
     expect(withModes(base, { travel: false, ramadan: false })).toBe(base);
+  });
+});
+
+describe("today's order by the clock", () => {
+  const rows = [
+    item("note", "note"),
+    item("water", "water"),
+    item("gym", "workout"),
+    item("sleep", "sleep"),
+    item("weight", "weight", { done: true }),
+    item("vitd", "supp", { part: "morning" }),
+    item("mag", "supp", { part: "evening" }),
+    item("walk", "habit", { time: "13:00" }),
+    item("mood", "mood"),
+  ];
+  it("leads with the morning in the morning and drops done rows", () => {
+    expect(todayOrder(rows, 8).map((i) => i.key)).toEqual(["sleep", "vitd", "water", "walk", "gym", "mag", "mood", "note"]);
+  });
+  it("puts the evening first at night, with what's left from earlier at the end", () => {
+    expect(todayOrder(rows, 21).map((i) => i.key)).toEqual(["mag", "mood", "note", "water", "sleep", "vitd", "walk", "gym"]);
+  });
+  it("counts the small hours as evening", () => {
+    expect(todayOrder(rows, 1)[0].key).toBe("mag");
+  });
+  it("files water and stands as all-day rows", () => {
+    expect(slotOf(item("w", "water"))).toBe("any");
+    expect(slotOf(item("s", "supp", { part: "evening" }))).toBe("evening");
   });
 });

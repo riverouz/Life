@@ -27,6 +27,8 @@ const keys: string[] = [
   ...[0, 1, 2, 3].map((v) => `dance.lvl${v}`),
   ...[1, 2, 3, 4, 5, 6].flatMap((n) => [`reframe.q${n}`, `reframe.a${n}`]),
   ...[0, 1, 2, 3, 4, 5, 6].map((v) => `line.${v}`),
+  ...["ahead", "on", "close", "behind", "early"].map((v) => `pace.v.${v}`),
+  ...["say.run", "say.dayDone", "say.dayDoneRun", "say.dayDoneNight", "hello.fresh"],
   ...["build", "shape", "taper"].flatMap((p) => [`phase.${p}`, `phase.${p}.body`]),
 ];
 

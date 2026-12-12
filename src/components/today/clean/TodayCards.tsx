@@ -7,7 +7,7 @@ import { hijriShort } from "@/lib/hijri";
 import { shareCardText, shareCountdown } from "@/lib/shareCard";
 import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
-import type { TodoKind } from "@/lib/todo";
+import { todayOrder, type TodoKind } from "@/lib/todo";
 import { Icon, type IconName } from "../../Icon";
 import { Falcon } from "../../mascot/Falcon";
 import { GearLink } from "../../ui";
@@ -147,16 +147,22 @@ export function orderTasks<T extends { done: boolean }>(items: T[]): T[] {
   return [...items.filter((i) => !i.done), ...items.filter((i) => i.done)];
 }
 
-/** Today's list as clean rows: a coloured chip, a short title with grey sub-text, a tick. */
-export function TaskList({ items }: { items: TodoItem[] }) {
+/**
+ * Today's list as clean rows: a coloured chip, a short title with grey sub-text, a tick.
+ * Open rows follow the clock (morning things first in the morning, bedtime things at night);
+ * finished rows fold into one "Done" line you can open.
+ */
+export function TaskList({ items, hour }: { items: TodoItem[]; hour: number }) {
   const { t } = useI18n();
   const done = items.filter((i) => i.done).length;
-  // A fresh tick stays in place for a beat so you see it land, then drops to the finished group.
+  // A fresh tick stays in place for a beat so you see it land, then folds away.
   const [hold, setHold] = useState<ReadonlySet<string>>(new Set());
+  const [openDone, setOpenDone] = useState(false);
   const timers = useRef<number[]>([]);
   useEffect(() => () => timers.current.forEach((x) => window.clearTimeout(x)), []);
   const shown = items.map((i) => (hold.has(i.key) ? { ...i, done: false, flash: true } : { ...i, flash: false }));
-  const ordered = orderTasks(shown);
+  const open = todayOrder(shown, hour);
+  const finished = orderTasks(shown).filter((i) => i.done);
 
   const wasAll = useRef<boolean | null>(null);
   const allDone = items.length > 0 && done === items.length;
@@ -165,14 +171,16 @@ export function TaskList({ items }: { items: TodoItem[] }) {
     wasAll.current = allDone;
   }, [allDone, t]);
 
-  let habitN = 0;
+  // Each habit keeps its colour wherever it sits in the list.
+  const habitHue = new Map(items.filter((i) => i.kind === "habit").map((i, n) => [i.key, HABIT_HUES[n % HABIT_HUES.length]]));
   return (
     <section id="todo" className="card px-4 pt-3 pb-1" aria-label={t("clean.list")}>
       <header className="flex items-baseline justify-between pb-1">
         <h2 className="text-[17px] font-bold text-ink">{t("clean.list")}</h2>
       </header>
-      {ordered.map((item) => {
-        const hue = item.kind === "habit" ? HABIT_HUES[habitN++ % HABIT_HUES.length] : KIND_HUE[item.kind];
+      {open.length === 0 && <p className="py-4 text-[14px] font-semibold text-ink-2">{t("clean.allDone")}</p>}
+      {[...open, ...(openDone ? finished : [])].map((item, idx) => {
+        const hue = item.kind === "habit" ? (habitHue.get(item.key) ?? HABIT_HUES[0]) : KIND_HUE[item.kind];
         const isDone = item.done || item.flash;
         const tap = (el: HTMLElement) => {
           vibrate(item.done ? "tap" : "tick");
@@ -193,7 +201,7 @@ export function TaskList({ items }: { items: TodoItem[] }) {
           item.onTap(el);
         };
         return (
-          <div key={item.key} className={`task ${isDone && !item.counter ? "task-done" : ""} ${item.flash ? "task-flash" : ""}`} style={{ "--hue": hue } as CSSProperties}>
+          <div key={item.key} className={`task ${isDone && !item.counter ? "task-done" : ""} ${item.flash ? "task-flash" : ""} ${idx === open.length ? "task-first-done" : ""}`} style={{ "--hue": hue } as CSSProperties}>
             <span className="ico ico-soft size-10 text-[18px]" aria-hidden>
               {item.kind === "habit" || item.kind === "supp" ? <span>{item.emoji}</span> : <Icon name={KIND_ICON[item.kind]} className="size-5" />}
             </span>
@@ -238,7 +246,21 @@ export function TaskList({ items }: { items: TodoItem[] }) {
           </div>
         );
       })}
-      {items.length === 0 && <p className="py-4 text-[14px] text-ink-3">{t("clean.allDone")}</p>}
+      {finished.length > 0 && (
+        <button
+          type="button"
+          className="task-fold press"
+          aria-expanded={openDone}
+          onClick={() => {
+            vibrate("tap");
+            setOpenDone((v) => !v);
+          }}
+        >
+          <span className="task-fold-n figure tabular" key={finished.length}>{finished.length}</span>
+          <span className="flex-1 text-start">{t(openDone ? "clean.hideDone" : "clean.showDone")}</span>
+          <Icon name="down" className="task-fold-chev size-4" />
+        </button>
+      )}
     </section>
   );
 }

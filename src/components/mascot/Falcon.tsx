@@ -45,7 +45,7 @@ export function Falcon({
       viewBox="0 0 160 160"
       width={size}
       height={size}
-      className={`falcon falcon-${mood} ${className}`}
+      className={`falcon falcon-${mood} ${size < 64 ? "falcon-small" : ""} ${className}`}
       data-hop={hop}
       role="img"
       aria-hidden

@@ -26,10 +26,16 @@ export interface TodoBase {
   time?: string | null;
   /** Tie-break inside a kind (the habit's own order). */
   order?: number;
+  /** When it belongs, if not by its time or kind (a supplement taken at night, say). */
+  part?: Slot;
 }
 
 function compare(a: TodoBase, b: TodoBase) {
-  const p = DAY_PARTS.indexOf(partOf(a)) - DAY_PARTS.indexOf(partOf(b));
+  const at = (i: TodoBase) => {
+    const s = slotOf(i);
+    return DAY_PARTS.indexOf(s === "any" ? "day" : s);
+  };
+  const p = at(a) - at(b);
   if (p) return p;
   const r = RANK[a.kind] - RANK[b.kind];
   if (r) return r;
@@ -74,6 +80,33 @@ export function partOf(item: Pick<TodoBase, "kind" | "time">): DayPart {
 
 export function partNow(hour: number): DayPart {
   return hour >= 5 && hour < 12 ? "morning" : hour >= 12 && hour < 17 ? "day" : "evening";
+}
+
+/** Where a row sits in the day; "any" for the running counts that last all day (water, stands). */
+export type Slot = DayPart | "any";
+
+export function slotOf(item: Pick<TodoBase, "kind" | "time" | "part">): Slot {
+  if (item.part) return item.part;
+  if (item.kind === "water" || item.kind === "stand") return "any";
+  return partOf(item);
+}
+
+/**
+ * Today's list in the order that fits the clock: what belongs to this part of the day first,
+ * then the all-day counts, then what comes later, and anything still open from earlier last.
+ * Inside a group the usual order holds. Done rows are left out (they fold away). Pure.
+ */
+export function todayOrder<T extends TodoBase>(items: T[], hour: number): T[] {
+  const now = DAY_PARTS.indexOf(partNow(hour));
+  const rank = (i: T) => {
+    const s = slotOf(i);
+    if (s === "any") return 1;
+    const d = DAY_PARTS.indexOf(s) - now;
+    return d === 0 ? 0 : d > 0 ? 1 + d : 4 + d + DAY_PARTS.length;
+  };
+  return items
+    .filter((i) => !i.done)
+    .sort((a, b) => rank(a) - rank(b) || compare(a, b));
 }
 
 /** Open rows in their parts of the day, in order; empty parts dropped. */

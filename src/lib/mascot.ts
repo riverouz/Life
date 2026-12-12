@@ -116,6 +116,34 @@ export function falconReact(kind: Reaction) {
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(FALCON_EVENT, { detail: kind }));
 }
 
+/** A line of his own for a moment that matters (a run growing, the day closing). An i18n key. */
+export type SayKey = "say.run" | "say.dayDone" | "say.dayDoneRun" | "say.dayDoneNight";
+export interface Say {
+  key: SayKey;
+  n?: number;
+  mood: FalconMood;
+}
+export function falconSay(say: Say) {
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(FALCON_EVENT, { detail: say }));
+}
+
+/**
+ * What Saqr says when the first tick of the day lands: the run it extends, if it's worth a word.
+ * Marks get the big cheer on open (hello.streak), so this covers the plain days in between.
+ */
+export function firstTickSay(runBefore: number): Say | null {
+  const n = runBefore + 1;
+  if (n < 2) return null;
+  return { key: "say.run", n, mood: n >= 7 ? "cheer" : "proud" };
+}
+
+/** His line when the last row of the day is ticked: late, with a run, or plain. */
+export function dayDoneSay(run: number, hour: number): Say {
+  if (hour >= 22 || hour < 5) return { key: "say.dayDoneNight", mood: "sleepy" };
+  if (run >= 3) return { key: "say.dayDoneRun", n: run, mood: "cheer" };
+  return { key: "say.dayDone", mood: "cheer" };
+}
+
 /**
  * A line that fits the day better than the stock ones: a short night or a dry morning.
  * Returns an i18n key, or null when nothing stands out.
@@ -158,6 +186,7 @@ export type HelloKey =
   | "hello.countdown"
   | "hello.streak"
   | "hello.back"
+  | "hello.fresh"
   | "hello.keepRun"
   | "nudge.shortNight"
   | "nudge.weigh"
@@ -186,6 +215,7 @@ export function saqrHello({
   run,
   activeToday,
   activeYesterday,
+  activeDayBefore = false,
   everActive,
   left,
   hour,
@@ -195,6 +225,8 @@ export function saqrHello({
   run: number;
   activeToday: boolean;
   activeYesterday: boolean;
+  /** A tick two days ago: then only yesterday was missed. */
+  activeDayBefore?: boolean;
   /** Any tick before today. */
   everActive: boolean;
   left: number;
@@ -202,7 +234,10 @@ export function saqrHello({
   nudge: ReturnType<typeof heroNudge>;
 }): Hello | null {
   if (hour >= 23 || hour < 5) return null; // let him sleep
-  if (!activeToday && !activeYesterday && everActive) return { key: "hello.back", mood: "happy" };
+  if (!activeToday && !activeYesterday && everActive) {
+    // Only yesterday slipped: a new run, said kindly. Longer gaps get the welcome back.
+    return activeDayBefore ? { key: "hello.fresh", mood: "happy" } : { key: "hello.back", mood: "happy" };
+  }
   if (activeToday && (RUN_MARKS as readonly number[]).includes(run)) return { key: "hello.streak", n: run, mood: "cheer" };
   if (countdownMark(left)) return { key: "hello.countdown", n: left, mood: left <= 10 ? "focus" : "proud" };
   if (!activeToday && run >= 3 && hour >= 17) return { key: "hello.keepRun", n: run, mood: "worried" };

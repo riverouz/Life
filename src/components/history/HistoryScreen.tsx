@@ -26,6 +26,9 @@ import { Nest, YearCard } from "./Nest";
 import { Segments, useSegDir, useSegment } from "../Segments";
 import { Safe } from "../Safe";
 import { StatsCard } from "./StatsCard";
+import { PaceCard } from "./PaceCard";
+import { pace } from "@/lib/pace";
+import { withAverage } from "@/lib/weightTrend";
 
 const HIST_TABS = ["week", "month", "body", "badges"] as const;
 
@@ -142,6 +145,7 @@ export function JourneyScreen() {
     weights: new Map(weightLogs.map((w) => [w.day, w.weightKg])),
     away,
   };
+  const weightPoints = withAverage(weightLogs);
   const ws = weekStartOf(today);
   const week = weekStats(ws, addDays(ws, 6), today, insightInput);
   const chartFrom = [addDays(today, -29), settings.journeyStart].sort()[1];
@@ -172,6 +176,27 @@ export function JourneyScreen() {
       <div key={tab} className="stage seg-panel space-y-4" data-dir={segDir}>
         {tab === "week" && (
           <>
+          <Safe name="PaceCard">
+            <PaceCard
+              pace={pace({
+                points: weightPoints,
+                startKg: settings.startWeightKg,
+                goalKg: settings.goalWeightKg,
+                journeyStart: settings.journeyStart,
+                wedding: settings.weddingDate,
+                today,
+                sleep: checkins.sleep,
+                habitsOn: (d) => {
+                  const { eligible, done } = allInfo(d);
+                  return eligible ? done / eligible : null;
+                },
+              })}
+              points={weightPoints}
+              startKg={settings.startWeightKg}
+              start={settings.journeyStart}
+              wedding={settings.weddingDate}
+            />
+          </Safe>
           <Safe name="StatsCard">
             <StatsCard week={week} workoutGoal={settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3} />
           </Safe>

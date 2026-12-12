@@ -18,6 +18,7 @@ import { t as tr, type Key } from "@/lib/i18n";
 import { CARDS, PLAN_TABS } from "./care/CareScreen";
 import { WeddingHero } from "./today/clean/WeddingHero";
 import { ProgressCard, TaskList, TodayTop } from "./today/clean/TodayCards";
+import { PaceCard } from "./history/PaceCard";
 
 // Server-renders small cards that take plain props, to catch crashes and missing copy.
 describe("cards render", () => {
@@ -109,12 +110,30 @@ describe("cards render", () => {
             { key: "w", kind: "water", done: false, emoji: "💧", title: "Water", sub: "3 of 8", onTap: () => {}, counter: { onMinus: () => {}, canMinus: true, minusLabel: "less", plusLabel: "more", frac: 0.4 } },
             { key: "s", kind: "sleep", done: true, emoji: "😴", title: "Sleep", onTap: () => {} },
           ]}
+          hour={9}
         />
       </>,
     );
     expect(html).toContain("Good morning");
     expect(html).toContain("3 of 8");
-    expect(html).toContain("task-done");
+    // Done rows fold into one line, closed until tapped.
+    expect(html).toContain("task-fold");
+    expect(html).not.toContain(">Sleep<");
     expect(html).not.toMatch(/clean\.[a-z]/);
+  });
+  it("the wedding pace card renders a verdict, the weight line and both bars", () => {
+    const html = renderToStaticMarkup(
+      <PaceCard
+        pace={{ verdict: "on", weight: { currentKg: 93.6, goalKg: 85, projectedKg: 85.4, status: "on", reached: false }, sleep: { frac: 0.8, level: "good" }, habits: { frac: 0.6, level: "ok" } }}
+        points={[{ day: "2026-12-01", kg: 95, avg: 95 }, { day: "2026-12-10", kg: 94, avg: 93.6 }]}
+        startKg={100}
+        start="2026-09-01"
+        wedding="2027-06-01"
+      />,
+    );
+    expect(html).toContain("On pace");
+    expect(html).toContain("85.4");
+    expect(html).toContain("pace-chart");
+    expect(html).not.toMatch(/pace\.[a-z]/);
   });
 });

@@ -8,7 +8,7 @@ import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, Skeleton } from "../ui";
 import { WeightSheet } from "../WeightSheet";
 import type { Key } from "@/lib/i18n";
-import { lostAsThing, plateau, projectWeight, withAverage } from "@/lib/weightTrend";
+import { lostAsThing, plateau, withAverage } from "@/lib/weightTrend";
 import { Falcon } from "../mascot/Falcon";
 import { WaistChart, WeightChart } from "./WeightChart";
 import { Measurements } from "./Measures";
@@ -52,9 +52,6 @@ export function BodyPanel() {
   const change = latest ? latest.kg - settings.startWeightKg : 0;
   const toGoal = latest && settings.goalWeightKg != null ? latest.kg - settings.goalWeightKg : null;
   const bmi = latest ? latest.kg / (settings.heightCm / 100) ** 2 : null;
-  // Floor: the goal, or a healthy BMI of 22 if no goal is set.
-  const floorKg = settings.goalWeightKg ?? 22 * (settings.heightCm / 100) ** 2;
-  const projection = projectWeight(all, today, settings.weddingDate, floorKg);
   const thing = lostAsThing(-change);
   const flat = plateau(all, today, settings.goalWeightKg ?? null);
   // A feast yesterday or the day before explains a jump on the scale.
@@ -92,21 +89,6 @@ export function BodyPanel() {
                 {thing && (
                   <p className="lost-thing mt-3">
                     <span aria-hidden>{THING_EMOJI[thing]}</span> {t("thing.line", { thing: t(`thing.${thing}`) })}
-                  </p>
-                )}
-                {projection && (
-                  <p className="mt-3 rounded-2xl bg-accent-soft px-3 py-2.5 text-[15px]">
-                    {t("wt.pace", { n: Math.abs(projection.perWeek).toFixed(1) })}{" "}
-                    {projection.reachesFloorOn
-                      ? t("wt.reach", {
-                          kg: projection.projected.toFixed(0),
-                          date: formatDay(projection.reachesFloorOn, { month: "long", year: "numeric" }),
-                        })
-                      : t("wt.by", {
-                          kg: projection.projected.toFixed(0),
-                          date: formatDay(settings.weddingDate, { day: "numeric", month: "long" }),
-                        })}{" "}
-                    {t("wt.guess")}
                   </p>
                 )}
                 {feastAgo && (
