@@ -35,13 +35,14 @@ export function weekScore(week: WeekStats, workoutGoal: number, tt: (k: Key, v?:
 }
 
 /** The week at a glance: one segmented ring and a bar for each area, like a storage screen. */
-export function StatsCard({ week, last, workoutGoal }: { week: WeekStats; last?: WeekStats; workoutGoal: number }) {
+export function StatsCard({ week, last, early = false, workoutGoal }: { week: WeekStats; last?: WeekStats; early?: boolean; workoutGoal: number }) {
   const { t } = useI18n();
   const rows = statRows(week, workoutGoal, t);
   const score = rows.reduce((s, r) => s + r.frac, 0) / rows.length;
   const pct = Math.round(score * 100);
   const before = last && last.habitsPossible > 0 ? weekScore(last, workoutGoal, t) : null;
-  const diff = before == null ? 0 : pct - before;
+  // Early in the week a part-week against a whole one says little, so no arrow yet.
+  const diff = before == null || early ? 0 : pct - before;
   return (
     <section className="card p-5" aria-label={t("clean.week")}>
       <div className="flex items-center gap-5">
@@ -57,7 +58,7 @@ export function StatsCard({ week, last, workoutGoal }: { week: WeekStats; last?:
           {before != null && (
             <p className="mt-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.75rem] font-semibold"
               style={{ background: "color-mix(in srgb, var(--hue) 14%, transparent)", color: "var(--hue)", "--hue": diff > 0 ? "var(--c-food)" : diff < 0 ? "var(--warm)" : "var(--ink-3)" } as CSSProperties}>
-              <span aria-hidden>{diff > 0 ? "▲" : diff < 0 ? "▼" : "●"}</span>
+              {(diff !== 0 || !early) && <span aria-hidden>{diff > 0 ? "▲" : diff < 0 ? "▼" : "●"}</span>}
               {t("stats.lastWeek", { n: before })}
             </p>
           )}

@@ -206,7 +206,7 @@ export function JourneyScreen() {
             />
           </Safe>
           <Safe name="StatsCard">
-            <StatsCard week={week} last={lastWeek} workoutGoal={settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3} />
+            <StatsCard week={week} last={lastWeek} early={today < addDays(ws, 3)} workoutGoal={settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3} />
           </Safe>
           <Safe name="WeeklyReport"><WeeklyReport today={today} /></Safe>
           <Safe name="SleepChart"><SleepChart today={today} /></Safe>

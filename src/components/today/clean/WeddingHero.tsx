@@ -116,7 +116,7 @@ export function WeddingHero({ settings, prefs, today, hour, score, hello = null 
       {poster && <CountdownPoster wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} prefs={prefs} onClose={() => setPoster(false)} />}
 
       <div className="wh-copy">
-        <p className="wh-kicker">{t(!big || countUnit === "days" ? "clean.weddingIn" : "clean.before")}</p>
+        {big && <p className="wh-kicker">{t(countUnit === "days" ? "clean.weddingIn" : "clean.before")}</p>}
         {big ? (
           <button
             type="button"
