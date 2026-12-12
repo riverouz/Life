@@ -19,6 +19,7 @@ import { CARDS, PLAN_TABS } from "./care/CareScreen";
 import { WeddingHero } from "./today/clean/WeddingHero";
 import { ProgressCard, TaskList, TodayTop } from "./today/clean/TodayCards";
 import { PaceCard } from "./history/PaceCard";
+import { WeightChart } from "./weight/WeightChart";
 
 // Server-renders small cards that take plain props, to catch crashes and missing copy.
 describe("cards render", () => {
@@ -135,5 +136,16 @@ describe("cards render", () => {
     expect(html).toContain("85.4");
     expect(html).toContain("pace-chart");
     expect(html).not.toMatch(/pace\.[a-z]/);
+  });
+  it("weight chart draws every point and labels the goal", () => {
+    const points = [
+      { day: "2026-10-01", kg: 97, avg: 97 },
+      { day: "2026-11-20", kg: 95, avg: 95.4 },
+      { day: "2026-12-10", kg: 94, avg: 94.2 },
+    ];
+    const html = renderToStaticMarkup(<WeightChart points={points} from="2026-11-15" goalKg={85} />);
+    expect(html).toContain("Goal 85");
+    expect((html.match(/<circle/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    expect(html).toContain("clipPath");
   });
 });

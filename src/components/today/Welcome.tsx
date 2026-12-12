@@ -2,13 +2,13 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
-import { logWeight, updateSettings } from "@/lib/actions";
+import { addHabit, HABIT_SUGGESTIONS, logWeight, updateSettings } from "@/lib/actions";
 import type { Settings } from "@/lib/db";
 import { db } from "@/lib/db";
 import { daysBetween, formatDay, type Day } from "@/lib/dates";
 import { updatePrefs } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
-import { applyLocale } from "@/lib/i18n";
+import { applyLocale, displayName } from "@/lib/i18n";
 import { falconOutfit } from "@/lib/journey";
 import { falconReact } from "@/lib/mascot";
 import { normalizePrefs, type Prefs } from "@/lib/prefs";
@@ -40,6 +40,9 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
   const [nowKg, setNowKg] = useState("");
   const falcon = prefs.falconName.trim() || t("falcon.name");
   const left = Math.max(0, daysBetween(today, date));
+  const have = useLiveQuery(async () => new Set((await db.habits.toArray()).filter((h) => !h.archived).map((h) => h.name.toLowerCase())), []);
+  const starters = HABIT_SUGGESTIONS.filter((s) => !have?.has(s.name.toLowerCase()));
+  const [picked, setPicked] = useState<string[]>([]);
 
   const go = (n: number) => {
     vibrate("tick");
@@ -66,6 +69,13 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
     })();
     go(3);
   };
+  const saveHabits = () => {
+    const chosen = starters.filter((s) => picked.includes(s.name));
+    void (async () => {
+      for (const s of chosen) await addHabit(s, today);
+    })();
+    go(4);
+  };
   const finish = () => {
     vibrate("done");
     void (async () => {
@@ -81,11 +91,11 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
       <div className="wl-scene" data-sky={sky} aria-hidden>
         <HeroArt sky={sky} rtl={dir === "rtl"} />
         <div key={`f${step}`} className="wl-saqr fly-in">
-          <Falcon mood={step === 3 ? "cheer" : step === 2 ? "focus" : "happy"} outfit={falconOutfit(left)} size={step === 0 ? 132 : 108} hop={step} hat={prefs.accessory} />
+          <Falcon mood={step === 4 ? "cheer" : step === 2 ? "focus" : "happy"} outfit={falconOutfit(left)} size={step === 0 ? 132 : 108} hop={step} hat={prefs.accessory} />
         </div>
       </div>
       <div className="welcome-dots" aria-hidden>
-        {[0, 1, 2, 3].map((n) => (
+        {[0, 1, 2, 3, 4].map((n) => (
           <i key={n} data-on={n === step ? "1" : n < step ? "past" : "0"} />
         ))}
       </div>
@@ -114,6 +124,9 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
             </div>
             <button type="button" autoFocus className="press welcome-go" onClick={() => go(1)}>
               {t("wel.start")}
+            </button>
+            <button type="button" className="press welcome-back" onClick={finish}>
+              {t("wel.skipAll")}
             </button>
           </>
         )}
@@ -185,6 +198,35 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
 
         {step === 3 && (
           <>
+            <h2 className="welcome-title">{t("wel.habits")}</h2>
+            <p className="welcome-body">{t("wel.habitsBody")}</p>
+            <div className="wl-habits mt-4 flex flex-wrap justify-center gap-2">
+              {starters.map((s) => {
+                const on = picked.includes(s.name);
+                return (
+                  <button
+                    key={s.name}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      vibrate("tick");
+                      setPicked((p) => (on ? p.filter((n) => n !== s.name) : [...p, s.name]));
+                    }}
+                    className={`press welcome-pill wl-habit ${on ? "is-on" : ""}`}
+                  >
+                    <span aria-hidden>{s.emoji}</span> <bdi>{displayName(s.name, lang)}</bdi>
+                  </button>
+                );
+              })}
+            </div>
+            <button type="button" className="press welcome-go" onClick={saveHabits}>
+              {picked.length ? t("wel.addN", { n: picked.length }) : t("wel.skip")}
+            </button>
+          </>
+        )}
+
+        {step === 4 && (
+          <>
             <p className="wl-big figure tabular digit-roll mt-1 text-[4.5rem] leading-none font-extrabold tracking-[-0.05em]">{left}</p>
             <p className="text-[14px] font-semibold text-ink-3">{t("hero.daysTo")}</p>
             <h2 className="welcome-title mt-1">{t(name.trim() ? "wel.ready" : "wel.readyNo", { name: name.trim() })}</h2>
@@ -208,7 +250,7 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
           </>
         )}
 
-        {step > 0 && step < 3 && (
+        {step > 0 && step < 4 && (
           <button type="button" className="press welcome-back" onClick={() => go(step - 1)}>
             {t("wel.back")}
           </button>

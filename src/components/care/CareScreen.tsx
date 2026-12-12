@@ -9,7 +9,7 @@ import { GroundingCard, WorryBox } from "./Worry";
 import { TipStrip } from "./Tip";
 import { daysBetween, type Day } from "@/lib/dates";
 import type { ReactNode } from "react";
-import { useSettings, useToday } from "@/lib/hooks";
+import { useHabits, useSettings, useToday } from "@/lib/hooks";
 import { useI18n } from "@/lib/useI18n";
 import { PageHeader, Skeleton } from "../ui";
 import { Breathing } from "./Breathing";
@@ -69,6 +69,7 @@ export function PlanScreen() {
   const { t } = useI18n();
   const today = useToday();
   const settings = useSettings();
+  const lists = useHabits();
   const [tab, setTab] = useSegment("plan", "habits", PLAN_TABS);
   const segDir = useSegDir(tab, PLAN_TABS);
   if (!today || !settings) {
@@ -82,7 +83,14 @@ export function PlanScreen() {
   const left = daysBetween(today, settings.weddingDate);
   return (
     <div className="stage space-y-4">
-      <PageHeader title={t("nav.plan")} sub={t("plan.sub")} scene="care" />
+      <PageHeader
+        title={t("nav.plan")}
+        sub={t("plan.sub")}
+        scene="care"
+        mood="focus"
+        figure={lists ? lists.habits.length + (settings.supplementsEnabled ? lists.supplements.length : 0) : null}
+        unit={t("plan.daily")}
+      />
       <Segments
         value={tab}
         onChange={setTab}

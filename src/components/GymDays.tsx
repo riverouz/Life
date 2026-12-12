@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { DAY_KEYS } from "@/lib/i18n";
 import { cleanGymDays } from "@/lib/workouts";
 import { useI18n } from "@/lib/useI18n";
@@ -11,7 +11,12 @@ const ORDER = [6, 0, 1, 2, 3, 4, 5]; // Saturday first, like the calendar.
 export function GymDays({ value, onChange }: { value: string; onChange: (days: string) => void }) {
   const { t } = useI18n();
   const [local, setLocal] = useState(value);
-  useEffect(() => setLocal(value), [value]);
+  // Follow a change from outside (sync, another screen) without an effect.
+  const [seen, setSeen] = useState(value);
+  if (value !== seen) {
+    setSeen(value);
+    setLocal(value);
+  }
   const picked = new Set(cleanGymDays(local).split("").filter(Boolean));
   const toggle = (digit: number) => {
     setLocal((current) => {

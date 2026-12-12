@@ -1,7 +1,7 @@
 "use client";
 
-import type { CSSProperties } from "react";
-import { formatDay, type Day } from "@/lib/dates";
+import { useState, type CSSProperties, type PointerEvent } from "react";
+import { addDays, daysBetween, formatDay, type Day } from "@/lib/dates";
 import type { Key } from "@/lib/i18n";
 import { journeyX, type Level, type Pace, type Verdict } from "@/lib/pace";
 import type { Point } from "@/lib/weightTrend";
@@ -19,8 +19,10 @@ const VERDICT_HUE: Record<Verdict, string> = {
 const VERDICT_MOOD: Record<Verdict, FalconMood> = { ahead: "cheer", on: "proud", close: "happy", behind: "focus", early: "idle" };
 const LEVEL_HUE: Record<Level, string> = { good: "var(--c-food)", ok: "var(--c-mood)", low: "var(--c-body)" };
 
-/** The weight story on one small line: the plan to the goal, the 7-day average so far, the trend carried to the day. */
+/** The weight story on one small line: the plan to the goal, the 7-day average so far, the trend carried to the day. Touch to read any day. */
 function PaceChart({ points, startKg, goalKg, projectedKg, start, wedding, hue }: { points: Point[]; startKg: number; goalKg: number; projectedKg: number | null; start: Day; wedding: Day; hue: string }) {
+  const { t } = useI18n();
+  const [pick, setPick] = useState<{ day: Day; kg: number; trend: boolean } | null>(null);
   const W = 300;
   const H = 74;
   const seen = points.filter((p) => p.day >= start);
@@ -31,16 +33,62 @@ function PaceChart({ points, startKg, goalKg, projectedKg, start, wedding, hue }
   const y = (kg: number) => 8 + ((top - kg) / Math.max(0.1, top - bottom)) * (H - 16);
   const line = seen.map((p) => `${x(p.day).toFixed(1)},${y(p.avg).toFixed(1)}`).join(" ");
   const last = seen.at(-1);
+
+  const read = (e: PointerEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const sx = ((e.clientX - r.left) / Math.max(1, r.width)) * W;
+    if (!seen.length) return;
+    // Past the last weigh-in, read the dashed trend line instead.
+    if (last && projectedKg != null && sx > x(last.day) + 4) {
+      const total = Math.max(1, daysBetween(last.day, wedding));
+      const f = Math.min(1, Math.max(0, (sx - x(last.day)) / Math.max(1, x(wedding) - x(last.day))));
+      const day = addDays(last.day, Math.round(f * total));
+      setPick({ day, kg: last.avg + (projectedKg - last.avg) * (daysBetween(last.day, day) / total), trend: true });
+      return;
+    }
+    let best = seen[0];
+    for (const p of seen) if (Math.abs(x(p.day) - sx) < Math.abs(x(best.day) - sx)) best = p;
+    setPick({ day: best.day, kg: best.avg, trend: false });
+  };
+
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="pace-chart mt-3 block w-full" aria-hidden>
-      <line x1={x(start)} y1={y(startKg)} x2={x(wedding)} y2={y(goalKg)} stroke="var(--ring-off)" strokeWidth="2" strokeDasharray="4 5" strokeLinecap="round" />
-      {seen.length > 1 && <polyline points={line} fill="none" stroke={hue} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />}
-      {last && projectedKg != null && (
-        <line x1={x(last.day)} y1={y(last.avg)} x2={x(wedding)} y2={y(projectedKg)} stroke={hue} strokeWidth="2.4" strokeDasharray="2 5" strokeLinecap="round" opacity="0.7" />
-      )}
-      {last && <circle cx={x(last.day)} cy={y(last.avg)} r="4.5" fill={hue} stroke="var(--card)" strokeWidth="2" />}
-      <circle cx={x(wedding)} cy={y(goalKg)} r="5" fill="var(--card)" stroke="var(--gold)" strokeWidth="2.5" />
-    </svg>
+    <div className="mt-3">
+      <p className="pace-read tabular flex min-h-5 items-center gap-1.5 text-[12px] text-ink-3" aria-live="polite">
+        {pick ? (
+          <>
+            <span className="font-semibold text-ink">{formatDay(pick.day, { day: "numeric", month: "short" })}</span>
+            <span>·</span>
+            <span className="font-bold text-ink">{pick.kg.toFixed(1)}</span> {t("unit.kg")}
+            <span className="text-ink-3">{pick.trend ? t("pace.trend") : t("chart.avgShort")}</span>
+          </>
+        ) : (
+          <span className="ms-auto">{t("chart.touch")}</span>
+        )}
+      </p>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="pace-chart block w-full touch-pan-y select-none"
+        role="img"
+        aria-label={t("pace.title")}
+        onPointerDown={read}
+        onPointerMove={(e) => (e.pointerType === "mouse" || e.buttons) && read(e)}
+        onPointerLeave={() => setPick(null)}
+      >
+        <line x1={x(start)} y1={y(startKg)} x2={x(wedding)} y2={y(goalKg)} stroke="var(--ring-off)" strokeWidth="2" strokeDasharray="4 5" strokeLinecap="round" />
+        {seen.length > 1 && <polyline points={line} fill="none" stroke={hue} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />}
+        {last && projectedKg != null && (
+          <line x1={x(last.day)} y1={y(last.avg)} x2={x(wedding)} y2={y(projectedKg)} stroke={hue} strokeWidth="2.4" strokeDasharray="2 5" strokeLinecap="round" opacity="0.7" />
+        )}
+        {last && <circle cx={x(last.day)} cy={y(last.avg)} r="4.5" fill={hue} stroke="var(--card)" strokeWidth="2" />}
+        <circle cx={x(wedding)} cy={y(goalKg)} r="5" fill="var(--card)" stroke="var(--gold)" strokeWidth="2.5" />
+        {pick && (
+          <g pointerEvents="none">
+            <line x1={x(pick.day)} x2={x(pick.day)} y1={2} y2={H - 2} stroke="var(--ink-3)" strokeWidth="1" />
+            <circle cx={x(pick.day)} cy={y(pick.kg)} r="5" fill={pick.trend ? "var(--card)" : hue} stroke={hue} strokeWidth="2.4" />
+          </g>
+        )}
+      </svg>
+    </div>
   );
 }
 

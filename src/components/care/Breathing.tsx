@@ -24,23 +24,27 @@ export function Breathing({ today }: { today: Day }) {
   const lastKind = useRef<string>("");
   const startedAt = useRef(0);
 
+  const total = minutes * 60;
   useEffect(() => {
     if (!running) return;
     startedAt.current = performance.now();
-    const id = window.setInterval(() => setElapsed((performance.now() - startedAt.current) / 1000), 100);
-    return () => window.clearInterval(id);
-  }, [running]);
-
-  const total = minutes * 60;
-  useEffect(() => {
-    if (running && elapsed >= total) {
+    const id = window.setInterval(() => {
+      const e = (performance.now() - startedAt.current) / 1000;
+      if (e < total) {
+        setElapsed(e);
+        return;
+      }
+      // Done: stop the clock and keep the session, once.
+      window.clearInterval(id);
+      setElapsed(total);
       setRunning(false);
       setFinished(true);
       vibrate("done");
       falconReact("breathe");
       void putEntry({ kind: "breathe", day: today, data: { pattern, minutes } });
-    }
-  }, [running, elapsed, total, today, pattern, minutes]);
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [running, total, today, pattern, minutes]);
 
   const steps = PATTERNS[pattern];
   const state = running ? breathAt(steps, elapsed) : null;

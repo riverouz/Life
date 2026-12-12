@@ -1,27 +1,28 @@
 "use client";
 
 import { useState } from "react";
-import { addHabit, HABIT_SUGGESTIONS, updateHabit } from "@/lib/actions";
+import { addHabit, updateHabit } from "@/lib/actions";
+import { partTime } from "@/lib/nudges";
+import { suppPart } from "@/lib/suppTips";
 import type { Habit, HabitKind } from "@/lib/db";
 import { formatDay } from "@/lib/dates";
-import { displayName } from "@/lib/i18n";
 import { scheduleOf } from "@/lib/schedule";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Sheet } from "../ui";
 
 export type HabitSheetState = { mode: "add"; kind: HabitKind } | { mode: "edit"; habit: Habit } | null;
 
-export function HabitSheet({ state, onClose, existing }: { state: HabitSheetState; onClose: () => void; existing: Habit[] }) {
+export function HabitSheet({ state, onClose }: { state: HabitSheetState; onClose: () => void; existing?: Habit[] }) {
   const { t } = useI18n();
   const title = !state ? "" : state.mode === "edit" ? t("hs.edit") : state.kind === "supplement" ? t("hs.addSupp") : t("hs.addHabit");
   return (
     <Sheet open={!!state} onClose={onClose} title={title}>
-      {state && <HabitForm key={state.mode === "edit" ? state.habit.id : state.kind} state={state} onDone={onClose} existing={existing} />}
+      {state && <HabitForm key={state.mode === "edit" ? state.habit.id : state.kind} state={state} onDone={onClose} />}
     </Sheet>
   );
 }
 
-function HabitForm({ state, onDone, existing }: { state: NonNullable<HabitSheetState>; onDone: () => void; existing: Habit[] }) {
+function HabitForm({ state, onDone }: { state: NonNullable<HabitSheetState>; onDone: () => void }) {
   const { t, lang } = useI18n();
   const editing = state.mode === "edit" ? state.habit : null;
   const kind = editing?.kind ?? (state.mode === "add" ? state.kind : "habit");
@@ -32,8 +33,12 @@ function HabitForm({ state, onDone, existing }: { state: NonNullable<HabitSheetS
   const [frequency, setFrequency] = useState<Habit["frequency"]>(saved?.frequency ?? "daily");
   const [everyN, setEveryN] = useState(saved?.frequency === "interval" ? saved.everyN : 2);
   const [days, setDays] = useState(saved?.frequency === "days" ? saved.days : "135");
-  const taken = new Set(existing.map((h) => h.name.toLowerCase()));
-  const suggestions = kind === "habit" ? HABIT_SUGGESTIONS.filter((s) => !taken.has(s.name.toLowerCase())) : [];
+  // A new supplement gets a sensible time from its name (magnesium at night, say) until you pick one yourself.
+  const [timeTouched, setTimeTouched] = useState(Boolean(editing));
+  const nameChange = (value: string) => {
+    setName(value);
+    if (kind === "supplement" && !timeTouched) setRemindAt(value.trim() ? partTime(suppPart(value)) : "");
+  };
 
   const save = async () => {
     const n = name.trim();
@@ -54,26 +59,6 @@ function HabitForm({ state, onDone, existing }: { state: NonNullable<HabitSheetS
 
   return (
     <div className="space-y-5">
-      {suggestions.length > 0 && (
-        <div>
-          <p className="mb-2 text-sm text-ink-2">{t("hs.oneTap")}</p>
-          <div className="flex flex-wrap gap-2">
-            {suggestions.map((s) => (
-              <button
-                key={s.name}
-                onClick={async () => {
-                  await addHabit(s);
-                  onDone();
-                }}
-                className="min-h-11 rounded-full border border-line px-4 font-medium press"
-              >
-                {s.emoji} <bdi>{displayName(s.name, lang)}</bdi>
-              </button>
-            ))}
-          </div>
-          <p className="mt-4 mb-1 text-sm text-ink-2">{t("hs.own")}</p>
-        </div>
-      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -95,7 +80,7 @@ function HabitForm({ state, onDone, existing }: { state: NonNullable<HabitSheetS
             <span className="sr-only">{t("hs.name")}</span>
             <input dir="auto"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => nameChange(e.target.value)}
               placeholder={kind === "supplement" ? t("hs.phSupp") : t("hs.phHabit")}
               maxLength={80}
               className="min-h-14 w-full rounded-2xl border border-line bg-sunken px-4"
@@ -107,7 +92,10 @@ function HabitForm({ state, onDone, existing }: { state: NonNullable<HabitSheetS
           <input
             type="time"
             value={remindAt}
-            onChange={(e) => setRemindAt(e.target.value)}
+            onChange={(e) => {
+              setTimeTouched(true);
+              setRemindAt(e.target.value);
+            }}
             className="min-h-12 w-full rounded-2xl border border-line bg-sunken px-4"
           />
           <span className="mt-1 block text-sm text-ink-3">{t("hs.noPing")}</span>

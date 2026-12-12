@@ -159,7 +159,7 @@ export function BodyPanel() {
                 ))}
               </div>
               {shown.length > 0 ? (
-                <WeightChart points={shown} goalKg={settings.goalWeightKg} />
+                <WeightChart points={all} from={from} goalKg={settings.goalWeightKg} />
               ) : (
                 <p className="py-8 text-center text-ink-2">{t("wt.emptyRange")}</p>
               )}

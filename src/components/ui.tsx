@@ -327,26 +327,24 @@ export function Sheet({
   const titleId = useId();
   const [present, setPresent] = useState(false);
   useBackClose(open, onClose);
-  const [inView, setInView] = useState(false);
+  const [raised, setRaised] = useState(false);
+  if (open && !present) setPresent(true);
+  // Slides up a frame after opening, and down at once when closing.
+  const inView = open && raised;
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
     if (open) {
-      setPresent(true);
       if (!d.open) d.showModal();
-      const frame = requestAnimationFrame(() => setInView(true));
+      const frame = requestAnimationFrame(() => setRaised(true));
       return () => cancelAnimationFrame(frame);
-    }
-    setInView(false);
-    if (!d.open) {
-      setPresent(false);
-      return;
     }
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const id = window.setTimeout(() => {
-      d.close();
+      if (d.open) d.close();
+      setRaised(false);
       setPresent(false);
-    }, reduce ? 0 : 320);
+    }, reduce || !d.open ? 0 : 320);
     return () => window.clearTimeout(id);
   }, [open]);
 

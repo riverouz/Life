@@ -9,6 +9,7 @@ import { daysBetween } from "@/lib/dates";
 import { bedtimeFor, nowMinIn, waterWindowOpen, windDown } from "@/lib/care";
 import { savePushSubscription } from "@/lib/push";
 import { standDue } from "@/lib/stand";
+import { waterBehind } from "@/lib/waterGoal";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { displayName, getStoredLang, t as tr } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
@@ -71,7 +72,7 @@ export function Reminders() {
       } catch {
         return;
       }
-      void notify(t("standPing.title"), t("standPing.body"));
+      void notify(t("standPing.title"), t("standPing.body"), "life-stand");
     }, 30_000);
     return () => window.clearInterval(id);
   }, [settings?.standEveryMin, t]);
@@ -95,7 +96,7 @@ export function Reminders() {
       if (prefs.notify.bedtime && !prefs.quiet) {
         const w = windDown(prefs, left, now);
         if (w.untilPhone <= 0 && w.untilPhone > -15 && once(`life-phone-${today}`)) {
-          void notify(t("ping.phone"), t("ping.phoneBody", { bed: bedtimeFor(prefs, left) }));
+          void notify(t("ping.phone"), t("ping.phoneBody", { bed: bedtimeFor(prefs, left) }), "life-phone");
         }
       }
       if (prefs.notify.water && !prefs.quiet && waterWindowOpen(prefs, now)) {
@@ -103,7 +104,9 @@ export function Reminders() {
         const tag = `life-water-${today}-${slot}`;
         void db.water.get(today).then((w) => {
           const count = w?.count ?? 0;
-          if (count < settings.waterGoal && once(tag)) void notify(t("ping.water"), t("ping.waterBody", { n: count, goal: settings.waterGoal }));
+          // Only when behind an even pace for the day, so a good morning earns some quiet.
+          const short = prefs.ramadan ? count < settings.waterGoal : waterBehind(count, settings.waterGoal, Math.floor(now / 60)) > 0;
+          if (short && once(tag)) void notify(t("ping.water"), t("ping.waterBody", { n: count, goal: settings.waterGoal }), "life-water");
         });
       }
     }, 60_000);
@@ -148,18 +151,18 @@ async function armAhead(
   }
 }
 
-async function notify(title: string, body: string) {
+async function notify(title: string, body: string, tag: string) {
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     if (reg) {
-      await reg.showNotification(title, { body, tag: "life-stand" });
+      await reg.showNotification(title, { body, tag });
       return;
     }
   } catch {
     // Fall through to the page notification.
   }
   try {
-    new Notification(title, { body, tag: "life-stand" });
+    new Notification(title, { body, tag });
   } catch {
     // Permission can change between the check and the call.
   }

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { daysBetween, formatDay, type Day } from "@/lib/dates";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { addDays, daysBetween, formatDay, type Day } from "@/lib/dates";
 import type { Point } from "@/lib/weightTrend";
 import { useI18n } from "@/lib/useI18n";
 
@@ -43,9 +43,34 @@ export function WaistChart({ points }: { points: { day: Day; cm: number }[] }) {
   );
 }
 
-export function WeightChart({ points, goalKg }: { points: Point[]; goalKg: number | null }) {
+type Domain = { x0: number; x1: number; lo: number; hi: number };
+
+/** The kilo range and day span a set of points needs, padded so the line never touches the edge. */
+function domainFor(points: Point[], first: Day, goalKg: number | null): Domain {
+  const vals = points.flatMap((p) => [p.kg, p.avg]);
+  if (goalKg != null) vals.push(goalKg);
+  let lo = Math.floor(Math.min(...vals) - 0.5);
+  let hi = Math.ceil(Math.max(...vals) + 0.5);
+  if (hi - lo < 4) {
+    const mid = (hi + lo) / 2;
+    lo = Math.floor(mid - 2);
+    hi = Math.ceil(mid + 2);
+  }
+  const x1 = daysBetween(first, points.at(-1)!.day);
+  const x0 = Math.min(daysBetween(first, points[0].day), x1 - 1);
+  return { x0, x1, lo, hi };
+}
+
+const TWEEN_MS = 480;
+
+/**
+ * Weigh-ins and the 7-day average. All points are drawn and the view glides between ranges,
+ * so switching from a month to everything zooms out instead of jumping.
+ */
+export function WeightChart({ points: all, from, goalKg }: { points: Point[]; from: Day; goalKg: number | null }) {
   const { t: tr } = useI18n();
   const wrap = useRef<HTMLDivElement>(null);
+  const clipId = useId();
   const [width, setWidth] = useState(340);
   const [hover, setHover] = useState<number | null>(null);
 
@@ -57,39 +82,53 @@ export function WeightChart({ points, goalKg }: { points: Point[]; goalKg: numbe
     return () => ro.disconnect();
   }, []);
 
-  const geo = useMemo(() => {
-    const first = points[0].day;
-    const span = Math.max(1, daysBetween(first, points.at(-1)!.day));
-    const vals = points.flatMap((p) => [p.kg, p.avg]);
-    if (goalKg != null) vals.push(goalKg);
-    let lo = Math.floor(Math.min(...vals) - 0.5);
-    let hi = Math.ceil(Math.max(...vals) + 0.5);
-    if (hi - lo < 4) {
-      const mid = (hi + lo) / 2;
-      lo = Math.floor(mid - 2);
-      hi = Math.ceil(mid + 2);
-    }
-    const iw = width - PAD.left - PAD.right;
-    const ih = H - PAD.top - PAD.bottom;
-    const x = (d: Day) => PAD.left + (points.length === 1 ? iw / 2 : (daysBetween(first, d) / span) * iw);
-    const y = (kg: number) => PAD.top + ((hi - kg) / (hi - lo)) * ih;
-    const step = Math.max(1, Math.ceil((hi - lo) / 4));
-    const ticks: number[] = [];
-    for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) ticks.push(t);
-    return { x, y, ticks, iw };
-  }, [points, goalKg, width]);
+  const first = all[0].day;
+  const shown = useMemo(() => {
+    const s = all.filter((p) => p.day >= from);
+    return s.length ? s : all.slice(-1);
+  }, [all, from]);
+  const target = useMemo(() => domainFor(shown, first, goalKg), [shown, first, goalKg]);
+  const [dom, setDom] = useState<Domain>(target);
+  const domRef = useRef(dom);
 
-  const { x, y, ticks } = geo;
-  const avgPath = points.map((p, i) => `${i ? "L" : "M"}${x(p.day).toFixed(1)},${y(p.avg).toFixed(1)}`).join("");
-  const last = points.at(-1)!;
-  const h = hover != null ? points[hover] : null;
+  // Glide from wherever the view is now to the new range.
+  useEffect(() => {
+    const startDom = domRef.current;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const t0 = performance.now();
+    let frame = 0;
+    const step = (now: number) => {
+      const k = reduce ? 1 : Math.min(1, (now - t0) / TWEEN_MS);
+      const e = 1 - (1 - k) ** 3;
+      const mix = (a: number, b: number) => a + (b - a) * e;
+      const next = { x0: mix(startDom.x0, target.x0), x1: mix(startDom.x1, target.x1), lo: mix(startDom.lo, target.lo), hi: mix(startDom.hi, target.hi) };
+      domRef.current = next;
+      setDom(next);
+      if (k < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+
+  const iw = width - PAD.left - PAD.right;
+  const ih = H - PAD.top - PAD.bottom;
+  const x = (d: Day) => PAD.left + ((daysBetween(first, d) - dom.x0) / Math.max(0.5, dom.x1 - dom.x0)) * iw;
+  const y = (kg: number) => PAD.top + ((dom.hi - kg) / Math.max(0.5, dom.hi - dom.lo)) * ih;
+  const tickStep = Math.max(1, Math.ceil((target.hi - target.lo) / 4));
+  const ticks: number[] = [];
+  for (let t = Math.ceil(dom.lo / tickStep) * tickStep; t <= dom.hi; t += tickStep) ticks.push(t);
+
+  const avgPath = all.map((p, i) => `${i ? "L" : "M"}${x(p.day).toFixed(1)},${y(p.avg).toFixed(1)}`).join("");
+  const last = all.at(-1)!;
+  const h = hover != null ? shown[hover] : null;
+  const startDay = addDays(first, Math.round(target.x0));
 
   const pick = (clientX: number) => {
     const r = wrap.current!.getBoundingClientRect();
     const px = clientX - r.left;
     let best = 0;
-    for (let i = 1; i < points.length; i++) {
-      if (Math.abs(x(points[i].day) - px) < Math.abs(x(points[best].day) - px)) best = i;
+    for (let i = 1; i < shown.length; i++) {
+      if (Math.abs(x(shown[i].day) - px) < Math.abs(x(shown[best].day) - px)) best = i;
     }
     setHover(best);
   };
@@ -119,11 +158,17 @@ export function WeightChart({ points, goalKg }: { points: Point[]; goalKg: numbe
       <div
         ref={wrap}
         className="relative touch-pan-y select-none"
+        dir="ltr"
         onPointerDown={(e) => pick(e.clientX)}
         onPointerMove={(e) => (e.pointerType === "mouse" || e.buttons) && pick(e.clientX)}
         onPointerLeave={() => setHover(null)}
       >
         <svg width={width} height={H} role="img" aria-label={tr("wt.chartAria", { kg: last.kg.toFixed(1), avg: last.avg.toFixed(1) })}>
+          <defs>
+            <clipPath id={clipId}>
+              <rect x={PAD.left - 6} y={0} width={iw + 12} height={H - PAD.bottom + 6} />
+            </clipPath>
+          </defs>
           {ticks.map((t) => (
             <g key={t}>
               <line x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeWidth={1} />
@@ -135,34 +180,28 @@ export function WeightChart({ points, goalKg }: { points: Point[]; goalKg: numbe
 
           {goalKg != null && (
             <g>
-              <line
-                x1={PAD.left}
-                x2={width - PAD.right}
-                y1={y(goalKg)}
-                y2={y(goalKg)}
-                stroke="var(--ink-2)"
-                strokeWidth={1.5}
-                strokeDasharray="4 4"
-              />
+              <line x1={PAD.left} x2={width - PAD.right} y1={y(goalKg)} y2={y(goalKg)} stroke="var(--ink-2)" strokeWidth={1.5} strokeDasharray="4 4" />
               <text x={width - PAD.right + 6} y={y(goalKg)} dy="0.32em" fontSize={11} fill="var(--ink-2)" fontWeight={600}>
-                Goal {goalKg}
+                {tr("pace.goal", { n: goalKg })}
               </text>
             </g>
           )}
 
-          {points.map((p) => (
-            <circle key={p.day} cx={x(p.day)} cy={y(p.kg)} r={3.5} fill="var(--ink-3)" stroke="var(--card)" strokeWidth={2} />
-          ))}
-          <path d={avgPath} fill="none" stroke="var(--accent)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx={x(last.day)} cy={y(last.avg)} r={4.5} fill="var(--accent)" stroke="var(--card)" strokeWidth={2} />
+          <g clipPath={`url(#${clipId})`}>
+            {all.map((p) => (
+              <circle key={p.day} cx={x(p.day)} cy={y(p.kg)} r={3.5} fill="var(--ink-3)" stroke="var(--card)" strokeWidth={2} />
+            ))}
+            <path d={avgPath} fill="none" stroke="var(--accent)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx={x(last.day)} cy={y(last.avg)} r={4.5} fill="var(--accent)" stroke="var(--card)" strokeWidth={2} />
+          </g>
           <text x={x(last.day) + 8} y={y(last.avg)} dy="0.32em" fontSize={12} fontWeight={700} fill="var(--ink)" className="tabular">
             {last.avg.toFixed(1)}
           </text>
 
           <text x={PAD.left} y={H - 8} fontSize={11} fill="var(--ink-3)">
-            {formatDay(points[0].day, { day: "numeric", month: "short" })}
+            {formatDay(startDay, { day: "numeric", month: "short" })}
           </text>
-          {points.length > 1 && (
+          {shown.length > 1 && (
             <text x={width - PAD.right} y={H - 8} fontSize={11} fill="var(--ink-3)" textAnchor="end">
               {formatDay(last.day, { day: "numeric", month: "short" })}
             </text>

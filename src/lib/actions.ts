@@ -59,13 +59,24 @@ export const DEFAULT_SETTINGS: Omit<Settings, "journeyStart" | "updatedAt" | "di
 };
 
 /** One-tap suggestions in "Add habit". */
-export const HABIT_SUGGESTIONS: { name: string; emoji: string; kind: HabitKind }[] = [
+export const HABIT_SUGGESTIONS: { name: string; emoji: string; kind: HabitKind; remindAt?: string }[] = [
   { name: "Healthy meal", emoji: "🥗", kind: "habit" },
   { name: "Workout", emoji: "🏋️", kind: "habit" },
   { name: "In bed by midnight", emoji: "🌙", kind: "habit" },
-  { name: "Protein shake", emoji: "🥤", kind: "habit" },
-  { name: "Creatine", emoji: "💊", kind: "habit" },
   { name: "10 minutes outside", emoji: "☀️", kind: "habit" },
+  { name: "No sugary drinks", emoji: "🥤", kind: "habit" },
+  { name: "8,000 steps", emoji: "👟", kind: "habit" },
+  { name: "Read 10 pages", emoji: "📖", kind: "habit" },
+];
+
+/** One-tap supplements, each with a ping at a sensible time for it. */
+export const SUPP_SUGGESTIONS: { name: string; emoji: string; kind: HabitKind; remindAt: string }[] = [
+  { name: "Vitamin D", emoji: "☀️", kind: "supplement", remindAt: "09:00" },
+  { name: "Omega 3", emoji: "🐟", kind: "supplement", remindAt: "13:00" },
+  { name: "Multivitamin", emoji: "💊", kind: "supplement", remindAt: "09:00" },
+  { name: "Magnesium", emoji: "🌙", kind: "supplement", remindAt: "21:30" },
+  { name: "Creatine", emoji: "💪", kind: "supplement", remindAt: "09:00" },
+  { name: "Whey protein", emoji: "🥤", kind: "supplement", remindAt: "13:00" },
 ];
 
 /** First launch: two tiny habits, two (hidden) supplements, default settings. */

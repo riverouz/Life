@@ -53,7 +53,7 @@ import { WeddingDayCard } from "./WeddingDay";
 import { useWelcomeDue, Welcome } from "./Welcome";
 import { DayDoneBurst, DayDoneWatch, SaqrWatch } from "./DayDone";
 import { Safe } from "@/components/Safe";
-import { checklist, habitPart, withModes, type ChecklistConfig, type ChecklistInput, type DayFacts, type TodoBase } from "@/lib/todo";
+import { checklist, habitPart, partOf, withModes, type ChecklistConfig, type ChecklistInput, type DayFacts, type TodoBase } from "@/lib/todo";
 import { occasionOf } from "@/lib/hijri";
 import { waterBehind } from "@/lib/waterGoal";
 
@@ -262,7 +262,8 @@ export function TodayScreen() {
       }
       case "supp": {
         const s = habitById.get(row.key)!;
-        return { ...row, part: suppPart(s.name), emoji: s.emoji, title: displayName(s.name, lang), sub: null, onTap: (el) => toggle(s.id, today, el) };
+        const at = scheduleOf(s).remindAt;
+        return { ...row, part: at ? partOf({ kind: "supp", time: at }) : suppPart(s.name), emoji: s.emoji, title: displayName(s.name, lang), sub: null, onTap: (el) => toggle(s.id, today, el) };
       }
       case "workout": {
         const previous = lastSessionBefore(sets, today);

@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { moveHabit, updateHabit, updateSettings } from "@/lib/actions";
-import type { Habit } from "@/lib/db";
+import { useState, useSyncExternalStore } from "react";
+import { addHabit, HABIT_SUGGESTIONS, moveHabit, SUPP_SUGGESTIONS, updateHabit, updateSettings } from "@/lib/actions";
+import type { Habit, HabitKind } from "@/lib/db";
+import { vibrate } from "@/lib/haptics";
 import { useHabits, useSettings, useToday, useWeights } from "@/lib/hooks";
 import { suggestedLitres, unitsFor } from "@/lib/waterGoal";
-import { formatSchedule } from "@/lib/schedule";
+import { formatSchedule, scheduleOf } from "@/lib/schedule";
 import { DEFAULT_TZ } from "@/lib/dates";
 import { applyLocale, displayName } from "@/lib/i18n";
 import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
@@ -184,6 +185,7 @@ export function DaySetup() {
           <Card>
             <CardTitle>{t("set.habits")}</CardTitle>
             <HabitList items={lists.habits} onEdit={(h) => setSheet({ mode: "edit", habit: h })} />
+            <QuickAdd items={HABIT_SUGGESTIONS} existing={all} />
             <AddButton label={t("set.addHabit")} onClick={() => setSheet({ mode: "add", kind: "habit" })} />
           </Card>
           <Card>
@@ -201,6 +203,7 @@ export function DaySetup() {
             {settings.supplementsEnabled ? (
               <>
                 <HabitList items={lists.supplements} onEdit={(h) => setSheet({ mode: "edit", habit: h })} />
+                <QuickAdd items={SUPP_SUGGESTIONS} existing={all} />
                 <AddButton label={t("set.addSupp")} onClick={() => setSheet({ mode: "add", kind: "supplement" })} />
               </>
             ) : (
@@ -307,7 +310,7 @@ export function DaySetup() {
               />
             </Row>
           </Card>
-      <HabitSheet state={sheet} onClose={() => setSheet(null)} existing={all} />
+      <HabitSheet state={sheet} onClose={() => setSheet(null)} />
     </>
   );
 }
@@ -316,37 +319,76 @@ function HabitList({ items, onEdit }: { items: Habit[]; onEdit: (h: Habit) => vo
   const { lang, t } = useI18n();
   const active = items.filter((h) => !h.archived);
   return (
-    <ul className="space-y-2">
-      {active.map((h, i) => (
-        <li key={h.id} className="todo-row flex min-h-16 items-center gap-1 rounded-2xl pe-1">
-          <button onClick={() => onEdit(h)} className="press flex min-h-16 flex-1 items-center gap-3 px-3 text-start">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sunken text-xl" aria-hidden>
-              {h.emoji}
+    <ul className="plan-list space-y-2">
+      {active.map((h, i) => {
+        const at = scheduleOf(h).remindAt;
+        const when = formatSchedule({ ...h, remindAt: null }, lang);
+        return (
+          <li key={h.id} className="plan-row flex min-h-16 items-center gap-1 rounded-2xl pe-1">
+            <button onClick={() => onEdit(h)} className="press flex min-h-16 min-w-0 flex-1 items-center gap-3 px-3 text-start">
+              <span className="plan-emoji grid size-11 shrink-0 place-items-center rounded-2xl text-xl" aria-hidden>
+                {h.emoji}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold"><bdi>{displayName(h.name, lang)}</bdi></span>
+                {when && <span className="block truncate text-[13px] text-ink-3">{when}</span>}
+              </span>
+              <span className={`plan-time tabular shrink-0 ${at ? "" : "plan-time-off"}`} aria-label={at ? t("plan.pingAt", { time: at }) : t("plan.noPing")}>
+                <Icon name="bell" className="size-3.5" />
+                {at ?? t("plan.addTime")}
+              </span>
+            </button>
+            <span className="flex flex-col">
+              <button
+                onClick={() => moveHabit(h.id, -1)}
+                disabled={i === 0}
+                aria-label={t("set.up")}
+                className="press grid h-7 w-8 place-items-center rounded-lg text-ink-3 disabled:opacity-20"
+              >
+                <Icon name="up" className="size-4" />
+              </button>
+              <button
+                onClick={() => moveHabit(h.id, 1)}
+                disabled={i === active.length - 1}
+                aria-label={t("set.down")}
+                className="press grid h-7 w-8 place-items-center rounded-lg text-ink-3 disabled:opacity-20"
+              >
+                <Icon name="down" className="size-4" />
+              </button>
             </span>
-            <span className="min-w-0">
-              <span className="block font-semibold"><bdi>{displayName(h.name, lang)}</bdi></span>
-              {formatSchedule(h, lang) && <span className="block text-sm text-ink-3">{formatSchedule(h, lang)}</span>}
-            </span>
-          </button>
-          <button
-            onClick={() => moveHabit(h.id, -1)}
-            disabled={i === 0}
-            aria-label={t("set.up")}
-            className="press grid size-10 place-items-center rounded-xl bg-sunken text-ink-2 disabled:opacity-25"
-          >
-            <Icon name="up" />
-          </button>
-          <button
-            onClick={() => moveHabit(h.id, 1)}
-            disabled={i === active.length - 1}
-            aria-label={t("set.down")}
-            className="press me-1 grid size-10 place-items-center rounded-xl bg-sunken text-ink-2 disabled:opacity-25"
-          >
-            <Icon name="down" />
-          </button>
-        </li>
-      ))}
+          </li>
+        );
+      })}
     </ul>
+  );
+}
+
+/** Starters you don't have yet, one tap each. Gone once added. */
+function QuickAdd({ items, existing }: { items: { name: string; emoji: string; kind: HabitKind; remindAt?: string }[]; existing: Habit[] }) {
+  const { lang, t } = useI18n();
+  const taken = new Set(existing.filter((h) => !h.archived).map((h) => h.name.toLowerCase()));
+  const left = items.filter((s) => !taken.has(s.name.toLowerCase()));
+  if (!left.length) return null;
+  return (
+    <div className="mt-3">
+      <p className="mb-2 text-[13px] font-semibold text-ink-3">{t("hs.oneTap")}</p>
+      <div className="plan-chips flex flex-wrap gap-2">
+        {left.map((s) => (
+          <button
+            key={s.name}
+            type="button"
+            onClick={() => {
+              vibrate("tick");
+              void addHabit(s);
+            }}
+            className="plan-chip press"
+          >
+            <Icon name="plus" className="size-3.5" />
+            <span aria-hidden>{s.emoji}</span> <bdi>{displayName(s.name, lang)}</bdi>
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -385,10 +427,7 @@ function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
 
 function ReminderPermission() {
   const { t } = useI18n();
-  const [perm, setPerm] = useState<NotificationPermission | "unsupported">("default");
-  useEffect(() => {
-    setPerm(typeof Notification === "undefined" ? "unsupported" : Notification.permission);
-  }, []);
+  const [perm, setPerm] = useState<NotificationPermission | "unsupported">(() => (typeof Notification === "undefined" ? "unsupported" : Notification.permission));
   if (perm === "unsupported") return <p className="text-sm text-ink-2">{t("perm.none")}</p>;
   if (perm === "granted") return <p className="text-sm text-ink-2">{t("perm.ok")}</p>;
   if (perm === "denied") return <p className="text-sm text-ink-2">{t("perm.blocked")}</p>;

@@ -29,14 +29,16 @@ export function MilestoneOverlay({ left, prefs, ready, wedding }: { left: number
     if (gone.length) void updatePrefs((p) => ({ seen: [...new Set([...p.seen, ...gone])] }));
   }, [ready, left, prefs.seen]);
 
+  // Show a newly due milestone straight away (quiet mode files it without the show).
+  const [handled, setHandled] = useState<number | null>(null);
+  if (due != null && due !== handled) {
+    setHandled(due);
+    if (!prefs.quiet) setShown(due);
+  }
   useEffect(() => {
     if (due == null) return;
-    if (prefs.quiet) {
-      void markSeen(milestoneId(due));
-      return;
-    }
-    setShown(due);
-    vibrate("done");
+    if (prefs.quiet) void markSeen(milestoneId(due));
+    else vibrate("done");
   }, [due, prefs.quiet]);
 
   const pieces = useMemo(

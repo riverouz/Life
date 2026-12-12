@@ -8,25 +8,14 @@ const LEAVE_MS = 320;
 export function Toaster() {
   const t = useToast();
   const [shown, setShown] = useState<Toast | null>(null);
-  const [leaving, setLeaving] = useState(false);
+  // A new toast shows at once; when it goes, the last one stays a moment to slide out.
+  if (t && t !== shown) setShown(t);
+  const leaving = !t && shown != null;
 
   useEffect(() => {
-    if (t) {
-      setShown(t);
-      setLeaving(false);
-      return;
-    }
-    if (!shown) return;
+    if (t || !shown) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) {
-      setShown(null);
-      return;
-    }
-    setLeaving(true);
-    const id = window.setTimeout(() => {
-      setShown(null);
-      setLeaving(false);
-    }, LEAVE_MS);
+    const id = window.setTimeout(() => setShown(null), reduce ? 0 : LEAVE_MS);
     return () => window.clearTimeout(id);
   }, [t, shown]);
 
