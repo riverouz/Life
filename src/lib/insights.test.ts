@@ -70,3 +70,13 @@ describe("weekStats", () => {
     expect(s).toMatchObject({ healthyMeals: 1, mealsLogged: 2, workouts: 2, weightAvg: 102.5 });
   });
 });
+
+describe("active run", () => {
+  it("counts back from today, or from yesterday while today is empty", async () => {
+    const { activeRun } = await import("./insights");
+    const s = new Set(["2026-12-09", "2026-12-10", "2026-12-11"]);
+    expect(activeRun(s, "2026-12-12")).toBe(3);
+    expect(activeRun(new Set([...s, "2026-12-12"]), "2026-12-12")).toBe(4);
+    expect(activeRun(s, "2026-12-14")).toBe(0);
+  });
+});

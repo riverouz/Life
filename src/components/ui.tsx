@@ -145,6 +145,7 @@ export function PageHeader({
   scene = "progress",
   mood = "idle",
   progress,
+  figureFrom = 0,
 }: {
   title: string;
   sub?: ReactNode;
@@ -162,6 +163,8 @@ export function PageHeader({
   mood?: FalconMood;
   /** 0 to 1: how far toward this tab's target. Shows a bar under the number. */
   progress?: number | null;
+  /** Where the number rolls from, like the start weight. */
+  figureFrom?: number;
   chapterNo?: number;
 }) {
   const hasFigure = figure != null && figure !== "";
@@ -183,7 +186,7 @@ export function PageHeader({
               <Icon name={SCENE_ICON[scene]} className="size-5" />
             </span>
             <p className="ph-figure figure">
-              {typeof figure === "number" ? <CountUp value={figure} decimals={decimals} /> : figure}
+              {typeof figure === "number" ? <CountUp value={figure} decimals={decimals} from={figureFrom} /> : figure}
               {figureTail && <span className="ph-tail">{figureTail}</span>}
             </p>
             {unit && <p className="ph-unit">{unit}</p>}

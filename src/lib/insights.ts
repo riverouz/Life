@@ -147,3 +147,14 @@ export function moodLabel(v: number, lang: "en" | "ar" = "en"): string {
   const key = { Rough: "mood.rough", Low: "mood.low", Okay: "mood.ok", Good: "mood.good", Great: "mood.great" } as const;
   return t(lang, key[label]);
 }
+
+/** Days in a row with at least one thing done, up to today (today may still be empty). */
+export function activeRun(active: ReadonlySet<Day>, today: Day): number {
+  let d = active.has(today) ? today : addDays(today, -1);
+  let n = 0;
+  while (active.has(d)) {
+    n++;
+    d = addDays(d, -1);
+  }
+  return n;
+}

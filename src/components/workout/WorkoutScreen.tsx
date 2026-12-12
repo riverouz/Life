@@ -202,21 +202,45 @@ export function WorkoutScreen() {
       {recentDays.length > 0 && (
         <Card>
           <CardTitle icon="🗓️" tone="move">{t("work.recent")}</CardTitle>
-          <ul className="space-y-2">
+          <ul className="session-list">
             {recentDays.map((d) => {
               const daySets = sets.filter((s) => s.day === d);
               const ids = [...new Set(daySets.map((s) => s.machineId))];
+              const minutes = daySets.reduce((n, s) => n + (s.minutes ?? 0), 0);
+              const lifted = daySets.reduce((n, s) => n + (s.weightKg ?? 0) * (s.reps ?? 0), 0);
               return (
-                <li key={d} className="todo-row rounded-2xl px-3 py-2.5">
-                  <p className="font-semibold">{formatDay(d, { weekday: "long", day: "numeric", month: "short" })}</p>
-                  {ids.map((id) => {
-                    const m = byId.get(id);
-                    return m ? (
-                      <p key={id} className="tabular text-[15px] text-ink-2">
-                        {m.emoji} <bdi>{displayName(m.name, lang)}</bdi>: {summarize(daySets.filter((s) => s.machineId === id), m.kind, lang)}
-                      </p>
-                    ) : null;
-                  })}
+                <li key={d} className="session">
+                  <span className="session-date" aria-hidden>
+                    <span className="figure tabular text-[18px] leading-none">{formatDay(d, { day: "numeric" })}</span>
+                    <span className="text-[10.5px] font-semibold uppercase">{formatDay(d, { month: "short" })}</span>
+                  </span>
+                  <details className="min-w-0 flex-1">
+                    <summary className="flex cursor-pointer list-none items-center gap-2">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px] font-semibold text-ink">{formatDay(d, { weekday: "long" })}</span>
+                        <span className="block truncate text-[12px] text-ink-3 tabular">
+                          {[minutes ? `${minutes} ${t("unit.min")}` : null, lifted ? `${Math.round(lifted).toLocaleString(lang === "ar" ? "ar-IQ-u-nu-latn" : "en")} ${t("unit.kg")}` : null, t("work.sets", { n: daySets.length })]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      </span>
+                      <span className="session-kit" aria-hidden>
+                        {ids.slice(0, 4).map((id) => (
+                          <span key={id}>{byId.get(id)?.emoji}</span>
+                        ))}
+                      </span>
+                    </summary>
+                    <div className="mt-2 space-y-0.5">
+                      {ids.map((id) => {
+                        const m = byId.get(id);
+                        return m ? (
+                          <p key={id} className="tabular text-[13px] text-ink-2">
+                            {m.emoji} <bdi>{displayName(m.name, lang)}</bdi>: {summarize(daySets.filter((s) => s.machineId === id), m.kind, lang)}
+                          </p>
+                        ) : null;
+                      })}
+                    </div>
+                  </details>
                 </li>
               );
             })}

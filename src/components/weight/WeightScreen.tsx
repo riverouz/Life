@@ -73,6 +73,7 @@ export function WeightScreen() {
         title={t("nav.weight")}
         figure={latest ? latest.kg : settings.startWeightKg}
         decimals={1}
+        figureFrom={settings.startWeightKg}
         figureTail={t("unit.kg")}
         unit={!latest ? t("clean.startKg") : toGoal == null ? t("scene.now") : toGoal <= 0 ? t("scene.atGoal") : t("scene.toGoal", { n: toGoal.toFixed(1) })}
         scene="body"
