@@ -91,6 +91,9 @@
   --gold: #ffbe5c;
   --gold-hi: #ffe1a6;
   --gold-soft: rgb(255 190 92 / 0.14);
+  --warm-soft: rgb(255 160 80 / 0.14);
+  --violet-soft: rgb(160 140 255 / 0.15);
+  --rose-soft: rgb(242 127 184 / 0.15);
   --c-water: #5ea7ff;
   --c-water-soft: rgb(94 167 255 / 0.15);
   --c-sleep: #a08cff;
