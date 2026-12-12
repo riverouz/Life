@@ -1209,3 +1209,16 @@ html[data-scrolling] :is(.wh-art *, .falcon *, .falcon, .qa-wave svg, .ph-float,
 .wl-big {
   color: var(--accent);
 }
+
+/* Milestone cheer, light: a white card on a soft veil, like the rest of the app. */
+.milestone { background: rgb(30 36 70 / 0.38); }
+.milestone-card {
+  color: var(--ink);
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(70% 45% at 50% 0%, var(--accent-soft), transparent 75%),
+    var(--card);
+  box-shadow: 0 30px 70px -24px rgb(30 36 90 / 0.45);
+}
+[data-theme="dark"] .milestone { background: rgb(4 6 18 / 0.7); }
+[data-theme="dark"] .milestone-card { box-shadow: 0 30px 70px -24px rgb(0 0 0 / 0.8); }

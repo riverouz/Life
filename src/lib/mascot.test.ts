@@ -49,7 +49,8 @@ describe("saqrHello", () => {
     expect(saqrHello({ ...base, run: 8, activeToday: true, activeYesterday: true, everActive: true })).toBeNull();
   });
   it("marks round countdown days", () => {
-    expect(saqrHello({ ...base, left: 100 })).toMatchObject({ key: "hello.countdown", n: 100 });
+    expect(saqrHello({ ...base, left: 75 })).toMatchObject({ key: "hello.countdown", n: 75 });
+    expect(countdownMark(100)).toBe(false); // the milestone cheer covers it
     expect(countdownMark(14)).toBe(true);
     expect(countdownMark(1)).toBe(false);
     expect(countdownMark(103)).toBe(false);

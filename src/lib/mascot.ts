@@ -173,6 +173,7 @@ export interface Hello {
 /** True on days-left counts worth naming: every 25, two months, two weeks, and each of the last ten. */
 export function countdownMark(left: number): boolean {
   if (left <= 1) return false; // the wedding cards take over from here
+  if (left === 100 || left === 50 || left === 30 || left === 7) return false; // the milestone cheer says it
   return left % 25 === 0 || left === 60 || left === 14 || left <= 10;
 }
 
