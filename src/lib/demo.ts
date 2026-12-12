@@ -135,6 +135,8 @@ export async function seedDemo(today: Day = todayIn()) {
     const s = await db.settings.get("me");
     if (s) await db.settings.put({ ...s, journeyStart: start, startWeightKg: 96.4, goalWeightKg: 86, heightCm: 178, waterGoal: 8, gymDays: "024", workoutGoalDays: 3, supplementsEnabled: true });
     await db.habits.bulkPut(habits);
+    // Start the sample habits clean, so a second ?demo=1 doesn't pile onto the first.
+    await db.habitLogs.where("habitId").anyOf(habitIds).filter((l) => l.day >= start && l.dirty === 0).delete();
     await db.habitLogs.bulkPut(logs);
     await db.water.bulkPut(water);
     await db.weights.bulkPut(weights);

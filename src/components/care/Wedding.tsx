@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { GROOM_STEPS } from "@/lib/care";
 import { danceSummary } from "@/lib/dance";
-import { daysBetween, type Day } from "@/lib/dates";
+import { daysBetween, formatDay, type Day } from "@/lib/dates";
 import { entriesOn, newId, putEntry, removeEntry, updatePrefs } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
 import { useEntries, usePrefs, useSettings } from "@/lib/hooks";
@@ -240,7 +240,7 @@ export function LetterCard({ today }: { today: Day }) {
               style={{ animationDelay: `${i * 60}ms` }}
             >
               <span className="text-2xl" aria-hidden>{unlocked ? "💌" : "🔒"}</span>
-              <span className="absolute bottom-1 text-[10px] font-semibold text-ink-3 tabular">{l.day}</span>
+              <span className="absolute bottom-1 text-[10px] font-semibold text-ink-3 tabular">{l.day ? formatDay(l.day, { day: "numeric", month: "short" }) : ""}</span>
             </button>
           ))}
         </div>

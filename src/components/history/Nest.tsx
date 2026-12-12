@@ -78,12 +78,12 @@ function useFacts({ settings, weights, workoutDays, doneDays }: Ins): (BadgeFact
   };
 }
 
-function Medal({ b, onTap }: { b: Badge; onTap: () => void }) {
+function Medal({ b, onTap, label }: { b: Badge; onTap: () => void; label: string }) {
   const R = 27;
   const C = 2 * Math.PI * R;
   const frac = b.have / b.target;
   return (
-    <button onClick={onTap} className={`medal press ${b.earned ? "earned" : ""}`} aria-label={b.id}>
+    <button onClick={onTap} className={`medal press ${b.earned ? "earned" : ""}`} aria-label={label}>
       <svg viewBox="0 0 64 64" className="absolute inset-0 size-full -rotate-90" aria-hidden>
         <circle cx="32" cy="32" r={R} className="medal-track" />
         {!b.earned && frac > 0 && <circle cx="32" cy="32" r={R} className="medal-arc" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} />}
@@ -138,6 +138,7 @@ export function Nest(props: Ins) {
           <Medal
             key={b.id}
             b={b}
+            label={t(`badge.${b.id}` as Key)}
             onTap={() => {
               vibrate("tick");
               setPick(pick === b.id ? null : b.id);

@@ -960,3 +960,70 @@ body::before {
 .session summary::-webkit-details-marker {
   display: none;
 }
+
+/* Seven-day mini bars (caffeine, energy). Grow up once; transform only. */
+.week-bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  align-items: end;
+}
+.week-bar {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.week-bar-track {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 14px;
+  height: 46px;
+  border-radius: 999px;
+  background: var(--ring-off, var(--sunken));
+  overflow: hidden;
+}
+.week-bar-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  transform-origin: bottom;
+  transform: scaleY(var(--h, 0));
+  animation: week-bar-grow 620ms var(--ease-out, ease-out) both;
+}
+@keyframes week-bar-grow {
+  from { transform: scaleY(0); }
+}
+.week-bar-day {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.week-bar-day.is-today {
+  color: var(--ink);
+}
+
+/* Gratitude jar: the last few good things as soft notes. */
+.grat-jar {
+  border-radius: 18px;
+  padding: 12px;
+  background: color-mix(in srgb, var(--c-mind) 7%, transparent);
+}
+.grat-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  background: var(--card, #fff);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
+  animation: grat-in 420ms var(--ease-out, ease-out) both;
+}
+@keyframes grat-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .week-bar-fill, .grat-note { animation: none; }
+}

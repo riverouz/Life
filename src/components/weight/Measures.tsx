@@ -11,6 +11,8 @@ import { measureChange, MEASURES, navyBodyFat, type Measure } from "@/lib/measur
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, Sheet } from "../ui";
 import { readNum } from "@/lib/num";
+import { Icon } from "../Icon";
+import { SegRing } from "../SegRing";
 
 const EMOJI: Record<Measure, string> = { chest: "🫁", shoulders: "🤵", hips: "🍑", arm: "💪", thigh: "🦵", neck: "👔" };
 
@@ -53,12 +55,14 @@ export function Measurements({ today, heightCm, waists }: { today: Day; heightCm
         </CardTitle>
         {bfNow != null ? (
           <div className="bf-row mb-2.5">
-            <div className="min-w-0">
+            <div className="flex min-w-0 items-center gap-3">
+              <SegRing value={bfNow / 40} size={64} thickness={7} segments={16} hue="var(--c-body)" label={`${t("bf.title")} ${bfNow.toFixed(1)}%`}>
+                <span className="figure text-[15px] leading-none font-extrabold tabular">
+                  {bfNow.toFixed(1)}
+                  <span className="text-[10px] text-ink-3">%</span>
+                </span>
+              </SegRing>
               <p className="text-[12.5px] font-semibold text-ink-3">{t("bf.title")}</p>
-              <p className="figure text-[1.9rem] leading-none font-extrabold">
-                {bfNow.toFixed(1)}
-                <span className="ms-0.5 text-base font-bold text-ink-3">%</span>
-              </p>
             </div>
             {bfDelta !== 0 && (
               <span className={`chip tabular ${bfDelta < 0 ? "text-accent" : "text-ink-3"}`}>
@@ -91,7 +95,7 @@ export function Measurements({ today, heightCm, waists }: { today: Day; heightCm
           })}
         </div>
         <Button className="mt-3 w-full" onClick={start}>
-          📏 {todayLog ? t("measure.edit") : t("measure.log")}
+          <Icon name="ruler" className="size-[18px]" /> {todayLog ? t("measure.edit") : t("measure.log")}
         </Button>
       </Card>
       <Sheet open={open} onClose={() => setOpen(false)} title={t("measure.title")}>

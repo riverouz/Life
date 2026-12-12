@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { setMood } from "@/lib/actions";
-import { addDays, type Day } from "@/lib/dates";
+import { addDays, formatDay, type Day } from "@/lib/dates";
 import { putEntry } from "@/lib/entries";
 import { useCheckins, useDayCheckin, useEntries } from "@/lib/hooks";
 import { MOODS } from "@/lib/insights";
@@ -108,7 +108,7 @@ export function JournalCard({ today }: { today: Day }) {
           {recent.map((e) => (
             <div key={e.id} className="rounded-2xl bg-sunken p-3 text-[14px]">
               <p className="font-semibold">
-                {MOODS.find((m) => m.value === e.data.mood)?.emoji} <span className="text-ink-3 tabular">{e.day}</span>
+                {MOODS.find((m) => m.value === e.data.mood)?.emoji} <span className="text-ink-3 tabular">{e.day ? formatDay(e.day, { weekday: "short", day: "numeric", month: "short" }) : ""}</span>
               </p>
               {Array.isArray(e.data.tags) && e.data.tags.length > 0 && (
                 <p className="text-[12px] text-ink-3">{(e.data.tags as string[]).map((x) => t(`tag.${x}` as Key)).join(" · ")}</p>
