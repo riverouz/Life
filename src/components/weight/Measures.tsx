@@ -65,7 +65,7 @@ export function Measurements({ today, heightCm, waists }: { today: Day; heightCm
               <p className="text-[12.5px] font-semibold text-ink-3">{t("bf.title")}</p>
             </div>
             {bfDelta !== 0 && (
-              <span className={`chip tabular ${bfDelta < 0 ? "text-accent" : "text-ink-3"}`}>
+              <span className={`rounded-full bg-card px-3 py-1 text-[13px] font-bold tabular shadow-sm ${bfDelta < 0 ? "text-accent" : "text-ink-3"}`}>
                 {bfDelta < 0 ? "▼" : "▲"} {Math.abs(bfDelta).toFixed(1)}
               </span>
             )}
