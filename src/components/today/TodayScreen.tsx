@@ -231,7 +231,7 @@ export function TodayScreen() {
     if (!mealsLogged && !skipped.length) return null;
     const parts: string[] = [];
     const goal = prefs.ramadan ? mealsGoalFor(prefs.mealsPerDay, true) : mealsGoalFor(prefs.mealsPerDay, false);
-    if (mealsLogged) parts.push(prefs.mealsPerDay === 0 ? countWords(t("todo.mealsN", { n: mealsLogged }), lang) : t("todo.mealsOf", { n: mealsLogged, goal }));
+    if (mealsLogged) parts.push(prefs.mealsPerDay === 0 || mealsLogged >= goal ? countWords(t("todo.mealsN", { n: mealsLogged }), lang) : t("todo.mealsOf", { n: mealsLogged, goal }));
     const healthy = MEAL_SLOTS.filter((slot) => checkin.meals[slot] === "healthy").length;
     if (healthy) parts.push(t("todo.mealsHealthy", { n: healthy }));
     if (skipped.length) parts.push(t("todo.mealsSkipped", { n: skipped.length }));

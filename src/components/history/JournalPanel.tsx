@@ -65,7 +65,7 @@ export function JournalPanel({ today, onWrite }: { today: Day; onWrite: () => vo
         <ul className="space-y-3">
           {shown.slice(0, 200).map((l) => {
             const m = l.mood ? MOODS[l.mood - 1] : null;
-            const long = l.text.length > 180 || l.text.includes("\n");
+            const long = l.text.length > 180 || l.text.split("\n").length > 3;
             const expanded = open === l.id || (q.trim() !== "" && shown.length <= 3);
             return (
               <li key={l.id}>

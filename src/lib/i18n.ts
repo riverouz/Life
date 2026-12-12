@@ -377,7 +377,7 @@ const COPY = {
   "set.mood": { en: "Mood check-in", ar: "تسجيل المزاج" },
   "set.sleep": { en: "Sleep", ar: "النوم" },
   "set.meals": { en: "Meals", ar: "الوجبات" },
-  "set.note": { en: "A line for the day", ar: "سطر لليوم" },
+  "set.note": { en: "Journal", ar: "يومياتي" },
   "set.showsHint": { en: "Feeling like too much? Switch things off. Your history stays.", ar: "حاسها زايدة؟ طفّي اللي تريد. السجل يبقى." },
   "set.reminders": { en: "Reminders", ar: "التذكير" },
   "set.remindBody": { en: "Pings when a habit is due.", ar: "ينبهك وقت العادة." },
