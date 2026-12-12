@@ -15,7 +15,7 @@ import { PageHeader, Skeleton } from "../ui";
 import { Breathing } from "./Breathing";
 import { StretchCard, SupplementShelf, WindDownCard } from "./Cards";
 import { Craving } from "./Craving";
-import { FastingCard, FeastCard, IraqiDishes, PortionGuide } from "./Food";
+import { FastingCard, FeastCard, MealsPerDayCard, IraqiDishes, PortionGuide } from "./Food";
 import { GroomingCard, DanceCard, LetterCard, NervesCard, TimelineCard } from "./Wedding";
 import { SoundsCard } from "./Sounds";
 import { SuitCard } from "../weight/Suit";
@@ -36,6 +36,7 @@ export const CARDS: Record<Tab, { id: string; render: (c: Ctx) => ReactNode }[]>
   gym: [{ id: "gym", render: () => <WorkoutScreen embedded /> }],
   food: [
     { id: "tip-fuel", render: ({ today }) => <TipStrip tab="fuel" today={today} /> },
+    { id: "mealsPerDay", render: () => <MealsPerDayCard /> },
     { id: "fasting", render: () => <FastingCard /> },
     { id: "portion", render: () => <PortionGuide /> },
     { id: "dishes", render: () => <IraqiDishes /> },

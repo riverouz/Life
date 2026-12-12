@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { formatDay, type Day } from "@/lib/dates";
 import { useEntries, useNotes, useWeights } from "@/lib/hooks";
+import { journalLines } from "@/lib/journal";
 import { lookBack } from "@/lib/onThisDay";
 import { quote } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
@@ -19,10 +20,7 @@ export function MonthAgoCard({ today }: { today: Day }) {
   const [gone, setGone] = useState(false);
   const r = useMemo(() => {
     if (!weights || !journal || !notes) return null;
-    const lines = [
-      ...journal.map((j) => ({ day: j.day, text: String(j.data.text ?? "") })),
-      ...[...notes].map(([day, text]) => ({ day, text })),
-    ];
+    const lines = journalLines(journal, notes);
     return lookBack(weights, lines, today);
   }, [weights, journal, notes, today]);
   if (!r || gone) return null;

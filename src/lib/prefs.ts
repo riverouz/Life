@@ -43,6 +43,8 @@ export interface Prefs {
   careHidden: string[];
   /** After bedtime, warm the whole screen a little so late scrolling is gentler. */
   nightTint: boolean;
+  /** How many meals a normal day has: 1, 2 or 3, or 0 when it varies. */
+  mealsPerDay: number;
 }
 
 export const ACCESSORIES = ["none", "shades", "shemagh", "crown"] as const;
@@ -71,6 +73,7 @@ export const DEFAULT_PREFS: Prefs = {
   accessory: "none",
   careHidden: [],
   nightTint: true,
+  mealsPerDay: 3,
 };
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -123,6 +126,7 @@ export function normalizePrefs(raw: unknown): Prefs {
     accessory: (ACCESSORIES as readonly unknown[]).includes(r.accessory) ? (r.accessory as Accessory) : "none",
     careHidden: strs(r.careHidden, 40),
     nightTint: bool(r.nightTint, DEFAULT_PREFS.nightTint),
+    mealsPerDay: num(r.mealsPerDay, 0, 3, d.mealsPerDay),
   };
 }
 

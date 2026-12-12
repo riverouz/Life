@@ -47,3 +47,16 @@ describe("toggleFav", () => {
     expect(toggleFav(["Oats"], "oats")).toEqual([]);
   });
 });
+
+describe("meals you eat and skip", () => {
+  it("counts the day done at the meals you eat, two at most in Ramadan", async () => {
+    const { mealsGoalFor, skippedOf } = await import("./meals");
+    expect(mealsGoalFor(3, false)).toBe(3);
+    expect(mealsGoalFor(2, false)).toBe(2);
+    expect(mealsGoalFor(0, false)).toBe(1);
+    expect(mealsGoalFor(3, true)).toBe(2);
+    expect(mealsGoalFor(1, true)).toBe(1);
+    expect(skippedOf({ slots: ["dinner", "x", "breakfast"] })).toEqual(["breakfast", "dinner"]);
+    expect(skippedOf(undefined)).toEqual([]);
+  });
+});

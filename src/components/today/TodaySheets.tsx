@@ -2,18 +2,22 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
-import { getSettings, setDayNote, setMeal, setMood, setSleep, updateSettings } from "@/lib/actions";
+import { getSettings, setMeal, setMood, setSleep, updateSettings } from "@/lib/actions";
 import { addDays, DEFAULT_TZ, formatDay, todayIn } from "@/lib/dates";
 import { connectHealth, openHealthSettings, syncHealth, useHealth } from "@/lib/healthBridge";
 import { dayIsAway } from "@/lib/streaks";
 import { toast } from "@/lib/toast";
 import { MealPhotos } from "./MealPhotos";
+import { putEntry, removeEntry } from "@/lib/entries";
+import { useEntries } from "@/lib/hooks";
+import { JOURNAL_KIND, JOURNAL_MAX, journalId, promptFor } from "@/lib/journal";
+import { falconReact } from "@/lib/mascot";
 import { DrinkButtons, EnergyPicker, GratitudeField } from "../care/Cards";
 import { MEAL_SLOTS, type MealQuality, type MealSlot, type Mood } from "@/lib/db";
 import type { Day } from "@/lib/dates";
 import { MOOD_KEYS, type Key } from "@/lib/i18n";
 import { MOODS } from "@/lib/insights";
-import { copyMeals, mealFavs, mealHistory, mealPicks, repeatable, saveMealFavs, setMealName, slotStates, toggleFav, type MealPick } from "@/lib/meals";
+import { copyMeals, setSkipped, mealFavs, mealHistory, mealPicks, repeatable, saveMealFavs, setMealName, slotStates, toggleFav, type MealPick } from "@/lib/meals";
 import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Sheet, SheetLink, vibrate } from "../ui";
@@ -234,12 +238,16 @@ export function MoodSheet({ open, onClose, day, mood }: { open: boolean; onClose
   );
 }
 
-export function NoteSheet({ open, onClose, day, saved }: { open: boolean; onClose: () => void; day: Day; saved: string }) {
+/** The journal: one page a day, as long as you like, with today's mood beside it. */
+export function JournalSheet({ open, onClose, day, mood, note }: { open: boolean; onClose: () => void; day: Day; mood: Mood | null; note: string }) {
   const { t } = useI18n();
+  const entries = useEntries(JOURNAL_KIND);
+  const mine = entries?.find((e) => e.id === journalId(day));
+  // An older one-line day note carries over as the start of today's page.
+  const saved = mine ? String(mine.data.text ?? "") : note;
   return (
-    <Sheet open={open} onClose={onClose} title={t("note.label")}>
-      {/* Keyed by what's saved so reopening starts from the stored line. */}
-      <NoteForm key={`${day}:${saved}`} day={day} saved={saved} onDone={onClose} />
+    <Sheet open={open} onClose={onClose} title={t("jr.title")}>
+      {entries && <JournalForm key={`${day}:${saved}`} day={day} saved={saved} mood={mood} had={!!mine} onDone={onClose} />}
       <div className="mt-5 border-t border-line pt-4">
         <GratitudeField today={day} />
       </div>
@@ -247,33 +255,63 @@ export function NoteSheet({ open, onClose, day, saved }: { open: boolean; onClos
   );
 }
 
-function NoteForm({ day, saved, onDone }: { day: Day; saved: string; onDone: () => void }) {
+function JournalForm({ day, saved, mood, had, onDone }: { day: Day; saved: string; mood: Mood | null; had: boolean; onDone: () => void }) {
   const { t } = useI18n();
   const [text, setText] = useState(saved);
+  const [shift, setShift] = useState(0);
+  const m = mood ? MOODS[mood - 1] : null;
+  const save = async () => {
+    const v = text.trim();
+    if (v === saved.trim() && (had || !v)) return;
+    const id = journalId(day);
+    if (!v) {
+      if (!had) return;
+      const before = saved;
+      await removeEntry(id);
+      offerUndo(t("jr.cleared"), async () => {
+        await putEntry({ id, kind: JOURNAL_KIND, day, data: { mood, tags: [], text: before } });
+      });
+      return;
+    }
+    vibrate("confirm");
+    falconReact("log");
+    await putEntry({ id, kind: JOURNAL_KIND, day, data: { mood, tags: [], text: v.slice(0, JOURNAL_MAX) } });
+  };
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (text.trim() !== saved) void setDayNote(day, text);
+        void save();
         onDone();
       }}
       className="space-y-3"
     >
-      <textarea dir="auto"
+      <div className="flex items-center gap-2">
+        <p className="min-w-0 flex-1 text-[0.9375rem] leading-snug font-semibold text-ink-2">{t(promptFor(day, shift))}</p>
+        <button
+          type="button"
+          onClick={() => setShift((n) => n + 1)}
+          aria-label={t("jr.another")}
+          className="press grid size-9 shrink-0 place-items-center rounded-full bg-sunken text-ink-3"
+        >
+          <span aria-hidden>↻</span>
+        </button>
+      </div>
+      <textarea
+        dir="auto"
         value={text}
-        maxLength={280}
-        rows={3}
+        maxLength={JOURNAL_MAX}
+        rows={7}
         autoFocus
-        placeholder={t("note.placeholder")}
+        aria-label={t("jr.title")}
+        placeholder={t("jr.ph")}
         onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            e.currentTarget.form?.requestSubmit();
-          }
-        }}
-        className="w-full resize-none rounded-2xl border border-line bg-sunken px-4 py-3 text-base outline-none"
+        className="w-full resize-none rounded-2xl border border-line bg-sunken px-4 py-3 text-base leading-relaxed outline-none focus:border-mind"
       />
+      <div className="flex items-center justify-between gap-2 text-[0.8125rem] text-ink-3">
+        <span>{m ? t("jr.mood", { mood: `${m.emoji} ${t(MOOD_KEYS[m.value - 1])}` }) : t("jr.noMood")}</span>
+        {text.length > JOURNAL_MAX - 500 && <span className="tabular-nums">{JOURNAL_MAX - text.length}</span>}
+      </div>
       <Button type="submit" className="w-full">
         {t("sheet.save")}
       </Button>
@@ -293,11 +331,13 @@ export function MealsSheet({
   onClose,
   day,
   meals,
+  skipped = [],
 }: {
   open: boolean;
   onClose: () => void;
   day: Day;
   meals: Partial<Record<MealSlot, MealQuality | null>>;
+  skipped?: MealSlot[];
 }) {
   const { t, lang } = useI18n();
   const healthy = MEAL_SLOTS.filter((s) => meals[s] === "healthy").length;
@@ -337,7 +377,7 @@ export function MealsSheet({
           <li key={slot}>
             <div className="flex items-center gap-2">
               <span className="w-16 shrink-0 font-medium">{t(SLOT_KEY[slot])}</span>
-              <div className="grid flex-1 grid-cols-3 gap-1.5" role="group" aria-label={t(SLOT_KEY[slot])}>
+              <div className="grid flex-1 grid-cols-4 gap-1.5" role="group" aria-label={t(SLOT_KEY[slot])}>
                 {MEAL_OPTIONS.map((o) => {
                   const on = meals[slot] === o.q;
                   return (
@@ -345,12 +385,15 @@ export function MealsSheet({
                       key={o.q}
                       aria-pressed={on}
                       aria-label={`${t(SLOT_KEY[slot])}: ${t(o.label)}`}
-                      onClick={() => {
+                      onClick={async () => {
                         vibrate();
                         const next = on ? null : o.q;
+                        const wasSkipped = skipped.includes(slot);
+                        if (wasSkipped) await setSkipped(day, slot, false);
                         void setMeal(day, slot, next);
                         offerUndo(next == null ? t("undo.mealClear") : t("undo.meal"), async () => {
                           await setMeal(day, slot, meals[slot] ?? null);
+                          if (wasSkipped) await setSkipped(day, slot, true);
                         });
                       }}
                       className={`flex min-h-14 flex-col items-center justify-center rounded-xl press ${on ? o.on : "bg-sunken"}`}
@@ -362,9 +405,10 @@ export function MealsSheet({
                     </button>
                   );
                 })}
+                <SkipButton day={day} slot={slot} on={skipped.includes(slot)} prev={meals[slot] ?? null} />
               </div>
             </div>
-            {memory && (
+            {memory && !skipped.includes(slot) && (
               <MealName
                 day={day}
                 slot={slot}
@@ -387,6 +431,32 @@ export function MealsSheet({
         {t("sheet.done")}
       </Button>
     </Sheet>
+  );
+}
+
+/** "Skipped": a meal you didn't eat on purpose, so it never counts against the day. */
+function SkipButton({ day, slot, on, prev }: { day: Day; slot: MealSlot; on: boolean; prev: MealQuality | null }) {
+  const { t } = useI18n();
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={`${t(SLOT_KEY[slot])}: ${t("meals.skipped")}`}
+      onClick={async () => {
+        vibrate();
+        await setSkipped(day, slot, !on);
+        offerUndo(on ? t("undo.meal") : t("meals.skippedUndo"), async () => {
+          await setSkipped(day, slot, on);
+          if (!on && prev) await setMeal(day, slot, prev);
+        });
+      }}
+      className={`flex min-h-14 flex-col items-center justify-center rounded-xl press ${on ? "bg-card ring-2 ring-ink-3" : "bg-sunken"}`}
+    >
+      <span className={`text-xl leading-none ${on ? "animate-pop" : "opacity-70"}`} aria-hidden>
+        ⏭️
+      </span>
+      <span className="mt-0.5 text-[0.6875rem] font-medium text-ink-2">{t("meals.skipped")}</span>
+    </button>
   );
 }
 

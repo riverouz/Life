@@ -132,3 +132,36 @@ export async function copyMeals(from: Partial<Record<MealSlot, SlotState>>, day:
     if (y.name) await setMealName(day, s, y.name);
   }
 }
+
+// Skipped meals ---------------------------------------------------------------
+// A meal you didn't eat on purpose. Kept as one entry per day, because the meals table
+// only takes healthy, ok or bad. A skip never counts against you.
+
+export const MEAL_SKIP_KIND = "mealSkip";
+export const mealSkipId = (day: Day) => `meal-skip|${day}`;
+
+/** The skipped slots stored in an entry's data, cleaned. */
+export function skippedOf(data: Record<string, unknown> | undefined): MealSlot[] {
+  const raw = Array.isArray(data?.slots) ? data.slots : [];
+  return MEAL_SLOTS.filter((s) => raw.includes(s));
+}
+
+/** Marks or unmarks one meal as skipped. Marking it clears any healthy/ok/bad mark on it. */
+export async function setSkipped(day: Day, slot: MealSlot, on: boolean) {
+  const cur = await db.entries.get(mealSkipId(day));
+  const now = new Set(cur && !cur.deleted ? skippedOf(cur.data) : []);
+  if (on) now.add(slot);
+  else now.delete(slot);
+  if (on) await setMeal(day, slot, null);
+  if (now.size === 0) return removeEntry(mealSkipId(day));
+  await putEntry({ id: mealSkipId(day), kind: MEAL_SKIP_KIND, day, data: { slots: MEAL_SLOTS.filter((s) => now.has(s)) } });
+}
+
+/**
+ * Whether the day's meals are done. `perDay` is how many you eat (1 to 3; 0 means it varies,
+ * so one logged meal is enough). Every meal logged or skipped also counts as done.
+ */
+export function mealsGoalFor(perDay: number, ramadan: boolean): number {
+  const goal = perDay >= 1 && perDay <= 3 ? perDay : 1;
+  return ramadan ? Math.min(goal, 2) : goal;
+}

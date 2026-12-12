@@ -153,7 +153,7 @@ export function useDayFacts(days: Day[] | null) {
   return useLiveQuery(async () => {
     if (!key) return undefined;
     const list = key.split(",") as Day[];
-    const [water, stands, moods, sleep, notes, weights, meals] = await Promise.all([
+    const [water, stands, moods, sleep, notes, weights, meals, pages, skips] = await Promise.all([
       db.water.bulkGet(list),
       db.stands.bulkGet(list),
       db.moods.bulkGet(list),
@@ -161,6 +161,8 @@ export function useDayFacts(days: Day[] | null) {
       db.notes.bulkGet(list),
       db.weights.bulkGet(list),
       db.meals.where("day").anyOf(list).toArray(),
+      db.entries.bulkGet(list.map((d) => `journal|${d}`)),
+      db.entries.bulkGet(list.map((d) => `meal-skip|${d}`)),
     ]);
     return new Map<Day, DayFacts>(
       list.map((d, i) => [
@@ -170,9 +172,10 @@ export function useDayFacts(days: Day[] | null) {
           stand: stands[i]?.count ?? 0,
           mood: moods[i]?.mood != null,
           sleep: sleep[i]?.hours != null,
-          note: Boolean(notes[i]?.body),
+          note: Boolean(notes[i]?.body) || Boolean(pages[i] && !pages[i]!.deleted && String(pages[i]!.data.text ?? "").trim()),
           weight: Boolean(weights[i] && !weights[i]!.deleted),
           meals: meals.filter((m) => m.day === d && m.quality != null).length,
+          mealsSkipped: skips[i] && !skips[i]!.deleted && Array.isArray(skips[i]!.data.slots) ? (skips[i]!.data.slots as unknown[]).length : 0,
         },
       ]),
     );

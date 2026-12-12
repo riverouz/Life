@@ -103,6 +103,17 @@ describe("a day's checklist", () => {
     expect(checklist(withModes(two, { travel: false, ramadan: true })).find((r) => r.key === "meals")?.done).toBe(true);
     expect(withModes(base, { travel: false, ramadan: false })).toBe(base);
   });
+
+  it("counts meals done at the meals you eat, or when every meal is logged or skipped", () => {
+    const meals = (m: number, skipped: number, goal?: number) =>
+      checklist({ ...base, cfg: { ...base.cfg, mealsGoal: goal }, facts: { ...base.facts, meals: m, mealsSkipped: skipped } }).find((r) => r.key === "meals")?.done;
+    expect(meals(2, 0, 2)).toBe(true);
+    expect(meals(1, 0, 2)).toBe(false);
+    expect(meals(1, 2)).toBe(true);
+    expect(meals(0, 3)).toBe(true);
+    expect(meals(0, 2, 1)).toBe(false);
+    expect(checklist(withModes({ ...base, cfg: { ...base.cfg, mealsGoal: 1 }, facts: { ...base.facts, meals: 1 } }, { travel: false, ramadan: true })).find((r) => r.key === "meals")?.done).toBe(true);
+  });
 });
 
 describe("today's order by the clock", () => {

@@ -2,18 +2,20 @@
 
 import { suppPart } from "@/lib/suppTips";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { addStand, addWater, deleteSet, repeatSession, toggleHabit, updateSettings } from "@/lib/actions";
 import { addDays, daysBetween, DEFAULT_TZ, formatDay, weekday, type Day } from "@/lib/dates";
-import { EMPTY_DAYS, usePrefs, useDayCheckin, useDoneDays, useHabits, useImported, useMachines, useNotes, useSets, useSettings, useStand, useToday, useWater, useWaists, useWeights } from "@/lib/hooks";
+import { EMPTY_DAYS, useEntries, usePrefs, useDayCheckin, useDoneDays, useHabits, useImported, useMachines, useNotes, useSets, useSettings, useStand, useToday, useWater, useWaists, useWeights } from "@/lib/hooks";
 import { activeRun, MOODS } from "@/lib/insights";
 import { heroNudge, saqrHello } from "@/lib/mascot";
 import { lastSessionBefore, weekGym, workoutDays } from "@/lib/workouts";
 import { MEAL_SLOTS } from "@/lib/db";
+import { MEAL_SKIP_KIND, mealSkipId, mealsGoalFor, skippedOf } from "@/lib/meals";
+import { JOURNAL_KIND, journalId } from "@/lib/journal";
 import { celebrationFor } from "@/lib/celebrate";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { dayIsAway, habitStats, type HabitStats } from "@/lib/streaks";
-import { displayName, greetingKey, MOOD_KEYS, type Key } from "@/lib/i18n";
+import { countWords, displayName, greetingKey, MOOD_KEYS, type Key } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { flySpark } from "@/lib/spark";
 import { chime } from "@/lib/chime";
@@ -47,7 +49,7 @@ import { PlainList } from "./PlainList";
 import { MilestoneOverlay } from "./MilestoneOverlay";
 import { LettersOpen } from "./LettersOpen";
 import { milestoneId } from "@/lib/journey";
-import { MealsSheet, MoodSheet, NoteSheet, SleepSheet, type TodaySheet } from "./TodaySheets";
+import { JournalSheet, MealsSheet, MoodSheet, SleepSheet, type TodaySheet } from "./TodaySheets";
 import { type Tone, type TodoItem } from "./TodoList";
 import { WeddingHero } from "./clean/WeddingHero";
 import { ProgressCard, TaskList, TodayTop } from "./clean/TodayCards";
@@ -89,6 +91,8 @@ export function TodayScreen() {
   const watchDay = useImported(today);
   const health = useHealth();
   const notes = useNotes();
+  const skips = useEntries(MEAL_SKIP_KIND);
+  const journal = useEntries(JOURNAL_KIND);
   const water = useWater(today);
   const stand = useStand(today);
   const sets = useSets();
@@ -97,6 +101,17 @@ export function TodayScreen() {
   const [weightOpen, setWeightOpen] = useState(false);
   const [sheet, setSheet] = useState<TodaySheet>(null);
   const welcome = useWelcomeDue();
+  // Journey's "Write the first page" lands here with the journal open.
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("life-open-sheet") !== "note") return;
+      sessionStorage.removeItem("life-open-sheet");
+    } catch {
+      return;
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSheet("note");
+  }, []);
 
   if (!today || !settings || !lists || !doneDays || !weights || !checkin || !sets) {
     return (
@@ -160,6 +175,9 @@ export function TodayScreen() {
     })();
   };
   const note = notes?.get(today) ?? "";
+  const page = journal?.find((e) => e.id === journalId(today));
+  const pageText = page ? String(page.data.text ?? "").trim() : note;
+  const skipped = skippedOf(skips?.find((e) => e.id === mealSkipId(today))?.data);
   const mood = MOODS.find((m) => m.value === checkin.mood);
 
   const cfg: ChecklistConfig = {
@@ -171,6 +189,7 @@ export function TodayScreen() {
     waterGoal: settings.waterGoal,
     standGoal: settings.standGoal || 8,
     workoutGoal: settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3,
+    mealsGoal: mealsGoalFor(prefs.mealsPerDay, false),
   };
   const trained = workoutDays(sets);
   const gymFor = (d: Day) => weekGym(d, trained, settings.gymDays || "", cfg.workoutGoal);
@@ -201,10 +220,23 @@ export function TodayScreen() {
     water: waterCount,
     stand: standCount,
     meals: mealsLogged,
+    mealsSkipped: skipped.length,
     mood: checkin.mood != null,
-    note: Boolean(note),
+    note: Boolean(pageText),
   });
   const habitById = new Map([...lists.habits, ...lists.supplements].map((h) => [h.id, h]));
+
+  /** "2 of 2 · 1 healthy · 1 skipped": what's logged against how many meals you eat. */
+  const mealsSub = () => {
+    if (!mealsLogged && !skipped.length) return null;
+    const parts: string[] = [];
+    const goal = prefs.ramadan ? mealsGoalFor(prefs.mealsPerDay, true) : mealsGoalFor(prefs.mealsPerDay, false);
+    if (mealsLogged) parts.push(prefs.mealsPerDay === 0 ? countWords(t("todo.mealsN", { n: mealsLogged }), lang) : t("todo.mealsOf", { n: mealsLogged, goal }));
+    const healthy = MEAL_SLOTS.filter((slot) => checkin.meals[slot] === "healthy").length;
+    if (healthy) parts.push(t("todo.mealsHealthy", { n: healthy }));
+    if (skipped.length) parts.push(t("todo.mealsSkipped", { n: skipped.length }));
+    return parts.join(" · ");
+  };
 
   /** Gives each row of the day its face: emoji, words, and what a tap does. */
   const decorate = (row: TodoBase): TodoItem => {
@@ -328,9 +360,7 @@ export function TodayScreen() {
           ...row,
           emoji: prefs.ramadan ? "🌙" : "🍽️",
           title: prefs.ramadan ? t("todo.mealsRamadan", { s: prefs.suhoor, i: prefs.iftar }) : t("todo.meals"),
-          sub: mealsLogged
-            ? t("todo.mealsSub", { n: mealsLogged, healthy: MEAL_SLOTS.filter((slot) => checkin.meals[slot] === "healthy").length })
-            : null,
+          sub: mealsSub(),
           onTap: () => setSheet("meals"),
         };
       case "mood":
@@ -342,7 +372,7 @@ export function TodayScreen() {
           onTap: () => setSheet("mood"),
         };
       case "note":
-        return { ...row, emoji: "✍️", title: t("todo.note"), sub: note || null, onTap: () => setSheet("note") };
+        return { ...row, emoji: "📓", title: t("todo.note"), sub: pageText ? pageText.split("\n")[0] : null, onTap: () => setSheet("note") };
     }
   };
   const todos = todayRows.map(decorate);
@@ -465,8 +495,8 @@ export function TodayScreen() {
 
       <SleepSheet open={sheet === "sleep"} onClose={() => setSheet(null)} day={today} sleep={checkin.sleep} fromWatch={sleepFromWatch} tz={settings.timezone || DEFAULT_TZ} />
       <MoodSheet open={sheet === "mood"} onClose={() => setSheet(null)} day={today} mood={checkin.mood} />
-      <NoteSheet open={sheet === "note"} onClose={() => setSheet(null)} day={today} saved={note} />
-      <MealsSheet open={sheet === "meals"} onClose={() => setSheet(null)} day={today} meals={checkin.meals} />
+      <JournalSheet open={sheet === "note"} onClose={() => setSheet(null)} day={today} mood={checkin.mood} note={note} />
+      <MealsSheet open={sheet === "meals"} onClose={() => setSheet(null)} day={today} meals={checkin.meals} skipped={skipped} />
       <WeightSheet
         open={weightOpen}
         onClose={() => setWeightOpen(false)}

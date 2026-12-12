@@ -12,6 +12,49 @@ import { shiftTime } from "@/lib/prefs";
 import { useI18n } from "@/lib/useI18n";
 import { Card, CardTitle } from "../ui";
 
+// --- Meals a day -----------------------------------------------------------------
+
+const PER_DAY: { n: number; label: Key }[] = [
+  { n: 1, label: "mpd.1" },
+  { n: 2, label: "mpd.2" },
+  { n: 3, label: "mpd.3" },
+  { n: 0, label: "mpd.0" },
+];
+
+/** How many meals a normal day has, so Today asks for those and no more. */
+export function MealsPerDayCard() {
+  const { t } = useI18n();
+  const prefs = usePrefs();
+  return (
+    <Card>
+      <CardTitle icon="🍽️" tone="food">
+        {t("mpd.title")}
+      </CardTitle>
+      <div className="mt-3 grid grid-cols-4 gap-2" role="radiogroup" aria-label={t("mpd.title")}>
+        {PER_DAY.map((o) => {
+          const on = prefs.mealsPerDay === o.n;
+          return (
+            <button
+              key={o.n}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => {
+                vibrate("tick");
+                void updatePrefs({ mealsPerDay: o.n });
+              }}
+              className={`press min-h-12 rounded-2xl text-[0.9375rem] font-bold ${on ? "bg-food-soft text-food ring-2 ring-food" : "bg-sunken text-ink-2"}`}
+            >
+              {t(o.label)}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-[0.8125rem] text-ink-3">{t(prefs.mealsPerDay === 0 ? "mpd.subAny" : "mpd.sub")}</p>
+    </Card>
+  );
+}
+
 // --- Fasting window --------------------------------------------------------------
 
 const WINDOWS: Prefs["fasting"]["window"][] = ["12:12", "14:10", "16:8", "18:6"];

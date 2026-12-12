@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { toggleHabit } from "@/lib/actions";
 import type { Habit, Machine, WorkoutSet } from "@/lib/db";
 import { addDays, addMonths, formatDay, monthStart, type Day } from "@/lib/dates";
-import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useMachines, useNotes, useSets, useSettings, useToday, useWeights } from "@/lib/hooks";
+import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useEntries, useMachines, useNotes, useSets, useSettings, useToday, useWeights } from "@/lib/hooks";
 import { activeRun, moodByHabit, moodLabel, weekStartOf, weekStats } from "@/lib/insights";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { displayName } from "@/lib/i18n";
@@ -26,11 +27,12 @@ import { Nest, YearCard } from "./Nest";
 import { Segments, useSegDir, useSegment } from "../Segments";
 import { Safe } from "../Safe";
 import { StatsCard } from "./StatsCard";
+import { JournalPanel } from "./JournalPanel";
 import { PaceCard } from "./PaceCard";
 import { pace } from "@/lib/pace";
 import { withAverage } from "@/lib/weightTrend";
 
-const HIST_TABS = ["week", "month", "body", "badges"] as const;
+const HIST_TABS = ["week", "month", "journal", "body", "badges"] as const;
 
 /** Workouts aren't a daily habit, but "did I move today?" still belongs in the mood comparison. */
 const WORKOUT_ID = "__workout";
@@ -79,6 +81,8 @@ export function JourneyScreen() {
   const machines = useMachines();
   const weightLogs = useWeights();
   const notes = useNotes();
+  const journal = useEntries("journal");
+  const router = useRouter();
   const [month, setMonth] = useState<Day | null>(null);
   const [filter, setFilter] = useState<string>("all");
   const [selected, setSelected] = useState<Day | null>(null);
@@ -115,6 +119,13 @@ export function JourneyScreen() {
   };
 
   const sel = selected ?? today;
+  // What you wrote that day: journal pages first, an older day note when there's no page.
+  const selText =
+    (journal ?? [])
+      .filter((e) => e.day === sel)
+      .map((e) => String(e.data.text ?? "").trim())
+      .filter(Boolean)
+      .join("\n\n") || notes?.get(sel) || "";
   const selHabits = tracked.filter((h) => isDue(scheduleOf(h), sel) || daysFor(h.id).has(sel));
 
   // Insights always look at all habits, whatever the calendar filter says.
@@ -177,6 +188,7 @@ export function JourneyScreen() {
         items={[
           { id: "week", emoji: "📈", label: t("histTab.week") },
           { id: "month", emoji: "🗓️", label: t("histTab.month") },
+          { id: "journal", emoji: "📓", label: t("jTab.journal") },
           { id: "body", emoji: "⚖️", label: t("jTab.body") },
           { id: "badges", emoji: "🪺", label: t("jTab.badges") },
         ]}
@@ -276,9 +288,9 @@ export function JourneyScreen() {
           </Card>
           <Card>
             <CardTitle>{sel === today ? t("hist.today") : formatDay(sel, { weekday: "long", day: "numeric", month: "long" })}</CardTitle>
-            {notes?.get(sel) && <p className="mb-2 text-[0.9375rem]">{notes.get(sel)}</p>}
+            {selText && <p dir="auto" className="mb-2 line-clamp-6 text-[0.9375rem] whitespace-pre-line">{selText}</p>}
             {selHabits.length === 0 ? (
-              notes?.get(sel) ? null : <p className="text-ink-2">{t("hist.nothing")}</p>
+              selText ? null : <p className="text-ink-2">{t("hist.nothing")}</p>
             ) : (
               <>
                 {sel !== today && <p className="mb-2 text-sm text-ink-3">{t("hist.fix")}</p>}
@@ -324,6 +336,19 @@ export function JourneyScreen() {
           <Safe name="MonthAgoCard"><MonthAgoCard today={today} /></Safe>
           <Safe name="YearCard"><YearCard settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} /></Safe>
           </>
+        )}
+        {tab === "journal" && (
+          <Safe name="JournalPanel">
+            <JournalPanel
+              today={today}
+              onWrite={() => {
+                try {
+                  sessionStorage.setItem("life-open-sheet", "note");
+                } catch {}
+                router.push("/");
+              }}
+            />
+          </Safe>
         )}
         {tab === "body" && <Safe name="BodyPanel"><BodyPanel /></Safe>}
         {tab === "badges" && (

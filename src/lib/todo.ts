@@ -132,7 +132,7 @@ export interface ChecklistConfig {
   waterGoal: number;
   standGoal: number;
   workoutGoal: number;
-  /** Meals that count as a full day (3, or 2 in Ramadan: suhoor and iftar). */
+  /** Meals that count as a full day: how many you eat (3 unless set), at most 2 in Ramadan. */
   mealsGoal?: number;
 }
 
@@ -143,6 +143,8 @@ export interface DayFacts {
   water: number;
   stand: number;
   meals: number;
+  /** Meals skipped on purpose; with the logged ones, all three marked counts as done. */
+  mealsSkipped?: number;
   mood: boolean;
   note: boolean;
 }
@@ -177,7 +179,7 @@ export function checklist(input: ChecklistInput): TodoBase[] {
   if (askWorkout) rows.push({ key: "workout", kind: "workout", done: input.trained });
   rows.push({ key: "water", kind: "water", done: facts.water >= cfg.waterGoal });
   if (cfg.showStands) rows.push({ key: "stand", kind: "stand", done: facts.stand >= cfg.standGoal });
-  if (cfg.showMeals) rows.push({ key: "meals", kind: "meals", done: facts.meals >= (cfg.mealsGoal ?? 3) });
+  if (cfg.showMeals) rows.push({ key: "meals", kind: "meals", done: facts.meals >= (cfg.mealsGoal ?? 3) || facts.meals + (facts.mealsSkipped ?? 0) >= 3 });
   if (cfg.showMood) rows.push({ key: "mood", kind: "mood", done: facts.mood });
   if (cfg.showNotes) rows.push({ key: "note", kind: "note", done: facts.note });
   return rows;
@@ -190,7 +192,7 @@ export function checklist(input: ChecklistInput): TodoBase[] {
 export function withModes(input: ChecklistInput, modes: { travel: boolean; ramadan: boolean }): ChecklistInput {
   let out = input;
   if (modes.travel) out = { ...out, supplements: [], restDay: true, cfg: { ...out.cfg, showStands: false } };
-  if (modes.ramadan) out = { ...out, cfg: { ...out.cfg, mealsGoal: 2 } };
+  if (modes.ramadan) out = { ...out, cfg: { ...out.cfg, mealsGoal: Math.min(out.cfg.mealsGoal ?? 3, 2) } };
   return out;
 }
 
