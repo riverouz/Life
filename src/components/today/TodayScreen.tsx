@@ -53,7 +53,7 @@ import { WeddingDayCard } from "./WeddingDay";
 import { useWelcomeDue, Welcome } from "./Welcome";
 import { DayDoneBurst, DayDoneWatch, SaqrWatch } from "./DayDone";
 import { Safe } from "@/components/Safe";
-import { checklist, withModes, type ChecklistConfig, type ChecklistInput, type DayFacts, type TodoBase } from "@/lib/todo";
+import { checklist, habitPart, withModes, type ChecklistConfig, type ChecklistInput, type DayFacts, type TodoBase } from "@/lib/todo";
 import { occasionOf } from "@/lib/hijri";
 import { waterBehind } from "@/lib/waterGoal";
 
@@ -251,6 +251,7 @@ export function TodayScreen() {
         const stats = habitStats(daysFor(h.id), h.startDay, today, scheduleOf(h), away);
         return {
           ...row,
+          part: row.time ? undefined : habitPart(h.name),
           emoji: h.emoji,
           title: displayName(h.name, lang),
           // Only a running streak earns words under a habit.

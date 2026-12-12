@@ -798,6 +798,7 @@ const COPY = {
   "pace.onDay": { en: "On the day", ar: "يوم العرس" },
   "pace.now": { en: "Now", ar: "هسه" },
   "pace.goal": { en: "Goal {n}", ar: "الهدف {n}" },
+  "pace.goalBy": { en: "Goal by {date}", ar: "الهدف بـ{date}" },
   "pace.sleep": { en: "Nights 7h+", ar: "ليالي 7 ساعات+" },
   "pace.habits": { en: "Habits kept", ar: "العادات" },
   "pace.span": { en: "Last 2 weeks", ar: "آخر أسبوعين" },

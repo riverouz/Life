@@ -124,7 +124,7 @@ describe("cards render", () => {
   it("the wedding pace card renders a verdict, the weight line and both bars", () => {
     const html = renderToStaticMarkup(
       <PaceCard
-        pace={{ verdict: "on", weight: { currentKg: 93.6, goalKg: 85, projectedKg: 85.4, status: "on", reached: false }, sleep: { frac: 0.8, level: "good" }, habits: { frac: 0.6, level: "ok" } }}
+        pace={{ verdict: "on", weight: { currentKg: 93.6, goalKg: 85, projectedKg: 85.4, goalOn: null, status: "on", reached: false }, sleep: { frac: 0.8, level: "good" }, habits: { frac: 0.6, level: "ok" } }}
         points={[{ day: "2026-12-01", kg: 95, avg: 95 }, { day: "2026-12-10", kg: 94, avg: 93.6 }]}
         startKg={100}
         start="2026-09-01"

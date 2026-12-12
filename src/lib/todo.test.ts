@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checklist, dayScore, withModes, groupByPart, isLate, partNow, partOf, slotOf, splitTodos, todayOrder, type ChecklistInput, type TodoBase } from "./todo";
+import { checklist, dayScore, habitPart, withModes, groupByPart, isLate, partNow, partOf, slotOf, splitTodos, todayOrder, type ChecklistInput, type TodoBase } from "./todo";
 
 const item = (key: string, kind: TodoBase["kind"], extra: Partial<TodoBase> = {}): TodoBase => ({ key, kind, done: false, ...extra });
 
@@ -129,5 +129,14 @@ describe("today's order by the clock", () => {
   it("files water and stands as all-day rows", () => {
     expect(slotOf(item("w", "water"))).toBe("any");
     expect(slotOf(item("s", "supp", { part: "evening" }))).toBe("evening");
+  });
+});
+
+describe("habits that say when they happen", () => {
+  it("files bedtime and wake-up habits by their name", () => {
+    expect(habitPart("In bed by midnight")).toBe("evening");
+    expect(habitPart("نوم قبل 12")).toBe("evening");
+    expect(habitPart("Morning walk")).toBe("morning");
+    expect(habitPart("10 minutes outside")).toBeUndefined();
   });
 });

@@ -28,6 +28,8 @@ export interface Pace {
     goalKg: number;
     /** Where today's trend lands on the wedding day; null when there isn't a downward trend yet. */
     projectedKg: number | null;
+    /** The day the trend reaches the goal, when that's before the wedding. */
+    goalOn: Day | null;
     status: "ahead" | "on" | "behind";
     reached: boolean;
   } | null;
@@ -64,7 +66,7 @@ export function pace(i: PaceInput): Pace {
     const proj = projectWeight(i.points, i.today, i.wedding, plan.goalKg);
     // A trend that lands on the goal by the day counts as on pace, whatever the straight line says.
     const status = plan.reached ? "ahead" : plan.status === "behind" && proj && proj.projected <= plan.goalKg + 0.3 ? "on" : plan.status;
-    weight = { currentKg: last.avg, goalKg: plan.goalKg, projectedKg: proj ? proj.projected : null, status, reached: plan.reached };
+    weight = { currentKg: last.avg, goalKg: plan.goalKg, projectedKg: proj ? proj.projected : null, goalOn: proj?.reachesFloorOn ?? null, status, reached: plan.reached };
   }
 
   return { verdict: verdictOf(weight, sleep, habits, i.points.length), weight, sleep, habits };

@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import type { Day } from "@/lib/dates";
+import { formatDay, type Day } from "@/lib/dates";
 import type { Key } from "@/lib/i18n";
 import { journeyX, type Level, type Pace, type Verdict } from "@/lib/pace";
 import type { Point } from "@/lib/weightTrend";
@@ -76,7 +76,9 @@ export function PaceCard({ pace, points, startKg, start, wedding }: { pace: Pace
                 <span className="text-[15px] text-ink-3"> {t("unit.kg")}</span>
               </p>
             </div>
-            <p className="pace-goal tabular rounded-full px-3 py-1 text-[13px] font-bold">{t("pace.goal", { n: w.goalKg.toFixed(1) })}</p>
+            <p className="pace-goal tabular rounded-full px-3 py-1 text-[13px] font-bold">
+              {w.goalOn && !w.reached ? t("pace.goalBy", { date: formatDay(w.goalOn, { day: "numeric", month: "short" }) }) : t("pace.goal", { n: w.goalKg.toFixed(1) })}
+            </p>
           </div>
           <PaceChart points={points} startKg={startKg} goalKg={w.goalKg} projectedKg={w.projectedKg} start={start} wedding={wedding} hue={hue} />
         </div>

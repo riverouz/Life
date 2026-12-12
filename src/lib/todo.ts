@@ -82,6 +82,13 @@ export function partNow(hour: number): DayPart {
   return hour >= 5 && hour < 12 ? "morning" : hour >= 12 && hour < 17 ? "day" : "evening";
 }
 
+/** An untimed habit whose name says when it happens: bedtime ones at night, wake-up ones in the morning. */
+export function habitPart(name: string): DayPart | undefined {
+  if (/\b(bed|bedtime|sleep|night|midnight|evening|wind[- ]?down)\b|نوم|نام|سرير|الليل|بالليل|المسا/i.test(name)) return "evening";
+  if (/\b(morning|wake|sunrise|breakfast)\b|الصبح|صباح|فطور|ريوگ|الفجر/i.test(name)) return "morning";
+  return undefined;
+}
+
 /** Where a row sits in the day; "any" for the running counts that last all day (water, stands). */
 export type Slot = DayPart | "any";
 
