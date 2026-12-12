@@ -936,6 +936,12 @@ body::before {
   color: var(--c-move);
   background: var(--c-move-soft);
 }
+.session-date > span:last-child {
+  white-space: nowrap;
+}
+[dir="rtl"] .session-date {
+  width: 66px;
+}
 .session-kit {
   display: flex;
   flex-shrink: 0;
