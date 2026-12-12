@@ -20,7 +20,7 @@ import { WatchSection } from "./WatchSection";
 import { HabitSheet, type HabitSheetState } from "./HabitSheet";
 import { ModesCard } from "./ModesCard";
 import { FalconCard } from "./FalconCard";
-import { RemindersCard } from "../care/RemindersCard";
+import { ReminderRows } from "../care/RemindersCard";
 import { Segments, useSegDir, useSegment } from "../Segments";
 import { normalizeNum } from "@/lib/num";
 import { Safe } from "../Safe";
@@ -149,8 +149,8 @@ export function SettingsScreen() {
                 onChange={(v) => updateSettings({ standEveryMin: Number(v) })}
               />
             </Row>
+            <ReminderRows />
           </Card>
-            <RemindersCard />
           </>
         )}
         {tab === "data" && (

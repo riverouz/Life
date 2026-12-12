@@ -5,10 +5,9 @@ import { updatePrefs } from "@/lib/entries";
 import { usePrefs } from "@/lib/hooks";
 import { WATER_EVERY } from "@/lib/nudges";
 import { useI18n } from "@/lib/useI18n";
-import { Card, CardTitle } from "../ui";
 
-/** The two all-day pings. Habit and supplement times live on each item in Plan. */
-export function RemindersCard() {
+/** The two all-day pings, shown inside the Reminders card. Habit and supplement times live on each item in Plan. */
+export function ReminderRows() {
   const { t } = useI18n();
   const prefs = usePrefs();
   const [perm, setPerm] = useState<NotificationPermission | "none">(() => (typeof Notification === "undefined" ? "none" : Notification.permission));
@@ -22,11 +21,8 @@ export function RemindersCard() {
     { key: "bedtime" as const, e: "🌙", label: t("rem.bedtime"), sub: t("rem.bedSub", { n: prefs.screenOffMin, bed: prefs.bedtime }) },
   ];
   return (
-    <Card>
-      <CardTitle icon="🔔" tone="gold">
-        {t("rem.title")}
-      </CardTitle>
-      <div className="space-y-2">
+    <>
+      <div className="mt-3 space-y-2">
         {rows.map((r) => (
           <div key={r.key} className="rounded-2xl bg-sunken">
             <button
@@ -65,6 +61,6 @@ export function RemindersCard() {
       </div>
       <p className="mt-2 text-[13px] text-ink-3">{t("rem.itemsNote")}</p>
       {perm === "denied" && <p className="mt-2 text-sm text-warm">{t("rem.blocked")}</p>}
-    </Card>
+    </>
   );
 }

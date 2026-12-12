@@ -735,7 +735,6 @@ const COPY = {
   "journal.saved": { en: "Saved", ar: "انحفظ" },
   "journal.recent": { en: "Recent", ar: "الأخيرة" },
   "journal.chart": { en: "Last 14 days", ar: "آخر 14 يوم" },
-  "rem.title": { en: "Reminders", ar: "التذكيرات" },
   "rem.sub": { en: "Pings while the app is open or installed", ar: "تنبيهات والتطبيق مفتوح أو منصّب" },
   "rem.water": { en: "Water", ar: "الماي" },
   "rem.bedtime": { en: "Phone away and bedtime", ar: "التلفون بعيد ووكت النوم" },
