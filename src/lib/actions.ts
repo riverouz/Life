@@ -61,7 +61,6 @@ export const DEFAULT_SETTINGS: Omit<Settings, "journeyStart" | "updatedAt" | "di
 /** One-tap suggestions in "Add habit". */
 export const HABIT_SUGGESTIONS: { name: string; emoji: string; kind: HabitKind; remindAt?: string }[] = [
   { name: "Healthy meal", emoji: "🥗", kind: "habit" },
-  { name: "Workout", emoji: "🏋️", kind: "habit" },
   { name: "In bed by midnight", emoji: "🌙", kind: "habit" },
   { name: "10 minutes outside", emoji: "☀️", kind: "habit" },
   { name: "No sugary drinks", emoji: "🥤", kind: "habit" },

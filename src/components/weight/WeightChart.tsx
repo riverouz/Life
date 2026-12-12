@@ -68,7 +68,10 @@ const TWEEN_MS = 480;
  * so switching from a month to everything zooms out instead of jumping.
  */
 export function WeightChart({ points: all, from, goalKg }: { points: Point[]; from: Day; goalKg: number | null }) {
-  const { t: tr } = useI18n();
+  const { t: tr, lang } = useI18n();
+  // The plot is drawn left to right; words in it still read in their own direction.
+  const rtl = lang === "ar";
+  const dirOf = rtl ? "rtl" : "ltr";
   const wrap = useRef<HTMLDivElement>(null);
   const clipId = useId();
   const [width, setWidth] = useState(340);
@@ -181,7 +184,7 @@ export function WeightChart({ points: all, from, goalKg }: { points: Point[]; fr
           {goalKg != null && (
             <g>
               <line x1={PAD.left} x2={width - PAD.right} y1={y(goalKg)} y2={y(goalKg)} stroke="var(--ink-2)" strokeWidth={1.5} strokeDasharray="4 4" />
-              <text x={width - PAD.right + 6} y={y(goalKg)} dy="0.32em" fontSize={11} fill="var(--ink-2)" fontWeight={600}>
+              <text x={width - PAD.right + 6} y={y(goalKg)} dy="0.32em" fontSize={11} fill="var(--ink-2)" fontWeight={600} direction={dirOf} textAnchor={rtl ? "end" : "start"}>
                 {tr("pace.goal", { n: goalKg })}
               </text>
             </g>
@@ -198,11 +201,11 @@ export function WeightChart({ points: all, from, goalKg }: { points: Point[]; fr
             {last.avg.toFixed(1)}
           </text>
 
-          <text x={PAD.left} y={H - 8} fontSize={11} fill="var(--ink-3)">
+          <text x={PAD.left} y={H - 8} fontSize={11} fill="var(--ink-3)" direction={dirOf} textAnchor={rtl ? "end" : "start"}>
             {formatDay(startDay, { day: "numeric", month: "short" })}
           </text>
           {shown.length > 1 && (
-            <text x={width - PAD.right} y={H - 8} fontSize={11} fill="var(--ink-3)" textAnchor="end">
+            <text x={width - PAD.right} y={H - 8} fontSize={11} fill="var(--ink-3)" direction={dirOf} textAnchor={rtl ? "start" : "end"}>
               {formatDay(last.day, { day: "numeric", month: "short" })}
             </text>
           )}
