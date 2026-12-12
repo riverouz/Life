@@ -4,7 +4,7 @@
 
 import { ensureSeed, SEED_IDS } from "./actions";
 import { addDays, todayIn, weekday, type Day } from "./dates";
-import { db, logKey, mealKey, type Habit, type HabitLog, type MealLog, type MoodLog, type SleepLog, type WaistLog, type WaterLog, type WeightLog, type Machine, type MealQuality, type MealSlot, type Mood, type WorkoutSet } from "./db";
+import { db, logKey, mealKey, type Habit, type HabitLog, type MealLog, type MoodLog, type SleepLog, type WaistLog, type WaterLog, type WeightLog, type Machine, type MealQuality, type MealSlot, type Mood, type WorkoutSet, type Entry } from "./db";
 import { updatePrefs } from "./entries";
 
 const STAMP = "2026-01-01T00:00:00.000Z";
@@ -32,6 +32,15 @@ const DEMO_MACHINES: { id: string; name: string; emoji: string; kind: Machine["k
   { id: "d0000000-0000-4000-8000-000000000022", name: "Chest press", emoji: "💪", kind: "strength", kg: 40 },
   { id: "d0000000-0000-4000-8000-000000000023", name: "Lat pulldown", emoji: "⬇️", kind: "strength", kg: 45 },
   { id: "d0000000-0000-4000-8000-000000000024", name: "Leg press", emoji: "🦵", kind: "strength", kg: 90 },
+];
+
+const DEMO_GRATITUDE = [
+  "Dinner with the family",
+  "A long walk in the evening",
+  "Good news about the hall",
+  "Slept well for once",
+  "Coffee with an old friend",
+  "Finished the week at the gym",
 ];
 
 /** The weight on day i of the sample journey: about 0.1 kg a day down, with water-weight wobble. */
@@ -64,6 +73,9 @@ export async function seedDemo(today: Day = todayIn()) {
   const sleep: SleepLog[] = [];
   const meals: MealLog[] = [];
   const sets: WorkoutSet[] = [];
+  const entries: Entry[] = [];
+  const entry = (kind: string, day: Day, data: Record<string, unknown>, id?: string) =>
+    entries.push({ id: id ?? `d-${kind}-${day}-${entries.length}`, kind, day, data, deleted: false, updatedAt: STAMP, dirty: 0 });
   for (let i = 0; i <= DAYS; i++) {
     const day = addDays(start, i);
     const isToday = day === today;
@@ -72,7 +84,7 @@ export async function seedDemo(today: Day = todayIn()) {
       const done = isToday ? k < 2 : rand() < 0.62 + (i / DAYS) * 0.25;
       if (done) logs.push({ key: logKey(id, day), habitId: id, day, done: true, updatedAt: STAMP, dirty: 0 as const });
     });
-    water.push({ day, count: isToday ? 5 : Math.min(10, 5 + Math.floor(rand() * 5)), goal: 8, updatedAt: STAMP, dirty: 0 as const });
+    water.push({ day, count: isToday ? 5 : Math.min(10, 6 + Math.floor(rand() * 5)), goal: 8, updatedAt: STAMP, dirty: 0 as const });
     if (isToday || i % 2 === 0 || rand() < 0.3) weights.push({ day, weightKg: demoWeight(i, rand), deleted: false, updatedAt: STAMP, dirty: 0 as const });
     if (i % 7 === 0) waists.push({ day, cm: Math.round((104 - i * 0.12) * 10) / 10, deleted: false, updatedAt: STAMP, dirty: 0 as const });
     moods.push({ day, mood: (isToday ? 4 : Math.min(5, 3 + Math.floor(rand() * 3))) as Mood, updatedAt: STAMP, dirty: 0 as const });
@@ -83,6 +95,17 @@ export async function seedDemo(today: Day = todayIn()) {
         const quality: MealQuality = r < 0.65 ? "healthy" : r < 0.9 ? "ok" : "bad";
         meals.push({ key: mealKey(day, slot), day, slot, quality, updatedAt: STAMP, dirty: 0 as const });
       });
+    }
+    // Energy, a gratitude line, tea and coffee, journal notes and weekly tape measures.
+    entry("energy", day, { level: Math.min(5, 2 + Math.floor(rand() * 4)) }, `energy-${day}`);
+    if (!isToday && rand() < 0.7) entry("gratitude", day, { text: DEMO_GRATITUDE[Math.floor(rand() * DEMO_GRATITUDE.length)] }, `gratitude-${day}`);
+    const cups = isToday ? 1 : Math.floor(rand() * 3) + 1;
+    for (let c = 0; c < cups; c++) entry("drink", day, { type: c === 0 ? "coffee" : rand() < 0.7 ? "tea" : "coffee" });
+    if (!isToday && rand() < 0.35) entry("journal", day, { mood: 4, tags: [], text: DEMO_GRATITUDE[Math.floor(rand() * DEMO_GRATITUDE.length)] });
+    if (i % 7 === 0) {
+      const k = i / 7;
+      const r1 = (n: number) => Math.round(n * 10) / 10;
+      entry("measure", day, { chest: r1(108 - k * 0.6), shoulders: r1(121 - k * 0.2), hips: r1(109 - k * 0.7), arm: r1(35 + k * 0.1), thigh: r1(62 - k * 0.3), neck: r1(41.5 - k * 0.1) }, `measure-${day}`);
     }
     // Gym on Sunday, Tuesday and Thursday, sometimes skipped.
     if ([0, 2, 4].includes(weekday(day)) && !isToday && rand() < 0.85) {
@@ -106,6 +129,8 @@ export async function seedDemo(today: Day = todayIn()) {
     }
   }
 
+  entry("letter", addDays(start, 3), { text: "To the morning of the wedding: you did it, one day at a time." }, "d-letter-1");
+  await db.entries.bulkPut(entries);
   await db.transaction("rw", [db.settings, db.habits, db.habitLogs, db.water, db.weights, db.waists, db.moods, db.sleep, db.meals, db.machines, db.sets], async () => {
     const s = await db.settings.get("me");
     if (s) await db.settings.put({ ...s, journeyStart: start, startWeightKg: 96.4, goalWeightKg: 86, heightCm: 178, waterGoal: 8, gymDays: "024", workoutGoalDays: 3, supplementsEnabled: true });
