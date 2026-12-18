@@ -1,8 +1,16 @@
-import { importWatchSet, logWeight, SEED_IDS, setSleep, tickIfUntouched } from "./actions";
-import type { Day } from "./dates";
+import { addStand, getSettings, importWatchSet, logWeight, SEED_IDS, setSleep, tickIfUntouched } from "./actions";
+import { bedtimeFor } from "./care";
+import { challengeFor, ticked } from "./challenge";
+import { daysBetween, type Day } from "./dates";
 import { db } from "./db";
+import { getPrefs, putEntry } from "./entries";
 import {
+  inBedOnTime,
   mayWrite,
+  nights,
+  standHoursByDay,
+  walkDaysAnyTime,
+  wokeOnTime,
   restingByDay,
   sleepByDay,
   stepsByDay,
@@ -31,7 +39,16 @@ export interface ImportResult {
   workouts: number;
   walks: number;
   weights: number;
+  /** Habits and challenge days the watch settled for you (wake-up, bedtime, walks). */
+  ticks: number;
 }
+
+/** Habits the watch can settle, by what they're called. */
+export const WALK_HABIT = /\bwalk|\bsteps\b|مشي|مشية|خطوات/i;
+export const WAKE_HABIT = /\bwak(e|ing)\b|\bget up\b|\bup by\b|الگعدة|اگعد|اصحى|الصحيان/i;
+export const BEDTIME_HABIT = /\b(in|to) bed\b|bedtime|\bsleep by\b|\basleep by\b|lights out|بالفراش|انام|وقت النوم/i;
+const NOT_BEDTIME = /phone|screen|موبايل|تلفون|شاشة/i;
+const MIDNIGHT = /midnight|نص الليل|12 ?am/i;
 
 const dayKey = (day: Day) => `health:day:${day}`;
 
@@ -55,7 +72,7 @@ async function remember(day: Day, patch: Imported) {
  * anything you typed, changed or cleared stays as you left it.
  */
 export async function applyHealth(batch: HealthBatch, ctx: { tz: string; today: Day }): Promise<ImportResult> {
-  const result: ImportResult = { sleepDays: 0, workouts: 0, walks: 0, weights: 0 };
+  const result: ImportResult = { sleepDays: 0, workouts: 0, walks: 0, weights: 0, ticks: 0 };
   const notFuture = (day: Day) => day <= ctx.today;
 
   for (const [day, hours] of sleepByDay(batch.sleep, ctx.tz)) {
@@ -105,6 +122,72 @@ export async function applyHealth(batch: HealthBatch, ctx: { tz: string; today: 
       if (await tickIfUntouched(walk.id, day)) result.walks++;
       await remember(day, { walk: true });
     }
+  }
+
+  // Stand-ups: hours with movement in them fill the counter. Taps you add on top stay;
+  // if you took some off, the watch only puts them back when it sees a new hour.
+  for (const [day, n] of standHoursByDay(batch.hourlySteps, ctx.tz)) {
+    if (!notFuture(day)) continue;
+    const prev = (await readImported(day)).standHours ?? 0;
+    if (n > prev) {
+      const cur = (await db.stands.get(day))?.count ?? 0;
+      if (n > cur) await addStand(day, n - cur);
+    }
+    await remember(day, { standHours: n });
+  }
+
+  const night = nights(batch.sleep, ctx.tz).filter((x) => notFuture(x.wakeDay));
+  for (const x of night) await remember(x.wakeDay, { wake: x.wake, ...(x.deep != null ? { deep: x.deep } : {}) });
+
+  const prefs = await getPrefs();
+  const settings = await getSettings();
+  const bedFor = (day: Day) => bedtimeFor(prefs, daysBetween(day, settings.weddingDate));
+  const tick = async (habitId: string, day: Day, start: Day) => {
+    if (!notFuture(day) || day < start) return;
+    if (await tickIfUntouched(habitId, day)) result.ticks++;
+  };
+
+  // Your own wake-up, bedtime and walking habits, by name. A tick you took off stays off.
+  const habits = (await db.habits.toArray()).filter((h) => !h.archived && h.kind !== "supplement" && h.id !== SEED_IDS.walk);
+  for (const h of habits) {
+    if (WAKE_HABIT.test(h.name)) {
+      const target = h.remindAt || prefs.wake;
+      for (const x of night) if (wokeOnTime(x.wake, target, 30) || (x.wake < target && x.wake >= "04:00")) await tick(h.id, x.wakeDay, h.startDay);
+    } else if (BEDTIME_HABIT.test(h.name) && !NOT_BEDTIME.test(h.name)) {
+      for (const x of night) {
+        const target = MIDNIGHT.test(h.name) ? "00:00" : h.remindAt || bedFor(x.bedDay);
+        if (inBedOnTime(x.bedMin, target, 15)) await tick(h.id, x.bedDay, h.startDay);
+      }
+    } else if (WALK_HABIT.test(h.name)) {
+      const days = h.remindAt ? walkDays(batch.workouts, batch.hourlySteps, ctx.tz, h.remindAt) : walkDaysAnyTime(batch.workouts, batch.hourlySteps, ctx.tz);
+      for (const day of days) await tick(h.id, day, h.startDay);
+    }
+  }
+
+  // The weekly challenge, when the watch can tell: same wake-up time, in bed by bedtime, a 20-minute walk.
+  const walk20 = walkDaysAnyTime(batch.workouts, batch.hourlySteps, ctx.tz, 20);
+  const candidates = new Map<Day, Set<string>>();
+  const add = (day: Day, id: string) => notFuture(day) && candidates.set(day, (candidates.get(day) ?? new Set()).add(id));
+  for (const x of night) {
+    if (wokeOnTime(x.wake, prefs.wake, 30)) add(x.wakeDay, "early");
+    if (inBedOnTime(x.bedMin, bedFor(x.bedDay), 15)) add(x.bedDay, "sleep");
+  }
+  for (const day of walk20) add(day, "walk");
+  for (const [day, ids] of candidates) {
+    const start = challengeFor(day).weekStart;
+    const id = `challenge-${start}`;
+    const entry = await db.entries.get(id);
+    const live = entry && !entry.deleted ? entry : undefined;
+    const swaps = typeof live?.data.swaps === "number" ? live.data.swaps : 0;
+    const week = challengeFor(day, swaps);
+    if (!ids.has(week.challenge.id)) continue;
+    if ((await readImported(day)).chal) continue; // ticked once; an untick stands
+    const done = ticked(live?.data.days, week.days);
+    if (!done.includes(day)) {
+      await putEntry({ id, kind: "challenge", day: start, data: { ...(live?.data ?? {}), days: [...done, day].sort(), swaps, cid: week.challenge.id } });
+      result.ticks++;
+    }
+    await remember(day, { chal: true });
   }
 
   // Steps and resting heart rate are shown, not logged: they live on this phone only.

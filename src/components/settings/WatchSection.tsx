@@ -27,6 +27,7 @@ export function summary(r: ImportResult, t: T): string {
   if (r.workouts) bits.push(plural(r.workouts, "watch.workout", "watch.workouts"));
   if (r.walks) bits.push(plural(r.walks, "watch.walk", "watch.walks"));
   if (r.weights) bits.push(plural(r.weights, "watch.weighin", "watch.weighins"));
+  if (r.ticks) bits.push(plural(r.ticks, "watch.tick", "watch.ticks"));
   return bits.length ? t("watch.added", { list: bits.join(" · ") }) : t("watch.nothingNew");
 }
 

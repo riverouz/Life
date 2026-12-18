@@ -46,6 +46,7 @@ const TONE: Record<HabitStats["status"], Tone> = {
 import { WeightSheet } from "../WeightSheet";
 import { AppUpdateCard } from "./AppUpdateCard";
 import { WatchCard } from "./WatchCard";
+import { WAKE_HABIT, WALK_HABIT } from "@/lib/healthImport";
 import { useHealth } from "@/lib/healthBridge";
 import { PlainList } from "./PlainList";
 import { MilestoneOverlay } from "./MilestoneOverlay";
@@ -295,8 +296,15 @@ export function TodayScreen() {
           part: row.time ? undefined : habitPart(h.name),
           emoji: h.emoji,
           title: displayName(h.name, lang),
-          // Only a streak of three days or more earns words under a habit.
-          sub: stats.current >= 3 ? `🔥 ${stats.current}` : null,
+          // Only a streak of three days or more earns words under a habit; the watch adds what it saw.
+          sub:
+            [
+              WAKE_HABIT.test(h.name) && watchDay?.wake ? t("watch.woke", { t: watchDay.wake }) : null,
+              WALK_HABIT.test(h.name) && watchDay?.steps ? t("watch.stepsMark", { n: watchDay.steps.toLocaleString("en") }) : null,
+              stats.current >= 3 ? `🔥 ${stats.current}` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ") || null,
           tone: row.done ? "accent" : TONE[stats.status],
           onTap: (el) => toggle(h.id, today, el),
         };
@@ -355,7 +363,10 @@ export function TodayScreen() {
           ...row,
           emoji: "🧍",
           title: t("todo.stand", { n: cfg.standGoal }),
-          sub: t("todo.standSub", { n: standCount, goal: cfg.standGoal }),
+          sub: [
+            t("todo.standSub", { n: standCount, goal: cfg.standGoal }),
+            ...(watchDay?.steps != null ? [t("watch.stepsMark", { n: watchDay.steps.toLocaleString("en") })] : []),
+          ].join(" · "),
           tone: "accent",
           onTap: (el) => addStandUp(1, el),
           counter: { onMinus: () => addStandUp(-1), canMinus: standCount > 0, minusLabel: t("stand.remove"), plusLabel: t("stand.add"), frac: standCount / cfg.standGoal },
@@ -373,7 +384,7 @@ export function TodayScreen() {
           ...row,
           emoji: mood?.emoji ?? "🙂",
           title: t("todo.mood"),
-          sub: mood ? t(MOOD_KEYS[mood.value - 1]) : null,
+          sub: [mood ? t(MOOD_KEYS[mood.value - 1]) : null, watchDay?.resting != null ? `❤️ ${watchDay.resting}` : null].filter(Boolean).join(" · ") || null,
           onTap: () => setSheet("mood"),
         };
       case "note":
@@ -503,7 +514,8 @@ export function TodayScreen() {
           );
         })()}
         <Safe name="ChallengeCard"><ChallengeCard today={today} /></Safe>
-        <Safe name="WatchCard"><WatchCard today={today} /></Safe>
+        {/* Steps live on the stand-up row; the card is only for when that row is hidden. */}
+        {!settings.showStands && <Safe name="WatchCard"><WatchCard today={today} /></Safe>}
       </div>
 
       <SleepSheet open={sheet === "sleep"} onClose={() => setSheet(null)} day={today} sleep={checkin.sleep} fromWatch={sleepFromWatch} tz={settings.timezone || DEFAULT_TZ} />

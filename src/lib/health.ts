@@ -208,6 +208,99 @@ export function weightByDay(samples: HcValue[], tz: string): Map<Day, number> {
   return out;
 }
 
+// Standing, wake-up and bedtime ------------------------------------------------------
+
+/**
+ * Samsung doesn't share its stand hours, so an hour counts as "stood up" when the
+ * watch saw a short walk in it: about a minute of steps. A desk hour stays under.
+ */
+export const STAND_STEPS_IN_AN_HOUR = 120;
+
+/** Hours per day with real movement in them. */
+export function standHoursByDay(hourly: HcValue[], tz: string): Map<Day, number> {
+  const out = new Map<Day, number>();
+  const seen = new Set<string>();
+  for (const s of hourly) {
+    if (!(s.value >= STAND_STEPS_IN_AN_HOUR)) continue;
+    const day = dayOf(s.startDate, tz);
+    const key = `${day}@${Math.floor(hourOf(s.startDate, tz))}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.set(day, (out.get(day) ?? 0) + 1);
+  }
+  return out;
+}
+
+export interface Night {
+  /** The day the night ended on (the morning you woke). */
+  wakeDay: Day;
+  /** When you woke, as "HH:MM". */
+  wake: string;
+  /** The evening the night started (a 1 AM start still belongs to the evening before). */
+  bedDay: Day;
+  /** Minutes after midnight of bedDay you fell asleep; past midnight runs over 1440. */
+  bedMin: number;
+  /** Minutes of deep sleep, when the watch tells stages apart. */
+  deep: number | null;
+}
+
+const hhmm = (x: number) => {
+  const m = Math.round(x * 60) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+};
+
+/** One entry per morning: woke at the end of the last night session, slept at the start of the first. */
+export function nights(sessions: HcSleep[], tz: string): Night[] {
+  const by = new Map<Day, HcSleep[]>();
+  for (const s of sessions) {
+    const endHour = hourOf(s.endDate, tz);
+    const long = s.value >= LONG_SLEEP_MIN;
+    if (endHour >= (long ? LONG_SLEEP_ENDS_BEFORE_HOUR : NIGHT_ENDS_BEFORE_HOUR)) continue;
+    if (s.value < 30) continue;
+    const day = dayOf(s.endDate, tz);
+    by.set(day, [...(by.get(day) ?? []), s]);
+  }
+  const out: Night[] = [];
+  for (const [wakeDay, list] of by) {
+    const first = list.reduce((a, b) => (Date.parse(b.startDate) < Date.parse(a.startDate) ? b : a));
+    const last = list.reduce((a, b) => (Date.parse(b.endDate) > Date.parse(a.endDate) ? b : a));
+    const startH = hourOf(first.startDate, tz);
+    const startDay = dayOf(first.startDate, tz);
+    // Fell asleep before noon: that's after midnight of the evening before.
+    const bedDay = startH < 12 ? addDays(startDay, -1) : startDay;
+    const bedMin = Math.round((startH < 12 ? startH + 24 : startH) * 60);
+    const staged = list.some((s) => s.stages?.length);
+    const deep = staged ? list.flatMap((s) => s.stages ?? []).filter((x) => x.stage === "deep").reduce((a, x) => a + x.durationMinutes, 0) : null;
+    out.push({ wakeDay, wake: hhmm(hourOf(last.endDate, tz)), bedDay, bedMin, deep });
+  }
+  return out.sort((a, b) => (a.wakeDay < b.wakeDay ? -1 : 1));
+}
+
+/** Woke within `slack` minutes either side of the target time. */
+export function wokeOnTime(wake: string, target: string, slack = 30): boolean {
+  const m = (x: string) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3, 5));
+  let d = Math.abs(m(wake) - m(target));
+  if (d > 720) d = 1440 - d;
+  return d <= slack;
+}
+
+/** Fell asleep no later than `slack` minutes after the target bedtime. */
+export function inBedOnTime(bedMin: number, target: string, slack = 15): boolean {
+  let t = Number(target.slice(0, 2)) * 60 + Number(target.slice(3, 5));
+  if (t < 12 * 60) t += 1440; // a 00:30 bedtime is after midnight
+  return bedMin <= t + slack;
+}
+
+/** Days with a proper walk at any time: a walking workout of `minMin` minutes, or an hour with a long burst of steps. */
+export function walkDaysAnyTime(workouts: HcWorkout[], hourlySteps: HcValue[], tz: string, minMin = 10): Set<Day> {
+  const days = new Set<Day>();
+  for (const w of workouts)
+    if ((w.workoutType === "walking" || w.workoutType === "hiking") && w.duration >= minMin * 60) days.add(dayOf(w.startDate, tz));
+  // Roughly 100 steps a minute: a 10-minute walk is about a thousand.
+  for (const s of hourlySteps) if (s.value >= minMin * 100) days.add(dayOf(s.startDate, tz));
+  return days;
+}
+
 // Merging with what the person typed ------------------------------------------------
 
 /** What was imported for a day last time. Kept on this phone only. */
@@ -217,6 +310,14 @@ export interface Imported {
   walk?: boolean;
   steps?: number;
   resting?: number;
+  /** Hours with movement, and what the stand counter was set to from them. */
+  standHours?: number;
+  /** "HH:MM" you woke, from the watch. */
+  wake?: string;
+  /** Deep sleep minutes for the night that ended this morning. */
+  deep?: number;
+  /** The weekly challenge was ticked from the watch (so an untick stays). */
+  chal?: boolean;
 }
 
 /**

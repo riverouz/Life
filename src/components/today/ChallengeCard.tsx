@@ -3,6 +3,7 @@
 import { challengeFor, ticked, toggleDay } from "@/lib/challenge";
 import { type Day } from "@/lib/dates";
 import { putEntry } from "@/lib/entries";
+import { useHealth } from "@/lib/healthBridge";
 import { vibrate } from "@/lib/haptics";
 import { useEntries } from "@/lib/hooks";
 import { falconReact } from "@/lib/mascot";
@@ -10,10 +11,13 @@ import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
 import { Card } from "../ui";
 
+const WATCH_TICKED = new Set(["early", "sleep", "walk"]);
+
 /** One small stretch goal a week from Saqr, ticked a day at a time. */
 export function ChallengeCard({ today }: { today: Day }) {
   const { t, lang } = useI18n();
   const saved = useEntries("challenge");
+  const health = useHealth();
   if (!saved) return null;
   const start = challengeFor(today).weekStart;
   const entry = saved.find((e) => e.id === `challenge-${start}`);
@@ -23,6 +27,8 @@ export function ChallengeCard({ today }: { today: Day }) {
   const won = done.length >= challenge.goal;
   const todayDone = done.includes(today);
   const words = challenge[lang];
+  // These three the watch can see for itself, so no tap is needed.
+  const byWatch = health.native && health.connected && WATCH_TICKED.has(challenge.id);
 
   const save = (next: Day[], nextSwaps = swaps) =>
     putEntry({ id: `challenge-${start}`, kind: "challenge", day: start, data: { days: next, swaps: nextSwaps, cid: challengeFor(today, nextSwaps).challenge.id } });
@@ -53,6 +59,7 @@ export function ChallengeCard({ today }: { today: Day }) {
           <p className="truncate text-[0.9375rem] leading-tight font-bold">{words.title}</p>
           <p className="mt-0.5 text-[0.75rem] text-ink-3 tabular" aria-label={t("chal.week")}>
             {won ? "🏆 " : ""}{t("chal.sub", { n: done.length, goal: challenge.goal })}
+            {byWatch && ` · ${t("chal.byWatch")}`}
           </p>
         </div>
         <button

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  inBedOnTime,
+  nights,
+  standHoursByDay,
+  walkDaysAnyTime,
+  wokeOnTime,
   importFrom,
   machineFor,
   mayWrite,
@@ -171,5 +176,28 @@ describe("uuidFor", () => {
     expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(await uuidFor("x")).toBe(a);
     expect(await uuidFor("y")).not.toBe(a);
+  });
+});
+
+describe("watch fills stand-ups, wake-up and bedtime", () => {
+  const TZ2 = "Asia/Baghdad";
+  it("counts hours with movement as stand-ups", () => {
+    const hour = (h: number, v: number) => ({ value: v, startDate: `2026-12-10T${String(h - 3).padStart(2, "0")}:00:00Z` });
+    const m = standHoursByDay([hour(9, 300), hour(10, 50), hour(11, 121), hour(14, 2000)], TZ2);
+    expect(m.get("2026-12-10")).toBe(3);
+  });
+  it("reads when you woke and fell asleep", () => {
+    // Asleep 00:10 to 06:55 Baghdad time.
+    const [n] = nights([{ startDate: "2026-12-09T21:10:00Z", endDate: "2026-12-10T03:55:00Z", value: 405, stages: [{ stage: "deep", durationMinutes: 70 }] }], TZ2);
+    expect(n).toMatchObject({ wakeDay: "2026-12-10", wake: "06:55", bedDay: "2026-12-09", bedMin: 1450, deep: 70 });
+    expect(inBedOnTime(n.bedMin, "00:00")).toBe(true);
+    expect(inBedOnTime(n.bedMin, "23:00")).toBe(false);
+    expect(wokeOnTime(n.wake, "07:00")).toBe(true);
+    expect(wokeOnTime("08:10", "07:00")).toBe(false);
+    expect(wokeOnTime("23:50", "00:10")).toBe(true);
+  });
+  it("finds a proper walk at any time of day", () => {
+    const d = walkDaysAnyTime([{ workoutType: "walking", duration: 1260, startDate: "2026-12-10T15:00:00Z", endDate: "2026-12-10T15:21:00Z" }], [{ value: 900, startDate: "2026-12-11T10:00:00Z" }], TZ2, 20);
+    expect([...d]).toEqual(["2026-12-10"]);
   });
 });

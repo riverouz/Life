@@ -1,6 +1,8 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
-import { addMachine, deleteSet, ensureSeed, logWeight, SEED_IDS, setSleep, toggleHabit } from "./actions";
+import { addHabit, addMachine, addStand, deleteSet, ensureSeed, logWeight, SEED_IDS, setSleep, toggleHabit } from "./actions";
+import { challengeFor } from "./challenge";
+import { addDays } from "./dates";
 import { db, logKey } from "./db";
 import { applyHealth, readImported, type HealthBatch } from "./healthImport";
 
@@ -101,5 +103,40 @@ describe("applyHealth", () => {
     expect((await db.weights.get("2026-12-09"))?.weightKg).toBe(104);
     expect((await db.weights.get("2026-12-10"))?.weightKg).toBe(103.2);
     expect(await readImported(T)).toMatchObject({ steps: 7421, resting: 62, weight: 103.2 });
+  });
+});
+
+describe("applyHealth settles items from the watch", () => {
+  it("fills the stand-up counter from hours with movement, keeping your own taps", async () => {
+    const hrs = [8, 9, 10].map((h) => ({ value: 400, startDate: `2026-12-10T${String(h - 3).padStart(2, "0")}:00:00Z` }));
+    await applyHealth(batch({ hourlySteps: hrs }), ctx);
+    expect((await db.stands.get(T))?.count).toBe(3);
+    await addStand(T, 2);
+    await applyHealth(batch({ hourlySteps: hrs }), ctx);
+    expect((await db.stands.get(T))?.count).toBe(5);
+  });
+  it("ticks wake-up and bedtime habits from your sleep, but not one you unticked", async () => {
+    const wake = await addHabit({ name: "Wake up by 7", emoji: "⏰", kind: "habit", remindAt: "07:00" }, "2026-12-01");
+    const bed = await addHabit({ name: "In bed by midnight", emoji: "🛏️", kind: "habit" }, "2026-12-01");
+    const phone = await addHabit({ name: "No phone in bed", emoji: "📵", kind: "habit" }, "2026-12-01");
+    // Asleep 23:40 Dec 9 to 06:50 Dec 10, Baghdad time.
+    const s = { startDate: "2026-12-09T20:40:00Z", endDate: "2026-12-10T03:50:00Z", value: 430 };
+    const r = await applyHealth(batch({ sleep: [s] }), ctx);
+    expect((await db.habitLogs.get(logKey(wake.id, T)))?.done).toBe(true);
+    expect((await db.habitLogs.get(logKey(bed.id, "2026-12-09")))?.done).toBe(true);
+    expect(await db.habitLogs.get(logKey(phone.id, "2026-12-09"))).toBeUndefined();
+    expect(r.ticks).toBeGreaterThanOrEqual(2);
+    await toggleHabit(wake.id, T);
+    await applyHealth(batch({ sleep: [s] }), ctx);
+    expect((await db.habitLogs.get(logKey(wake.id, T)))?.done).toBe(false);
+    expect(await readImported(T)).toMatchObject({ wake: "06:50" });
+  });
+  it("ticks the same-wake-up challenge without a tap", async () => {
+    let day = T;
+    while (challengeFor(day).challenge.id !== "early") day = addDays(day, -7);
+    const end = new Date(Date.parse(`${day}T04:05:00Z`)).toISOString(); // 07:05 Baghdad
+    await applyHealth(batch({ sleep: [night(end, 420)] }), { tz: TZ, today: day });
+    const e = await db.entries.get(`challenge-${challengeFor(day).weekStart}`);
+    expect(e?.data.days).toEqual([day]);
   });
 });
