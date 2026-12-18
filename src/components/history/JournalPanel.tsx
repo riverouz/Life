@@ -1,16 +1,17 @@
 "use client";
 
 import { useDeferredValue, useMemo, useState } from "react";
-import { formatDay, type Day } from "@/lib/dates";
-import { useEntries, useNotes } from "@/lib/hooks";
+import { formatDay } from "@/lib/dates";
+import { useEntries, useNotes, useToday } from "@/lib/hooks";
 import { countWords, MOOD_KEYS } from "@/lib/i18n";
 import { MOODS } from "@/lib/insights";
 import { JOURNAL_KIND, journalLines, searchJournal } from "@/lib/journal";
 import { useI18n } from "@/lib/useI18n";
 import { Card, Skeleton } from "../ui";
 
-/** Every journal page, newest first, with a search box. Writing happens on Today. */
-export function JournalPanel({ today, onWrite }: { today: Day; onWrite: () => void }) {
+/** Every journal page, newest first, with a search box. Read only: writing happens on Today. */
+export function JournalPanel() {
+  const today = useToday();
   const { t, lang } = useI18n();
   const entries = useEntries(JOURNAL_KIND);
   const notes = useNotes();
@@ -29,9 +30,6 @@ export function JournalPanel({ today, onWrite }: { today: Day; onWrite: () => vo
         </p>
         <p className="mt-2 font-bold">{t("jr.empty")}</p>
         <p className="mt-1 text-[0.875rem] text-ink-3">{t("jr.emptySub")}</p>
-        <button type="button" onClick={onWrite} className="press mt-4 min-h-12 rounded-2xl bg-mind-soft px-5 font-bold text-mind">
-          {t("jr.write")}
-        </button>
       </Card>
     );
   }

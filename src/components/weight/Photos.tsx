@@ -91,7 +91,12 @@ function pickPair(mine: Photo[], pick: { before?: string; after?: string } | und
   return before.day < after.day ? { before, after } : { before: after, after: before };
 }
 
-export function ProgressPhotos({ today, kgOn }: { today: Day; kgOn: (d: Day) => number | null }) {
+/**
+ * Progress photos. "view" (Journey) compares before and after and only reads;
+ * "log" (Today, under More to log) takes and deletes photos.
+ */
+export function ProgressPhotos({ today, kgOn, mode = "view" }: { today: Day; kgOn?: (d: Day) => number | null; mode?: "view" | "log" }) {
+  const log = mode === "log";
   const { t } = useI18n();
   const photos = usePhotos("progress");
   const [pose, setPose] = useState<Pose>("front");
@@ -143,17 +148,19 @@ export function ProgressPhotos({ today, kgOn }: { today: Day; kgOn: (d: Day) => 
             </button>
           ))}
         </div>
-        {pair ? (
-          <Compare key={`${pair.before.id}-${pair.after.id}`} before={pair.before} after={pair.after} kgOn={kgOn} />
+        {log ? null : pair ? (
+          <Compare key={`${pair.before.id}-${pair.after.id}`} before={pair.before} after={pair.after} kgOn={kgOn ?? (() => null)} />
         ) : (
           <div className="grid aspect-[16/10] place-items-center rounded-[22px] bg-sunken p-4 text-center">
             <p className="text-[0.875rem] leading-relaxed text-ink-2">{mine.length ? t("photo.needTwo") : t("photo.empty")}</p>
           </div>
         )}
-        <input ref={input} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
-        <Button className="btn-gold mt-3 w-full" disabled={busy} onClick={() => input.current?.click()}>
-          📷 {takenToday ? t("photo.again") : t("photo.take", { pose: t(`photo.${pose}` as Key) })}
-        </Button>
+        {log && <input ref={input} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />}
+        {log && (
+          <Button className="btn-gold w-full" disabled={busy} onClick={() => input.current?.click()}>
+            📷 {takenToday ? t("photo.again") : t("photo.take", { pose: t(`photo.${pose}` as Key) })}
+          </Button>
+        )}
         <p className={`mt-2 text-[0.7812rem] ${since != null && since >= 7 ? "font-semibold text-gold" : "text-ink-3"}`}>
           {since != null && since >= 7 ? t("photo.due", { n: since }) : t("photo.tip")}
         </p>
@@ -172,7 +179,7 @@ export function ProgressPhotos({ today, kgOn }: { today: Day; kgOn: (d: Day) => 
       </Card>
       <Sheet open={!!open} onClose={() => setOpen(null)} title={open ? formatDay(open.day, { weekday: "long", day: "numeric", month: "long" }) : ""}>
         {openUrl && <img src={openUrl} alt="" className="max-h-[55vh] w-full rounded-2xl object-contain" />}
-        {open && mine.length >= 2 && (
+        {open && !log && mine.length >= 2 && (
           <div className="mt-3 grid grid-cols-2 gap-2">
             {(["before", "after"] as const).map((side) => {
               const on = (side === "before" ? pair?.before.id : pair?.after.id) === open.id;
@@ -194,7 +201,7 @@ export function ProgressPhotos({ today, kgOn }: { today: Day; kgOn: (d: Day) => 
             })}
           </div>
         )}
-        <Button
+        {log && <Button
           variant="soft"
           className="mt-3 w-full text-rose"
           onClick={() => {
@@ -205,7 +212,7 @@ export function ProgressPhotos({ today, kgOn }: { today: Day; kgOn: (d: Day) => 
           }}
         >
           {t("photo.delete")}
-        </Button>
+        </Button>}
       </Sheet>
     </>
   );

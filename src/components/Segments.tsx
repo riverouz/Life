@@ -16,7 +16,7 @@ export function Segments<T extends string>({
 }) {
   const i = Math.max(0, items.findIndex((x) => x.id === value));
   return (
-    <div className="seg card sticky top-[calc(env(safe-area-inset-top)+8px)] z-20" role="tablist" style={{ ["--n" as string]: items.length, ["--i" as string]: i }}>
+    <div className="seg card" role="tablist" style={{ ["--n" as string]: items.length, ["--i" as string]: i }}>
       <span className="seg-pill" aria-hidden />
       {items.map((it) => (
         <button

@@ -51,6 +51,7 @@ const TONE: Record<HabitStats["status"], Tone> = {
 };
 
 import { WeightSheet } from "../WeightSheet";
+import { MoreToLog } from "./MoreToLog";
 import { AppUpdateCard } from "./AppUpdateCard";
 import { WatchCard } from "./WatchCard";
 import { WAKE_HABIT, WALK_HABIT } from "@/lib/healthImport";
@@ -653,6 +654,8 @@ export function TodayScreen() {
         {/* Steps live on the stand-up row; the card is only for when that row is hidden. */}
         {!settings.showStands && <Safe name="WatchCard"><WatchCard today={today} /></Safe>}
       </div>}
+
+      {!winding && <Safe name="MoreToLog"><MoreToLog today={today} /></Safe>}
 
       <SleepSheet open={sheet === "sleep"} onClose={() => setSheet(null)} day={today} sleep={checkin.sleep} fromWatch={sleepFromWatch} tz={settings.timezone || DEFAULT_TZ} />
       <CalmSheet open={calmOpen} onClose={() => setCalmOpen(false)} day={today} />

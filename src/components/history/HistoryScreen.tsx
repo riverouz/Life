@@ -1,8 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { toggleHabit } from "@/lib/actions";
 import type { Habit, Machine, WorkoutSet } from "@/lib/db";
 import { addDays, addMonths, formatDay, monthStart, type Day } from "@/lib/dates";
 import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useEntries, useMachines, useNotes, useSets, useSettings, useToday, useWeights } from "@/lib/hooks";
@@ -13,7 +11,7 @@ import { dayIsAway, habitStats, reachedMilestones } from "@/lib/streaks";
 import { useI18n } from "@/lib/useI18n";
 import { summarize, workoutDays } from "@/lib/workouts";
 import { Icon } from "../Icon";
-import { Card, CardTitle, PageHeader, Skeleton, vibrate } from "../ui";
+import { Card, CardTitle, PageHeader, Skeleton } from "../ui";
 import { Heatmap, type HeatLevel } from "./Heatmap";
 import { MoodHabitsCard } from "./MoodHabitsCard";
 import { FlightPath } from "./FlightPath";
@@ -34,7 +32,7 @@ import { WorkingCard } from "./WorkingCard";
 import { pace } from "@/lib/pace";
 import { withAverage } from "@/lib/weightTrend";
 
-const HIST_TABS = ["week", "month", "journal", "body", "badges"] as const;
+const HIST_TABS = ["week", "month", "reports", "body", "badges"] as const;
 
 /** Workouts aren't a daily habit, but "did I move today?" still belongs in the mood comparison. */
 const WORKOUT_ID = "__workout";
@@ -84,7 +82,6 @@ export function JourneyScreen() {
   const weightLogs = useWeights();
   const notes = useNotes();
   const journal = useEntries("journal");
-  const router = useRouter();
   const [month, setMonth] = useState<Day | null>(null);
   const [filter, setFilter] = useState<string>("all");
   const [selected, setSelected] = useState<Day | null>(null);
@@ -185,7 +182,7 @@ export function JourneyScreen() {
         items={[
           { id: "week", emoji: "📈", label: t("histTab.week") },
           { id: "month", emoji: "🗓️", label: t("histTab.month") },
-          { id: "journal", emoji: "📓", label: t("jTab.journal") },
+          { id: "reports", emoji: "🗒️", label: t("histTab.reports") },
           { id: "body", emoji: "⚖️", label: t("jTab.body") },
           { id: "badges", emoji: "🪺", label: t("jTab.badges") },
         ]}
@@ -219,25 +216,6 @@ export function JourneyScreen() {
             <StatsCard week={week} last={lastWeek} early={today < addDays(ws, 3)} workoutGoal={settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3} />
           </Safe>
           <Safe name="SleepChart"><SleepChart today={today} /></Safe>
-          <ToolList
-            title={t("tool.more")}
-            tools={[
-              { id: "report", emoji: "🗒️", title: t("report.title"), render: () => <WeeklyReport today={today} /> },
-              { id: "mind", emoji: "🧠", title: t("mind.title"), render: () => <MindCard today={today} /> },
-              { id: "drinks", emoji: "☕", title: t("drink.title"), render: () => <DrinksCard today={today} /> },
-              ...(settings.showMood
-                ? [{
-                    id: "moodHabits",
-                    emoji: "🙂",
-                    title: t("mh.title"),
-                    render: () => (
-                      <MoodHabitsCard from={chartFrom} today={today} moods={checkins.moods} levelOf={allLevelOf} describe={describeDay} lifts={lifts} />
-                    ),
-                  }]
-                : []),
-              { id: "flight", emoji: "🐱", title: t("flight.title"), render: () => <FlightPath start={settings.journeyStart} wedding={settings.weddingDate} today={today} /> },
-            ]}
-          />
           </>
         )}
         {tab === "month" && (
@@ -296,7 +274,7 @@ export function JourneyScreen() {
               selText ? null : <p className="text-ink-2">{t("hist.nothing")}</p>
             ) : (
               <>
-                {sel !== today && <p className="mb-2 text-sm text-ink-3">{t("hist.fix")}</p>}
+                {sel !== today && <p className="mb-2 text-sm text-ink-3">{t("hist.fixToday")}</p>}
                 {(checkins.moods.has(sel) || checkins.sleep.has(sel) || checkins.meals.some((m) => m.day === sel)) && (
                   <p className="mb-2 text-sm text-ink-2">{describeDay(sel, { withHabits: false, withWorkout: false })}</p>
                 )}
@@ -306,14 +284,7 @@ export function JourneyScreen() {
                     const done = daysFor(h.id).has(sel);
                     return (
                       <li key={h.id} className={`todo-row rounded-2xl${done ? " todo-row-done" : ""}`}>
-                        <button
-                          onClick={() => {
-                            vibrate();
-                            void toggleHabit(h.id, sel);
-                          }}
-                          aria-pressed={done}
-                          className="press flex min-h-14 w-full items-center gap-3 px-3 text-start"
-                        >
+                        <div className="flex min-h-14 w-full items-center gap-3 px-3 text-start" aria-label={done ? `${displayName(h.name, lang)} ✓` : undefined}>
                           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sunken text-xl" aria-hidden>
                             {h.emoji}
                           </span>
@@ -325,9 +296,9 @@ export function JourneyScreen() {
                               done ? "border-accent bg-accent text-accent-ink" : "border-line text-transparent"
                             }`}
                           >
-                            <Icon name="check" draw={done} className="size-5" />
+                            <Icon name="check" className="size-5" />
                           </span>
-                        </button>
+                        </div>
                       </li>
                     );
                   })}
@@ -340,22 +311,30 @@ export function JourneyScreen() {
           <Safe name="YearCard"><YearCard settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} /></Safe>
           </>
         )}
-        {tab === "journal" && (
-          <Safe name="JournalPanel">
-            <JournalPanel
-              today={today}
-              onWrite={() => {
-                try {
-                  sessionStorage.setItem("life-open-sheet", "note");
-                } catch {}
-                router.push("/");
-              }}
-            />
-          </Safe>
+        {tab === "reports" && (
+          <ToolList
+            tools={[
+              { id: "report", emoji: "🗒️", title: t("report.title"), render: () => <WeeklyReport today={today} /> },
+              { id: "mind", emoji: "🧠", title: t("mind.title"), render: () => <MindCard today={today} /> },
+              { id: "drinks", emoji: "☕", title: t("drink.title"), render: () => <DrinksCard today={today} /> },
+              ...(settings.showMood
+                ? [{
+                    id: "moodHabits",
+                    emoji: "🙂",
+                    title: t("mh.title"),
+                    render: () => (
+                      <MoodHabitsCard from={chartFrom} today={today} moods={checkins.moods} levelOf={allLevelOf} describe={describeDay} lifts={lifts} />
+                    ),
+                  }]
+                : []),
+              { id: "journal", emoji: "📓", title: t("rep.journal"), render: () => <JournalPanel /> },
+            ]}
+          />
         )}
         {tab === "body" && <Safe name="BodyPanel"><BodyPanel /></Safe>}
         {tab === "badges" && (
           <>
+          <Safe name="FlightPath"><FlightPath start={settings.journeyStart} wedding={settings.weddingDate} today={today} /></Safe>
           <Safe name="Nest"><Nest settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} /></Safe>
           <Card>
             <CardTitle sub={t("hist.streakNote")}>{t("hist.streaks")}</CardTitle>

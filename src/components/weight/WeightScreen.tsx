@@ -6,7 +6,6 @@ import { addDays, formatDay, type Day } from "@/lib/dates";
 import { useEntries, useSettings, useToday, useWaists, useWeights } from "@/lib/hooks";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, Skeleton } from "../ui";
-import { WeightSheet } from "../WeightSheet";
 import type { Key } from "@/lib/i18n";
 import { lostAsThing, plateau, withAverage } from "@/lib/weightTrend";
 import { Falcon } from "../mascot/Falcon";
@@ -32,7 +31,6 @@ export function BodyPanel() {
   const feasts = useEntries("feast");
   const [range, setRange] = useState<(typeof RANGES)[number]["id"]>("3m");
   const [showAll, setShowAll] = useState(false);
-  const [editing, setEditing] = useState<{ day: Day; kg: number; existing: boolean } | null>(null);
 
   if (!today || !settings || !weights || !waists) {
     return (
@@ -172,16 +170,13 @@ export function BodyPanel() {
               <ul className="space-y-2">
                 {[...all].reverse().slice(0, showAll ? undefined : 10).map((p) => (
                   <li key={p.day} className="todo-row rounded-2xl">
-                    <button
-                      onClick={() => setEditing({ day: p.day, kg: p.kg, existing: true })}
-                      className="press flex min-h-14 w-full items-center justify-between gap-3 px-3 text-start"
-                    >
+                    <div className="flex min-h-14 w-full items-center justify-between gap-3 px-3 text-start">
                       <span className="text-ink-2">{formatDay(p.day, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</span>
                       <span className="text-end">
                         <span className="figure block font-bold">{p.kg.toFixed(1)} {t("unit.kg")}</span>
                         <span className="block text-sm text-ink-3">{t("wt.avg", { n: p.avg.toFixed(1) })}</span>
                       </span>
-                    </button>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -192,18 +187,10 @@ export function BodyPanel() {
               )}
             </Card>
           )}
-          <Measurements today={today} heightCm={settings.heightCm} waists={waists ?? []} />
+          <Measurements heightCm={settings.heightCm} waists={waists ?? []} />
           <Safe name="ProgressPhotos"><ProgressPhotos today={today} kgOn={kgOn} /></Safe>
 
-      <WeightSheet
-        open={!!editing}
-        onClose={() => setEditing(null)}
-        day={editing?.day ?? today}
-        initialKg={editing?.kg ?? settings.startWeightKg}
-        initialWaist={waists.find((w) => w.day === (editing?.day ?? today))?.cm ?? null}
-        showWaist={settings.showWaist !== false}
-        canDelete={editing?.existing}
-      />
+
     </div>
   );
 }

@@ -38,7 +38,7 @@ export function WeightSheet({
   );
 }
 
-function WeightForm({
+export function WeightForm({
   day,
   initialKg,
   initialWaist,
