@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="life_bg">#07060F</color>
+    <color name="quick_bg">#161B30</color>
+    <color name="quick_btn">#1E2440</color>
+    <color name="quick_ink">#EEF0FA</color>
+    <color name="quick_ink2">#9AA0BC</color>
+    <color name="quick_accent">#8F9BFF</color>
 </resources>

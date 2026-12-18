@@ -7,4 +7,8 @@
     <string name="shortcut_water">زيد ماي</string>
     <string name="shortcut_weight">سجّل الوزن</string>
     <string name="shortcut_breathe">تنفّس</string>
+    <string name="quick_name">تسجيل سريع</string>
+    <string name="quick_description">سجّل الماي بضغطة، وافتح الوزن أو المزاج أو تسجيل المسا</string>
+    <string name="shortcut_checkin">تسجيل المسا</string>
+    <string name="reminders_channel">التذكيرات</string>
 </resources>

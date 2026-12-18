@@ -1,6 +1,14 @@
 package app.lifehabits;
 
+import android.Manifest;
 import android.content.Context;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import com.getcapacitor.JSArray;
+import org.json.JSONArray;
+import org.json.JSONException;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
@@ -32,9 +40,67 @@ public class WidgetPlugin extends Plugin {
     static void offerLaunch(Intent intent) {
         if (intent == null || intent.getAction() == null || !intent.getAction().startsWith(QUICK)) return;
         String q = intent.getAction().substring(QUICK.length()).toLowerCase(java.util.Locale.ROOT);
-        if (!q.matches("water|weight|breathe")) return;
+        if (!q.matches("water|weight|breathe|mood|checkin")) return;
         pending = q;
         if (live != null) live.notifyListeners("quick", new JSObject());
+    }
+
+    /** A quick log was queued while the app runs: tell the site to take it now. */
+    static void pokeLive() {
+        if (live != null) live.notifyListeners("quick", new JSObject());
+    }
+
+    /** Logs made from the widget or a reminder button, as a JSON list, and the queue emptied. */
+    @PluginMethod
+    public void takeQueued(PluginCall call) {
+        JSObject out = new JSObject();
+        out.put("logs", QuickStore.take(getContext()));
+        call.resolve(out);
+    }
+
+    /** The reminders for the next days, kept by the phone so they come with Life closed. */
+    @PluginMethod
+    public void schedule(PluginCall call) {
+        JSArray items = call.getArray("items");
+        if (items == null) {
+            call.reject("No items");
+            return;
+        }
+        try {
+            LifeReminders.replace(getContext(), new JSONArray(items.toString()));
+            call.resolve();
+        } catch (JSONException e) {
+            call.reject("Bad items", e);
+        }
+    }
+
+    /** Whether the phone lets Life show notifications: granted, denied or prompt. */
+    @PluginMethod
+    public void notifyState(PluginCall call) {
+        JSObject out = new JSObject();
+        out.put("state", notifyAllowed() ? "granted" : (Build.VERSION.SDK_INT >= 33 && getActivity() != null && !getActivity().shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) && askedBefore() ? "denied" : "prompt"));
+        call.resolve(out);
+    }
+
+    /** Asks once for permission to show reminders (Android 13 and newer). */
+    @PluginMethod
+    public void askNotify(PluginCall call) {
+        if (!notifyAllowed() && Build.VERSION.SDK_INT >= 33 && getActivity() != null) {
+            getContext().getSharedPreferences(LifeReminders.PREFS, Context.MODE_PRIVATE).edit().putBoolean("asked", true).apply();
+            ActivityCompat.requestPermissions(getActivity(), new String[] { Manifest.permission.POST_NOTIFICATIONS }, 4711);
+        }
+        JSObject out = new JSObject();
+        out.put("state", notifyAllowed() ? "granted" : "prompt");
+        call.resolve(out);
+    }
+
+    private boolean notifyAllowed() {
+        if (Build.VERSION.SDK_INT < 33) return true;
+        return ContextCompat.checkSelfPermission(getContext(), Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private boolean askedBefore() {
+        return getContext().getSharedPreferences(LifeReminders.PREFS, Context.MODE_PRIVATE).getBoolean("asked", false);
     }
 
     @PluginMethod
@@ -60,8 +126,16 @@ public class WidgetPlugin extends Plugin {
             e.putInt("done", Math.min(done, total));
             e.putInt("total", total);
         }
+        Integer water = call.getInt("water");
+        Integer waterGoal = call.getInt("waterGoal");
+        if (water != null && waterGoal != null && water >= 0 && waterGoal >= 0 && waterGoal <= 40) {
+            e.putString("waterDay", QuickStore.today());
+            e.putInt("water", Math.min(water, 99));
+            e.putInt("waterGoal", waterGoal);
+        }
         e.apply();
         CountdownWidget.refreshAll(getContext());
+        QuickWidget.refreshAll(getContext());
         call.resolve();
     }
 

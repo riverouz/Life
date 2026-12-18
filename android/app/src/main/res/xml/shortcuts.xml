@@ -31,4 +31,14 @@
             android:targetPackage="app.lifehabits"
             android:targetClass="app.lifehabits.MainActivity" />
     </shortcut>
+    <shortcut
+        android:shortcutId="checkin"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_breathe"
+        android:shortcutShortLabel="@string/shortcut_checkin">
+        <intent
+            android:action="app.lifehabits.QUICK_CHECKIN"
+            android:targetPackage="app.lifehabits"
+            android:targetClass="app.lifehabits.MainActivity" />
+    </shortcut>
 </shortcuts>
