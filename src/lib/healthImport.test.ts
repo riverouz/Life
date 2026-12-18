@@ -4,7 +4,7 @@ import { addHabit, addMachine, addStand, deleteSet, ensureSeed, logWeight, SEED_
 import { challengeFor } from "./challenge";
 import { addDays } from "./dates";
 import { db, logKey } from "./db";
-import { applyHealth, readImported, type HealthBatch } from "./healthImport";
+import { applyHealth, readImported, watchFat, type HealthBatch } from "./healthImport";
 
 const TZ = "Asia/Baghdad";
 const T = "2026-12-10";
@@ -138,5 +138,23 @@ describe("applyHealth settles items from the watch", () => {
     await applyHealth(batch({ sleep: [night(end, 420)] }), { tz: TZ, today: day });
     const e = await db.entries.get(`challenge-${challengeFor(day).weekStart}`);
     expect(e?.data.days).toEqual([day]);
+  });
+});
+
+describe("applyHealth keeps distance, blood oxygen and body fat", () => {
+  it("remembers them on the day and lists body fat in order", async () => {
+    await applyHealth(
+      batch({
+        distance: [{ value: 5200, startDate: "2026-12-10T05:00:00Z" }],
+        oxygen: [{ value: 96, startDate: "2026-12-10T01:00:00Z" }],
+        bodyFat: [{ value: 25.3, startDate: "2026-12-08T05:00:00Z" }, { value: 24.8, startDate: "2026-12-10T05:00:00Z" }],
+      }),
+      ctx,
+    );
+    expect(await readImported(T)).toMatchObject({ km: 5.2, spo2: 96, fat: 24.8 });
+    expect(await watchFat()).toEqual([
+      { day: "2026-12-08", pct: 25.3 },
+      { day: "2026-12-10", pct: 24.8 },
+    ]);
   });
 });

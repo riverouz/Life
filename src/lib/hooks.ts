@@ -5,7 +5,7 @@ import type { DayFacts } from "./todo";
 import { useSyncExternalStore } from "react";
 import { liveQuery } from "dexie";
 import { listSets } from "./actions";
-import { readImported } from "./healthImport";
+import { readImported, watchFat } from "./healthImport";
 import { DEFAULT_PREFS, normalizePrefs, type Prefs } from "./prefs";
 import { db, type Entry, type Habit, type MealQuality, type MealSlot, type Settings } from "./db";
 import { DEFAULT_TZ, todayIn, type Day } from "./dates";
@@ -197,6 +197,11 @@ export function useMachines() {
 /** Every live workout set, oldest first. Even years of sets are small. */
 export function useSets() {
   return useLiveQuery(listSets, []);
+}
+
+/** Body-fat readings from the watch or a smart scale, oldest first. */
+export function useWatchFat() {
+  return useLiveQuery(() => watchFat(), []);
 }
 
 /** What the watch imported for a day (steps, resting heart rate, sleep…). Android app only. */

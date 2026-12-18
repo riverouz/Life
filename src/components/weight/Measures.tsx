@@ -4,7 +4,7 @@ import { useState } from "react";
 import { formatDay, type Day } from "@/lib/dates";
 import { putEntry } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
-import { useEntries } from "@/lib/hooks";
+import { useEntries, useWatchFat } from "@/lib/hooks";
 import type { Key } from "@/lib/i18n";
 import { falconReact } from "@/lib/mascot";
 import { measureChange, MEASURES, navyBodyFat, type Measure } from "@/lib/measures";
@@ -20,6 +20,7 @@ const EMOJI: Record<Measure, string> = { chest: "🫁", shoulders: "🤵", hips:
 export function Measurements({ today, heightCm, waists }: { today: Day; heightCm: number; waists: readonly { day: Day; cm: number }[] }) {
   const { t } = useI18n();
   const rows = useEntries("measure");
+  const watch = useWatchFat();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Record<string, string>>({});
   if (!rows) return null;
@@ -28,8 +29,10 @@ export function Measurements({ today, heightCm, waists }: { today: Day; heightCm
   // Body fat from the tape: neck from here, waist from the weigh-in log.
   const neck = measureChange(logs, "neck");
   const firstNeck = neck ? neck.now - neck.delta : null;
-  const bfNow = neck && waists.length ? navyBodyFat(waists[waists.length - 1].cm, neck.now, heightCm) : null;
-  const bfFirst = firstNeck != null && waists.length ? navyBodyFat(waists[0].cm, firstNeck, heightCm) : null;
+  // A real reading (watch or smart scale) beats the tape estimate.
+  const fromWatch = Boolean(watch?.length);
+  const bfNow = fromWatch ? watch!.at(-1)!.pct : neck && waists.length ? navyBodyFat(waists[waists.length - 1].cm, neck.now, heightCm) : null;
+  const bfFirst = fromWatch ? watch![0].pct : firstNeck != null && waists.length ? navyBodyFat(waists[0].cm, firstNeck, heightCm) : null;
   const bfDelta = bfNow != null && bfFirst != null ? Math.round((bfNow - bfFirst) * 10) / 10 : 0;
   const start = () => {
     setDraft(Object.fromEntries(MEASURES.map((m) => [m, todayLog?.data[m] != null ? String(todayLog.data[m]) : ""])));
@@ -62,7 +65,10 @@ export function Measurements({ today, heightCm, waists }: { today: Day; heightCm
                   <span className="text-[0.625rem] text-ink-3">%</span>
                 </span>
               </SegRing>
-              <p className="text-[0.7812rem] font-semibold text-ink-3">{t("bf.title")}</p>
+              <div>
+                <p className="text-[0.7812rem] font-semibold text-ink-3">{t("bf.title")}</p>
+                {fromWatch && <p className="text-[0.7188rem] text-ink-3">{t("bf.fromWatch")}</p>}
+              </div>
             </div>
             {bfDelta !== 0 && (
               <span className={`rounded-full bg-card px-3 py-1 text-[0.8125rem] font-bold tabular shadow-sm ${bfDelta < 0 ? "text-accent" : "text-ink-3"}`}>
@@ -71,7 +77,7 @@ export function Measurements({ today, heightCm, waists }: { today: Day; heightCm
             )}
           </div>
         ) : (
-          !neck && waists.length > 0 && <p className="mb-2.5 text-[0.7812rem] text-ink-3">{t("bf.need")}</p>
+          !fromWatch && !neck && waists.length > 0 && <p className="mb-2.5 text-[0.7812rem] text-ink-3">{t("bf.need")}</p>
         )}
         <div className="grid grid-cols-3 gap-1.5">
           {MEASURES.map((m) => {

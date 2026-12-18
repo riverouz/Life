@@ -255,9 +255,12 @@ export function TodayScreen() {
               ? health.native && health.available !== false
                 ? t(health.connected ? "sleep.watchWaitingRow" : "sleep.watchOffer")
                 : null
-              : sleepFromWatch
-                ? t("watch.fromWatch", { h: Math.floor(checkin.sleep), m: Math.round((checkin.sleep % 1) * 60) })
-                : t("todo.hours", { n: checkin.sleep }),
+              : [
+                  sleepFromWatch
+                    ? t("watch.fromWatch", { h: Math.floor(checkin.sleep), m: Math.round((checkin.sleep % 1) * 60) })
+                    : t("todo.hours", { n: checkin.sleep }),
+                  ...(watchDay?.spo2 ? [t("watch.spo2", { n: watchDay.spo2 })] : []),
+                ].join(" · "),
           onTap: () => setSheet("sleep"),
         };
       case "weight": {
@@ -366,6 +369,7 @@ export function TodayScreen() {
           sub: [
             t("todo.standSub", { n: standCount, goal: cfg.standGoal }),
             ...(watchDay?.steps != null ? [t("watch.stepsMark", { n: watchDay.steps.toLocaleString("en") })] : []),
+            ...(watchDay?.km ? [t("watch.km", { n: watchDay.km })] : []),
           ].join(" · "),
           tone: "accent",
           onTap: (el) => addStandUp(1, el),

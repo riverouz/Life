@@ -16,6 +16,9 @@ import {
   stepsByDay,
   uuidFor,
   walkDays,
+  fatByDay,
+  kmByDay,
+  oxygenByMorning,
   watchSets,
   weightByDay,
   type HcSleep,
@@ -32,6 +35,10 @@ export interface HealthBatch {
   hourlySteps: HcValue[];
   resting: HcValue[];
   weights: HcValue[];
+  /** Android build 11 and later; missing on older installs. */
+  distance?: HcValue[];
+  oxygen?: HcValue[];
+  bodyFat?: HcValue[];
 }
 
 export interface ImportResult {
@@ -193,6 +200,24 @@ export async function applyHealth(batch: HealthBatch, ctx: { tz: string; today: 
   // Steps and resting heart rate are shown, not logged: they live on this phone only.
   for (const [day, steps] of stepsByDay(batch.dailySteps, ctx.tz)) if (notFuture(day)) await remember(day, { steps });
   for (const [day, bpm] of restingByDay(batch.resting, ctx.tz)) if (notFuture(day)) await remember(day, { resting: bpm });
+  for (const [day, km] of kmByDay(batch.distance ?? [], ctx.tz)) if (notFuture(day)) await remember(day, { km });
+  for (const [day, spo2] of oxygenByMorning(batch.oxygen ?? [], ctx.tz)) if (notFuture(day)) await remember(day, { spo2 });
+  for (const [day, fat] of fatByDay(batch.bodyFat ?? [], ctx.tz)) if (notFuture(day)) await remember(day, { fat });
 
   return result;
+}
+
+/** Body-fat readings the watch or a smart scale passed on, oldest first. This phone only. */
+export async function watchFat(): Promise<{ day: Day; pct: number }[]> {
+  const rows = await db.meta.where("key").startsWith("health:day:").toArray();
+  const out: { day: Day; pct: number }[] = [];
+  for (const r of rows) {
+    try {
+      const v = JSON.parse(r.value) as Imported;
+      if (typeof v.fat === "number") out.push({ day: r.key.slice("health:day:".length), pct: v.fat });
+    } catch {
+      // a broken row says nothing
+    }
+  }
+  return out.sort((a, b) => (a.day < b.day ? -1 : 1));
 }

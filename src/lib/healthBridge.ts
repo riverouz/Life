@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { installedAndroid } from "./appUpdate";
 import { addDays, DEFAULT_TZ, todayIn, zonedTime } from "./dates";
 import { db } from "./db";
 import { importFrom, type HcSleep, type HcValue, type HcWorkout } from "./health";
@@ -10,8 +11,16 @@ import { applyHealth, type HealthBatch, type ImportResult } from "./healthImport
 // (a Capacitor shell around the live site); in a normal browser it stays idle.
 
 type HealthApi = (typeof import("@capgo/capacitor-health"))["Health"];
-type ReadType = "sleep" | "workouts" | "steps" | "weight" | "restingHeartRate";
-const READ: ReadType[] = ["sleep", "workouts", "steps", "weight", "restingHeartRate"];
+type ReadType = "sleep" | "workouts" | "steps" | "weight" | "restingHeartRate" | "distance" | "oxygenSaturation" | "bodyFat";
+const BASE: ReadType[] = ["sleep", "workouts", "steps", "weight", "restingHeartRate"];
+/** Declared in the Android manifest from build 11 on. Asking an older build for them would fail. */
+const SINCE_11: ReadType[] = ["distance", "oxygenSaturation", "bodyFat"];
+const NEW_KINDS_BUILD = 11;
+const hasNewKinds = () => typeof navigator !== "undefined" && (installedAndroid(navigator.userAgent) ?? 0) >= NEW_KINDS_BUILD;
+/** What this install can read. */
+const readList = (): ReadType[] => (hasNewKinds() ? [...BASE, ...SINCE_11] : BASE);
+/** Set once the new kinds have been asked for, so the sheet shows only once after the update. */
+const ASKED_11_KEY = "health:asked11";
 
 const CONNECTED_KEY = "health:connected";
 const LAST_SYNC_KEY = "health:lastSync";
@@ -105,12 +114,30 @@ export async function initHealth(tz: string) {
   } catch (e) {
     set({ available: false, error: message(e) });
   }
-  if (state.connected) await syncHealth(tz);
+  if (state.connected) {
+    await askForNewKindsOnce();
+    await syncHealth(tz);
+  }
+}
+
+/**
+ * After updating to build 11, Health Connect's sheet shows once more, for distance,
+ * blood oxygen and body fat. Saying no there is fine: everything else keeps working.
+ */
+async function askForNewKindsOnce() {
+  if (!hasNewKinds() || (await db.meta.get(ASKED_11_KEY))?.value === "1") return;
+  await db.meta.put({ key: ASKED_11_KEY, value: "1" });
+  try {
+    await (await health()).h.requestAuthorization({ read: readList() });
+  } catch {
+    // Not answered or not supported: the Permissions button in Settings still works.
+  }
 }
 
 /** Permissions can change in Health Connect's own settings while Life is closed. */
 async function recheckPermissions() {
   try {
+    const READ = readList();
     const status = await (await health()).h.checkAuthorization({ read: READ });
     set({ denied: READ.filter((t) => !status.readAuthorized.includes(t)) });
   } catch {
@@ -123,7 +150,9 @@ export async function connectHealth(tz: string) {
   set({ error: null });
   try {
     const { h } = await health();
+    const READ = readList();
     const status = await h.requestAuthorization({ read: READ });
+    if (hasNewKinds()) await db.meta.put({ key: ASKED_11_KEY, value: "1" });
     const granted = READ.filter((t) => status.readAuthorized.includes(t));
     set({ denied: READ.filter((t) => !granted.includes(t)) });
     if (!granted.length) return false;
@@ -195,6 +224,18 @@ async function run(tz: string) {
         [],
       ),
     };
+    if (hasNewKinds()) {
+      batch.distance = await soft(aggregated(h, "day", startOfFrom, end, "distance"), []);
+      // Overnight readings: start from the evening before, like sleep.
+      batch.oxygen = await soft(
+        h.readSamples({ dataType: "oxygenSaturation", startDate: start, endDate: end, limit: 2000 }).then((r) => r.samples as HcValue[]),
+        [],
+      );
+      batch.bodyFat = await soft(
+        h.readSamples({ dataType: "bodyFat", startDate: startOfFrom, endDate: end, limit: 1000 }).then((r) => r.samples as HcValue[]),
+        [],
+      );
+    }
 
     const last = await applyHealth(batch, { tz, today });
     const now = new Date().toISOString();
@@ -217,8 +258,8 @@ async function readWorkouts(h: HealthApi, startDate: string, endDate: string): P
   return out;
 }
 
-async function aggregated(h: HealthApi, bucket: "day" | "hour", startDate: string, endDate: string): Promise<HcValue[]> {
-  const r = await h.queryAggregated({ dataType: "steps", startDate, endDate, bucket, aggregation: "sum" });
+async function aggregated(h: HealthApi, bucket: "day" | "hour", startDate: string, endDate: string, dataType: "steps" | "distance" = "steps"): Promise<HcValue[]> {
+  const r = await h.queryAggregated({ dataType, startDate, endDate, bucket, aggregation: "sum" });
   return r.samples.map((s) => ({ value: s.value, startDate: s.startDate, endDate: s.endDate }));
 }
 

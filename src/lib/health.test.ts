@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  fatByDay,
   inBedOnTime,
+  kmByDay,
+  oxygenByMorning,
   nights,
   standHoursByDay,
   walkDaysAnyTime,
@@ -199,5 +202,29 @@ describe("watch fills stand-ups, wake-up and bedtime", () => {
   it("finds a proper walk at any time of day", () => {
     const d = walkDaysAnyTime([{ workoutType: "walking", duration: 1260, startDate: "2026-12-10T15:00:00Z", endDate: "2026-12-10T15:21:00Z" }], [{ value: 900, startDate: "2026-12-11T10:00:00Z" }], TZ2, 20);
     expect([...d]).toEqual(["2026-12-10"]);
+  });
+});
+
+describe("distance, blood oxygen and body fat", () => {
+  const TZ3 = "Asia/Baghdad";
+  it("turns meters into km per day", () => {
+    expect(kmByDay([{ value: 4321, startDate: "2026-12-10T05:00:00Z" }], TZ3).get("2026-12-10")).toBe(4.3);
+  });
+  it("gives overnight blood oxygen to the morning, and skips daytime checks", () => {
+    const m = oxygenByMorning(
+      [
+        { value: 95, startDate: "2026-12-09T20:30:00Z" }, // 23:30, counts for Dec 10
+        { value: 97, startDate: "2026-12-10T01:00:00Z" }, // 04:00
+        { value: 99, startDate: "2026-12-10T11:00:00Z" }, // 14:00 spot check
+      ],
+      TZ3,
+    );
+    expect(m.get("2026-12-10")).toBe(96);
+    expect(m.size).toBe(1);
+  });
+  it("keeps the last body-fat reading of a day", () => {
+    const m = fatByDay([{ value: 24.44, startDate: "2026-12-10T05:00:00Z" }, { value: 24.1, startDate: "2026-12-10T06:00:00Z" }, { value: 90, startDate: "2026-12-11T06:00:00Z" }], TZ3);
+    expect(m.get("2026-12-10")).toBe(24.1);
+    expect(m.has("2026-12-11")).toBe(false);
   });
 });

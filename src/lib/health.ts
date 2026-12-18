@@ -301,6 +301,44 @@ export function walkDaysAnyTime(workouts: HcWorkout[], hourlySteps: HcValue[], t
   return days;
 }
 
+// Distance, blood oxygen, body fat (Android build 11 and later) ------------------------
+
+/** Daily distance buckets (meters) → km per day, one decimal. */
+export function kmByDay(buckets: HcValue[], tz: string): Map<Day, number> {
+  const m = stepsByDay(buckets, tz);
+  return new Map([...m].map(([d, meters]) => [d, Math.round(meters / 100) / 10]));
+}
+
+/**
+ * Average blood oxygen per night, given to the morning it ends on. Readings from the
+ * evening (after 6 PM) belong to the next morning; daytime spot checks are left out.
+ */
+export function oxygenByMorning(samples: HcValue[], tz: string): Map<Day, number> {
+  const acc = new Map<Day, { sum: number; n: number }>();
+  for (const s of samples) {
+    if (!(s.value >= 70 && s.value <= 100)) continue;
+    const h = hourOf(s.startDate, tz);
+    if (h >= 12 && h < 18) continue;
+    const day = h >= 18 ? addDays(dayOf(s.startDate, tz), 1) : dayOf(s.startDate, tz);
+    const a = acc.get(day) ?? { sum: 0, n: 0 };
+    a.sum += s.value;
+    a.n++;
+    acc.set(day, a);
+  }
+  return new Map([...acc].map(([d, a]) => [d, Math.round(a.sum / a.n)]));
+}
+
+/** The last body-fat reading of each day, as a percent to 0.1. */
+export function fatByDay(samples: HcValue[], tz: string): Map<Day, number> {
+  const sorted = [...samples].sort((a, b) => (a.startDate < b.startDate ? -1 : 1));
+  const out = new Map<Day, number>();
+  for (const s of sorted) {
+    if (!(s.value >= 3 && s.value <= 70)) continue;
+    out.set(dayOf(s.startDate, tz), Math.round(s.value * 10) / 10);
+  }
+  return out;
+}
+
 // Merging with what the person typed ------------------------------------------------
 
 /** What was imported for a day last time. Kept on this phone only. */
@@ -318,6 +356,12 @@ export interface Imported {
   deep?: number;
   /** The weekly challenge was ticked from the watch (so an untick stays). */
   chal?: boolean;
+  /** Distance walked, km. */
+  km?: number;
+  /** Average blood oxygen overnight, percent. */
+  spo2?: number;
+  /** Body fat from a smart scale or the watch, percent. */
+  fat?: number;
 }
 
 /**
