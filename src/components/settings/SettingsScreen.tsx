@@ -415,18 +415,18 @@ function MyDayCard() {
   return (
     <Card>
       <CardTitle sub={t("myday.sub")}>{t("myday.title")}</CardTitle>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid gap-2">
         {fields.map((f) => (
           <label key={f.key} className="myday-field">
-            <span className="flex items-center gap-1.5 text-[0.75rem] font-semibold text-ink-3">
-              <Icon name={f.icon} className="size-3.5" />
+            <span className="flex items-center gap-2 text-[0.9375rem] font-semibold text-ink-2">
+              <Icon name={f.icon} className="size-4 text-ink-3" />
               {f.label}
             </span>
             <input
               type="time"
               value={prefs[f.key]}
               onChange={(e) => e.target.value && void updatePrefs({ [f.key]: e.target.value } as Partial<Prefs>)}
-              className="figure w-full bg-transparent text-[1.125rem] font-bold tabular text-ink"
+              className="figure bg-transparent text-end text-[1.0625rem] font-bold tabular text-ink"
             />
           </label>
         ))}
@@ -554,7 +554,7 @@ function ThemePicker() {
   const [pref, setPref] = useState<ThemePref | null>(null);
   const value = pref ?? initial;
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid gap-2">
       {(
         [
           { value: "system", label: t("set.auto") },

@@ -2,6 +2,7 @@
 
 import { suppPart } from "@/lib/suppTips";
 import { bedtimeFor } from "@/lib/care";
+
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { addStand, addWater, deleteSet, repeatSession, toggleHabit, updateSettings } from "@/lib/actions";
@@ -63,6 +64,9 @@ import { Safe } from "@/components/Safe";
 import { checklist, habitPart, partOf, withModes, type ChecklistConfig, type ChecklistInput, type DayFacts, type TodoBase } from "@/lib/todo";
 import { occasionOf } from "@/lib/hijri";
 import { waterBehind } from "@/lib/waterGoal";
+
+/** A habit about going to bed, placed at bedtime when it has no reminder time. */
+const BED_HABIT = /\bbed\b|bedtime|sleep by|نوم|فراش/i;
 
 /** "Good morning" becomes "Good morning, Mohammed" once a name is set. A question keeps its mark at the end. */
 function withName(greeting: string, name: string, lang: string) {
@@ -286,6 +290,8 @@ export function TodayScreen() {
         const stats = habitStats(daysFor(h.id), h.startDay, today, scheduleOf(h), away);
         return {
           ...row,
+          // A habit about going to bed sits at your bedtime on the timeline.
+          time: row.time ?? (BED_HABIT.test(h.name) ? bedtimeFor(prefs, daysBetween(today, settings.weddingDate)) : null),
           part: row.time ? undefined : habitPart(h.name),
           emoji: h.emoji,
           title: displayName(h.name, lang),
