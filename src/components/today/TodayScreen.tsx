@@ -48,11 +48,11 @@ import { useHealth } from "@/lib/healthBridge";
 import { PlainList } from "./PlainList";
 import { MilestoneOverlay } from "./MilestoneOverlay";
 import { LettersOpen } from "./LettersOpen";
-import { milestoneId } from "@/lib/journey";
+import { isFinalWeek, milestoneId } from "@/lib/journey";
 import { JournalSheet, MealsSheet, MoodSheet, SleepSheet, type TodaySheet } from "./TodaySheets";
 import { type Tone, type TodoItem } from "./TodoList";
 import { WeddingHero } from "./clean/WeddingHero";
-import { ProgressCard, TaskList, TodayTop } from "./clean/TodayCards";
+import { TaskList, TodayTop } from "./clean/TodayCards";
 import { ModeChips } from "../settings/ModesCard";
 import { NewYearCard } from "./NewYearCard";
 import { WeddingDayCard } from "./WeddingDay";
@@ -63,7 +63,6 @@ import { checklist, habitPart, partOf, withModes, type ChecklistConfig, type Che
 import { occasionOf } from "@/lib/hijri";
 import { waterBehind } from "@/lib/waterGoal";
 
-
 /** "Good morning" becomes "Good morning, Mohammed" once a name is set. A question keeps its mark at the end. */
 function withName(greeting: string, name: string, lang: string) {
   const n = name.trim();
@@ -72,7 +71,6 @@ function withName(greeting: string, name: string, lang: string) {
   const q = greeting.match(/[?؟]$/);
   return q ? `${greeting.slice(0, -1)}${sep}${n}${q[0]}` : `${greeting}${sep}${n}`;
 }
-
 
 function hourIn(tz: string) {
   return Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: tz }).format(new Date()));
@@ -290,8 +288,8 @@ export function TodayScreen() {
           part: row.time ? undefined : habitPart(h.name),
           emoji: h.emoji,
           title: displayName(h.name, lang),
-          // Only a running streak earns words under a habit.
-          sub: stats.current > 1 ? `🔥 ${stats.current}` : null,
+          // Only a streak of three days or more earns words under a habit.
+          sub: stats.current >= 3 ? `🔥 ${stats.current}` : null,
           tone: row.done ? "accent" : TONE[stats.status],
           onTap: (el) => toggle(h.id, today, el),
         };
@@ -377,7 +375,6 @@ export function TodayScreen() {
   };
   const todos = todayRows.map(decorate);
 
-
   const closed = todos.filter((i) => i.done).length;
   const occasion = occasionOf(today);
   const hour = hourIn(settings.timezone || DEFAULT_TZ);
@@ -421,12 +418,10 @@ export function TodayScreen() {
           prefs={prefs}
           today={today}
           hour={hour}
-          score={todos.length ? closed / todos.length : 0}
+          done={closed}
+          total={todos.length}
           hello={hello}
         />
-      </Safe>
-      <Safe name="ProgressCard">
-        <ProgressCard done={closed} total={todos.length} />
       </Safe>
       {welcome && <Welcome settings={settings} prefs={prefs} today={today} />}
       {/* A milestone waits for the welcome and the what's new sheet, so two overlays never stack. */}
@@ -441,12 +436,6 @@ export function TodayScreen() {
       <WidgetSync wedding={settings.weddingDate} lang={lang} done={closed} total={todos.length} falcon={prefs.falconName || undefined} />
       <ModeChips />
       {!welcome && <Safe name="WhatsNew"><WhatsNew /></Safe>}
-      <Safe name="NewYearCard"><NewYearCard today={today} wedding={settings.weddingDate} /></Safe>
-      <Safe name="RamadanCard"><RamadanCard today={today} wedding={settings.weddingDate} /></Safe>
-      <Safe name="HeavyDaysCard"><HeavyDaysCard today={today} /></Safe>
-      <Safe name="BedtimeNudge"><BedtimeNudge today={today} wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} /></Safe>
-      {daysBetween(today, settings.weddingDate) === 0 && <Safe name="WeddingDay"><WeddingDayCard tz={settings.timezone || DEFAULT_TZ} /></Safe>}
-
 
       {away(today) && settings.awayUntil && (
         <Card>
@@ -466,32 +455,36 @@ export function TodayScreen() {
       {lists.habits.length === 0 && <p className="px-1 text-[0.9375rem] text-ink-2">{t("habits.empty")}</p>}
 
       <Safe name="TaskList" fallback={<PlainList items={todos} />}>
-        <TaskList items={todos} hour={hour} />
+        <TaskList items={todos} hour={hour} showCount={daysBetween(today, settings.weddingDate) > 0 && isFinalWeek(daysBetween(today, settings.weddingDate), prefs.finalWeek)} />
       </Safe>
 
-      <Safe name="ChallengeCard"><ChallengeCard today={today} /></Safe>
-
-      {hourIn(settings.timezone || DEFAULT_TZ) >= 18 && (() => {
-        const tomorrow = addDays(today, 1);
-        const gym = gymFor(tomorrow);
-        const count = rowsFor(tomorrow, { sleep: false, weight: false, water: 0, stand: 0, meals: 0, mood: false, note: false }).length;
-        return (
-          <Safe name="TomorrowCard">
-            <TomorrowCard
-              today={today}
-              left={daysBetween(today, settings.weddingDate)}
-              gymDay={gym.plan ? gym.plan.has(weekday(tomorrow)) : null}
-              count={count}
-            />
-          </Safe>
-        );
-      })()}
-
-
-      <Safe name="BackupNudge"><BackupNudge today={today} startDay={settings.journeyStart || today} /></Safe>
-      <Safe name="AppUpdateCard"><AppUpdateCard /></Safe>
-      <Safe name="WatchCard"><WatchCard today={today} /></Safe>
-
+      {/* Only one extra note at a time sits under the list: the first one that has something to say. */}
+      <div className="one-note">
+        <Safe name="AppUpdateCard"><AppUpdateCard /></Safe>
+        {daysBetween(today, settings.weddingDate) === 0 && <Safe name="WeddingDay"><WeddingDayCard tz={settings.timezone || DEFAULT_TZ} /></Safe>}
+        <Safe name="RamadanCard"><RamadanCard today={today} wedding={settings.weddingDate} /></Safe>
+        <Safe name="NewYearCard"><NewYearCard today={today} wedding={settings.weddingDate} /></Safe>
+        <Safe name="BedtimeNudge"><BedtimeNudge today={today} wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} /></Safe>
+        <Safe name="HeavyDaysCard"><HeavyDaysCard today={today} /></Safe>
+        <Safe name="BackupNudge"><BackupNudge today={today} startDay={settings.journeyStart || today} /></Safe>
+        {hourIn(settings.timezone || DEFAULT_TZ) >= 18 && (() => {
+          const tomorrow = addDays(today, 1);
+          const gym = gymFor(tomorrow);
+          const count = rowsFor(tomorrow, { sleep: false, weight: false, water: 0, stand: 0, meals: 0, mood: false, note: false }).length;
+          return (
+            <Safe name="TomorrowCard">
+              <TomorrowCard
+                today={today}
+                left={daysBetween(today, settings.weddingDate)}
+                gymDay={gym.plan ? gym.plan.has(weekday(tomorrow)) : null}
+                count={count}
+              />
+            </Safe>
+          );
+        })()}
+        <Safe name="ChallengeCard"><ChallengeCard today={today} /></Safe>
+        <Safe name="WatchCard"><WatchCard today={today} /></Safe>
+      </div>
 
       <SleepSheet open={sheet === "sleep"} onClose={() => setSheet(null)} day={today} sleep={checkin.sleep} fromWatch={sleepFromWatch} tz={settings.timezone || DEFAULT_TZ} />
       <MoodSheet open={sheet === "mood"} onClose={() => setSheet(null)} day={today} mood={checkin.mood} />

@@ -316,11 +316,14 @@ export function Sheet({
   onClose,
   title,
   children,
+  bare = false,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
+  /** The card inside brings its own heading, so the sheet's title is for screen readers only. */
+  bare?: boolean;
 }) {
   const { t } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
@@ -360,13 +363,14 @@ export function Sheet({
         <div className="sheet-hero px-5 pt-2 pb-2">
           <div className="sheet-grab mx-auto mb-3" aria-hidden />
           <div className="flex items-center justify-between gap-3">
-            <h2 id={titleId} className="min-w-0 text-xl font-bold">{title}</h2>
+            <h2 id={titleId} className={bare ? "sr-only" : "min-w-0 text-xl font-bold"}>{title}</h2>
+            {bare && <span />}
             <button onClick={onClose} aria-label={t("close.aria")} className="press grid size-11 shrink-0 place-items-center rounded-full bg-sunken text-ink">
               <Icon name="close" />
             </button>
           </div>
         </div>
-        <div className="px-5 pt-4 pb-6">{present && children}</div>
+        <div className={bare ? "px-5 pb-6" : "px-5 pt-4 pb-6"}>{present && children}</div>
       </div>
     </dialog>
   );

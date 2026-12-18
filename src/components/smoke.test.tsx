@@ -16,6 +16,7 @@ import { DEFAULT_SETTINGS } from "@/lib/actions";
 import { DEFAULT_PREFS } from "@/lib/prefs";
 import { t as tr, type Key } from "@/lib/i18n";
 import { CARDS, PLAN_TABS } from "./care/CareScreen";
+import { ToolList } from "./ToolList";
 import { WeddingHero } from "./today/clean/WeddingHero";
 import { ProgressCard, TaskList, TodayTop } from "./today/clean/TodayCards";
 import { PaceCard } from "./history/PaceCard";
@@ -76,40 +77,40 @@ describe("cards render", () => {
       expect(hasCopy(`new.${item.key}`) && hasCopy(`new.${item.key}.sub`), item.key).toBe(true);
     }
   });
-  it("the wedding hero renders the countdown and the journey bar", () => {
+  it("the wedding hero renders the countdown and today's bar", () => {
     const html = renderToStaticMarkup(
       <WeddingHero
         settings={{ ...DEFAULT_SETTINGS, journeyStart: "2026-12-01", weddingDate: "2027-03-27", updatedAt: "", dirty: 0 }}
         prefs={DEFAULT_PREFS}
         today="2026-12-12"
         hour={14}
-        score={0.4}
+        done={2} total={5}
       />,
     );
     expect(html).toContain(">105<");
     expect(html).toContain("Wedding in");
     expect(html).toContain('data-sky="day"');
     expect(html).toContain('id="saqr"');
-    expect(html).toContain("of the way");
+    expect(html).toContain("2 of 5");
     expect(html).not.toMatch(/(hero|clean|wedding)\.[a-z]/);
   });
   it("in the final week the hero hangs lights and counts nights to the ring", () => {
     const settings = { ...DEFAULT_SETTINGS, journeyStart: "2026-12-01", weddingDate: "2027-03-27", updatedAt: "", dirty: 0 as const };
-    const html = renderToStaticMarkup(<WeddingHero settings={settings} prefs={DEFAULT_PREFS} today="2027-03-22" hour={14} score={0.4} />);
+    const html = renderToStaticMarkup(<WeddingHero settings={settings} prefs={DEFAULT_PREFS} today="2027-03-22" hour={14} done={2} total={5} />);
     expect(html).toContain('data-final="1"');
     expect(html).toContain("Final week");
     expect(html).toContain("5 nights");
     expect(html.match(/data-s="past"/g)).toHaveLength(2);
     expect(html).toContain('data-s="now"');
-    expect(html).not.toContain("of the way");
-    const off = renderToStaticMarkup(<WeddingHero settings={settings} prefs={{ ...DEFAULT_PREFS, finalWeek: "off" }} today="2027-03-22" hour={14} score={0.4} />);
+    expect(html).not.toContain("2 of 5");
+    const off = renderToStaticMarkup(<WeddingHero settings={settings} prefs={{ ...DEFAULT_PREFS, finalWeek: "off" }} today="2027-03-22" hour={14} done={2} total={5} />);
     expect(off).not.toContain("data-final");
-    const one = renderToStaticMarkup(<WeddingHero settings={settings} prefs={DEFAULT_PREFS} today="2027-03-26" hour={14} score={0.4} />);
+    const one = renderToStaticMarkup(<WeddingHero settings={settings} prefs={DEFAULT_PREFS} today="2027-03-26" hour={14} done={2} total={5} />);
     expect(one).toContain("1 night<");
   });
   it("on the day itself the hero shows a word, not a number", () => {
     const html = renderToStaticMarkup(
-      <WeddingHero settings={{ ...DEFAULT_SETTINGS, journeyStart: "2026-12-01", weddingDate: "2027-03-27", updatedAt: "", dirty: 0 }} prefs={DEFAULT_PREFS} today="2027-03-27" hour={22} score={1} />,
+      <WeddingHero settings={{ ...DEFAULT_SETTINGS, journeyStart: "2026-12-01", weddingDate: "2027-03-27", updatedAt: "", dirty: 0 }} prefs={DEFAULT_PREFS} today="2027-03-27" hour={22} done={5} total={5} />,
     );
     expect(html).toContain('data-sky="night"');
     expect(html).toContain("wh-word");
@@ -135,6 +136,33 @@ describe("cards render", () => {
     expect(html).toContain("task-fold");
     expect(html).not.toContain(">Sleep<");
     expect(html).not.toMatch(/clean\.[a-z]/);
+  });
+  it("two or more supplements share one row of chips", () => {
+    const html = renderToStaticMarkup(
+      <TaskList
+        items={[
+          { key: "h1", kind: "habit", done: false, emoji: "📖", title: "Read", onTap: () => {} },
+          { key: "s1", kind: "supp", done: true, emoji: "💪", title: "Creatine", onTap: () => {} },
+          { key: "s2", kind: "supp", done: false, emoji: "🌙", title: "Magnesium", onTap: () => {} },
+        ]}
+        hour={9}
+      />,
+    );
+    expect(html).toContain("Supplements");
+    expect(html).toContain("1 of 2");
+    expect(html.match(/class="supp-chip/g)).toHaveLength(2);
+    expect(html).toContain('aria-checked="true"');
+  });
+  it("Plan folds Food, Calm and Wedding into rows with names in both languages", () => {
+    for (const tab of ["food", "calm", "wedding"] as const) {
+      for (const c of CARDS[tab]) {
+        expect(c.title, c.id).toBeTruthy();
+        for (const lang of ["en", "ar"] as const) expect(tr(lang, c.title!), c.id).not.toBe(c.title);
+      }
+    }
+    const html = renderToStaticMarkup(<ToolList tools={[{ id: "a", emoji: "🫧", title: "Breathe", render: () => null }]} />);
+    expect(html).toContain("tool-row");
+    expect(html).toContain("Breathe");
   });
   it("the wedding pace card renders a verdict, the weight line and both bars", () => {
     const html = renderToStaticMarkup(

@@ -207,34 +207,24 @@ export function DaySetup() {
           </Card>
           <Card>
             <CardTitle>{t("set.shows")}</CardTitle>
-            <div className="grid grid-cols-2 gap-2">
-              {(
-                [
-                  { emoji: "😊", label: t("set.mood"), on: settings.showMood, set: (v: boolean) => updateSettings({ showMood: v }) },
-                  { emoji: "😴", label: t("set.sleep"), on: settings.showSleep, set: (v: boolean) => updateSettings({ showSleep: v }) },
-                  { emoji: "🥗", label: t("set.meals"), on: settings.showMeals, set: (v: boolean) => updateSettings({ showMeals: v }) },
-                  { emoji: "📓", label: t("set.note"), on: settings.showNotes, set: (v: boolean) => updateSettings({ showNotes: v }) },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.label}
-                  type="button"
-                  aria-pressed={item.on}
-                  onClick={() => item.set(!item.on)}
-                  className={`press flex min-h-28 flex-col items-start justify-between text-start ${
-                    item.on ? "rounded-2xl bg-accent p-3 text-accent-ink shadow-[0_10px_22px_rgb(243_194_90/0.3)]" : "stat-tile"
-                  }`}
-                >
-                  <span className="text-3xl" aria-hidden>
-                    {item.emoji}
-                  </span>
-                  <span>
-                    <span className="block leading-tight font-semibold">{item.label}</span>
-                    <span className={`block text-sm ${item.on ? "opacity-80" : "text-ink-3"}`}>{item.on ? t("set.on") : t("set.off")}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
+            {(
+              [
+                { emoji: "😊", label: t("set.mood"), on: settings.showMood, set: (v: boolean) => updateSettings({ showMood: v }) },
+                { emoji: "😴", label: t("set.sleep"), on: settings.showSleep, set: (v: boolean) => updateSettings({ showSleep: v }) },
+                { emoji: "🥗", label: t("set.meals"), on: settings.showMeals, set: (v: boolean) => updateSettings({ showMeals: v }) },
+                { emoji: "📓", label: t("set.note"), on: settings.showNotes, set: (v: boolean) => updateSettings({ showNotes: v }) },
+                { emoji: "🧍", label: t("set.stood"), on: settings.showStands !== false, set: (v: boolean) => updateSettings({ showStands: v }) },
+              ] as const
+            ).map((item) => (
+              <Row key={item.label} label={`${item.emoji}  ${item.label}`}>
+                <Toggle label={item.label} checked={item.on} onChange={item.set} />
+              </Row>
+            ))}
+            {settings.showStands !== false && (
+              <Row label={t("set.enough")}>
+                <Stepper value={settings.standGoal || 8} min={1} max={30} onChange={(v) => updateSettings({ standGoal: v })} />
+              </Row>
+            )}
           </Card>
           <Card>
             <CardTitle>{t("set.water")}</CardTitle>
@@ -261,15 +251,6 @@ export function DaySetup() {
               />
             </Row>
             <WaterHint kg={latestKg ?? settings.startWeightKg} goal={settings.waterGoal} unitMl={settings.waterUnitMl} bottle={settings.waterUnit === "bottle"} />
-          </Card>
-          <Card>
-            <CardTitle>{t("set.stood")}</CardTitle>
-            <Row label={t("set.showToday")}>
-              <Toggle label={t("set.stood")} checked={settings.showStands !== false} onChange={(v) => updateSettings({ showStands: v })} />
-            </Row>
-            <Row label={t("set.enough")}>
-              <Stepper value={settings.standGoal || 8} min={1} max={30} onChange={(v) => updateSettings({ standGoal: v })} />
-            </Row>
           </Card>
           <Card>
             <CardTitle>{t("set.away")}</CardTitle>

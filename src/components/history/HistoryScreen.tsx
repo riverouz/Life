@@ -6,7 +6,7 @@ import { toggleHabit } from "@/lib/actions";
 import type { Habit, Machine, WorkoutSet } from "@/lib/db";
 import { addDays, addMonths, formatDay, monthStart, type Day } from "@/lib/dates";
 import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useEntries, useMachines, useNotes, useSets, useSettings, useToday, useWeights } from "@/lib/hooks";
-import { activeRun, moodByHabit, moodLabel, weekStartOf, weekStats } from "@/lib/insights";
+import { moodByHabit, moodLabel, weekStartOf, weekStats } from "@/lib/insights";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { displayName } from "@/lib/i18n";
 import { dayIsAway, habitStats, reachedMilestones } from "@/lib/streaks";
@@ -27,6 +27,7 @@ import { Nest, YearCard } from "./Nest";
 import { Segments, useSegDir, useSegment } from "../Segments";
 import { Safe } from "../Safe";
 import { StatsCard } from "./StatsCard";
+import { ToolList } from "../ToolList";
 import { JournalPanel } from "./JournalPanel";
 import { PaceCard } from "./PaceCard";
 import { pace } from "@/lib/pace";
@@ -175,12 +176,7 @@ export function JourneyScreen() {
 
   return (
     <div className="stage space-y-4">
-      <PageHeader title={t("nav.journey")} sub={tab === "week" ? weekRange(ws) : undefined} scene="progress"
-        figure={activeRun(new Set([...doneDays.values()].flatMap((d) => [...d])), today)}
-        unit={t("scene.run")}
-        mood="proud"
-        progress={week.habitsPossible ? week.habitsDone / week.habitsPossible : 0}
-      />
+      <PageHeader title={t("nav.journey")} sub={tab === "week" ? weekRange(ws) : undefined} />
 
       <Segments
         value={tab}
@@ -220,21 +216,26 @@ export function JourneyScreen() {
           <Safe name="StatsCard">
             <StatsCard week={week} last={lastWeek} early={today < addDays(ws, 3)} workoutGoal={settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3} />
           </Safe>
-          <Safe name="WeeklyReport"><WeeklyReport today={today} /></Safe>
           <Safe name="SleepChart"><SleepChart today={today} /></Safe>
-          <Safe name="MindCard"><MindCard today={today} /></Safe>
-          <Safe name="DrinksCard"><DrinksCard today={today} /></Safe>
-          {settings.showMood && (
-            <MoodHabitsCard
-              from={chartFrom}
-              today={today}
-              moods={checkins.moods}
-              levelOf={allLevelOf}
-              describe={describeDay}
-              lifts={lifts}
-            />
-          )}
-          <Safe name="FlightPath"><FlightPath start={settings.journeyStart} wedding={settings.weddingDate} today={today} /></Safe>
+          <ToolList
+            title={t("tool.more")}
+            tools={[
+              { id: "report", emoji: "🗒️", title: t("report.title"), render: () => <WeeklyReport today={today} /> },
+              { id: "mind", emoji: "🧠", title: t("mind.title"), render: () => <MindCard today={today} /> },
+              { id: "drinks", emoji: "☕", title: t("drink.title"), render: () => <DrinksCard today={today} /> },
+              ...(settings.showMood
+                ? [{
+                    id: "moodHabits",
+                    emoji: "🙂",
+                    title: t("mh.title"),
+                    render: () => (
+                      <MoodHabitsCard from={chartFrom} today={today} moods={checkins.moods} levelOf={allLevelOf} describe={describeDay} lifts={lifts} />
+                    ),
+                  }]
+                : []),
+              { id: "flight", emoji: "🦅", title: t("flight.title"), render: () => <FlightPath start={settings.journeyStart} wedding={settings.weddingDate} today={today} /> },
+            ]}
+          />
           </>
         )}
         {tab === "month" && (

@@ -1,14 +1,14 @@
 "use client";
 
 import { challengeFor, ticked, toggleDay } from "@/lib/challenge";
-import { formatDay, type Day } from "@/lib/dates";
+import { type Day } from "@/lib/dates";
 import { putEntry } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
 import { useEntries } from "@/lib/hooks";
 import { falconReact } from "@/lib/mascot";
 import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
-import { Card, CardTitle } from "../ui";
+import { Card } from "../ui";
 
 /** One small stretch goal a week from Saqr, ticked a day at a time. */
 export function ChallengeCard({ today }: { today: Day }) {
@@ -43,41 +43,32 @@ export function ChallengeCard({ today }: { today: Day }) {
   };
 
   return (
-    <Card className={won ? "chal-won" : ""}>
-      <CardTitle icon="🦅" tone="gold" sub={t("chal.sub", { n: done.length, goal: challenge.goal })}>
-        {t("chal.title")}
-      </CardTitle>
+    <Card className={`chal-slim${won ? " chal-won" : ""}`}>
       <div className="flex items-center gap-3">
         <span className="chal-emoji" aria-hidden>
           {challenge.emoji}
         </span>
-        <div className="min-w-0">
-          <p className="text-[1.0625rem] leading-tight font-extrabold">{words.title}</p>
-          <p className="mt-0.5 text-sm text-ink-2">{words.how}</p>
+        <div className="min-w-0 flex-1">
+          <p className="text-[0.75rem] font-semibold text-ink-3">{t("chal.title")}</p>
+          <p className="truncate text-[0.9375rem] leading-tight font-bold">{words.title}</p>
+          <p className="mt-0.5 text-[0.75rem] text-ink-3 tabular" aria-label={t("chal.week")}>
+            {won ? "🏆 " : ""}{t("chal.sub", { n: done.length, goal: challenge.goal })}
+          </p>
         </div>
-      </div>
-      <div className="mt-3 flex justify-between gap-1" role="list" aria-label={t("chal.week")}>
-        {days.map((d) => {
-          const on = done.includes(d);
-          return (
-            <span key={d} role="listitem" className={`chal-day${on ? " chal-on" : ""}${d === today ? " chal-today" : ""}`} aria-label={`${formatDay(d, { weekday: "long" })}${on ? " ✓" : ""}`}>
-              <span className="text-[0.6875rem] font-semibold opacity-75">{formatDay(d, { weekday: "narrow" })}</span>
-              <span aria-hidden>{on ? "✓" : "·"}</span>
-            </span>
-          );
-        })}
-      </div>
-      <div className="mt-3 flex items-center gap-2">
-        <button type="button" onClick={tick} className={`press min-h-12 flex-1 rounded-2xl px-4 font-bold ${todayDone ? "bg-sunken text-ink" : "bg-accent text-accent-ink"}`}>
-          {todayDone ? t("chal.undo") : t("chal.do")}
-        </button>
-        {done.length === 0 && swaps < 3 && (
-          <button type="button" onClick={() => void save([], swaps + 1)} className="press min-h-12 rounded-2xl px-4 font-semibold text-ink-2">
-            {t("chal.swap")}
+        <button
+            type="button"
+            onClick={tick}
+            aria-pressed={todayDone}
+            className={`press min-h-11 shrink-0 rounded-full px-4 text-[0.875rem] font-bold ${todayDone ? "bg-sunken text-ink-2" : "bg-accent text-accent-ink"}`}
+          >
+            {todayDone ? t("chal.undo") : t("chal.do")}
           </button>
-        )}
       </div>
-      {won && <p className="mt-2 text-sm font-semibold text-gold">{t("chal.wonSub")}</p>}
+      {done.length === 0 && swaps < 3 && (
+        <button type="button" onClick={() => void save([], swaps + 1)} className="press mt-1 ms-[3.25rem] text-[0.75rem] font-semibold text-ink-3 underline-offset-2 hover:underline">
+          {t("chal.swap")}
+        </button>
+      )}
     </Card>
   );
 }

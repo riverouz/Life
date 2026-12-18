@@ -1737,3 +1737,127 @@ html:has(.welcome) .dock { visibility: hidden; }
   .lo-seal { animation: none; }
   .lo-flap, .lo-paper { transition-duration: 0s; transition-delay: 0s; }
 }
+
+/* ---------- Simpler and calmer (Dec 18) ---------- */
+
+/* Under Today's list, only the first note with something to say shows. */
+.one-note:empty {
+  display: none;
+}
+.one-note > :not(:first-child) {
+  display: none;
+}
+
+/* Many cards folded into one list; each opens in a sheet. */
+.tool-row {
+  display: flex;
+  width: 100%;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+.tool-list li + li .tool-row {
+  border-top: 1px solid var(--line);
+}
+.tool-emoji {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--sunken);
+  font-size: 1.0625rem;
+}
+[dir="rtl"] .tool-chev {
+  transform: scaleX(-1);
+}
+.tool-body > .card,
+.tool-body > section,
+.tool-body .lift.card {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.tool-body:empty::after {
+  content: attr(data-empty);
+  display: block;
+  padding: 8px 0 16px;
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+}
+
+/* Supplements as small chips inside one row of Today's list. */
+.supp-chip {
+  display: inline-flex;
+  min-height: 2rem;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  padding: 2px 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+.supp-chip[data-on="1"] {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* The weekly challenge as one slim row. */
+.chal-slim .chal-emoji {
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1.25rem;
+}
+
+/* The garden keeps only a slow cloud drift and Saqr's breath; the rest stands still. */
+.wh-art .wh-sway,
+.wh-art .wh-twinkle,
+.wh-art .wh-bird,
+.wh-art .wh-petal,
+.wh-art .wh-fly {
+  animation: none !important;
+}
+.wh-art .wh-bird,
+.wh-art .wh-petal,
+.wh-art .wh-fly {
+  display: none;
+}
+.wh-foot[data-done="1"] {
+  color: var(--c-food);
+}
+
+/* Plan rows as one quiet list: dividers in place of a box per row, the bell only when a time is set. */
+.plan-list.space-y-2 > :not(:last-child) {
+  margin-bottom: 0;
+}
+.plan-row {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  animation: none;
+  min-height: 3.5rem;
+}
+.plan-list > li + li {
+  border-top: 1px solid var(--line);
+}
+.plan-row > button {
+  min-height: 3.5rem;
+  padding-inline: 0;
+}
+.plan-emoji {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  font-size: 1.125rem;
+}
+.plan-time-off {
+  display: none;
+}

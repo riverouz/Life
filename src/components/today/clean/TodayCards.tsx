@@ -139,6 +139,8 @@ const KIND_HUE: Record<TodoKind, string> = {
   mood: "var(--c-mood)",
   note: "var(--c-mind)",
 };
+const SUPP_GROUP = "__supps";
+
 /** Habits take turns through a calm set of colours so a long list doesn't look like one block. */
 const HABIT_HUES = ["var(--accent)", "var(--c-mind)", "var(--c-move)", "var(--c-sleep)", "var(--c-food)", "var(--c-body)"];
 
@@ -152,7 +154,7 @@ export function orderTasks<T extends { done: boolean }>(items: T[]): T[] {
  * Open rows follow the clock (morning things first in the morning, bedtime things at night);
  * finished rows fold into one "Done" line you can open.
  */
-export function TaskList({ items, hour }: { items: TodoItem[]; hour: number }) {
+export function TaskList({ items, hour, showCount = false }: { items: TodoItem[]; hour: number; showCount?: boolean }) {
   const { t } = useI18n();
   const done = items.filter((i) => i.done).length;
   // A fresh tick stays in place for a beat so you see it land, then folds away.
@@ -161,8 +163,25 @@ export function TaskList({ items, hour }: { items: TodoItem[]; hour: number }) {
   const timers = useRef<number[]>([]);
   useEffect(() => () => timers.current.forEach((x) => window.clearTimeout(x)), []);
   const shown = items.map((i) => (hold.has(i.key) ? { ...i, done: false, flash: true } : { ...i, flash: false }));
-  const open = todayOrder(shown, hour);
-  const finished = orderTasks(shown).filter((i) => i.done);
+  // Two or more supplements sit together in one row, each a small chip you tap.
+  const supps = shown.filter((i) => i.kind === "supp");
+  const grouped = supps.length >= 2;
+  const suppsDone = supps.every((i) => i.done);
+  const group = (list: (TodoItem & { flash: boolean })[], place: boolean) => {
+    if (!grouped) return list;
+    const out: (TodoItem & { flash: boolean })[] = [];
+    let placed = false;
+    for (const i of list) {
+      if (i.kind !== "supp") out.push(i);
+      else if (place && !placed) {
+        out.push({ ...i, key: SUPP_GROUP, done: suppsDone, flash: false });
+        placed = true;
+      }
+    }
+    return out;
+  };
+  const open = group(todayOrder(shown, hour), true);
+  const finished = group(orderTasks(shown).filter((i) => i.done), suppsDone);
 
   const wasAll = useRef<boolean | null>(null);
   const allDone = items.length > 0 && done === items.length;
@@ -177,11 +196,46 @@ export function TaskList({ items, hour }: { items: TodoItem[]; hour: number }) {
     <section id="todo" className="card px-4 pt-3 pb-1" aria-label={t("clean.list")}>
       <header className="flex items-baseline justify-between pb-1">
         <h2 className="text-[1.0625rem] font-bold text-ink">{t("clean.list")}</h2>
+        {showCount && items.length > 0 && <span className="text-[0.8125rem] font-semibold text-ink-3 tabular">{t("clean.of", { n: done, total: items.length })}</span>}
       </header>
       {open.length === 0 && <p className="py-4 text-[0.875rem] font-semibold text-ink-2">{t("clean.allDone")}</p>}
       {[...open, ...(openDone ? finished : [])].map((item, idx) => {
         const hue = item.kind === "habit" ? (habitHue.get(item.key) ?? HABIT_HUES[0]) : KIND_HUE[item.kind];
         const isDone = item.done || item.flash;
+        if (item.key === SUPP_GROUP) {
+          const n = supps.filter((x) => x.done).length;
+          return (
+            <div key={SUPP_GROUP} className={`task task-supps ${suppsDone ? "task-done" : ""} ${idx === open.length ? "task-first-done" : ""}`} style={{ "--hue": hue } as CSSProperties}>
+              <span className="ico ico-soft size-10 text-[1.125rem]" aria-hidden>
+                <Icon name="pill" className="size-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <span className="task-title block truncate text-[0.9375rem] font-semibold text-ink">
+                  {t("supp.title")} <span className="text-[0.75rem] font-medium text-ink-3 tabular">{t("supp.of", { n, total: supps.length })}</span>
+                </span>
+                <span className="mt-1.5 flex flex-wrap gap-1.5">
+                  {supps.map((x) => (
+                    <button
+                      key={x.key}
+                      type="button"
+                      className="supp-chip press"
+                      data-on={x.done ? "1" : "0"}
+                      role="checkbox"
+                      aria-checked={x.done}
+                      onClick={(e) => {
+                        vibrate(x.done ? "tap" : "tick");
+                        x.onTap(e.currentTarget);
+                      }}
+                    >
+                      <span aria-hidden>{x.emoji}</span>
+                      <bdi>{x.title}</bdi>
+                    </button>
+                  ))}
+                </span>
+              </div>
+            </div>
+          );
+        }
         const tap = (el: HTMLElement) => {
           vibrate(item.done ? "tap" : "tick");
           if (!item.done && !item.counter && (item.kind === "habit" || item.kind === "supp")) {

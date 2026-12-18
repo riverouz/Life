@@ -28,11 +28,11 @@ export function heroCount(left: number, unitIdx: number, today: Day, wedding: Da
  * The top of Today: an illustrated garden wedding that follows the clock, the countdown
  * in big type, Saqr on the lawn, and how far along the journey you are.
  */
-export function WeddingHero({ settings, prefs, today, hour, score, hello = null }: { settings: Settings; prefs: Prefs; today: Day; hour: number; score: number; hello?: Hello | null }) {
+export function WeddingHero({ settings, prefs, today, hour, done, total, hello = null }: { settings: Settings; prefs: Prefs; today: Day; hour: number; done: number; total: number; hello?: Hello | null }) {
   const { t, lang, dir } = useI18n();
   const left = daysBetween(today, settings.weddingDate);
-  const span = Math.max(1, daysBetween(settings.journeyStart, settings.weddingDate));
-  const pct = Math.round(Math.min(100, Math.max(0, (daysBetween(settings.journeyStart, today) / span) * 100)));
+  const score = total ? done / total : 0;
+  const complete = total > 0 && done >= total;
   const sky = heroSkyAt(hour);
   const perWeek = settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3;
   const [unitIdx, setUnitIdx] = useState(0);
@@ -196,18 +196,19 @@ export function WeddingHero({ settings, prefs, today, hour, score, hello = null 
       ) : (
       <div
         className="wh-foot"
+        data-done={complete ? "1" : undefined}
         role="progressbar"
-        aria-label={t("clean.journey")}
-        aria-valuenow={pct}
+        aria-label={t("clean.today")}
+        aria-valuenow={done}
         aria-valuemin={0}
-        aria-valuemax={100}
+        aria-valuemax={total}
       >
         <div className="mb-2 flex items-baseline justify-between gap-3">
-          <span className="text-[0.8125rem] font-semibold opacity-70">{t("clean.journey")}</span>
-          <span className="text-[0.8125rem] font-bold tabular">{t("clean.ofWay", { n: pct })}</span>
+          <span className="text-[0.8125rem] font-semibold opacity-70">{t("clean.today")}</span>
+          <span className="text-[0.8125rem] font-bold tabular">{complete ? t("clean.allDone") : t("clean.of", { n: done, total })}</span>
         </div>
-        <div className="bar" style={{ "--bar": "var(--accent-grad, var(--accent))" } as React.CSSProperties}>
-          <i style={{ "--v": String(Math.max(pct, 2) / 100) } as React.CSSProperties} />
+        <div className="bar" style={{ "--bar": complete ? "var(--c-food)" : "var(--accent-grad, var(--accent))" } as React.CSSProperties}>
+          <i style={{ "--v": String(Math.max(score, 0.02)) } as React.CSSProperties} />
         </div>
       </div>
       )}

@@ -1,0 +1,49 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { vibrate } from "@/lib/haptics";
+import { useI18n } from "@/lib/useI18n";
+import { Icon } from "./Icon";
+import { Safe } from "./Safe";
+import { Sheet } from "./ui";
+
+export type Tool = { id: string; emoji: string; title: string; render: () => ReactNode };
+
+/**
+ * Many cards folded into one quiet list: a row per card, and the card itself opens
+ * in a sheet on tap. Keeps a tab to one card's worth of space however much it holds.
+ */
+export function ToolList({ title, tools }: { title?: string; tools: Tool[] }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState<string | null>(null);
+  const current = tools.find((x) => x.id === open);
+  if (!tools.length) return null;
+  return (
+    <section className="card tool-list px-4 py-1" aria-label={title}>
+      {title && <h2 className="pt-3 pb-1 text-[0.8125rem] font-semibold text-ink-3">{title}</h2>}
+      <ul>
+        {tools.map((x) => (
+          <li key={x.id}>
+            <button
+              type="button"
+              className="tool-row press"
+              onClick={() => {
+                vibrate("tap");
+                setOpen(x.id);
+              }}
+            >
+              <span className="tool-emoji" aria-hidden>
+                {x.emoji}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-start text-[0.9375rem] font-semibold text-ink">{x.title}</span>
+              <Icon name="chevronRight" className="tool-chev size-4 text-ink-3" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Sheet open={current != null} onClose={() => setOpen(null)} title={current?.title ?? ""} bare>
+        <div className="tool-body" data-empty={t("tool.empty")}>{current && <Safe name={current.id}>{current.render()}</Safe>}</div>
+      </Sheet>
+    </section>
+  );
+}
