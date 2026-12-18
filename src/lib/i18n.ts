@@ -1811,6 +1811,7 @@ const COPY = {
   "groom.s.scent": { en: "Shower and perfume", ar: "سبح وعطر" },
   "dress.title": { en: "Dress fittings", ar: "بروفات الفستان" },
   "dress.today": { en: "Fitting is today. Wear the shoes you'll wear on the day.", ar: "البروفة اليوم. البسي نفس الحذاء اللي راح تلبسيه يوم العرس." },
+  "letter.titleBride": { en: "Letter to the bride", ar: "رسالة للعروس" },
   "bride.title": { en: "Bride routine", ar: "روتين العروس" },
   "groom.s.brows": { en: "Brows", ar: "الحواجب" },
   "groom.s.dress": { en: "Dress pick-up", ar: "استلام الفستان" },

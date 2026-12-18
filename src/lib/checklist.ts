@@ -58,14 +58,14 @@ export function cleanCheckState(raw: Record<string, unknown> | undefined): Check
 export type Row =
   | { kind: "item"; id: string; emoji: string; day: Day; done: boolean }
   | { kind: "custom"; id: string; title: string; day: Day; done: boolean }
-  | { kind: "linked"; id: string; emoji: string; from: "cut" | "fitting" | "beard"; day: Day };
+  | { kind: "linked"; id: string; emoji: string; from: "cut" | "lastCut" | "fitting" | "beard"; day: Day };
 
 /** Every row in date order. Items whose date has come stay until ticked. */
 export function checklistRows(
   wedding: Day,
   role: Role,
   state: CheckState,
-  linked: { id: string; emoji: string; from: "cut" | "fitting" | "beard"; day: Day }[],
+  linked: { id: string; emoji: string; from: "cut" | "lastCut" | "fitting" | "beard"; day: Day }[],
 ): Row[] {
   const rows: Row[] = [
     ...CHECKLIST.filter((c) => (!c.role || c.role === role) && !state.hidden.includes(c.id)).map(

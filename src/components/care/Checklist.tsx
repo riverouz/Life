@@ -28,7 +28,7 @@ export function ChecklistCard({ today, wedding }: { today: Day; wedding: Day }) 
   const role = prefs.role;
   const linked = [
     ...(role === "groom"
-      ? cutPlan(left, wedding, prefs.groomOff).map((c) => ({ id: `cut-${c.day}`, emoji: c.kind === "beard" ? "🧔" : "💈", from: c.kind === "beard" ? ("beard" as const) : ("cut" as const), day: c.day }))
+      ? cutPlan(left, wedding, prefs.groomOff).map((c) => ({ id: `cut-${c.day}`, emoji: c.kind === "beard" ? "🧔" : "💈", from: c.kind, day: c.day }))
       : []),
     ...fittingsOf(suit).filter((f) => f.day >= today).map((f) => ({ id: `fit-${f.id}`, emoji: role === "bride" ? "👗" : "🤵", from: "fitting" as const, day: f.day })),
   ];
@@ -44,7 +44,7 @@ export function ChecklistCard({ today, wedding }: { today: Day; wedding: Day }) 
   const finished = rows.filter((r) => r.kind !== "linked" && r.done);
 
   const label = (r: Row) =>
-    r.kind === "custom" ? r.title : r.kind === "item" ? t(`ck.${r.id}` as Key) : t(r.from === "fitting" ? (role === "bride" ? "ck.l.dress" : "ck.l.suit") : r.from === "beard" ? "ck.l.beard" : "ck.l.cut");
+    r.kind === "custom" ? r.title : r.kind === "item" ? t(`ck.${r.id}` as Key) : t(r.from === "fitting" ? (role === "bride" ? "ck.l.dress" : "ck.l.suit") : r.from === "beard" ? "ck.l.beard" : r.from === "lastCut" ? "cut.lastCut" : "cut.cut");
   const when = (d: Day) => {
     const n = dueIn(today, d);
     return n === 0 ? t("ck.today") : n > 0 ? t("ck.in", { n }) : t("ck.late", { n: -n });

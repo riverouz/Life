@@ -242,6 +242,7 @@ export function LetterCard({ today }: { today: Day }) {
   const { t } = useI18n();
   const settings = useSettings();
   const letters = useEntries("letter");
+  const role = usePrefs().role;
   const [draft, setDraft] = useState("");
   const [writing, setWriting] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -259,7 +260,7 @@ export function LetterCard({ today }: { today: Day }) {
   return (
     <Card className="overflow-hidden">
       <CardTitle icon="💌" tone="rose" sub={unlocked ? t("letter.open") : t("letter.sub", { n: left })}>
-        {t("letter.title")}
+        {t(role === "bride" ? "letter.titleBride" : "letter.title")}
       </CardTitle>
       {letters.length > 0 && (
         <div className="mb-3 grid grid-cols-3 gap-2">
