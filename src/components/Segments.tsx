@@ -30,8 +30,8 @@ export function Segments<T extends string>({
           }}
           className="seg-btn press"
         >
-          {/* Five tabs don't fit a phone with every icon, so only the open one keeps it. */}
-          {it.emoji && (items.length < 5 || it.id === value) && (iconFor(it.emoji) ? <Icon name={iconFor(it.emoji)!} className="size-4 shrink-0" /> : <span aria-hidden>{it.emoji}</span>)}
+          {/* Four or more tabs don't fit a phone with icons, so words alone keep every label whole. */}
+          {it.emoji && items.length < 4 && (iconFor(it.emoji) ? <Icon name={iconFor(it.emoji)!} className="size-4 shrink-0" /> : <span aria-hidden>{it.emoji}</span>)}
           {it.label}
         </button>
       ))}

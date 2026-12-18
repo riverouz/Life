@@ -15,7 +15,7 @@ function Tile({ slot, photo, onPick }: { slot: MealSlot; photo?: Photo; onPick: 
   const { t } = useI18n();
   const url = useBlobUrl(photo?.blob);
   return (
-    <button onClick={onPick} className="press relative grid aspect-square place-items-center overflow-hidden rounded-2xl border border-dashed border-line bg-sunken">
+    <button onClick={onPick} className="press relative grid aspect-square place-items-center overflow-hidden rounded-2xl bg-sunken">
       {url ? <img src={url} alt="" className="absolute inset-0 size-full object-cover" /> : <span className="text-2xl" aria-hidden>📷</span>}
       <span className={`absolute inset-x-0 bottom-0 px-1 py-1 text-center text-[0.6875rem] font-bold ${url ? "bg-black/55 text-white" : "text-ink-3"}`}>{t(SLOT_KEY[slot])}</span>
     </button>

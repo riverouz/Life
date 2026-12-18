@@ -134,13 +134,13 @@ export function GroomingCard({ today, left }: { today: Day; left: number }) {
   );
 }
 
-/** Haircuts every three weeks back from the last one, six days out, and the beard two days out. */
+/** The earlier trims that lead up to the last cut. The last cut and the beard already sit in the list above. */
 function CutPlan({ today, left, off }: { today: Day; left: number; off: readonly string[] }) {
   const { t } = useI18n();
-  const plan = cutPlan(left, addDays(today, left), off);
+  const plan = cutPlan(left, addDays(today, left), off).filter((s) => s.kind === "cut");
   if (!plan.length) return null;
   return (
-    <div className="mt-3 rounded-2xl border border-line p-3">
+    <div className="mt-3 rounded-2xl bg-sunken p-3">
       <p className="text-[0.8125rem] font-bold">💈 {t("cut.title")}</p>
       <p className="mb-2 text-[0.75rem] text-ink-3">{t("cut.note", { n: LAST_CUT })}</p>
       <ul className="space-y-1">
@@ -189,7 +189,7 @@ export function TimelineCard({ left }: { left: number }) {
         {t("tl.title")}
       </CardTitle>
       {items.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-line p-3 text-center">
+        <div className="rounded-2xl bg-sunken p-3 text-center">
           <p className="text-[0.875rem] text-ink-2">{t("tl.empty")}</p>
           <Button
             className="btn-gold mt-3 w-full"

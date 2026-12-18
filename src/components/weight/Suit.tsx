@@ -163,7 +163,7 @@ export function SuitCard({ today, wedding }: { today: Day; wedding: Day }) {
       ) : (
         <button
           type="button"
-          className="press mt-3 w-full rounded-2xl border border-dashed border-line py-2.5 text-[0.875rem] font-semibold text-ink-2"
+          className="press mt-3 w-full rounded-2xl bg-sunken py-2.5 text-[0.875rem] font-semibold text-ink-2"
           onClick={() => setDraft({ id: null, day: [addDays(today, 7), wedding].sort()[0], chest: "", waist: "" })}
         >
           + {t("suit.add")}

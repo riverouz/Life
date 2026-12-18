@@ -179,7 +179,7 @@ export function WeddingHero({ settings, prefs, today, hour, done, total, hello =
             falconReact("pet");
           }}
         >
-          <Falcon mood={react?.mood ?? base} outfit={falconOutfit(left)} size={96} hop={react?.hop ?? 0} hat={prefs.accessory} />
+          <Falcon mood={react?.mood ?? base} outfit={falconOutfit(left)} size={88} hop={react?.hop ?? 0} hat={prefs.accessory} />
         </button>
       </div>
 

@@ -380,7 +380,7 @@ function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
-      className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line font-semibold text-ink-2 press"
+      className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-sunken font-semibold text-ink-2 press"
     >
       <Icon name="plus" /> {label}
     </button>

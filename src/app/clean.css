@@ -2286,3 +2286,100 @@ button.tl-note { display: flex; width: 100%; align-items: center; gap: 6px; text
   padding: 8px 12px;
   background: var(--sunken);
 }
+
+/* ---------- Round 9 polish (Dec 18): one rhythm everywhere ---------- */
+/* Tab bar: a soft pill sits behind the tab you're on and glides to the next. */
+.dock-beam {
+  top: 8px;
+  height: 34px;
+}
+.dock-beam::before {
+  left: calc(50% - 30px);
+  right: auto;
+  width: 60px;
+  height: 34px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.dock-link {
+  position: relative;
+  z-index: 1;
+  padding-top: 13px;
+  justify-content: flex-start;
+}
+.dock-link[aria-current="page"] .dock-label {
+  font-weight: 800;
+}
+.dock-icon {
+  transition: transform 220ms var(--ease-out);
+}
+.dock-link[aria-current="page"] .dock-icon {
+  transform: translateY(-1px) scale(1.06);
+}
+.dock-link:active .dock-icon {
+  transform: scale(0.92);
+}
+
+/* Segments: equal columns, labels never clipped. */
+.seg-btn {
+  min-width: 0;
+  padding-inline: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Loading: a soft light sweeps across the shape of what's coming. */
+.skel {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--sunken);
+}
+.skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--card) 70%, transparent), transparent);
+  animation: skel 1.2s ease-in-out infinite;
+}
+[dir="rtl"] .skel::after {
+  animation-direction: reverse;
+}
+@keyframes skel {
+  to { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skel::after { animation: none; display: none; }
+}
+
+/* Empty states: a quiet panel with one line and one action, never a dashed box. */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 14px;
+  border-radius: 18px;
+  background: var(--sunken);
+  text-align: center;
+}
+
+/* Card headings: one size, one weight, one gap to the content. */
+.card .card-title {
+  letter-spacing: -0.01em;
+}
+
+/* The hero keeps room for the count and Saqr, so they never touch. */
+.wh {
+  min-height: 356px;
+}
+.wh-saqr {
+  bottom: 70px;
+}
+
+/* Today's wedding notes sit as one calm group. */
+.tl-note + .tl-note {
+  margin-top: -2px;
+}

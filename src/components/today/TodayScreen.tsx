@@ -132,10 +132,9 @@ export function TodayScreen() {
   if (!today || !settings || !lists || !doneDays || !weights || !checkin || !sets) {
     return (
       <div className="space-y-4 pt-6" aria-busy>
-        <Skeleton className="h-16 w-2/3" />
-        <Skeleton className="h-36" />
+        <Skeleton className="h-[356px] !rounded-[28px]" />
+        <Skeleton className="h-24" />
         <Skeleton className="h-52" />
-        <Skeleton className="h-40" />
       </div>
     );
   }

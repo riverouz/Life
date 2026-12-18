@@ -191,7 +191,7 @@ export function WorkoutScreen({ embedded = false }: { embedded?: boolean } = {})
             <li>
               <button
                 onClick={() => setMachineSheet({ mode: "add" })}
-                className="flex min-h-32 w-full flex-col items-center justify-center gap-1 rounded-3xl border-2 border-dashed border-line font-semibold text-ink-2 press"
+                className="flex min-h-32 w-full flex-col items-center justify-center gap-1 rounded-3xl bg-sunken font-semibold text-ink-2 press"
               >
                 <Icon name="plus" /> {t("work.add")}
               </button>
