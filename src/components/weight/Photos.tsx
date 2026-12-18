@@ -152,7 +152,7 @@ export function ProgressPhotos({ today, kgOn, mode = "view" }: { today: Day; kgO
           <Compare key={`${pair.before.id}-${pair.after.id}`} before={pair.before} after={pair.after} kgOn={kgOn ?? (() => null)} />
         ) : (
           <div className="grid aspect-[16/10] place-items-center rounded-[22px] bg-sunken p-4 text-center">
-            <p className="text-[0.875rem] leading-relaxed text-ink-2">{mine.length ? t("photo.needTwo") : t("photo.empty")}</p>
+            <p className="text-[0.875rem] leading-relaxed text-ink-2">{mine.length ? t("photo.needTwo") : t(log ? "photo.empty" : "photo.emptyView")}</p>
           </div>
         )}
         {log && <input ref={input} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />}

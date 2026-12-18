@@ -29,6 +29,7 @@ import { JourneyStoryCard } from "./JourneyStory";
 import { WorkoutScreen } from "../workout/WorkoutScreen";
 import { DaySetup } from "../settings/SettingsScreen";
 import { Segments, useSegDir, useSegment } from "../Segments";
+import { PlanSummary } from "./PlanSummary";
 
 export const PLAN_TABS = ["habits", "gym", "food", "calm", "wedding"] as const;
 type Tab = (typeof PLAN_TABS)[number];
@@ -112,6 +113,7 @@ export function PlanScreen() {
         ]}
       />
       <div key={tab} className="stage seg-panel space-y-4" data-dir={segDir}>
+        <Safe name="PlanSummary"><PlanSummary tab={tab} today={today} /></Safe>
         {FOLDED.has(tab) ? (
           <ToolList
             tools={CARDS[tab].map((c) => {

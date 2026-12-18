@@ -2513,3 +2513,20 @@ button.tl-note { display: flex; width: 100%; align-items: center; gap: 6px; text
   font-weight: 600;
   color: var(--ink-2);
 }
+
+/* Plan: a strip of what's set on this tab, two or three small numbers. */
+.plan-sum {
+  display: grid;
+  gap: 8px;
+}
+.plan-sum-tile {
+  min-width: 0;
+  padding: 12px 12px 11px;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 1px 2px rgb(21 26 51 / 0.05), 0 6px 16px -10px rgb(21 26 51 / 0.18);
+}
+[data-theme="dark"] .plan-sum-tile {
+  box-shadow: none;
+  border: 1px solid var(--line);
+}
