@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f6f7fb">
+<title>Wedding countdown</title>
+<style>
+  :root { color-scheme: light; --ink: #1c2340; --ink2: #4a5170; --ink3: #8a90a8; --bg: #f6f7fb; --card: #fff; --sunken: #f0f2f8; --accent: #4f5bd5; --gold: #b07a1e; }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --ink: #eef0fa; --ink2: #b9bed6; --ink3: #8088a8; --bg: #0c1020; --card: #161b30; --sunken: #1e2440; --accent: #8f9bff; --gold: #f0c36a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Arabic", Tahoma, sans-serif; display: flex; justify-content: center; padding: max(24px, env(safe-area-inset-top)) 16px 32px; }
+  main { width: 100%; max-width: 420px; }
+  .card { background: var(--card); border-radius: 24px; padding: 22px; box-shadow: 0 1px 2px rgb(28 35 64 / .06), 0 14px 36px -18px rgb(28 35 64 / .28); }
+  .card + .card { margin-top: 14px; }
+  .kicker { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ink3); }
+  .title { margin: 6px 0 0; font-size: 20px; font-weight: 800; }
+  .count { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; }
+  .num { font-size: 72px; line-height: .95; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .num.word { font-size: 40px; }
+  .unit { font-size: 18px; font-weight: 650; color: var(--ink2); }
+  .date { margin-top: 10px; color: var(--ink2); font-weight: 600; }
+  .bar { height: 6px; border-radius: 99px; background: var(--sunken); margin-top: 16px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+  h2 { margin: 0 0 10px; font-size: 16px; font-weight: 800; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; gap: 14px; padding: 10px 0; border-top: 1px solid var(--sunken); }
+  li:first-child { border-top: 0; }
+  time { width: 64px; flex-shrink: 0; color: var(--ink3); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .foot { margin-top: 18px; text-align: center; font-size: 13px; color: var(--ink3); }
+  .empty { color: var(--ink2); }
+  [dir="rtl"] body { font-family: "Noto Sans Arabic", Tahoma, -apple-system, sans-serif; }
+</style>
+</head>
+<body>
+<main id="app"><div class="card"><p class="empty">…</p></div></main>
+<script>
+(function () {
+  // The link carries the wedding date, an optional title and the day's plan. Nothing else.
+  var T = {
+    en: { kicker: "Wedding countdown", days: "days to go", day: "day to go", today: "Today's the day", married: "Married", plan: "The wedding day", none: "This link is missing its date.", ours: "Our wedding", foot: "Made with Life" },
+    ar: { kicker: "العد التنازلي للعرس", days: "يوم باقي", day: "يوم باقي", today: "اليوم هو اليوم", married: "تزوّجوا", plan: "يوم العرس", none: "هذا الرابط ناقصه التاريخ.", ours: "عرسنا", foot: "مسوّى بتطبيق Life" }
+  };
+  function text(s) { return document.createTextNode(s); }
+  function el(tag, cls, kids) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    (kids || []).forEach(function (k) { e.appendChild(typeof k === "string" ? text(k) : k); });
+    return e;
+  }
+  function read() {
+    var m = /#c=([A-Za-z0-9_-]+)/.exec(location.hash);
+    if (!m) return null;
+    try {
+      var b64 = m[1].replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      var bin = atob(b64), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var o = JSON.parse(new TextDecoder().decode(bytes));
+      if (!o || typeof o.d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(o.d)) return null;
+      var p = Array.isArray(o.p) ? o.p.filter(function (x) { return Array.isArray(x) && /^\d{2}:\d{2}$/.test(x[0]) && typeof x[1] === "string" && x[1].trim(); }).slice(0, 20) : [];
+      return { d: o.d, n: typeof o.n === "string" ? o.n.slice(0, 40) : "", l: o.l === "ar" ? "ar" : "en", p: p };
+    } catch (e) { return null; }
+  }
+  var c = read();
+  var lang = c ? c.l : (navigator.language || "").slice(0, 2) === "ar" ? "ar" : "en";
+  var t = T[lang];
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  var app = document.getElementById("app");
+  app.innerHTML = "";
+  if (!c) { app.appendChild(el("div", "card", [el("p", "empty", [t.none])])); return; }
+
+  var parts = c.d.split("-").map(Number);
+  var wedding = new Date(parts[0], parts[1] - 1, parts[2]);
+  var now = new Date(); now.setHours(0, 0, 0, 0);
+  var left = Math.round((wedding - now) / 86400000);
+  var dateText = wedding.toLocaleDateString(lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  document.title = left > 0 ? left + " · " + t.kicker : t.kicker;
+
+  var top = el("div", "card", [el("p", "kicker", [t.kicker]), el("p", "title", [c.n || t.ours])]);
+  if (left > 0) top.appendChild(el("div", "count", [el("span", "num", [String(left)]), el("span", "unit", [left === 1 ? t.day : t.days])]));
+  else top.appendChild(el("div", "count", [el("span", "num word", [left === 0 ? t.today : t.married])]));
+  top.appendChild(el("p", "date", [dateText]));
+  if (left > 0) {
+    var bar = el("div", "bar", [el("i")]);
+    // A gentle bar over the last 180 days.
+    bar.firstChild.style.width = Math.max(3, Math.min(100, Math.round((1 - left / 180) * 100))) + "%";
+    top.appendChild(bar);
+  }
+  app.appendChild(top);
+
+  if (c.p.length) {
+    var list = el("ol");
+    c.p.sort(function (a, b) { return a[0] < b[0] ? -1 : 1; }).forEach(function (row) {
+      list.appendChild(el("li", "", [el("time", "", [row[0]]), el("span", "", [row[1]])]));
+    });
+    app.appendChild(el("div", "card", [el("h2", "", [t.plan]), list]));
+  }
+  app.appendChild(el("p", "foot", [t.foot]));
+})();
+</script>
+</body>
+</html>

@@ -6,7 +6,7 @@ import { useEffect } from "react";
 // the widget counts the days on its own. In a browser, or in an older app without the
 // widget, this does nothing.
 
-type WidgetData = { wedding: string; lang: "en" | "ar"; done: number; total: number; falcon?: string };
+type WidgetData = { wedding: string; lang: "en" | "ar"; done: number; total: number; falcon?: string; water?: number; waterGoal?: number };
 type WidgetPlugin = { update(d: WidgetData): Promise<void> };
 
 let last = "";
@@ -27,7 +27,7 @@ export function updateWidget(d: WidgetData) {
 
 /** Renders nothing; keeps the widget in step with today's list. */
 export function WidgetSync(d: WidgetData) {
-  const { wedding, lang, done, total, falcon } = d;
-  useEffect(() => updateWidget({ wedding, lang, done, total, falcon }), [wedding, lang, done, total, falcon]);
+  const { wedding, lang, done, total, falcon, water, waterGoal } = d;
+  useEffect(() => updateWidget({ wedding, lang, done, total, falcon, water, waterGoal }), [wedding, lang, done, total, falcon, water, waterGoal]);
   return null;
 }

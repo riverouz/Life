@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { setDateLocale } from "./dates";
 import { useSettings } from "./hooks";
-import { applyLocale, getStoredLang, subscribeLang, t, type Key, type Lang } from "./i18n";
+import { applyLocale, getFem, getStoredLang, subscribeFem, subscribeLang, t, type Key, type Lang } from "./i18n";
 
 export function useI18n() {
   const settings = useSettings();
@@ -16,7 +16,8 @@ export function useI18n() {
     applyLocale(lang);
   }, [lang]);
 
-  const translate = useCallback((key: Key, vars?: Record<string, string | number>) => t(lang, key, vars), [lang]);
+  const female = useSyncExternalStore(subscribeFem, getFem, () => false);
+  const translate = useCallback((key: Key, vars?: Record<string, string | number>) => t(lang, key, vars, female), [lang, female]);
 
   return {
     lang,

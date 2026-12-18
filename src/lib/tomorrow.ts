@@ -1,6 +1,6 @@
 // The evening look ahead on Today: what tomorrow holds, in a handful of chips.
 
-import { GROOM_STEPS } from "./care";
+import { stepsFor } from "./care";
 import { MILESTONES } from "./journey";
 
 export type TomorrowItem =
@@ -24,6 +24,7 @@ export interface TomorrowInput {
   weekday: number;
   groomOff: readonly string[];
   suitTomorrow: boolean;
+  role?: "groom" | "bride";
 }
 
 /** Most important first: the wedding, a milestone, groom steps that fall due, the suit, then the routine. */
@@ -32,7 +33,7 @@ export function tomorrowItems(i: TomorrowInput): TomorrowItem[] {
   if (i.left === 0) return [{ kind: "wedding" }];
   const out: TomorrowItem[] = [];
   if ((MILESTONES as readonly number[]).includes(i.left)) out.push({ kind: "milestone", n: i.left });
-  for (const s of GROOM_STEPS) {
+  for (const s of stepsFor(i.role ?? "groom")) {
     if (s.daysBefore === i.left && !i.groomOff.includes(s.id)) out.push({ kind: "groom", id: s.id, emoji: s.emoji });
   }
   if (i.suitTomorrow) out.push({ kind: "suit" });

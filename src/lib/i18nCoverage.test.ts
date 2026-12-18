@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { countWords, hasCopy, isolateSigned, quote, t } from "./i18n";
 import { BADGES } from "./badges";
 import { PATTERNS } from "./breathe";
-import { DRINKS, GROOM_STEPS, STRETCHES } from "./care";
+import { BRIDE_STEPS, DRINKS, GROOM_STEPS, STRETCHES } from "./care";
 import { COUNT_UNITS, MILESTONES } from "./journey";
 import { MEASURES } from "./measures";
 import { ACCESSORIES } from "./prefs";
@@ -17,6 +17,7 @@ const keys: string[] = [
   ...DRINKS.map((d) => `drink.${d}`),
   ...STRETCHES.map((s) => `stretch.${s.id}`),
   ...GROOM_STEPS.map((s) => `groom.s.${s.id}`),
+  ...BRIDE_STEPS.map((s) => `groom.s.${s.id}`),
   ...COUNT_UNITS.filter((u) => u !== "days").map((u) => `hero.unit.${u}`),
   ...MILESTONES.flatMap((m) => [`ms.${m}.t`, `ms.${m}.b`]),
   ...MEASURES.map((m) => `measure.${m}`),

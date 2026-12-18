@@ -11,6 +11,7 @@ import { savePushSubscription } from "@/lib/push";
 import { standDue } from "@/lib/stand";
 import { waterBehind } from "@/lib/waterGoal";
 import { minutesOf } from "@/lib/prefs";
+import { nativeReminders, type NativeReminder } from "@/lib/nativeReminders";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { displayName, getStoredLang, t as tr } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
@@ -125,7 +126,50 @@ export function Reminders() {
     return () => window.clearInterval(id);
   }, [today, settings, prefs, t]);
 
+  // In the Android app (build 12+), the phone keeps the reminders itself, with their buttons.
+  const { lang } = useI18n();
+  useEffect(() => {
+    const p = nativePlugin();
+    if (!p || !today || !settings || !lists || !doneDays) return;
+    const habits = [...lists.habits, ...(settings.supplementsEnabled && prefs.notify.supplements ? lists.supplements : [])];
+    const items = nativeReminders({
+      today,
+      tz: settings.timezone || DEFAULT_TZ,
+      lang,
+      left: daysBetween(today, settings.weddingDate),
+      remindersOn: settings.remindersEnabled !== false,
+      habits,
+      doneDays,
+      prefs,
+      now: Date.now(),
+    });
+    const key = JSON.stringify(items);
+    if (key === lastNative) return;
+    lastNative = key;
+    void p.schedule({ items }).catch(() => {
+      lastNative = "";
+    });
+    // Ask once for permission to show them (Android 13+). Never again after a no.
+    try {
+      if (items.length && !localStorage.getItem("life-notify-asked")) {
+        localStorage.setItem("life-notify-asked", "1");
+        void p.askNotify().catch(() => {});
+      }
+    } catch {}
+  }, [today, settings, lists, doneDays, prefs, lang]);
+
   return null;
+}
+
+let lastNative = "";
+type NativePlugin = { schedule(d: { items: NativeReminder[] }): Promise<void>; askNotify(): Promise<{ state: string }> };
+function nativePlugin(): NativePlugin | null {
+  const cap = (window as unknown as {
+    Capacitor?: { isNativePlatform?: () => boolean; isPluginAvailable?: (n: string) => boolean; Plugins?: Record<string, unknown> };
+  }).Capacitor;
+  if (!cap?.isNativePlatform?.() || !cap.isPluginAvailable?.("LifeWidget")) return null;
+  const p = cap.Plugins?.LifeWidget as Partial<NativePlugin> | undefined;
+  return p?.schedule && p.askNotify ? (p as NativePlugin) : null;
 }
 
 async function armAhead(

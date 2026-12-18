@@ -19,6 +19,7 @@ export function TomorrowCard({ today, left, gymDay, count }: { today: Day; left:
     count,
     weekday: weekday(tomorrow),
     groomOff: prefs.groomOff,
+    role: prefs.role,
     suitTomorrow: (suit ?? []).some((e) => e.day === tomorrow),
   });
   if (!items.length) return null;

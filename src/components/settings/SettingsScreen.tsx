@@ -10,7 +10,7 @@ import type { Prefs } from "@/lib/prefs";
 import { suggestedLitres, unitsFor } from "@/lib/waterGoal";
 import { formatSchedule, scheduleOf } from "@/lib/schedule";
 import { DEFAULT_TZ } from "@/lib/dates";
-import { applyLocale, displayName } from "@/lib/i18n";
+import { applyLocale, displayName, setFem } from "@/lib/i18n";
 import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
 import { useI18n } from "@/lib/useI18n";
 import { Icon } from "../Icon";
@@ -30,6 +30,7 @@ const SET_TABS = ["you", "alerts", "data"] as const;
 export function SettingsScreen() {
   const { lang, t } = useI18n();
   const settings = useSettings();
+  const prefs = usePrefs();
   const lists = useHabits({ includeArchived: true });
   const [tab, setTab] = useSegment("settings", "you", SET_TABS);
   const segDir = useSegDir(tab, SET_TABS);
@@ -108,6 +109,25 @@ export function SettingsScreen() {
                   className={`press min-h-14 rounded-2xl text-lg font-bold ${lang === code ? "bg-accent text-accent-ink" : "bg-sunken"}`}
                 >
                   {code === "en" ? "English" : "العربية"}
+                </button>
+              ))}
+            </div>
+          </Card>
+          <Card>
+            <CardTitle>{t("wel.who")}</CardTitle>
+            <div className="grid grid-cols-2 gap-2">
+              {(["groom", "bride"] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  aria-pressed={prefs.role === r}
+                  onClick={() => {
+                    setFem(r === "bride");
+                    void updatePrefs({ role: r });
+                  }}
+                  className={`press min-h-14 rounded-2xl text-lg font-bold ${prefs.role === r ? "bg-accent text-accent-ink" : "bg-sunken"}`}
+                >
+                  {t(r === "bride" ? "wel.bride" : "wel.groom")}
                 </button>
               ))}
             </div>

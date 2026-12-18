@@ -177,9 +177,27 @@ export const GROOM_STEPS = [
 ] as const;
 export type GroomId = (typeof GROOM_STEPS)[number]["id"];
 
+/** The bride's countdown steps: no beard or suit, her own beauty and dress steps instead. */
+export const BRIDE_STEPS = [
+  { id: "teeth", emoji: "🦷", daysBefore: 14 },
+  { id: "skin", emoji: "🧴", daysBefore: 7 },
+  { id: "brows", emoji: "✨", daysBefore: 3 },
+  { id: "dress", emoji: "👗", daysBefore: 3 },
+  { id: "henna", emoji: "🌿", daysBefore: 2 },
+  { id: "shoes", emoji: "👠", daysBefore: 2 },
+  { id: "nails", emoji: "💅", daysBefore: 1 },
+  { id: "hair", emoji: "💇‍♀️", daysBefore: 1 },
+  { id: "scent", emoji: "🧼", daysBefore: 0 },
+] as const;
+
+/** The countdown steps for whoever keeps this phone. */
+export function stepsFor(role: "groom" | "bride"): readonly { id: string; emoji: string; daysBefore: number }[] {
+  return role === "bride" ? BRIDE_STEPS : GROOM_STEPS;
+}
+
 /** Steps whose time has come (or passed) that you haven't ticked and haven't switched off. */
-export function groomDue(left: number, done: ReadonlySet<string>, off: readonly string[]) {
-  return GROOM_STEPS.filter((s) => !off.includes(s.id) && left <= s.daysBefore && !done.has(s.id));
+export function groomDue(left: number, done: ReadonlySet<string>, off: readonly string[], role: "groom" | "bride" = "groom") {
+  return stepsFor(role).filter((s) => !off.includes(s.id) && left <= s.daysBefore && !done.has(s.id));
 }
 
 /** Minutes since local midnight in a time zone. */

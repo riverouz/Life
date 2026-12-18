@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { GROOM_STEPS } from "@/lib/care";
+import { stepsFor } from "@/lib/care";
 import { danceSummary } from "@/lib/dance";
 import { addDays, daysBetween, formatDay, type Day } from "@/lib/dates";
 import { cutPlan, LAST_CUT } from "@/lib/bigDay";
@@ -66,12 +66,13 @@ export function GroomingCard({ today, left }: { today: Day; left: number }) {
   const all = [...ROUTINE.am, ...ROUTINE.pm];
   const n = all.filter((s) => doneToday.has(s.id)).length;
   const [editing, setEditing] = useState(false);
-  const shown = editing ? GROOM_STEPS : GROOM_STEPS.filter((s) => !prefs.groomOff.includes(s.id));
+  const steps = stepsFor(prefs.role);
+  const shown = editing ? steps : steps.filter((s) => !prefs.groomOff.includes(s.id));
 
   return (
     <Card>
       <CardTitle icon="✨" tone="mind" sub={t("groom.sub", { n, total: all.length })}>
-        {t("groom.title")}
+        {t(prefs.role === "bride" ? "bride.title" : "groom.title")}
       </CardTitle>
       {(["am", "pm"] as const).map((part) => (
         <div key={part} className="mb-3 last:mb-0">
@@ -129,7 +130,7 @@ export function GroomingCard({ today, left }: { today: Day; left: number }) {
           </ul>
         </div>
       )}
-      {left >= 0 && !editing && <CutPlan today={today} left={left} off={prefs.groomOff} />}
+      {left >= 0 && !editing && prefs.role !== "bride" && <CutPlan today={today} left={left} off={prefs.groomOff} />}
     </Card>
   );
 }

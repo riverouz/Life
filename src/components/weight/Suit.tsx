@@ -4,7 +4,7 @@ import { useState, type CSSProperties } from "react";
 import { addDays, daysBetween, formatDay, type Day } from "@/lib/dates";
 import { putEntry, removeEntry } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
-import { useEntries, useSettings, useWaists, useWeights } from "@/lib/hooks";
+import { useEntries, usePrefs, useSettings, useWaists, useWeights } from "@/lib/hooks";
 import { fittingsOf, SUIT_MARGIN_KG, suitCheck, type Fitting } from "@/lib/suit";
 import { projectWeight, withAverage } from "@/lib/weightTrend";
 import { useI18n } from "@/lib/useI18n";
@@ -23,6 +23,7 @@ type Draft = { id: string | null; day: string; chest: string; waist: string };
 export function SuitCard({ today, wedding }: { today: Day; wedding: Day }) {
   const { t } = useI18n();
   const rows = useEntries("suit");
+  const prefs = usePrefs();
   const weights = useWeights();
   const waists = useWaists();
   const settings = useSettings();
@@ -100,7 +101,7 @@ export function SuitCard({ today, wedding }: { today: Day; wedding: Day }) {
           {t(check.drift.ok ? "suit.driftOk" : "suit.drift", { kg: Math.abs(check.drift.kg).toFixed(1) })}
         </p>
       )}
-      {check.next && check.next.day === today && <p className="mt-3 text-[0.875rem] leading-snug text-ink-2">{t("suit.today")}</p>}
+      {check.next && check.next.day === today && <p className="mt-3 text-[0.875rem] leading-snug text-ink-2">{t(prefs.role === "bride" ? "dress.today" : "suit.today")}</p>}
       {check.waist && Math.abs(check.waist.delta) >= 2 && (
         <p className="mt-3 text-[0.875rem] leading-snug text-ink-2">{t("suit.waist", { now: check.waist.nowCm, d: sign(check.waist.delta) })}</p>
       )}

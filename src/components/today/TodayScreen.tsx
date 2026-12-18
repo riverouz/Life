@@ -433,7 +433,7 @@ export function TodayScreen() {
   // The last stretch: a haircut day, or a big day that earns a calm minute.
   const leftNow = daysBetween(today, settings.weddingDate);
   const bigDay = bigDayOf(today, settings.weddingDate, fittingsOf(suitRows ?? []).map((f) => f.day));
-  const cut = cutToday(leftNow, settings.weddingDate, prefs.groomOff);
+  const cut = prefs.role === "bride" ? null : cutToday(leftNow, settings.weddingDate, prefs.groomOff);
   const dayNotes: TimelineNote[] = [];
   if (cut) {
     const key = cut.kind === "lastCut" ? "cut.todayLastCut" : cut.kind === "beard" ? "cut.todayBeard" : "cut.todayCut";
@@ -583,7 +583,7 @@ export function TodayScreen() {
       <DayDoneWatch done={closed} total={todos.length} today={today} />
       <DayDoneBurst quiet={prefs.quiet || winding} />
       <SaqrWatch activeToday={activeSet.has(today)} run={activeRun(activeSet, today)} complete={todos.length > 0 && closed >= todos.length} hour={hour} />
-      <WidgetSync wedding={settings.weddingDate} lang={lang} done={closed} total={todos.length} falcon={prefs.falconName || undefined} />
+      <WidgetSync wedding={settings.weddingDate} lang={lang} done={closed} total={todos.length} falcon={prefs.falconName || undefined} water={water?.count ?? 0} waterGoal={settings.waterGoal} />
       <ModeChips />
       {!welcome && <Safe name="WhatsNew"><WhatsNew /></Safe>}
 

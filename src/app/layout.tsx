@@ -7,6 +7,7 @@ import { MotionCalm } from "@/components/MotionCalm";
 import { PullToRefresh } from "@/components/PullToRefresh";
 import { NightTint } from "@/components/NightTint";
 import { QuickLaunch } from "@/components/QuickLaunch";
+import { RoleSync } from "@/components/RoleSync";
 import { Toaster } from "@/components/Toaster";
 import { UndoBar } from "@/components/UndoBar";
 import { Safe } from "@/components/Safe";
@@ -58,6 +59,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Each piece of the frame is caught on its own: one breaking can't take the whole app down. */}
         <Safe name="Boot">
           <Boot />
+        </Safe>
+        <Safe name="RoleSync">
+          <RoleSync />
         </Safe>
         <Safe name="QuickLaunch">
           <QuickLaunch />

@@ -900,7 +900,47 @@ const COPY = {
   "rem.checkinAt": { en: "At", ar: "الساعة" },
   "rem.windMode": { en: "Wind-down mode", ar: "وضع الهدوء" },
   "rem.windModeSub": { en: "An hour before bed, Today dims and shows only tonight.", ar: "قبل النوم بساعة، اليوم يخفت ويعرض بس الليلة." },
+  "shw.title": { en: "Share the countdown", ar: "شارك العد التنازلي" },
+  "shw.body": { en: "A page that opens on any phone: days left, the date and your wedding-day plan ({n} items).", ar: "صفحة تنفتح من أي تلفون: الأيام الباقية والتاريخ وخطة يوم العرس ({n} فقرات)." },
+  "shw.titlePh": { en: "Title, like Mohammed & Sara (optional)", ar: "عنوان، مثل محمد وسارة (اختياري)" },
+  "shw.btn": { en: "Share the link", ar: "شارك الرابط" },
+  "shw.private": { en: "Only made when you tap Share. No weight, sleep, mood or meals, ever.", ar: "ينسوّى بس لما تضغط شارك. بدون وزن ولا نوم ولا مزاج ولا أكل، أبداً." },
+  "shw.copied": { en: "Link copied", ar: "انتسخ الرابط" },
+  "shw.fail": { en: "Couldn't share the link", ar: "ما گدرت أشارك الرابط" },
+  "ck.title": { en: "Wedding checklist", ar: "قائمة تحضيرات العرس" },
+  "ck.progress": { en: "{n} of {total} done", ar: "{n} من {total} خلصت" },
+  "ck.today": { en: "today", ar: "اليوم" },
+  "ck.in": { en: "in {n} days", ar: "بعد {n} يوم" },
+  "ck.late": { en: "{n} days late", ar: "متأخر {n} يوم" },
+  "ck.fromGroom": { en: "from your groom routine", ar: "من روتين العريس" },
+  "ck.fromSuit": { en: "from your fittings", ar: "من البروفات" },
+  "ck.l.cut": { en: "Haircut", ar: "زيان" },
+  "ck.l.beard": { en: "Beard shape", ar: "تحديد اللحية" },
+  "ck.l.suit": { en: "Suit fitting", ar: "بروفة البدلة" },
+  "ck.l.dress": { en: "Dress fitting", ar: "بروفة الفستان" },
+  "ck.showDone": { en: "Show done ({n})", ar: "اعرض اللي خلصت ({n})" },
+  "ck.hideDone": { en: "Hide done ({n})", ar: "اخفي اللي خلصت ({n})" },
+  "ck.addPh": { en: "Add your own", ar: "ضيف شي من عندك" },
+  "ck.date": { en: "Date", ar: "التاريخ" },
+  "ck.add": { en: "Add to the list", ar: "ضيف للقائمة" },
+  "ck.guests": { en: "Finish the guest list", ar: "كمّل قائمة المعازيم" },
+  "ck.photo": { en: "Book the photographer", ar: "احجز المصوّر" },
+  "ck.cards": { en: "Order the invitation cards", ar: "اطلب كروت الدعوة" },
+  "ck.dress": { en: "Choose the dress", ar: "اختاري الفستان" },
+  "ck.makeupBook": { en: "Book makeup and hair", ar: "احجزي المكياج والشعر" },
+  "ck.music": { en: "Book the music", ar: "احجز الموسيقى" },
+  "ck.send": { en: "Send the invitations", ar: "وزّع الدعوات" },
+  "ck.car": { en: "Book the wedding car", ar: "احجز سيارة الزفة" },
+  "ck.henna": { en: "Plan the henna night", ar: "رتّبي ليلة الحنة" },
+  "ck.rings": { en: "Rings ready", ar: "المحابس جاهزة" },
+  "ck.makeupTrial": { en: "Makeup trial", ar: "تجربة المكياج" },
+  "ck.confirm": { en: "Confirm hall, food and music", ar: "أكّد القاعة والأكل والموسيقى" },
+  "ck.dayPlan": { en: "Write the wedding-day plan", ar: "اكتب خطة يوم العرس" },
+  "ck.honeymoon": { en: "Pack for the honeymoon", ar: "حضّر شنطة شهر العسل" },
+  "ck.timings": { en: "Confirm everyone's timings", ar: "أكّد أوقات الكل" },
+  "ck.layout": { en: "Lay out tomorrow's clothes, rest early", ar: "جهّز ملابس باچر ونام وكت" },
   "eve.title": { en: "Evening check-in", ar: "تسجيل المسا" },
+  "eve.waterBody": { en: "Had a glass? Tap +1 to log it from here.", ar: "شربت كاس؟ اضغط +1 وسجّله من هنا." },
   "eve.pingBody": { en: "30 seconds for what the watch can't see.", ar: "30 ثانية للي الساعة ما تشوفه." },
   "rem.doneBtn": { en: "Done", ar: "خلصت" },
   "ping.waterBtn": { en: "+1 glass", ar: "+1 كاس" },
@@ -1041,6 +1081,9 @@ const COPY = {
   "wel.hi": { en: "Hi, I'm {name}.", ar: "هلا، آني {name}." },
   "wel.hiBody": { en: "I'll fly with you every day until {date}.", ar: "راح أطير وياك كل يوم لحد {date}." },
   "wel.start": { en: "Let's start", ar: "يلّا نبدي" },
+  "wel.who": { en: "This phone is for", ar: "هذا التلفون لـ" },
+  "wel.groom": { en: "The groom", ar: "العريس" },
+  "wel.bride": { en: "The bride", ar: "العروس" },
   "wel.name": { en: "What should I call you?", ar: "شنو أصيحلك؟" },
   "wel.nameBody": { en: "Just for the greeting.", ar: "بس للترحيب." },
   "wel.next": { en: "Next", ar: "التالي" },
@@ -1766,6 +1809,13 @@ const COPY = {
   "groom.s.suit": { en: "Suit fitting", ar: "قياس البدلة" },
   "groom.s.shoes": { en: "Shoes polished", ar: "صبغ القندرة" },
   "groom.s.scent": { en: "Shower and perfume", ar: "سبح وعطر" },
+  "dress.title": { en: "Dress fittings", ar: "بروفات الفستان" },
+  "dress.today": { en: "Fitting is today. Wear the shoes you'll wear on the day.", ar: "البروفة اليوم. البسي نفس الحذاء اللي راح تلبسيه يوم العرس." },
+  "bride.title": { en: "Bride routine", ar: "روتين العروس" },
+  "groom.s.brows": { en: "Brows", ar: "الحواجب" },
+  "groom.s.dress": { en: "Dress pick-up", ar: "استلام الفستان" },
+  "groom.s.henna": { en: "Henna", ar: "الحنة" },
+  "groom.s.hair": { en: "Hair wash and treatment", ar: "غسل الشعر وحمّام زيت" },
   "tl.title": { en: "Wedding day plan", ar: "خطة يوم العرس" },
   "tl.sub": { en: "{n} days left.", ar: "باقي {n} يوم." },
   "tl.subDay": { en: "Today's plan. One step at a time.", ar: "خطة اليوم. خطوة خطوة." },
@@ -1816,10 +1866,85 @@ export function hasCopy(key: string): boolean {
   return Boolean(entry?.en && entry?.ar);
 }
 
-export function t(lang: Lang, key: Key, vars?: Record<string, string | number>): string {
+
+/**
+ * Arabic for a bride's phone: the lines she sees most, spoken to her. Anything not listed
+ * here keeps the everyday wording.
+ */
+const AR_FEM: Partial<Record<Key, string>> = {
+  "greet.late": "لسا صاحية؟",
+  "eve.waterBody": "شربتي كاس؟ اضغطي +1 وسجّليه من هنا.",
+  "wel.hiBody": "راح أطير وياچ كل يوم لحد {date}.",
+  "todo.weight": "توزّني",
+  "todo.stand": "قومي تحرّكي",
+  "todo.workout": "تمرّني",
+  "todo.mealsSkipped": "{n} ما أكلتيها",
+  "todo.cheer": "خلّصتي القائمة كلها. اليوم انحسب.",
+  "todo.allDone": "خلّصتي كلشي ✨",
+  "clean.allDone": "خلّصتي كلشي اليوم",
+  "hello.countdown": "باقي {n} يوم. شوفي شكد وصلتي.",
+  "hello.back": "هلا بيچ من جديد. اليوم صفحة جديدة.",
+  "check.good": "حلو. انتبهي شنو اللي ساعدچ اليوم.",
+  "nudge.shortNight": "نومچ قليل. نامي بدري الليلة.",
+  "nudge.weigh": "توزنين اليوم؟",
+  "nudge.heat": "الجو حار. خلي القنينة يمّچ.",
+  "nudge.noWater": "بعدچ ما شربتي مي. كلاص هسه.",
+  "nudge.lowSteps": "الساعة تكول يومچ هادي. تتمشين 10 دقايق؟",
+  "eve.meals": "وجبات ما سجلتيها",
+  "eve.nothing": "ما باقي شي تسجلينه الليلة.",
+  "platn.tip.sleep": "هذا طبيعي ويعدّي. تغيير صغير واحد: نامي قبل بنص ساعة هالأسبوع.",
+  "platn.tip.dinner": "هذا طبيعي ويعدّي. تغيير صغير واحد: بدّلي التمن أو الخبز بالعشا بخضرة هالأسبوع.",
+  "plat.note": "وزنچ ثابت من {n} يوم",
+  "ck.guests": "كمّلي قائمة المعازيم",
+  "ck.photo": "احجزي المصوّر",
+  "ck.cards": "اطلبي كروت الدعوة",
+  "ck.music": "احجزي الموسيقى",
+  "ck.send": "وزّعي الدعوات",
+  "ck.confirm": "أكّدي القاعة والأكل والموسيقى",
+  "ck.dayPlan": "اكتبي خطة يوم العرس",
+  "ck.honeymoon": "حضّري شنطة شهر العسل",
+  "ck.timings": "أكّدي أوقات الكل",
+  "ck.layout": "جهّزي ملابس باچر ونامي وكت",
+  "ck.addPh": "ضيفي شي من عندچ",
+  "ck.add": "ضيفي للقائمة",
+  "quick.added1": "انضاف الكاس اللي سجلتيه من برّه التطبيق",
+  "quick.addedN": "انضافت {n} كاسات سجلتيها من برّه التطبيق",
+  "sync.step1": "اضغطي نسخ التحديث جوّه.",
+  "sync.step2": "من الكمبيوتر، افتحي مشروع Life على supabase.com وروحي لـ SQL Editor.",
+  "sync.step3": "الصقيه، اضغطي Run، وارجعي اضغطي زامن هسه.",
+  "shw.private": "ينسوّى بس لما تضغطين شارك. بدون وزن ولا نوم ولا مزاج ولا أكل، أبداً.",
+};
+
+const FEM_KEY = "life-role";
+let fem = (() => {
+  try {
+    return typeof localStorage !== "undefined" && localStorage.getItem(FEM_KEY) === "bride";
+  } catch {
+    return false;
+  }
+})();
+const femListeners = new Set<() => void>();
+/** Whether Arabic speaks to a bride. Kept on the phone so the first paint already has it. */
+export function setFem(on: boolean) {
+  try {
+    localStorage.setItem(FEM_KEY, on ? "bride" : "groom");
+  } catch {}
+  if (on === fem) return;
+  fem = on;
+  femListeners.forEach((l) => l());
+}
+export function getFem(): boolean {
+  return fem;
+}
+export function subscribeFem(cb: () => void) {
+  femListeners.add(cb);
+  return () => femListeners.delete(cb);
+}
+
+export function t(lang: Lang, key: Key, vars?: Record<string, string | number>, female = fem): string {
   // A missing key should never take a whole screen down: fall back to English, then the key.
   const entry = COPY[key] as { en: string; ar: string } | undefined;
-  let text: string = entry?.[lang] ?? entry?.en ?? key;
+  let text: string = (lang === "ar" && female ? AR_FEM[key] : undefined) ?? entry?.[lang] ?? entry?.en ?? key;
   if (vars) {
     for (const [name, value] of Object.entries(vars)) text = text.replaceAll(`{${name}}`, String(value));
     text = countWords(text, lang);

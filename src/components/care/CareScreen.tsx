@@ -13,6 +13,9 @@ import type { ReactNode } from "react";
 import { useSettings, useToday } from "@/lib/hooks";
 import { useI18n } from "@/lib/useI18n";
 import { PageHeader, Skeleton } from "../ui";
+import { usePrefs } from "@/lib/hooks";
+import { ShareCountdownCard } from "./ShareCountdown";
+import { ChecklistCard } from "./Checklist";
 import { Breathing } from "./Breathing";
 import { StretchCard, SupplementShelf, WindDownCard } from "./Cards";
 import { Craving } from "./Craving";
@@ -30,7 +33,7 @@ import { Segments, useSegDir, useSegment } from "../Segments";
 export const PLAN_TABS = ["habits", "gym", "food", "calm", "wedding"] as const;
 type Tab = (typeof PLAN_TABS)[number];
 type Ctx = { today: Day; left: number; wedding: Day };
-type PlanCard = { id: string; render: (c: Ctx) => ReactNode; emoji?: string; title?: Key };
+type PlanCard = { id: string; render: (c: Ctx) => ReactNode; emoji?: string; title?: Key; bride?: { emoji: string; title: Key } };
 
 /** Tabs whose cards fold into one quiet list, each opening on tap. Habits and Gym show their setup as is. */
 const FOLDED: ReadonlySet<Tab> = new Set(["food", "calm", "wedding"]);
@@ -61,11 +64,13 @@ export const CARDS: Record<Tab, PlanCard[]> = {
     { id: "stretch", emoji: "🧍", title: "stretch.title", render: ({ today }) => <StretchCard today={today} /> },
   ],
   wedding: [
+    { id: "checklist", emoji: "✅", title: "ck.title", render: ({ today, wedding }) => <ChecklistCard today={today} wedding={wedding} /> },
     { id: "timeline", emoji: "🕰️", title: "tl.title", render: ({ left }) => <TimelineCard left={left} /> },
+    { id: "sharecount", emoji: "🔗", title: "shw.title", render: ({ wedding }) => <ShareCountdownCard wedding={wedding} /> },
     { id: "clock", emoji: "⏰", title: "clock.title", render: ({ today, wedding }) => <BodyClockCard today={today} wedding={wedding} /> },
     { id: "letter", emoji: "💌", title: "letter.title", render: ({ today }) => <LetterCard today={today} /> },
     { id: "grooming", emoji: "✨", title: "groom.title", render: ({ today, left }) => <GroomingCard today={today} left={left} /> },
-    { id: "suit", emoji: "🤵", title: "suit.title", render: ({ today, wedding }) => <SuitCard today={today} wedding={wedding} /> },
+    { id: "suit", emoji: "🤵", title: "suit.title", bride: { emoji: "👗", title: "dress.title" }, render: ({ today, wedding }) => <SuitCard today={today} wedding={wedding} /> },
     { id: "speech", emoji: "🎤", title: "sp.title", render: ({ today }) => <SpeechCard today={today} /> },
     { id: "calmcheck", emoji: "🧘", title: "calm.title", render: ({ today }) => <CalmCheckCard today={today} /> },
     { id: "story", emoji: "🎞️", title: "js.title", render: ({ today, wedding }) => <JourneyStoryCard today={today} wedding={wedding} /> },
@@ -77,6 +82,7 @@ export const CARDS: Record<Tab, PlanCard[]> = {
 
 export function PlanScreen() {
   const { t } = useI18n();
+  const role = usePrefs().role;
   const today = useToday();
   const settings = useSettings();
   const [tab, setTab] = useSegment("plan", "habits", PLAN_TABS);
@@ -107,7 +113,12 @@ export function PlanScreen() {
       />
       <div key={tab} className="stage seg-panel space-y-4" data-dir={segDir}>
         {FOLDED.has(tab) ? (
-          <ToolList tools={CARDS[tab].map((c) => ({ id: c.id, emoji: c.emoji ?? "•", title: c.title ? t(c.title) : c.id, render: () => c.render(ctx) }))} />
+          <ToolList
+            tools={CARDS[tab].map((c) => {
+              const b = role === "bride" ? c.bride : undefined;
+              return { id: c.id, emoji: b?.emoji ?? c.emoji ?? "•", title: b ? t(b.title) : c.title ? t(c.title) : c.id, render: () => c.render(ctx) };
+            })}
+          />
         ) : (
           CARDS[tab].map((c) => (
             <Safe key={c.id} name={c.id}>{c.render(ctx)}</Safe>

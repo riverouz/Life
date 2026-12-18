@@ -1,5 +1,7 @@
 "use client";
 
+import { setFem } from "@/lib/i18n";
+
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { addHabit, HABIT_SUGGESTIONS, logWeight, updateSettings } from "@/lib/actions";
@@ -119,6 +121,24 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
                   className={`press welcome-pill ${lang === code ? "is-on" : ""}`}
                 >
                   {code === "en" ? "English" : "العربية"}
+                </button>
+              ))}
+            </div>
+            <p className="mt-4 text-[0.8125rem] font-semibold opacity-80">{t("wel.who")}</p>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {(["groom", "bride"] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  aria-pressed={prefs.role === r}
+                  onClick={() => {
+                    vibrate("tick");
+                    setFem(r === "bride");
+                    void updatePrefs({ role: r });
+                  }}
+                  className={`press welcome-pill ${prefs.role === r ? "is-on" : ""}`}
+                >
+                  {t(r === "bride" ? "wel.bride" : "wel.groom")}
                 </button>
               ))}
             </div>
