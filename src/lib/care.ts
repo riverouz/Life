@@ -166,7 +166,7 @@ export type StretchId = (typeof STRETCHES)[number]["id"];
 
 /** What to do and how many days before the wedding it is best done. */
 export const GROOM_STEPS = [
-  { id: "haircut", emoji: "💈", daysBefore: 3 },
+  { id: "haircut", emoji: "💈", daysBefore: 6 },
   { id: "beard", emoji: "🧔", daysBefore: 2 },
   { id: "skin", emoji: "🧴", daysBefore: 7 },
   { id: "teeth", emoji: "🦷", daysBefore: 14 },

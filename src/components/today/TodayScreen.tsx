@@ -2,6 +2,8 @@
 
 import { suppPart } from "@/lib/suppTips";
 import { bedtimeFor, bodyClock, wakeFor } from "@/lib/care";
+import { bigDayOf, cutToday, journeyStoryId } from "@/lib/bigDay";
+import { fittingsOf } from "@/lib/suit";
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -34,6 +36,8 @@ import { TomorrowCard } from "./TomorrowCard";
 import { HeavyDaysCard } from "./HeavyDays";
 import { WHATS_NEW_ID, WhatsNew } from "./WhatsNew";
 import { FridayStory } from "../care/WeekStory";
+import { CalmSheet, useCalm } from "../care/CalmCheck";
+import { WeddingMorningStory } from "../care/JourneyStory";
 import { BackupNudge } from "./BackupNudge";
 import { Card, CardTitle, Skeleton } from "../ui";
 
@@ -58,7 +62,7 @@ import { isFinalWeek, milestoneId } from "@/lib/journey";
 import { JournalSheet, MealsSheet, MoodSheet, SleepSheet, type TodaySheet } from "./TodaySheets";
 import { type Tone, type TodoItem } from "./TodoList";
 import { WeddingHero } from "./clean/WeddingHero";
-import { TaskList, TodayTop } from "./clean/TodayCards";
+import { TaskList, TodayTop, type TimelineNote } from "./clean/TodayCards";
 import { ModeChips } from "../settings/ModesCard";
 import { NewYearCard } from "./NewYearCard";
 import { WeddingDayCard } from "./WeddingDay";
@@ -102,6 +106,9 @@ export function TodayScreen() {
   const notes = useNotes();
   const skips = useEntries(MEAL_SKIP_KIND);
   const journal = useEntries(JOURNAL_KIND);
+  const suitRows = useEntries("suit");
+  const calm = useCalm(today);
+  const [calmOpen, setCalmOpen] = useState(false);
   const water = useWater(today);
   const stand = useStand(today);
   const sets = useSets();
@@ -406,6 +413,24 @@ export function TodayScreen() {
   const occasion = occasionOf(today);
   const hour = hourIn(settings.timezone || DEFAULT_TZ);
   const activeSet = new Set([...doneDays.values()].flatMap((d) => [...d]));
+  // The last stretch: a haircut day, or a big day that earns a calm minute.
+  const leftNow = daysBetween(today, settings.weddingDate);
+  const bigDay = bigDayOf(today, settings.weddingDate, fittingsOf(suitRows ?? []).map((f) => f.day));
+  const cut = cutToday(leftNow, settings.weddingDate, prefs.groomOff);
+  const dayNotes: TimelineNote[] = [];
+  if (cut) {
+    const key = cut.kind === "lastCut" ? "cut.todayLastCut" : cut.kind === "beard" ? "cut.todayBeard" : "cut.todayCut";
+    dayNotes.push({ id: "cut", emoji: cut.kind === "beard" ? "🧔" : "💈", text: t(key), tone: "gold" });
+  }
+  if (bigDay) {
+    dayNotes.push({
+      id: "calm",
+      emoji: calm ? "✓" : "🫶",
+      text: calm ? t("calm.doneLine", { a: calm.before, b: calm.after }) : t(`calm.big.${bigDay}` as Key),
+      tone: "calm",
+      onClick: () => setCalmOpen(true),
+    });
+  }
   const hello = saqrHello({
     run: activeRun(activeSet, today),
     activeToday: activeSet.has(today),
@@ -425,6 +450,7 @@ export function TodayScreen() {
       steps: watchDay?.steps ?? null,
       resting: watchDay?.resting ?? null,
       restingUsual: watchWeeks ? restingBaseline(watchWeeks, today) : null,
+      bigDay: !!bigDay && !calm,
     }),
   });
 
@@ -486,7 +512,18 @@ export function TodayScreen() {
       {/* A milestone waits for the welcome and the what's new sheet, so two overlays never stack. */}
       <MilestoneOverlay left={daysBetween(today, settings.weddingDate)} prefs={prefs} ready={!welcome && prefs.seen.includes(WHATS_NEW_ID)} wedding={settings.weddingDate} />
       {daysBetween(today, settings.weddingDate) === 0 && (
-        <Safe name="LettersOpen"><LettersOpen prefs={prefs} wedding={settings.weddingDate} ready={!welcome && prefs.seen.includes(milestoneId(0))} /></Safe>
+        <>
+          <Safe name="WeddingMorningStory">
+            <WeddingMorningStory today={today} wedding={settings.weddingDate} ready={!welcome && prefs.seen.includes(milestoneId(0))} />
+          </Safe>
+          <Safe name="LettersOpen">
+            <LettersOpen
+              prefs={prefs}
+              wedding={settings.weddingDate}
+              ready={!welcome && prefs.seen.includes(milestoneId(0)) && prefs.seen.includes(journeyStoryId(settings.weddingDate))}
+            />
+          </Safe>
+        </>
       )}
       <Safe name="FridayStory"><FridayStory today={today} ready={!welcome && prefs.seen.includes(WHATS_NEW_ID)} /></Safe>
       <DayDoneWatch done={closed} total={todos.length} today={today} />
@@ -528,7 +565,8 @@ export function TodayScreen() {
             iftar: prefs.iftar,
           }}
           showCount={daysBetween(today, settings.weddingDate) > 0 && isFinalWeek(daysBetween(today, settings.weddingDate), prefs.finalWeek)}
-          bodyClock={bodyClock(prefs, daysBetween(today, settings.weddingDate))} />
+          bodyClock={bodyClock(prefs, daysBetween(today, settings.weddingDate))}
+          notes={dayNotes} />
       </Safe>
 
       {/* Only one extra note at a time sits under the list: the first one that has something to say. */}
@@ -561,6 +599,7 @@ export function TodayScreen() {
       </div>
 
       <SleepSheet open={sheet === "sleep"} onClose={() => setSheet(null)} day={today} sleep={checkin.sleep} fromWatch={sleepFromWatch} tz={settings.timezone || DEFAULT_TZ} />
+      <CalmSheet open={calmOpen} onClose={() => setCalmOpen(false)} day={today} />
       <MoodSheet open={sheet === "mood"} onClose={() => setSheet(null)} day={today} mood={checkin.mood} />
       <JournalSheet open={sheet === "note"} onClose={() => setSheet(null)} day={today} mood={checkin.mood} note={note} />
       <MealsSheet open={sheet === "meals"} onClose={() => setSheet(null)} day={today} meals={checkin.meals} skipped={skipped} />

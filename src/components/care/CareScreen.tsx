@@ -21,6 +21,8 @@ import { GroomingCard, DanceCard, LetterCard, NervesCard, TimelineCard } from ".
 import { SoundsCard } from "./Sounds";
 import { SuitCard } from "../weight/Suit";
 import { BodyClockCard } from "./BodyClock";
+import { CalmCheckCard } from "./CalmCheck";
+import { JourneyStoryCard } from "./JourneyStory";
 import { WorkoutScreen } from "../workout/WorkoutScreen";
 import { DaySetup } from "../settings/SettingsScreen";
 import { Segments, useSegDir, useSegment } from "../Segments";
@@ -65,6 +67,8 @@ export const CARDS: Record<Tab, PlanCard[]> = {
     { id: "grooming", emoji: "✨", title: "groom.title", render: ({ today, left }) => <GroomingCard today={today} left={left} /> },
     { id: "suit", emoji: "🤵", title: "suit.title", render: ({ today, wedding }) => <SuitCard today={today} wedding={wedding} /> },
     { id: "speech", emoji: "🎤", title: "sp.title", render: ({ today }) => <SpeechCard today={today} /> },
+    { id: "calmcheck", emoji: "🧘", title: "calm.title", render: ({ today }) => <CalmCheckCard today={today} /> },
+    { id: "story", emoji: "🎞️", title: "js.title", render: ({ today, wedding }) => <JourneyStoryCard today={today} wedding={wedding} /> },
     { id: "nerves", emoji: "🫶", title: "nerves.title", render: ({ left }) => <NervesCard left={left} /> },
     { id: "posture", emoji: "📷", title: "posture.title", render: ({ today }) => <PostureCard today={today} /> },
     { id: "dance", emoji: "💃", title: "dance.title", render: ({ today }) => <DanceCard today={today} /> },

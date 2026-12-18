@@ -2175,6 +2175,9 @@ html:has(.welcome) .dock { visibility: hidden; }
   font-weight: 600;
   line-height: 1.35;
 }
+.tl-note[data-tone="gold"] { background: var(--gold-soft); }
+.tl-note[data-tone="calm"] { background: var(--c-move-soft); }
+button.tl-note { display: flex; width: 100%; align-items: center; gap: 6px; text-align: start; color: var(--ink); }
 .tl-row {
   display: flex;
   align-items: center;

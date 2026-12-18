@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { GROOM_STEPS } from "@/lib/care";
 import { danceSummary } from "@/lib/dance";
-import { daysBetween, formatDay, type Day } from "@/lib/dates";
+import { addDays, daysBetween, formatDay, type Day } from "@/lib/dates";
+import { cutPlan, LAST_CUT } from "@/lib/bigDay";
 import { entriesOn, newId, putEntry, removeEntry, updatePrefs } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
 import { useEntries, usePrefs, useSettings } from "@/lib/hooks";
@@ -128,7 +129,30 @@ export function GroomingCard({ today, left }: { today: Day; left: number }) {
           </ul>
         </div>
       )}
+      {left >= 0 && !editing && <CutPlan today={today} left={left} off={prefs.groomOff} />}
     </Card>
+  );
+}
+
+/** Haircuts every three weeks back from the last one, six days out, and the beard two days out. */
+function CutPlan({ today, left, off }: { today: Day; left: number; off: readonly string[] }) {
+  const { t } = useI18n();
+  const plan = cutPlan(left, addDays(today, left), off);
+  if (!plan.length) return null;
+  return (
+    <div className="mt-3 rounded-2xl border border-line p-3">
+      <p className="text-[0.8125rem] font-bold">💈 {t("cut.title")}</p>
+      <p className="mb-2 text-[0.75rem] text-ink-3">{t("cut.note", { n: LAST_CUT })}</p>
+      <ul className="space-y-1">
+        {plan.map((s) => (
+          <li key={`${s.kind}-${s.day}`} className={`flex items-center gap-3 text-[0.875rem] ${s.day === today ? "font-extrabold" : "font-semibold"}`}>
+            <span className="w-16 shrink-0 text-ink-2 tabular">{formatDay(s.day, { day: "numeric", month: "short" })}</span>
+            <span className="min-w-0 flex-1">{t(`cut.${s.kind}` as Key)}</span>
+            <span className="text-[0.75rem] text-ink-3 tabular">{s.day === today ? t("groom.now") : t("groom.inDays", { n: daysBetween(today, s.day) })}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

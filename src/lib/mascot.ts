@@ -159,6 +159,7 @@ export function heroNudge({
   steps = null,
   resting = null,
   restingUsual = null,
+  bigDay = false,
 }: {
   sleep: number | null;
   water: number;
@@ -176,10 +177,15 @@ export function heroNudge({
   /** This morning's resting heart rate, and your usual one. */
   resting?: number | null;
   restingUsual?: number | null;
-}): "nudge.shortNight" | "nudge.restingUp" | "nudge.weigh" | "nudge.lowSteps" | "nudge.noWater" | "nudge.heat" | null {
+  /** A fitting, the wedding eve or the day: a calm check is on the list. */
+  bigDay?: boolean;
+}): "nudge.shortNight" | "nudge.bigCalm" | "nudge.restingUp" | "nudge.weigh" | "nudge.lowSteps" | "nudge.noWater" | "nudge.heat" | null {
   const morning = hour >= 5 && hour < 14;
   // The short-night line was about coffee once; it stays quiet while fasting.
   if (!fasting && sleep != null && sleep > 0 && sleep < 6 && morning) return "nudge.shortNight";
+  const restingHigh = resting != null && restingUsual != null && resting >= restingUsual + 6;
+  // On a big day a raised heart rate is most likely nerves: point to the calm check, any time of day.
+  if (bigDay && restingHigh && hour >= 5 && hour < 23) return "nudge.bigCalm";
   // A resting heart rate well over your usual often means a cold coming, stress or a short night.
   if (resting != null && restingUsual != null && resting >= restingUsual + 6 && morning) return "nudge.restingUp";
   if (sinceWeigh != null && sinceWeigh >= 4 && hour >= 5 && hour < 11) return "nudge.weigh";
@@ -202,6 +208,7 @@ export type HelloKey =
   | "hello.fresh"
   | "hello.keepRun"
   | "nudge.shortNight"
+  | "nudge.bigCalm"
   | "nudge.restingUp"
   | "nudge.lowSteps"
   | "nudge.weigh"

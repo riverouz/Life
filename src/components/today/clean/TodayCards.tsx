@@ -159,6 +159,14 @@ export function orderTasks<T extends { done: boolean }>(items: T[]): T[] {
  * Evening and Night, with a "now" line, the next thing lit up and earlier rows faded.
  * Water and stands, done a little at a time, sit on top; finished rows fold into "Done".
  */
+export interface TimelineNote {
+  id: string;
+  emoji: string;
+  text: string;
+  tone: "gold" | "calm";
+  onClick?: () => void;
+}
+
 export function TaskList({
   items,
   clock,
@@ -166,6 +174,7 @@ export function TaskList({
   at,
   showCount = false,
   bodyClock = null,
+  notes = [],
 }: {
   items: TodoItem[];
   clock: DayClock;
@@ -175,6 +184,8 @@ export function TaskList({
   showCount?: boolean;
   /** The wedding-week body clock, shown as one line under the heading that week. */
   bodyClock?: BodyClock | null;
+  /** Wedding notes that belong to today only, like a haircut day or a calm check. */
+  notes?: TimelineNote[];
 }) {
   const { t } = useI18n();
   const done = items.filter((i) => i.done).length;
@@ -364,6 +375,18 @@ export function TaskList({
         <p className="tl-clock">
           <span aria-hidden>⏰</span> {t(bodyClock.steady ? "clock.todaySteady" : "clock.today", { day: bodyClock.day, wake: bodyClock.wake, bed: bodyClock.bed })}
         </p>
+      )}
+      {notes.map((n) =>
+        n.onClick ? (
+          <button key={n.id} type="button" onClick={n.onClick} className="tl-clock tl-note press" data-tone={n.tone}>
+            <span aria-hidden>{n.emoji}</span> <span className="min-w-0 flex-1">{n.text}</span>
+            <span aria-hidden className="flip-rtl inline-block">→</span>
+          </button>
+        ) : (
+          <p key={n.id} className="tl-clock tl-note" data-tone={n.tone}>
+            <span aria-hidden>{n.emoji}</span> {n.text}
+          </p>
+        ),
       )}
       {plan.allDay.length > 0 && (
         <>

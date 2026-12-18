@@ -85,6 +85,10 @@ describe("Saqr's own lines", () => {
 describe("heroNudge from the watch", () => {
   it("speaks up when resting heart rate is well over usual, in the morning", () => {
     expect(heroNudge({ sleep: 7, water: 2, hour: 9, resting: 70, restingUsual: 62 })).toBe("nudge.restingUp");
+    // On a big day it points to the calm check, also in the evening.
+    expect(heroNudge({ sleep: 7, water: 2, hour: 9, resting: 70, restingUsual: 62, bigDay: true })).toBe("nudge.bigCalm");
+    expect(heroNudge({ sleep: 7, water: 2, hour: 19, resting: 70, restingUsual: 62, bigDay: true })).toBe("nudge.bigCalm");
+    expect(heroNudge({ sleep: 7, water: 2, hour: 19, resting: 63, restingUsual: 62, bigDay: true })).not.toBe("nudge.bigCalm");
     expect(heroNudge({ sleep: 7, water: 2, hour: 9, resting: 65, restingUsual: 62 })).toBeNull();
     expect(heroNudge({ sleep: 7, water: 2, hour: 16, resting: 70, restingUsual: 62 })).toBeNull();
   });

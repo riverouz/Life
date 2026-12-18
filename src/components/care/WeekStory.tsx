@@ -217,7 +217,7 @@ export function FridayStory({ today, ready }: { today: Day; ready: boolean }) {
   useEffect(() => {
     if (!due) return;
     const id = window.setTimeout(() => {
-      if (document.querySelector("dialog[open], .milestone")) return;
+      if (document.querySelector("dialog[open], .milestone, .story")) return;
       setOpen(true);
     }, 1800);
     return () => window.clearTimeout(id);
