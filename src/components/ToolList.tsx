@@ -1,13 +1,16 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { vibrate } from "@/lib/haptics";
 import { useI18n } from "@/lib/useI18n";
-import { Icon } from "./Icon";
+import { Icon, iconFor } from "./Icon";
 import { Safe } from "./Safe";
 import { Sheet } from "./ui";
 
 export type Tool = { id: string; emoji: string; title: string; render: () => ReactNode };
+
+/** Each row gets its own soft colour, in a steady order, so a list reads at a glance. */
+const HUES = ["var(--c-water)", "var(--c-sleep)", "var(--c-food)", "var(--c-mood)", "var(--c-body)", "var(--c-move)", "var(--c-mind)"];
 
 /**
  * Many cards folded into one quiet list: a row per card, and the card itself opens
@@ -22,7 +25,9 @@ export function ToolList({ title, tools }: { title?: string; tools: Tool[] }) {
     <section className="card tool-list px-4 py-1" aria-label={title}>
       {title && <h2 className="pt-3 pb-1 text-[0.8125rem] font-semibold text-ink-3">{title}</h2>}
       <ul>
-        {tools.map((x) => (
+        {tools.map((x, i) => {
+          const icon = iconFor(x.emoji);
+          return (
           <li key={x.id}>
             <button
               type="button"
@@ -32,14 +37,15 @@ export function ToolList({ title, tools }: { title?: string; tools: Tool[] }) {
                 setOpen(x.id);
               }}
             >
-              <span className="tool-emoji" aria-hidden>
-                {x.emoji}
+              <span className="tool-emoji" data-icon={icon ? "1" : undefined} style={{ "--hue": HUES[i % HUES.length] } as CSSProperties} aria-hidden>
+                {icon ? <Icon name={icon} className="size-[18px]" /> : x.emoji}
               </span>
               <span className="min-w-0 flex-1 truncate text-start text-[0.9375rem] font-semibold text-ink">{x.title}</span>
               <Icon name="chevronRight" className="tool-chev size-4 text-ink-3" />
             </button>
           </li>
-        ))}
+          );
+        })}
       </ul>
       <Sheet open={current != null} onClose={() => setOpen(null)} title={current?.title ?? ""} bare>
         <div className="tool-body" data-empty={t("tool.empty")}>{current && <Safe name={current.id}>{current.render()}</Safe>}</div>

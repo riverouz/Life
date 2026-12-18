@@ -51,6 +51,7 @@ const PATHS = {
   sliders: "M4 6h9m4 0h3M4 12h3m4 0h9M4 18h11m4 0h1M15 4v4M9 10v4M17 16v4",
   cookie: "M12 3a9 9 0 1 0 9 9 3.5 3.5 0 0 1-4.5-3.5A3.5 3.5 0 0 1 12 3ZM8.5 10.5h.01M14.5 15.5h.01M9.5 16h.01",
   sunrise: "M12 3v3.5M5.6 9.6l1.5 1.5m11.3-1.5-1.5 1.5M3 18h18M7 18a5 5 0 0 1 10 0M8 21.5h8",
+  sunset: "M3 18h18M7 18a5 5 0 0 1 10 0M5.6 11.6l1.5 1.5m11.3-1.5-1.5 1.5M12 3v5m-2.5-2.5L12 8l2.5-2.5M8 21.5h8",
   flag: "M5 21.5V4h12.5l-2.2 4.2 2.2 4.3H5",
   coffee: "M4 9h12v4.5A5.5 5.5 0 0 1 10.5 19h-1A5.5 5.5 0 0 1 4 13.5V9Zm12 1.5h1.5a2.3 2.3 0 0 1 0 4.5H16M8 3.5v2.5m4-2.5v2.5",
   watch: "M8 7.5h8v9H8v-9ZM9 7.5 9.7 3h4.6l.7 4.5M9 16.5l.7 4.5h4.6l.7-4.5",
@@ -90,7 +91,7 @@ const EMOJI_ICON: Record<string, IconName> = {
   "💧": "drop", "💍": "ring", "💌": "mail", "💊": "pill", "💃": "music", "🎧": "headphones", "🎤": "mic", "🎚️": "sliders",
   "🍫": "cookie", "🍖": "fork", "🍽️": "fork", "🥘": "fork", "🌙": "moon", "😴": "moon", "🌅": "sunrise", "🇮🇶": "flag",
   "✨": "spark", "☕": "coffee", "⌚": "watch", "🫶": "heart", "❤️": "heart", "⚖️": "scale", "🏋️": "dumbbell",
-  "🪪": "user", "📋": "list", "☁️": "cloud", "⭐": "star", "⏱️": "timer", "☀️": "sun", "🧍": "stand",
+  "🪪": "user", "📋": "list", "☁️": "cloud", "⭐": "star", "⏱️": "timer", "☀️": "sun", "🧍": "stand", "🗒️": "list", "🍲": "fork",
 };
 
 /** An icon name for an emoji or a name, or null when there's no line icon for it. */

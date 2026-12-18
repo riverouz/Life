@@ -14,6 +14,9 @@ import { PhaseCard } from "./workout/PhaseCard";
 import { Welcome } from "./today/Welcome";
 import { DEFAULT_SETTINGS } from "@/lib/actions";
 import { DEFAULT_PREFS } from "@/lib/prefs";
+import type { DayClock } from "@/lib/timeline";
+
+const CLOCK: DayClock = { wake: "07:00", bed: "23:00", gym: "18:00", mealsPerDay: 2, mealsDone: 0 };
 import { t as tr, type Key } from "@/lib/i18n";
 import { CARDS, PLAN_TABS } from "./care/CareScreen";
 import { ToolList } from "./ToolList";
@@ -126,7 +129,9 @@ describe("cards render", () => {
             { key: "w", kind: "water", done: false, emoji: "💧", title: "Water", sub: "3 of 8", onTap: () => {}, counter: { onMinus: () => {}, canMinus: true, minusLabel: "less", plusLabel: "more", frac: 0.4 } },
             { key: "s", kind: "sleep", done: true, emoji: "😴", title: "Sleep", onTap: () => {} },
           ]}
-          hour={9}
+          clock={CLOCK}
+          tz="Asia/Baghdad"
+          at="09:00"
         />
       </>,
     );
@@ -145,13 +150,36 @@ describe("cards render", () => {
           { key: "s1", kind: "supp", done: true, emoji: "💪", title: "Creatine", onTap: () => {} },
           { key: "s2", kind: "supp", done: false, emoji: "🌙", title: "Magnesium", onTap: () => {} },
         ]}
-        hour={9}
+        clock={CLOCK}
+        tz="Asia/Baghdad"
+        at="09:00"
       />,
     );
     expect(html).toContain("Supplements");
     expect(html).toContain("1 of 2");
     expect(html.match(/class="supp-chip/g)).toHaveLength(2);
     expect(html).toContain('aria-checked="true"');
+  });
+  it("Today reads as the real day, with a now line and the next thing lit", () => {
+    const html = renderToStaticMarkup(
+      <TaskList
+        items={[
+          { key: "sleep", kind: "sleep", done: false, emoji: "😴", title: "Sleep", onTap: () => {} },
+          { key: "gym", kind: "workout", done: false, emoji: "🏋️", title: "Workout", onTap: () => {} },
+          { key: "walk", kind: "habit", done: false, emoji: "🚶", title: "Walk", time: "12:30", onTap: () => {} },
+          { key: "w", kind: "water", done: false, emoji: "💧", title: "Water", onTap: () => {} },
+        ]}
+        clock={CLOCK}
+        tz="Asia/Baghdad"
+        at="10:15"
+      />,
+    );
+    for (const p of ["All day", "Morning", "Afternoon", "Evening", "Now", "10:15", "12:30", "18:00"]) expect(html).toContain(p);
+    expect(html.indexOf("Sleep")).toBeLessThan(html.indexOf("tl-now"));
+    expect(html.indexOf("tl-now")).toBeLessThan(html.indexOf("Walk"));
+    expect(html).toMatch(/tl-row[^"]*tl-past/);
+    expect(html).toMatch(/tl-row[^"]*tl-next[^>]*>[\s\S]*?Walk/);
+    expect(html).not.toMatch(/dayline\.[a-z]/);
   });
   it("Plan folds Food, Calm and Wedding into rows with names in both languages", () => {
     for (const tab of ["food", "calm", "wedding"] as const) {

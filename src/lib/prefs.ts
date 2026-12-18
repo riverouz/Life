@@ -5,6 +5,8 @@ export interface Prefs {
   /** Target bedtime and wake-up, "HH:MM". */
   bedtime: string;
   wake: string;
+  /** When you usually train, "HH:MM": where the workout sits on Today's timeline. */
+  gymAt: string;
   /** Minutes before bed to put the phone down. */
   screenOffMin: number;
   /** No tea or coffee after this time. */
@@ -55,6 +57,7 @@ export const ACCESSORY_DAYS: Record<Accessory, number> = { none: 0, shades: 3, s
 export const DEFAULT_PREFS: Prefs = {
   bedtime: "23:00",
   wake: "07:00",
+  gymAt: "18:00",
   screenOffMin: 45,
   caffeineCutoff: "14:00",
   quiet: false,
@@ -94,6 +97,7 @@ export function normalizePrefs(raw: unknown): Prefs {
   return {
     bedtime: hhmm(r.bedtime, d.bedtime),
     wake: hhmm(r.wake, d.wake),
+    gymAt: hhmm(r.gymAt, d.gymAt),
     screenOffMin: num(r.screenOffMin, 0, 180, d.screenOffMin),
     caffeineCutoff: hhmm(r.caffeineCutoff, d.caffeineCutoff),
     quiet: bool(r.quiet, d.quiet),

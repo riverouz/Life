@@ -178,6 +178,9 @@ export function HeroArt({ sky, rtl = false }: { sky: HeroSky; rtl?: boolean }) {
   };
   const bulbs = Array.from({ length: 13 }, (_, i) => wire((i + 0.5) / 13));
   const sunY = sky === "dusk" ? 118 : 70;
+  // By day the garden keeps one palm, so the countdown side stays clear. In the evening both
+  // palms stand, with the string lights glowing between them.
+  const palms = glow ? PALMS : PALMS.filter((m) => m.x > 180);
   return (
     <div className="wh-art" aria-hidden>
       <div className="wh-stage" data-flip={rtl ? "1" : undefined}>
@@ -230,17 +233,14 @@ export function HeroArt({ sky, rtl = false }: { sky: HeroSky; rtl?: boolean }) {
               </g>
             ))}
           </g>
-          {PALMS.map((m) => (
+          {palms.map((m) => (
             <PalmTrunk key={m.x} x={m.x} base={m.base} h={m.h} flip={m.flip} p={p} />
           ))}
-          {/* String lights. */}
-          <path d={`M 36 150 Q 181 215 326 120`} stroke={p.wire} strokeWidth="1.2" fill="none" opacity="0.8" />
-          {bulbs.map(([x, y], i) => (
-            <circle key={i} cx={x} cy={y + 4} r="2.6" fill={p.bulb} />
-          ))}
+          {/* String lights, for the evening only. */}
+          {glow && <path d={`M 36 150 Q 181 215 326 120`} stroke={p.wire} strokeWidth="1.2" fill="none" opacity="0.8" />}
           {/* Flower bushes in front. */}
           {[
-            [70, 292], [110, 300], [312, 298],
+            [92, 298], [312, 298],
           ].map(([x, y], i) => (
             <g key={i}>
               <ellipse cx={x} cy={y} rx="22" ry="12" fill={p.leaf0} />
@@ -262,7 +262,6 @@ export function HeroArt({ sky, rtl = false }: { sky: HeroSky; rtl?: boolean }) {
         <Layer x={24} y={30} w={300} h={106} className="wh-drift" style={{ opacity: night ? 0.35 : 0.9 }}>
           <g fill={p.cloud}>
             <path d="M 252 54 a 12 12 0 0 1 22 -6 a 15 15 0 0 1 27 6 a 10 10 0 0 1 2 20 h -48 a 10 10 0 0 1 -3 -20 z" />
-            <path d="M 40 112 a 9 9 0 0 1 16 -5 a 12 12 0 0 1 22 4 a 8 8 0 0 1 1 15 h -38 a 7 7 0 0 1 -1 -14 z" opacity="0.8" />
           </g>
         </Layer>
         {!night &&
@@ -274,7 +273,7 @@ export function HeroArt({ sky, rtl = false }: { sky: HeroSky; rtl?: boolean }) {
               <path d={b.d} fill="none" stroke={sky === "dusk" ? "#7a4a4a" : "#4a5a7a"} strokeWidth="1.6" strokeLinecap="round" opacity="0.7" />
             </Layer>
           ))}
-        {PALMS.map((m) => (
+        {palms.map((m) => (
           <PalmFronds key={m.x} x={m.x} base={m.base} h={m.h} flip={m.flip} p={p} />
         ))}
         {glow &&

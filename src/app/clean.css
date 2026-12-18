@@ -1861,3 +1861,372 @@ html:has(.welcome) .dock { visibility: hidden; }
 .plan-time-off {
   display: none;
 }
+
+/* ===========================================================================
+   Refined (Dec 18, round 2): the same simple screens, finished more carefully.
+   A calmer indigo, neutral shadows with a hairline edge, one type scale, one
+   spacing rhythm, squircle icon tiles everywhere, and a check that draws itself.
+   =========================================================================== */
+:root,
+[data-theme="light"] {
+  --bg: #f5f6fa;
+  --bg-2: #eceef5;
+  --sunken: #f0f2f7;
+  --line: #eaedf3;
+  --ink: #151a33;
+  --ink-2: #4a5270;
+  --accent: #4255f0;
+  --accent-soft: #eceefe;
+  --accent-grad: linear-gradient(180deg, #5567f6 0%, #3a4ce4 100%);
+  --radius-card: 22px;
+  --shadow-card: 0 0 0 1px rgb(21 26 51 / 0.04), 0 1px 2px rgb(21 26 51 / 0.04), 0 12px 28px -18px rgb(21 26 51 / 0.18);
+  --shadow-pop: 0 0 0 1px rgb(21 26 51 / 0.05), 0 24px 48px -20px rgb(21 26 51 / 0.32);
+  --aurora-1: rgb(150 170 255 / 0.22);
+  --aurora-2: rgb(255 200 225 / 0.16);
+  --aurora-3: rgb(170 235 225 / 0.16);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+}
+[data-theme="dark"] {
+  --bg: #0a0d18;
+  --bg-2: #0f1322;
+  --card: #131828;
+  --card-2: #181e31;
+  --sunken: rgb(255 255 255 / 0.055);
+  --line: rgb(255 255 255 / 0.07);
+  --ink: #eef0f8;
+  --accent: #8b9bff;
+  --accent-grad: linear-gradient(180deg, #9aa8ff 0%, #6f83ff 100%);
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 0 0 1px rgb(255 255 255 / 0.05), 0 18px 36px -24px rgb(0 0 0 / 0.9);
+  --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.06), 0 24px 48px -16px rgb(0 0 0 / 0.85);
+}
+[data-theme="dark"] .card {
+  border-color: transparent !important;
+}
+[data-theme="dark"] .dock-bar {
+  background: #10141f;
+}
+
+/* One rhythm: 16px between blocks, 18px inside cards. */
+.card.p-4 {
+  padding: 18px;
+}
+
+/* One type scale. */
+.ph-title {
+  font-size: 2rem;
+  letter-spacing: -0.035em;
+}
+.ph-sub {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.card-title,
+.tool-list h2 {
+  letter-spacing: -0.01em;
+}
+.tool-list h2 {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+[lang="ar"] .tool-list h2 {
+  letter-spacing: 0;
+  font-size: 0.8125rem;
+}
+.task-title {
+  letter-spacing: -0.005em;
+}
+.tabular,
+.figure {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Squircle icon tiles everywhere, in one size family. */
+.icon-tile,
+.ico,
+.tool-emoji,
+.plan-emoji {
+  border-radius: 31% !important;
+}
+.tool-emoji[data-icon] {
+  color: var(--hue, var(--accent));
+  background: color-mix(in srgb, var(--hue, var(--accent)) 13%, transparent);
+}
+[data-theme="dark"] .tool-emoji[data-icon] {
+  background: color-mix(in srgb, var(--hue, var(--accent)) 16%, transparent);
+}
+.tool-row {
+  min-height: 3.5rem;
+  gap: 14px;
+}
+.tool-chev {
+  opacity: 0.55;
+}
+.task {
+  gap: 14px;
+  padding: 11px 0;
+}
+
+/* Segmented tabs: a slimmer track, the pill glides with the sheet's curve. */
+.seg {
+  border-radius: 14px;
+  padding: 3px;
+}
+.seg-pill {
+  top: 3px;
+  bottom: 3px;
+  inset-inline-start: 3px;
+  width: calc((100% - 6px) / var(--n));
+  border-radius: 11px;
+  box-shadow: 0 1px 2px rgb(21 26 51 / 0.08), 0 4px 10px -6px rgb(21 26 51 / 0.25);
+  transition: transform 380ms var(--ease-sheet);
+}
+[data-theme="dark"] .seg-pill {
+  background: #232a42;
+}
+.seg-btn {
+  min-height: 38px;
+  font-weight: 600;
+}
+
+/* Tab panels: a shorter, softer slide. */
+@keyframes seg-panel-fwd {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes seg-panel-back {
+  from { opacity: 0; transform: translateX(-12px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Sheets rise on an easy curve with no bounce, over a softer dim. */
+.sheet-panel {
+  transition: transform 440ms var(--ease-sheet);
+  box-shadow: 0 -12px 40px -16px rgb(21 26 51 / 0.3);
+}
+.sheet::backdrop {
+  background: rgb(15 19 40 / 0.38);
+  transition: opacity 300ms ease;
+}
+[data-theme="dark"] .sheet::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+[data-theme="dark"] .sheet-panel,
+[data-theme="dark"] .sheet-hero {
+  background: #141a2b !important;
+}
+
+/* The tick: the circle settles, the check draws itself in, one soft ring. */
+.tick {
+  width: 30px;
+  height: 30px;
+  border-width: 1.75px;
+}
+.tick[data-on="1"] svg {
+  animation: none;
+}
+.tick[data-on="1"] {
+  animation: tick-settle 300ms var(--ease-out);
+}
+@keyframes tick-settle {
+  0% { transform: scale(0.86); }
+  100% { transform: none; }
+}
+.tick .check-draw,
+.supp-chip .check-draw {
+  animation-duration: 320ms;
+  animation-delay: 60ms;
+  animation-fill-mode: both;
+}
+.tick svg {
+  stroke-width: 2.6;
+}
+.task-flash .tick::after {
+  inset: -1px;
+  border-width: 1.5px;
+  animation: tick-ring-soft 560ms var(--ease-out) both;
+}
+@keyframes tick-ring-soft {
+  from { opacity: 0.55; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.55); }
+}
+.task-flash .ico {
+  animation: none;
+}
+.supp-chip {
+  min-height: 1.9rem;
+  border-width: 1px;
+  background: var(--card);
+}
+.supp-chip[data-on="1"] {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+}
+.supp-chip[data-on="1"] svg {
+  stroke-width: 2.6;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tick[data-on="1"],
+  .tick .check-draw,
+  .supp-chip .check-draw,
+  .seg-pill,
+  .sheet-panel {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* The garden hero: a calmer frame, a crisper count, a lighter footer. */
+.wh {
+  min-height: 320px;
+  border-radius: 26px;
+  box-shadow: 0 0 0 1px rgb(21 26 51 / 0.04), 0 22px 44px -26px rgb(40 60 160 / 0.4);
+}
+.wh-kicker {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+[lang="ar"] .wh-kicker {
+  letter-spacing: 0;
+  font-size: 0.8125rem;
+}
+.wh-num {
+  font-size: 4.25rem;
+  letter-spacing: -0.05em;
+}
+.wh-dots {
+  margin-top: 10px;
+}
+.wh-foot {
+  margin: auto 12px 12px;
+  padding: 12px 14px 13px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.6) inset, 0 6px 18px -10px rgb(21 26 51 / 0.3);
+}
+[data-theme="dark"] .wh-foot {
+  background: rgb(19 24 40 / 0.92);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.06) inset;
+}
+.bar {
+  height: 5px;
+}
+
+/* Small things: a quieter press, toggles and buttons on the same curve. */
+.press:active:not(:disabled) {
+  transform: scale(0.975);
+}
+.btn-gold {
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 8px 18px -10px rgb(58 76 228 / 0.7);
+}
+
+/* ---------- Your day as a timeline (Dec 18, round 2) ---------- */
+.tl-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tl-row .task {
+  flex: 1;
+  min-width: 0;
+  border-top: 0 !important;
+}
+.tl-row + .tl-row .task {
+  border-top: 1px solid var(--line) !important;
+}
+.tl-time {
+  width: 2.75rem;
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-3);
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+}
+.tl-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 2px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.tl > header + .tl-head { margin-top: 4px; }
+:lang(ar) .tl-head { letter-spacing: 0; text-transform: none; font-size: 0.8125rem; }
+.tl-head[data-period="morning"] svg { color: var(--gold); }
+.tl-head[data-period="afternoon"] svg { color: var(--c-food); }
+.tl-head[data-period="evening"] svg { color: var(--c-mood); }
+.tl-head[data-period="night"] svg { color: var(--c-sleep); }
+.tl-head[data-period="allDay"] svg { color: var(--c-water); }
+
+/* Earlier rows step back; they still tick. */
+.tl-past .ico,
+.tl-past .task-title,
+.tl-past .task button > span:not(.task-title) {
+  opacity: 0.55;
+}
+.tl-past .tl-time { opacity: 0.6; }
+
+/* The next thing up. */
+.tl-next .tl-time {
+  color: var(--accent);
+  font-weight: 800;
+}
+.tl-next .task {
+  margin-inline-end: -8px;
+  padding-inline: 10px 8px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border-top-color: transparent !important;
+}
+.tl-next + .tl-row .task { border-top-color: transparent !important; }
+
+/* Where the clock is now. */
+.tl-now {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+.tl-now .tl-time { color: var(--accent); font-weight: 800; }
+.tl-now-dot {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.tl-now-label {
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+:lang(ar) .tl-now-label { letter-spacing: 0; text-transform: none; font-size: 0.8125rem; }
+.tl-now-rule {
+  height: 1.5px;
+  flex: 1;
+  border-radius: 1px;
+  background: linear-gradient(to right, color-mix(in srgb, var(--accent) 55%, transparent), transparent);
+}
+[dir="rtl"] .tl-now-rule {
+  background: linear-gradient(to left, color-mix(in srgb, var(--accent) 55%, transparent), transparent);
+}
+.tl-first-done .task { border-top: 1px dashed var(--line) !important; }
+
+/* My day times in Plan. */
+.myday-field {
+  display: block;
+  border-radius: 16px;
+  padding: 10px 12px;
+  background: var(--sunken);
+}

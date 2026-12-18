@@ -1,6 +1,7 @@
 "use client";
 
 import { suppPart } from "@/lib/suppTips";
+import { bedtimeFor } from "@/lib/care";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { addStand, addWater, deleteSet, repeatSession, toggleHabit, updateSettings } from "@/lib/actions";
@@ -297,7 +298,7 @@ export function TodayScreen() {
       case "supp": {
         const s = habitById.get(row.key)!;
         const at = scheduleOf(s).remindAt;
-        return { ...row, part: at ? partOf({ kind: "supp", time: at }) : suppPart(s.name), emoji: s.emoji, title: displayName(s.name, lang), sub: null, onTap: (el) => toggle(s.id, today, el) };
+        return { ...row, time: at ?? null, part: at ? partOf({ kind: "supp", time: at }) : suppPart(s.name), emoji: s.emoji, title: displayName(s.name, lang), sub: null, onTap: (el) => toggle(s.id, today, el) };
       }
       case "workout": {
         const previous = lastSessionBefore(sets, today);
@@ -455,7 +456,20 @@ export function TodayScreen() {
       {lists.habits.length === 0 && <p className="px-1 text-[0.9375rem] text-ink-2">{t("habits.empty")}</p>}
 
       <Safe name="TaskList" fallback={<PlainList items={todos} />}>
-        <TaskList items={todos} hour={hour} showCount={daysBetween(today, settings.weddingDate) > 0 && isFinalWeek(daysBetween(today, settings.weddingDate), prefs.finalWeek)} />
+        <TaskList
+          items={todos}
+          tz={settings.timezone || DEFAULT_TZ}
+          clock={{
+            wake: prefs.wake,
+            bed: bedtimeFor(prefs, daysBetween(today, settings.weddingDate)),
+            gym: prefs.gymAt,
+            mealsPerDay: prefs.mealsPerDay,
+            mealsDone: mealsLogged + skipped.length,
+            ramadan: prefs.ramadan || occasion === "ramadan",
+            suhoor: prefs.suhoor,
+            iftar: prefs.iftar,
+          }}
+          showCount={daysBetween(today, settings.weddingDate) > 0 && isFinalWeek(daysBetween(today, settings.weddingDate), prefs.finalWeek)} />
       </Safe>
 
       {/* Only one extra note at a time sits under the list: the first one that has something to say. */}

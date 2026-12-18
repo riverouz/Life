@@ -4,7 +4,9 @@ import { useState, useSyncExternalStore } from "react";
 import { addHabit, HABIT_SUGGESTIONS, moveHabit, SUPP_SUGGESTIONS, updateHabit, updateSettings } from "@/lib/actions";
 import type { Habit, HabitKind } from "@/lib/db";
 import { vibrate } from "@/lib/haptics";
-import { useHabits, useSettings, useToday, useWeights } from "@/lib/hooks";
+import { useHabits, usePrefs, useSettings, useToday, useWeights } from "@/lib/hooks";
+import { updatePrefs } from "@/lib/entries";
+import type { Prefs } from "@/lib/prefs";
 import { suggestedLitres, unitsFor } from "@/lib/waterGoal";
 import { formatSchedule, scheduleOf } from "@/lib/schedule";
 import { DEFAULT_TZ } from "@/lib/dates";
@@ -177,6 +179,7 @@ export function DaySetup() {
   const all = [...lists.habits, ...lists.supplements];
   return (
     <>
+          <MyDayCard />
           <Card>
             <CardTitle>{t("set.habits")}</CardTitle>
             <HabitList items={lists.habits} onEdit={(h) => setSheet({ mode: "edit", habit: h })} />
@@ -397,6 +400,38 @@ function ReminderPermission() {
     >
       {t("perm.allow")}
     </button>
+  );
+}
+
+/** Wake, workout and bed times: Today's timeline is laid out around them. */
+function MyDayCard() {
+  const { t } = useI18n();
+  const prefs = usePrefs();
+  const fields = [
+    { key: "wake", icon: "sunrise", label: t("myday.wake") },
+    { key: "gymAt", icon: "dumbbell", label: t("myday.gym") },
+    { key: "bedtime", icon: "moon", label: t("myday.bed") },
+  ] as const;
+  return (
+    <Card>
+      <CardTitle sub={t("myday.sub")}>{t("myday.title")}</CardTitle>
+      <div className="grid grid-cols-3 gap-2">
+        {fields.map((f) => (
+          <label key={f.key} className="myday-field">
+            <span className="flex items-center gap-1.5 text-[0.75rem] font-semibold text-ink-3">
+              <Icon name={f.icon} className="size-3.5" />
+              {f.label}
+            </span>
+            <input
+              type="time"
+              value={prefs[f.key]}
+              onChange={(e) => e.target.value && void updatePrefs({ [f.key]: e.target.value } as Partial<Prefs>)}
+              className="figure w-full bg-transparent text-[1.125rem] font-bold tabular text-ink"
+            />
+          </label>
+        ))}
+      </div>
+    </Card>
   );
 }
 

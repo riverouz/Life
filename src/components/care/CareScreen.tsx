@@ -43,8 +43,8 @@ export const CARDS: Record<Tab, PlanCard[]> = {
     { id: "mealsPerDay", emoji: "🍽️", title: "mpd.title", render: () => <MealsPerDayCard /> },
     { id: "fasting", emoji: "⏳", title: "fast.title", render: () => <FastingCard /> },
     { id: "portion", emoji: "🖐️", title: "portion.title", render: () => <PortionGuide /> },
-    { id: "dishes", emoji: "🍲", title: "dish.title", render: () => <IraqiDishes /> },
-    { id: "feast", emoji: "🍖", title: "feast.title", render: ({ today }) => <FeastCard today={today} /> },
+    { id: "dishes", emoji: "📓", title: "dish.title", render: () => <IraqiDishes /> },
+    { id: "feast", emoji: "✨", title: "feast.title", render: ({ today }) => <FeastCard today={today} /> },
     { id: "craving", emoji: "🍫", title: "crave.title", render: ({ today }) => <Craving today={today} /> },
   ],
   calm: [
@@ -53,9 +53,9 @@ export const CARDS: Record<Tab, PlanCard[]> = {
     { id: "worry", emoji: "📦", title: "worry.title", render: ({ today }) => <WorryBox today={today} /> },
     { id: "ground", emoji: "🌿", title: "ground.title", render: () => <GroundingCard /> },
     { id: "reframe", emoji: "🔁", title: "reframe.title", render: () => <ReframeCard /> },
-    { id: "scan", emoji: "😴", title: "scan.title", render: () => <BodyScanCard /> },
+    { id: "scan", emoji: "⭐", title: "scan.title", render: () => <BodyScanCard /> },
     { id: "sounds", emoji: "🎧", title: "snd.title", render: () => <SoundsCard /> },
-    { id: "stretch", emoji: "🧘", title: "stretch.title", render: ({ today }) => <StretchCard today={today} /> },
+    { id: "stretch", emoji: "🧍", title: "stretch.title", render: ({ today }) => <StretchCard today={today} /> },
   ],
   wedding: [
     { id: "timeline", emoji: "🕰️", title: "tl.title", render: ({ left }) => <TimelineCard left={left} /> },
