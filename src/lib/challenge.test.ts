@@ -26,6 +26,19 @@ describe("weekly challenge", () => {
   });
 });
 
+describe("retired challenges", () => {
+  it("never picks the breakfast challenge, this week or any week", () => {
+    expect(challengeFor("2026-12-18").challenge.id).not.toBe("protein");
+    for (let w = 0; w < 120; w++)
+      for (let s = 0; s < 4; s++) {
+        const day = new Date(Date.UTC(2026, 0, 3 + w * 7)).toISOString().slice(0, 10);
+        const c = challengeFor(day, s).challenge;
+        expect(c.retired).toBeFalsy();
+        expect(c.en.title.toLowerCase()).not.toContain("breakfast");
+      }
+  });
+});
+
 describe("challengesWon", () => {
   it("counts the weeks that reached the goal", () => {
     const week = challengeFor("2026-12-12");

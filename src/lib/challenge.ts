@@ -11,6 +11,8 @@ export interface Challenge {
   goal: number;
   en: { title: string; how: string };
   ar: { title: string; how: string };
+  /** Taken out of the rotation. Kept in the list so past weeks still read as they were. */
+  retired?: boolean;
 }
 
 export const CHALLENGES: Challenge[] = [
@@ -27,7 +29,7 @@ export const CHALLENGES: Challenge[] = [
   { id: "kind", emoji: "💌", goal: 4, en: { title: "One kind message", how: "To someone you love or a friend. Short is fine." }, ar: { title: "رسالة حلوة وحدة", how: "لشخص تحبه أو لصديق. قصيرة تكفي." } },
   { id: "speech", emoji: "🎤", goal: 3, en: { title: "Say your speech out loud", how: "Once through, in Care under Groom. The mirror counts as an audience." }, ar: { title: "اقرا كلمتك بصوت عالي", how: "مرة وحدة، بالعناية تحت العريس. المراية تنحسب جمهور." } },
   { id: "tall", emoji: "🧍", goal: 5, en: { title: "Stand tall", how: "Shoulders back, chin level, every time you pass a mirror." }, ar: { title: "اوگف عدل", how: "كتافك لورا وراسك مستقيم، كل ما تعبر من يم مراية." } },
-  { id: "protein", emoji: "🍳", goal: 5, en: { title: "Protein at breakfast", how: "Eggs, laban or cheese before anything sweet." }, ar: { title: "بروتين بالريوگ", how: "بيض، لبن أو جبن قبل أي شي حلو." } },
+  { id: "protein", emoji: "🍳", goal: 5, retired: true, en: { title: "Protein at breakfast", how: "Eggs, laban or cheese before anything sweet." }, ar: { title: "بروتين بالريوگ", how: "بيض، لبن أو جبن قبل أي شي حلو." } },
   { id: "early", emoji: "⏰", goal: 4, en: { title: "Same wake-up time", how: "Even on Friday. Within half an hour of your usual." }, ar: { title: "نفس وقت الگعدة", how: "حتى الجمعة. خلال نص ساعة من وقتك العادي." } },
   { id: "sun", emoji: "☀️", goal: 4, en: { title: "Ten minutes of daylight", how: "Morning light helps you sleep at night." }, ar: { title: "عشر دقايق شمس", how: "ضوه الصبح يساعدك تنام بالليل." } },
   { id: "dance", emoji: "💃", goal: 4, en: { title: "Dance one song a day", how: "Dabke in the living room counts. Log it in Care under Groom." }, ar: { title: "ارگص أغنية وحدة باليوم", how: "دبكة بالهول تنحسب. سجّلها بالعناية تحت العريس." } },
@@ -41,7 +43,9 @@ function weekIndex(weekStart: Day): number {
 export function challengeFor(day: Day, swaps = 0): { challenge: Challenge; weekStart: Day; days: Day[] } {
   const weekStart = weekStartOf(day);
   const n = CHALLENGES.length;
-  const i = (((weekIndex(weekStart) + swaps * 5) % n) + n) % n;
+  let i = (((weekIndex(weekStart) + swaps * 5) % n) + n) % n;
+  // A retired challenge never comes up again: its week takes the next one in turn.
+  while (CHALLENGES[i].retired) i = (i + 1) % n;
   return { challenge: CHALLENGES[i], weekStart, days: Array.from({ length: 7 }, (_, k) => addDays(weekStart, k)) };
 }
 

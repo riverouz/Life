@@ -9,7 +9,7 @@ export const TIPS: Record<TipTab, Tip[]> = {
     { en: "Start lunch with salad or soup. You'll eat less of the heavy part without trying.", ar: "ابدي الغدا بسلطة أو شوربة. راح تاكل أقل من الثقيل بدون ما تحس." },
     { en: "Half the plate vegetables, a quarter rice or bread, a quarter meat. Same dishes, lighter day.", ar: "نص الماعون خضرة، ربع تمن أو خبز، ربع لحم. نفس الأكل، يوم أخف." },
     { en: "Thirsty often feels like hungry. Have a glass of water and wait ten minutes.", ar: "العطش أحياناً يبين جوع. اشرب كاس ماي واستنى عشر دقايق." },
-    { en: "Protein at breakfast, like eggs or laban, keeps the afternoon snacks quiet.", ar: "البروتين بالريوگ، مثل البيض أو اللبن، يسكّت جوعة العصر." },
+    { en: "Protein in your first meal, like eggs or laban, keeps the snacks quiet later.", ar: "البروتين بأول وجبة، مثل البيض أو اللبن، يسكّت الجوعة بعدين." },
     { en: "Sweet tea adds up. Try one sugar less this week, then one less again.", ar: "الچاي الحلو يتجمّع. جرّب ملعقة شكر أقل هالأسبوع، وبعدين أقل بعد." },
     { en: "Eat slowly at family dinners. Put the spoon down between bites and enjoy the talk.", ar: "اكل على راحتك بعزايم الأهل. نزّل الملعقة بين لقمة ولقمة واستانس بالسوالف." },
     { en: "Keep fruit where you can see it, and the sweets where you can't.", ar: "خلّي الفواكه قدام عينك، والحلويات بمكان ما تشوفه." },
