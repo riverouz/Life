@@ -2447,6 +2447,9 @@ button.tl-note { display: flex; width: 100%; align-items: center; gap: 6px; text
 .hb-row[data-tone="late"] .hb-ico {
   background: color-mix(in srgb, var(--gold) 18%, var(--card));
 }
+.hb-row[data-tone="evening"] {
+  background: color-mix(in srgb, var(--c-sleep) 12%, var(--card));
+}
 .hb-row[data-tone="done"] {
   background: color-mix(in srgb, var(--c-food) 12%, var(--card));
   color: var(--c-food);
@@ -2485,4 +2488,28 @@ button.tl-note { display: flex; width: 100%; align-items: center; gap: 6px; text
 }
 @media (prefers-reduced-motion: reduce) {
   .hb-ring[data-done="1"] { animation: none; }
+}
+
+/* Wind-down: an hour before bed, Today dims a little and keeps only tonight's rows. */
+.wind-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  background: rgb(18 12 4 / 0.1);
+}
+[data-theme="dark"] .wind-dim {
+  background: rgb(0 0 0 / 0.22);
+}
+.wind-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--c-sleep) 12%, var(--card));
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-2);
 }

@@ -9,6 +9,7 @@ import { requestSync, useSyncState } from "@/lib/syncStatus";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle } from "../ui";
 import { normalizeNum } from "@/lib/num";
+import { ENTRIES_SQL } from "@/lib/entriesSql";
 
 function ago(iso: string, tr: (key: "ago.now" | "ago.min" | "ago.h", vars?: { n: number }) => string) {
   const s = Math.round((Date.now() - Date.parse(iso)) / 1000);
@@ -67,6 +68,7 @@ function SignedIn({ email, pending }: { email: string; pending: number }) {
           {sync.error}
         </p>
       )}
+      {sync.missing.includes("entries") && <EntriesUpdate />}
       <div className="flex gap-2">
         <Button variant="soft" className="flex-1" onClick={requestSync} disabled={sync.phase === "syncing"}>
           {t("sync.now")}
@@ -213,6 +215,37 @@ function SignIn({ pending }: { pending: number }) {
           </Button>
         )}
       {error && <p className="text-sm text-rose">{error}</p>}
+    </div>
+  );
+}
+
+/** Shown while the server lacks the entries table: what that means, and the update ready to paste. */
+function EntriesUpdate() {
+  const { t } = useI18n();
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="space-y-2 rounded-2xl bg-sunken p-3">
+      <p className="text-[0.9375rem] font-bold">{t("sync.partTitle")}</p>
+      <p className="text-sm text-ink-2">{t("sync.partBody")}</p>
+      <ol className="list-decimal space-y-1 ps-5 text-sm text-ink-2">
+        <li>{t("sync.step1")}</li>
+        <li>{t("sync.step2")}</li>
+        <li>{t("sync.step3")}</li>
+      </ol>
+      <Button
+        variant="soft"
+        className="w-full"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(ENTRIES_SQL);
+            setCopied(true);
+          } catch {
+            setCopied(false);
+          }
+        }}
+      >
+        {copied ? t("sync.copied") : t("sync.copySql")}
+      </Button>
     </div>
   );
 }

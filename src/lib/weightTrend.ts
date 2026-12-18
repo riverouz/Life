@@ -68,22 +68,31 @@ export function projectWeight(points: Point[], today: Day, target: Day, floorKg 
  * and the 7-day average has moved less than 0.3 kg across them. Not shown once
  * the goal is reached (holding steady is the point then).
  */
-export function plateau(points: Point[], today: Day, goalKg: number | null): { days: number } | null {
+export function plateau(points: Point[], today: Day, goalKg: number | null, minDays = 14): { days: number; from: Day } | null {
   const recent = points.filter((p) => p.day >= addDays(today, -21) && p.day <= today);
   if (recent.length < 4) return null;
   const first = recent[0];
   const last = recent.at(-1)!;
   const days = daysBetween(first.day, last.day);
-  if (days < 14 || daysBetween(last.day, today) > 4) return null;
+  if (days < minDays || daysBetween(last.day, today) > 4) return null;
   if (goalKg != null && last.avg <= goalKg + 0.5) return null;
   const avgs = recent.map((p) => p.avg);
   if (Math.max(...avgs) - Math.min(...avgs) >= 0.6) return null;
   if (Math.abs(last.avg - first.avg) >= 0.3) return null;
-  return { days };
+  return { days, from: first.day };
 }
 
 /** Kilos lost as something you'd have to carry. Biggest that fits; nothing under a kilo. */
 export const THINGS = [20, 15, 10, 7, 5, 3, 2, 1] as const;
 export function lostAsThing(lostKg: number): (typeof THINGS)[number] | null {
   return THINGS.find((k) => lostKg >= k) ?? null;
+}
+
+/** The one small change a plateau note suggests, from the weakest part of the week. */
+export function plateauTip(parts: readonly { id: string; value: number }[]): "walk" | "sleep" | "dinner" {
+  const move = parts.find((p) => p.id === "move");
+  const sleep = parts.find((p) => p.id === "sleep");
+  if (move && move.value < 0.6 && (!sleep || move.value <= sleep.value)) return "walk";
+  if (sleep && sleep.value < 0.6) return "sleep";
+  return "dinner";
 }

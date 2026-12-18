@@ -28,7 +28,14 @@ export interface Prefs {
     bedtime: boolean;
     supplements: boolean;
     stretch: boolean;
+    /** The evening check-in reminder, and when. */
+    checkin: boolean;
+    checkinAt: string;
   };
+  /** An hour before bed, Today dims and shows only tonight's rows. */
+  windDownMode: boolean;
+  /** Whose wedding prep this phone keeps: the groom's (suit, beard) or the bride's (dress, henna, makeup). */
+  role: "groom" | "bride";
   /** Milestones and badges already celebrated, so each fires once. */
   seen: string[];
   /** What you call your falcon. */
@@ -69,7 +76,9 @@ export const DEFAULT_PREFS: Prefs = {
   travel: false,
   fasting: { on: false, window: "16:8", start: "12:00" },
   finalWeek: "auto",
-  notify: { water: false, waterEveryMin: 90, bedtime: true, supplements: true, stretch: false },
+  notify: { water: false, waterEveryMin: 90, bedtime: true, supplements: true, stretch: false, checkin: true, checkinAt: "21:30" },
+  windDownMode: true,
+  role: "groom",
   seen: [],
   falconName: "",
   myName: "",
@@ -120,7 +129,11 @@ export function normalizePrefs(raw: unknown): Prefs {
       bedtime: bool(n.bedtime, d.notify.bedtime),
       supplements: bool(n.supplements, d.notify.supplements),
       stretch: bool(n.stretch, d.notify.stretch),
+      checkin: bool(n.checkin, d.notify.checkin),
+      checkinAt: hhmm(n.checkinAt, d.notify.checkinAt),
     },
+    windDownMode: bool(r.windDownMode, d.windDownMode),
+    role: r.role === "bride" ? "bride" : "groom",
     seen: strs(r.seen, 400),
     falconName: typeof r.falconName === "string" ? r.falconName.slice(0, 20) : "",
     myName: typeof r.myName === "string" ? r.myName.trim().slice(0, 24) : "",

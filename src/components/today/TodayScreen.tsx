@@ -62,7 +62,11 @@ import { isFinalWeek, milestoneId } from "@/lib/journey";
 import { JournalSheet, MealsSheet, MoodSheet, SleepSheet, type TodaySheet } from "./TodaySheets";
 import { type Tone, type TodoItem } from "./TodoList";
 import { WeddingHero, type HeroNext } from "./clean/WeddingHero";
-import { nextUp, type DayClock } from "@/lib/timeline";
+import { EveningCheckin, type OpenSupp } from "./EveningCheckin";
+import { PlateauNote } from "./PlateauNote";
+import { eveningSteps, isEvening, windingDown, type EveningInput } from "@/lib/evening";
+import { OPEN_SHEET_EVENT, OPEN_SHEET_KEY } from "@/lib/quick";
+import { nextUp, periodOf, timeOf, type DayClock } from "@/lib/timeline";
 import { clockNow, TaskList, TodayTop, type TimelineNote } from "./clean/TodayCards";
 import { ModeChips } from "../settings/ModesCard";
 import { NewYearCard } from "./NewYearCard";
@@ -117,17 +121,30 @@ export function TodayScreen() {
   const router = useRouter();
   const [weightOpen, setWeightOpen] = useState(false);
   const [sheet, setSheet] = useState<TodaySheet>(null);
+  const [eveOpen, setEveOpen] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const welcome = useWelcomeDue();
-  // Journey's "Write the first page" lands here with the journal open.
+  // Journey's "Write the first page", a widget button, a reminder or a shortcut lands here with a sheet open.
   useEffect(() => {
+    const open = (which: string | null) => {
+      if (which === "note" || which === "mood" || which === "meals" || which === "sleep") setSheet(which);
+      else if (which === "weight") setWeightOpen(true);
+      else if (which === "checkin") setEveOpen(true);
+    };
+    let first: string | null = null;
     try {
-      if (sessionStorage.getItem("life-open-sheet") !== "note") return;
-      sessionStorage.removeItem("life-open-sheet");
-    } catch {
-      return;
-    }
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSheet("note");
+      first = sessionStorage.getItem(OPEN_SHEET_KEY);
+      if (first) sessionStorage.removeItem(OPEN_SHEET_KEY);
+    } catch {}
+    if (first) open(first);
+    const onOpen = (e: Event) => {
+      try {
+        sessionStorage.removeItem(OPEN_SHEET_KEY);
+      } catch {}
+      open((e as CustomEvent<string>).detail);
+    };
+    window.addEventListener(OPEN_SHEET_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_SHEET_EVENT, onOpen);
   }, []);
 
   if (!today || !settings || !lists || !doneDays || !weights || !checkin || !sets) {
@@ -441,8 +458,30 @@ export function TodayScreen() {
     suhoor: prefs.suhoor,
     iftar: prefs.iftar,
   };
-  // What the top card points at: the next open row on today's timeline.
-  const upNext = nextUp(todos, dayClock, clockNow(settings.timezone || DEFAULT_TZ));
+  // What the top card points at: the next open row on today's timeline, or the evening check-in.
+  const nowClock = clockNow(settings.timezone || DEFAULT_TZ);
+  const upNext = nextUp(todos, dayClock, nowClock);
+  const openSupps: OpenSupp[] = todos.filter((i) => i.kind === "supp" && !i.done).map((i) => ({ id: i.key, emoji: i.emoji, title: i.title }));
+  const eveInput: EveningInput = {
+    showMood: settings.showMood,
+    mood: checkin.mood,
+    showMeals: settings.showMeals,
+    mealsGoal: mealsGoalFor(prefs.mealsPerDay, prefs.ramadan || occasion === "ramadan"),
+    meals: checkin.meals,
+    skipped,
+    openSupps: openSupps.length,
+    showNotes: settings.showNotes !== false,
+    hasJournal: Boolean(pageText),
+  };
+  const eveLeft = isEvening(nowClock) ? eveningSteps(eveInput).length : 0;
+  // Wind-down: an hour before bed, Today keeps only tonight's rows and goes quiet.
+  const winding = prefs.windDownMode && !showAll && windingDown(nowClock, dayClock.bed, dayClock.wake);
+  const listItems = winding
+    ? todos.filter((i) => {
+        const at = timeOf(i, dayClock);
+        return at != null && (periodOf(at, dayClock.wake) === "evening" || periodOf(at, dayClock.wake) === "night");
+      })
+    : todos;
   const heroNext: HeroNext | null = upNext ? { key: upNext.item.key, emoji: upNext.item.emoji, title: upNext.item.title, time: upNext.time, late: upNext.late } : null;
   const hello = saqrHello({
     run: activeRun(activeSet, today),
@@ -496,7 +535,8 @@ export function TodayScreen() {
       : null;
 
   return (
-    <div className="stage space-y-4">
+    <div className="stage space-y-4" data-wind={winding ? "1" : undefined}>
+      {winding && <div className="wind-dim" aria-hidden />}
       <Safe name="TodayTop">
         <TodayTop
           greeting={withName(t(occasion ? (`greet.${occasion}` as Key) : greetingKey(hourIn(settings.timezone || DEFAULT_TZ))), prefs.myName, lang)}
@@ -519,6 +559,7 @@ export function TodayScreen() {
           hello={hello}
           ready={ready}
           next={heroNext}
+          evening={eveLeft ? { n: eveLeft, onOpen: () => setEveOpen(true) } : null}
         />
       </Safe>
       {welcome && <Welcome settings={settings} prefs={prefs} today={today} />}
@@ -540,7 +581,7 @@ export function TodayScreen() {
       )}
       <Safe name="FridayStory"><FridayStory today={today} ready={!welcome && prefs.seen.includes(WHATS_NEW_ID)} /></Safe>
       <DayDoneWatch done={closed} total={todos.length} today={today} />
-      <DayDoneBurst quiet={prefs.quiet} />
+      <DayDoneBurst quiet={prefs.quiet || winding} />
       <SaqrWatch activeToday={activeSet.has(today)} run={activeRun(activeSet, today)} complete={todos.length > 0 && closed >= todos.length} hour={hour} />
       <WidgetSync wedding={settings.weddingDate} lang={lang} done={closed} total={todos.length} falcon={prefs.falconName || undefined} />
       <ModeChips />
@@ -563,9 +604,19 @@ export function TodayScreen() {
 
       {lists.habits.length === 0 && <p className="px-1 text-[0.9375rem] text-ink-2">{t("habits.empty")}</p>}
 
-      <Safe name="TaskList" fallback={<PlainList items={todos} />}>
+      {winding && (
+        <div className="wind-strip">
+          <span aria-hidden>🌙</span>
+          <span className="min-w-0 flex-1 truncate">{t("wind.strip", { bed: dayClock.bed })}</span>
+          <button type="button" className="press font-bold text-accent" onClick={() => setShowAll(true)}>
+            {t("wind.all")}
+          </button>
+        </div>
+      )}
+
+      <Safe name="TaskList" fallback={<PlainList items={listItems} />}>
         <TaskList
-          items={todos}
+          items={listItems}
           tz={settings.timezone || DEFAULT_TZ}
           clock={dayClock}
           showCount={daysBetween(today, settings.weddingDate) > 0 && isFinalWeek(daysBetween(today, settings.weddingDate), prefs.finalWeek)}
@@ -574,12 +625,13 @@ export function TodayScreen() {
       </Safe>
 
       {/* Only one extra note at a time sits under the list: the first one that has something to say. */}
-      <div className="one-note">
+      {!winding && <div className="one-note">
         <Safe name="AppUpdateCard"><AppUpdateCard /></Safe>
         {daysBetween(today, settings.weddingDate) === 0 && <Safe name="WeddingDay"><WeddingDayCard tz={settings.timezone || DEFAULT_TZ} /></Safe>}
         <Safe name="RamadanCard"><RamadanCard today={today} wedding={settings.weddingDate} /></Safe>
         <Safe name="NewYearCard"><NewYearCard today={today} wedding={settings.weddingDate} /></Safe>
         <Safe name="BedtimeNudge"><BedtimeNudge today={today} wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} /></Safe>
+        <Safe name="PlateauNote"><PlateauNote points={weighPoints} today={today} goalKg={settings.goalWeightKg ?? null} ready={ready} /></Safe>
         <Safe name="HeavyDaysCard"><HeavyDaysCard today={today} /></Safe>
         <Safe name="BackupNudge"><BackupNudge today={today} startDay={settings.journeyStart || today} /></Safe>
         {hourIn(settings.timezone || DEFAULT_TZ) >= 18 && (() => {
@@ -600,12 +652,13 @@ export function TodayScreen() {
         <Safe name="ChallengeCard"><ChallengeCard today={today} /></Safe>
         {/* Steps live on the stand-up row; the card is only for when that row is hidden. */}
         {!settings.showStands && <Safe name="WatchCard"><WatchCard today={today} /></Safe>}
-      </div>
+      </div>}
 
       <SleepSheet open={sheet === "sleep"} onClose={() => setSheet(null)} day={today} sleep={checkin.sleep} fromWatch={sleepFromWatch} tz={settings.timezone || DEFAULT_TZ} />
       <CalmSheet open={calmOpen} onClose={() => setCalmOpen(false)} day={today} />
       <MoodSheet open={sheet === "mood"} onClose={() => setSheet(null)} day={today} mood={checkin.mood} />
       <JournalSheet open={sheet === "note"} onClose={() => setSheet(null)} day={today} mood={checkin.mood} note={note} />
+      <EveningCheckin open={eveOpen} onClose={() => setEveOpen(false)} day={today} input={eveInput} supps={openSupps} />
       <MealsSheet open={sheet === "meals"} onClose={() => setSheet(null)} day={today} meals={checkin.meals} skipped={skipped} />
       <WeightSheet
         open={weightOpen}

@@ -336,6 +336,9 @@ function isMissingTable(e: unknown) {
   return code === "PGRST205" || code === "42P01";
 }
 
+/** Tables the server doesn't have yet, from the last sync (the entries update not applied). */
+let missingNow = new Set<string>();
+
 async function pull<T extends Local>(sb: SupabaseClient, spec: Spec<T>) {
   let cursor = (await db.meta.get(cursorKey(spec.remote)))?.value ?? "1970-01-01T00:00:00Z";
   for (;;) {
@@ -346,7 +349,10 @@ async function pull<T extends Local>(sb: SupabaseClient, spec: Spec<T>) {
       .order("server_updated_at", { ascending: true })
       .limit(PAGE);
     if (error) {
-      if (spec.optional && isMissingTable(error)) return;
+      if (spec.optional && isMissingTable(error)) {
+        missingNow.add(spec.remote);
+        return;
+      }
       throw error;
     }
     if (!data.length) return;
@@ -374,7 +380,10 @@ async function push<T extends Local>(sb: SupabaseClient, spec: Spec<T>) {
     const batch = rows.slice(i, i + PAGE);
     const { error } = await sb.from(spec.remote).upsert(batch.map(spec.toRemote), { onConflict: spec.onConflict });
     if (error) {
-      if (spec.optional && isMissingTable(error)) return;
+      if (spec.optional && isMissingTable(error)) {
+        missingNow.add(spec.remote);
+        return;
+      }
       throw error;
     }
     const keyPath = spec.local.schema.primKey.keyPath as string;
@@ -389,9 +398,12 @@ async function push<T extends Local>(sb: SupabaseClient, spec: Spec<T>) {
   }
 }
 
-export async function syncOnce(sb: SupabaseClient) {
+/** One full sync. Returns the server tables that are still missing, so Settings can say what isn't backed up. */
+export async function syncOnce(sb: SupabaseClient): Promise<{ missing: string[] }> {
+  missingNow = new Set();
   for (const spec of SPECS) await pull(sb, spec);
   for (const spec of SPECS) await push(sb, spec);
+  return { missing: [...missingNow] };
 }
 
 /** Forget pull cursors (e.g. a different account signed in) so the next sync pulls everything. */

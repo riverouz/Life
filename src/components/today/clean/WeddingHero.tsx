@@ -39,7 +39,7 @@ export function heroCount(left: number, unitIdx: number, today: Day, wedding: Da
  * the next thing on the timeline and the week's readiness. Tap the count to switch units,
  * hold it for the poster.
  */
-export function WeddingHero({ settings, prefs, today, done, total, hello = null, ready = null, next = null }: { settings: Settings; prefs: Prefs; today: Day; hour?: number; done: number; total: number; hello?: Hello | null; ready?: Readiness | null; next?: HeroNext | null }) {
+export function WeddingHero({ settings, prefs, today, done, total, hello = null, ready = null, next = null, evening = null }: { settings: Settings; prefs: Prefs; today: Day; hour?: number; done: number; total: number; hello?: Hello | null; ready?: Readiness | null; next?: HeroNext | null; evening?: { n: number; onOpen: () => void } | null }) {
   const { t, lang } = useI18n();
   const left = daysBetween(today, settings.weddingDate);
   const score = total ? done / total : 0;
@@ -164,6 +164,25 @@ export function WeddingHero({ settings, prefs, today, done, total, hello = null,
           </span>
           <span className="min-w-0 flex-1 text-[0.9375rem] font-bold">{t("clean.allDone")}</span>
         </div>
+      ) : evening ? (
+        <button
+          type="button"
+          className="hb-row press"
+          data-tone="evening"
+          onClick={() => {
+            vibrate("tap");
+            evening.onOpen();
+          }}
+        >
+          <span className="hb-ico" aria-hidden>
+            🌙
+          </span>
+          <span className="min-w-0 flex-1 text-start">
+            <span className="block text-[0.9375rem] font-bold text-ink">{t("eve.title")}</span>
+            <span className="block text-[0.75rem] font-semibold text-ink-3">{countWords(t("eve.row", { n: evening.n }), lang)}</span>
+          </span>
+          <Icon name="chevronRight" className="hb-chev size-4 shrink-0 text-ink-3" />
+        </button>
       ) : next ? (
         <button type="button" className="hb-row press" data-tone={next.late ? "late" : undefined} onClick={goNext}>
           <span className="hb-ico" aria-hidden>

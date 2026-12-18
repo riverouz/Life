@@ -3,7 +3,7 @@
 // Hashed build assets and icons: cache first (they never change in place).
 // Supabase and other cross-origin requests are never touched.
 
-const VERSION = "v35";
+const VERSION = "v36";
 const CACHE = `life-${VERSION}`;
 const PAGES = ["/", "/journey", "/plan", "/settings", "/care", "/history", "/workout", "/weight"];
 const NETWORK_TIMEOUT_MS = 3500;
@@ -79,16 +79,71 @@ self.addEventListener("push", (event) => {
   event.waitUntil(self.registration.showNotification(payload.title, { body: payload.body, tag: payload.tag }));
 });
 
+// Buttons on a reminder log without opening Life: the log waits in a small queue that the
+// app applies the next time it's open (or right away, if it is).
+function queueQuick(log) {
+  return new Promise((resolve) => {
+    let req;
+    try {
+      req = indexedDB.open("life-quick", 1);
+    } catch {
+      return resolve();
+    }
+    req.onupgradeneeded = () => req.result.createObjectStore("q", { autoIncrement: true });
+    req.onerror = () => resolve();
+    req.onsuccess = () => {
+      const db = req.result;
+      try {
+        const tx = db.transaction("q", "readwrite");
+        tx.objectStore("q").add(log);
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => {
+          db.close();
+          resolve();
+        };
+      } catch {
+        db.close();
+        resolve();
+      }
+    };
+  });
+}
+
+const OPENABLE = ["weight", "mood", "checkin", "note", "meals", "sleep"];
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  const data = event.notification.data || {};
+  const day = typeof data.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.day) ? data.day : null;
+  if (event.action === "water" && day) {
+    event.waitUntil(queueQuick({ kind: "water", day, n: 1 }).then(tellClients));
+    return;
+  }
+  if (event.action === "done" && day && typeof data.habitId === "string") {
+    event.waitUntil(queueQuick({ kind: "habit", day, habitId: data.habitId }).then(tellClients));
+    return;
+  }
+  const target = OPENABLE.includes(data.open) ? `/?open=${data.open}` : "/";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
       const open = clients.find((client) => "focus" in client);
-      if (open) return open.focus();
-      return self.clients.openWindow("/");
+      if (open) {
+        if (target !== "/" && "navigate" in open) return open.navigate(target).then((c) => (c || open).focus());
+        return open.focus();
+      }
+      return self.clients.openWindow(target);
     }),
   );
 });
+
+function tellClients() {
+  return self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+    for (const c of clients) c.postMessage({ type: "life-quick" });
+  });
+}
 
 self.addEventListener("fetch", (event) => {
   if (!swept) {

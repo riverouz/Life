@@ -123,8 +123,8 @@ function startSync(sb: SupabaseClient): () => void {
       await claimDevice(session.user.id);
       if (!navigator.onLine) return setSyncState({ phase: "offline" });
       setSyncState({ phase: "syncing" });
-      await syncOnce(sb);
-      setSyncState({ phase: "idle", lastSyncedAt: new Date().toISOString(), error: null });
+      const { missing } = await syncOnce(sb);
+      setSyncState({ phase: "idle", lastSyncedAt: new Date().toISOString(), error: null, missing });
     }).catch((e: unknown) => {
       setSyncState({ phase: navigator.onLine ? "error" : "offline", error: e instanceof Error ? e.message : String(e) });
     });

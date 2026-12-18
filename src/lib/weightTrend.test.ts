@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays, type Day } from "./dates";
 import type { WeightLog } from "./db";
-import { lostAsThing, plateau, projectWeight, withAverage } from "./weightTrend";
+import { lostAsThing, plateau, plateauTip, projectWeight, withAverage } from "./weightTrend";
 
 const T = "2026-12-10";
 const W = "2027-03-27";
@@ -44,7 +44,18 @@ describe("plateau", () => {
 
   it("spots two flat weeks", () => {
     const p = withAverage(logs("2026-12-02" as Day, [90, 90.2, 89.9, 90.1, 90, 90.1, 90]));
-    expect(plateau(p, today, 80)).toEqual({ days: 18 });
+    expect(plateau(p, today, 80)).toEqual({ days: 18, from: "2026-12-02" });
+  });
+  it("can speak up after ten flat days for the Today note", () => {
+    const p = withAverage(logs("2026-12-08" as Day, [90, 90.1, 89.9, 90, 90.1], 3));
+    expect(plateau(p, today, 80)).toBeNull();
+    expect(plateau(p, today, 80, 10)).toEqual({ days: 12, from: "2026-12-08" });
+  });
+  it("suggests one change from the weakest part of the week", () => {
+    expect(plateauTip([{ id: "move", value: 0.4 }, { id: "sleep", value: 0.5 }])).toBe("walk");
+    expect(plateauTip([{ id: "move", value: 0.8 }, { id: "sleep", value: 0.5 }])).toBe("sleep");
+    expect(plateauTip([{ id: "move", value: 0.8 }, { id: "sleep", value: 0.9 }])).toBe("dinner");
+    expect(plateauTip([])).toBe("dinner");
   });
   it("stays quiet while the trend still moves", () => {
     const p = withAverage(logs("2026-12-02" as Day, [92, 91.5, 91, 90.5, 90, 89.5, 89]));

@@ -29,7 +29,7 @@ export function BackupNudge({ today, startDay }: { today: Day; startDay: Day }) 
   const [busy, setBusy] = useState(false);
   if (last === undefined) return null;
   const lastDay = last ? todayIn(undefined, new Date(last)) : null;
-  if (!backupDue({ lastDay, startDay, today, snoozedUntil: later, synced: !!sync.email })) return null;
+  if (!backupDue({ lastDay, startDay, today, snoozedUntil: later, synced: !!sync.email && !sync.missing.includes("entries") })) return null;
 
   return (
     <Card>

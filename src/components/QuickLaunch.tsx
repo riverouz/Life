@@ -2,18 +2,21 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { addWater, getSettings } from "@/lib/actions";
+import { addWater, getSettings, toggleHabit } from "@/lib/actions";
 import { DEFAULT_TZ, todayIn } from "@/lib/dates";
+import { db, logKey } from "@/lib/db";
 import { vibrate } from "@/lib/haptics";
-import { falconReact } from "@/lib/mascot";
+import { cleanQuick, isQuickSheet, mergeQuick, openTodaySheet, takeSwQueue, type QuickLog } from "@/lib/quick";
 import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
 
-// Long-press the app icon on Android: Add water, Log weight, Breathe. The app hands over
-// which one was picked; older apps without the shortcuts simply never call back.
+// Ways into Life from outside: long-press shortcuts and the quick-log widget (Android),
+// buttons on a reminder, and links like /?open=checkin. Taps that log without opening
+// the app (a glass of water, "Done" on a reminder) wait in a queue and land here.
 
 type Plugin = {
   takeLaunch(): Promise<{ q?: string }>;
+  takeQueued?: () => Promise<{ logs?: string }>;
   addListener(ev: "quick", fn: () => void): Promise<{ remove(): void }>;
 };
 
@@ -27,39 +30,104 @@ function plugin(): Plugin | null {
   return p?.takeLaunch && p.addListener ? (p as Plugin) : null;
 }
 
+/** Applies queued quick logs. A habit is only ever marked done here, never undone. Returns glasses added. */
+export async function applyQuick(logs: readonly QuickLog[]): Promise<{ water: number; habits: number }> {
+  let water = 0;
+  let habits = 0;
+  for (const l of mergeQuick(logs)) {
+    if (l.kind === "water") {
+      await addWater(l.day, l.n);
+      water += l.n;
+    } else if (!(await db.habitLogs.get(logKey(l.habitId, l.day)))?.done && (await db.habits.get(l.habitId))) {
+      await toggleHabit(l.habitId, l.day);
+      habits += 1;
+    }
+  }
+  return { water, habits };
+}
+
 export function QuickLaunch() {
   const router = useRouter();
   const { t } = useI18n();
   useEffect(() => {
     const p = plugin();
-    if (!p) return;
     let gone = false;
+
+    const drain = async () => {
+      const fromApp = p?.takeQueued ? await p.takeQueued().then((r) => cleanQuick(JSON.parse(r.logs || "[]"))).catch(() => []) : [];
+      const fromSw = await takeSwQueue();
+      if (gone || (!fromApp.length && !fromSw.length)) return;
+      const { water, habits } = await applyQuick([...fromApp, ...fromSw]);
+      if (water) toast("💧", t(water === 1 ? "quick.added1" : "quick.addedN", { n: water }));
+      else if (habits) toast("✓", t("quick.done", { n: habits }));
+    };
+
+    const open = (q: string | null | undefined) => {
+      if (!q) return;
+      if (q === "breathe") {
+        try {
+          sessionStorage.setItem("seg-plan", "calm");
+        } catch {}
+        router.push("/plan");
+        return;
+      }
+      if (isQuickSheet(q)) {
+        openTodaySheet(q);
+        router.push("/");
+      }
+    };
+
     const take = async () => {
+      if (!p) return;
       const { q } = await p.takeLaunch().catch(() => ({ q: undefined }));
       if (gone || !q) return;
       if (q === "water") {
         const s = await getSettings();
         await addWater(todayIn(s.timezone || DEFAULT_TZ), 1);
         vibrate("done");
-        falconReact("water");
         toast("💧", t("quick.water"));
         router.push("/");
-      } else if (q === "weight") {
-        router.push("/");
-      } else if (q === "breathe") {
-        sessionStorage.setItem("seg-plan", "calm");
-        router.push("/plan");
-      }
+      } else open(q);
     };
+
+    // A link such as /?open=checkin (from a reminder in a browser).
+    try {
+      const url = new URL(window.location.href);
+      const q = url.searchParams.get("open");
+      if (q) {
+        url.searchParams.delete("open");
+        window.history.replaceState(window.history.state, "", url.pathname + (url.search || "") + url.hash);
+        open(q);
+      }
+    } catch {}
+
+    void drain();
     void take();
+    const onShow = () => {
+      if (document.visibilityState === "visible") void drain();
+    };
+    document.addEventListener("visibilitychange", onShow);
+    const onSw = (e: MessageEvent) => {
+      if ((e.data as { type?: string } | null)?.type === "life-quick") void drain();
+    };
+    navigator.serviceWorker?.addEventListener("message", onSw);
     let sub: { remove(): void } | undefined;
-    void p.addListener("quick", () => void take()).then((s) => {
-      if (gone) s.remove();
-      else sub = s;
-    });
+    if (p) {
+      void p
+        .addListener("quick", () => {
+          void take();
+          void drain();
+        })
+        .then((s) => {
+          if (gone) s.remove();
+          else sub = s;
+        });
+    }
     return () => {
       gone = true;
       sub?.remove();
+      document.removeEventListener("visibilitychange", onShow);
+      navigator.serviceWorker?.removeEventListener("message", onSw);
     };
   }, [router, t]);
   return null;

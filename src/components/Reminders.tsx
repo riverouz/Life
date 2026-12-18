@@ -10,6 +10,7 @@ import { bedtimeFor, nowMinIn, waterWindowOpen, windDown } from "@/lib/care";
 import { savePushSubscription } from "@/lib/push";
 import { standDue } from "@/lib/stand";
 import { waterBehind } from "@/lib/waterGoal";
+import { minutesOf } from "@/lib/prefs";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { displayName, getStoredLang, t as tr } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
@@ -99,6 +100,13 @@ export function Reminders() {
           void notify(t("ping.phone"), t("ping.phoneBody", { bed: bedtimeFor(prefs, left) }), "life-phone");
         }
       }
+      // The evening check-in, once a night at its time, and only while something's left to log.
+      if (prefs.notify.checkin && !prefs.quiet && !prefs.travel) {
+        const at = minutesOf(prefs.notify.checkinAt);
+        if (now >= at && now < at + 20 && once(`life-checkin-${today}`)) {
+          void notify(t("eve.title"), t("eve.pingBody"), "life-checkin", { data: { open: "checkin", day: today } });
+        }
+      }
       if (prefs.notify.water && !prefs.quiet && waterWindowOpen(prefs, now)) {
         const slot = Math.floor(now / prefs.notify.waterEveryMin);
         const tag = `life-water-${today}-${slot}`;
@@ -106,7 +114,11 @@ export function Reminders() {
           const count = w?.count ?? 0;
           // Only when behind an even pace for the day, so a good morning earns some quiet.
           const short = prefs.ramadan ? count < settings.waterGoal : waterBehind(count, settings.waterGoal, Math.floor(now / 60)) > 0;
-          if (short && once(tag)) void notify(t("ping.water"), t("ping.waterBody", { n: count, goal: settings.waterGoal }), "life-water");
+          if (short && once(tag))
+            void notify(t("ping.water"), t("ping.waterBody", { n: count, goal: settings.waterGoal }), "life-water", {
+              actions: [{ action: "water", title: t("ping.waterBtn") }],
+              data: { day: today },
+            });
         });
       }
     }, 60_000);
@@ -144,6 +156,7 @@ async function armAhead(
         body: tr(getStoredLang(), "rem.due"),
         tag: `life-${job.habit.id}-${job.day}`,
         showTrigger: new Trigger(job.when.getTime()),
+        ...habitButtons(job.habit.id, job.day),
       } as NotificationOptions);
     } catch {
       return;
@@ -151,11 +164,16 @@ async function armAhead(
   }
 }
 
-async function notify(title: string, body: string, tag: string) {
+/** "Done" on a habit reminder marks it without opening Life. */
+function habitButtons(habitId: string, day: Day) {
+  return { actions: [{ action: "done", title: tr(getStoredLang(), "rem.doneBtn") }], data: { habitId, day } };
+}
+
+async function notify(title: string, body: string, tag: string, extra: Record<string, unknown> = {}) {
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     if (reg) {
-      await reg.showNotification(title, { body, tag });
+      await reg.showNotification(title, { body, tag, ...extra } as NotificationOptions);
       return;
     }
   } catch {
@@ -180,7 +198,7 @@ async function ping(habit: Habit, day: Day) {
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     if (reg) {
-      await reg.showNotification(title, { body: tr(getStoredLang(), "rem.due"), tag });
+      await reg.showNotification(title, { body: tr(getStoredLang(), "rem.due"), tag, ...habitButtons(habit.id, day) } as NotificationOptions);
       return;
     }
   } catch {
