@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { claimDevice, clearLocalBook, DIRTY_EVENT, ensureSeed, getSettings } from "@/lib/actions";
 import { DEFAULT_TZ } from "@/lib/dates";
 import { initHealth, isNativeApp, syncHealth } from "@/lib/healthBridge";
-import { getSupabase } from "@/lib/supabase";
+import { loadSupabase, supabaseConfigured } from "@/lib/supabase";
 import { seedDemo, wantsDemo } from "@/lib/demo";
 import { syncOnce } from "@/lib/sync";
 import { setSyncRunner, setSyncState } from "@/lib/syncStatus";
@@ -79,75 +80,90 @@ export function Boot() {
     applyTheme(); // the browser bar follows the app's theme, even before any change
     media.addEventListener("change", onScheme);
 
-    const sb = getSupabase();
-    setSyncState({ configured: !!sb });
-    if (!sb) return () => media.removeEventListener("change", onScheme);
-
-    // One queue so a sign-out wipe always finishes before the next upload.
-    let chain: Promise<void> = Promise.resolve();
-    const enqueue = (job: () => Promise<void>) => {
-      const run = chain.then(job, job);
-      chain = run.then(
-        () => undefined,
-        () => undefined,
-      );
-      return run;
-    };
-
-    const run = () =>
-      enqueue(async () => {
-        const { data } = await sb.auth.getSession();
-        const session = data.session;
-        setSyncState({ email: session?.user.email ?? null });
-        if (!session) return;
-        await claimDevice(session.user.id);
-        if (!navigator.onLine) return setSyncState({ phase: "offline" });
-        setSyncState({ phase: "syncing" });
-        await syncOnce(sb);
-        setSyncState({ phase: "idle", lastSyncedAt: new Date().toISOString(), error: null });
-      }).catch((e: unknown) => {
-        setSyncState({ phase: navigator.onLine ? "error" : "offline", error: e instanceof Error ? e.message : String(e) });
+    setSyncState({ configured: supabaseConfigured });
+    // Sync waits for the first screen to settle, then loads its library.
+    let stop: (() => void) | null = null;
+    let cancelled = false;
+    const start = window.setTimeout(() => {
+      void loadSupabase().then((sb) => {
+        if (!sb || cancelled) return;
+        stop = startSync(sb);
       });
-    setSyncRunner(run);
-
-    let debounce: ReturnType<typeof setTimeout> | undefined;
-    const onDirty = () => {
-      clearTimeout(debounce);
-      debounce = setTimeout(run, 1500);
-    };
-    const onVisible = () => document.visibilityState === "visible" && run();
-    window.addEventListener(DIRTY_EVENT, onDirty);
-    window.addEventListener("online", run);
-    document.addEventListener("visibilitychange", onVisible);
-    const interval = setInterval(run, 60_000);
-
-    const { data: auth } = sb.auth.onAuthStateChange((event, session) => {
-      // Supabase advises against awaiting its own calls inside this callback.
-      setTimeout(() => {
-        if (event === "SIGNED_OUT") {
-          void enqueue(async () => {
-            await clearLocalBook();
-            setSyncState({ email: null, phase: "idle" });
-          });
-          return;
-        }
-        if (event === "SIGNED_IN" && session) void run();
-      }, 0);
-    });
-
-    void run();
-
+    }, 1200);
     return () => {
+      cancelled = true;
+      window.clearTimeout(start);
+      stop?.();
       media.removeEventListener("change", onScheme);
-      setSyncRunner(null);
-      clearTimeout(debounce);
-      clearInterval(interval);
-      window.removeEventListener(DIRTY_EVENT, onDirty);
-      window.removeEventListener("online", run);
-      document.removeEventListener("visibilitychange", onVisible);
-      auth.subscription.unsubscribe();
     };
   }, []);
 
   return null;
+}
+
+/** The sync loop: on open, on changes, when back online or visible, and every minute. Returns its teardown. */
+function startSync(sb: SupabaseClient): () => void {
+  // One queue so a sign-out wipe always finishes before the next upload.
+  let chain: Promise<void> = Promise.resolve();
+  const enqueue = (job: () => Promise<void>) => {
+    const run = chain.then(job, job);
+    chain = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  };
+
+  const run = () =>
+    enqueue(async () => {
+      const { data } = await sb.auth.getSession();
+      const session = data.session;
+      setSyncState({ email: session?.user.email ?? null });
+      if (!session) return;
+      await claimDevice(session.user.id);
+      if (!navigator.onLine) return setSyncState({ phase: "offline" });
+      setSyncState({ phase: "syncing" });
+      await syncOnce(sb);
+      setSyncState({ phase: "idle", lastSyncedAt: new Date().toISOString(), error: null });
+    }).catch((e: unknown) => {
+      setSyncState({ phase: navigator.onLine ? "error" : "offline", error: e instanceof Error ? e.message : String(e) });
+    });
+  setSyncRunner(run);
+
+  let debounce: ReturnType<typeof setTimeout> | undefined;
+  const onDirty = () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(run, 1500);
+  };
+  const onVisible = () => document.visibilityState === "visible" && run();
+  window.addEventListener(DIRTY_EVENT, onDirty);
+  window.addEventListener("online", run);
+  document.addEventListener("visibilitychange", onVisible);
+  const interval = setInterval(run, 60_000);
+
+  const { data: auth } = sb.auth.onAuthStateChange((event, session) => {
+    // Supabase advises against awaiting its own calls inside this callback.
+    setTimeout(() => {
+      if (event === "SIGNED_OUT") {
+        void enqueue(async () => {
+          await clearLocalBook();
+          setSyncState({ email: null, phase: "idle" });
+        });
+        return;
+      }
+      if (event === "SIGNED_IN" && session) void run();
+    }, 0);
+  });
+
+  void run();
+
+  return () => {
+    setSyncRunner(null);
+    clearTimeout(debounce);
+    clearInterval(interval);
+    window.removeEventListener(DIRTY_EVENT, onDirty);
+    window.removeEventListener("online", run);
+    document.removeEventListener("visibilitychange", onVisible);
+    auth.subscription.unsubscribe();
+  };
 }

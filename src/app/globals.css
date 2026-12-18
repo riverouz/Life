@@ -1664,6 +1664,51 @@ button {
   color: #1a1405;
 }
 
+/* Suit fittings on one line to the wedding. */
+.suit-line {
+  position: relative;
+  height: 26px;
+  margin: 2px 10px 14px;
+}
+.suit-line::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--line);
+  transform: translateY(-50%);
+}
+.suit-line > * {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: var(--x);
+  transform: translate(-50%, -50%);
+}
+[dir="rtl"] .suit-line > * {
+  transform: translate(50%, -50%);
+}
+.suit-line b {
+  width: 12px;
+  height: 12px;
+  border-radius: 99px;
+  border: 2.5px solid var(--gold);
+  background: var(--card);
+}
+.suit-line b[data-past="1"] {
+  background: var(--gold);
+}
+.suit-line-now {
+  width: 2px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--ink-3);
+}
+.suit-line span {
+  font-size: 0.875rem;
+}
+
 /* Suit fitting: kilos since the fitting in a small dial. */
 .suit-dial {
   border: 3px solid currentColor;

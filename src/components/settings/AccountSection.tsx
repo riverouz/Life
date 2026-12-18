@@ -3,7 +3,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { tokenFromLink } from "@/lib/authLink";
-import { getSupabase } from "@/lib/supabase";
+import { loadSupabase } from "@/lib/supabase";
 import { pendingCount } from "@/lib/sync";
 import { requestSync, useSyncState } from "@/lib/syncStatus";
 import { useI18n } from "@/lib/useI18n";
@@ -71,7 +71,7 @@ function SignedIn({ email, pending }: { email: string; pending: number }) {
         <Button variant="soft" className="flex-1" onClick={requestSync} disabled={sync.phase === "syncing"}>
           {t("sync.now")}
         </Button>
-        <Button variant="ghost" onClick={() => getSupabase()?.auth.signOut()}>
+        <Button variant="ghost" onClick={() => void loadSupabase().then((sb) => sb?.auth.signOut())}>
           {t("sync.out")}
         </Button>
       </div>
@@ -99,7 +99,7 @@ function SignIn({ pending }: { pending: number }) {
   };
 
   const send = async () => {
-    const sb = getSupabase();
+    const sb = await loadSupabase();
     if (!sb) return;
     setBusy(true);
     setError(null);
@@ -110,7 +110,7 @@ function SignIn({ pending }: { pending: number }) {
   };
 
   const verify = async () => {
-    const sb = getSupabase();
+    const sb = await loadSupabase();
     if (!sb) return;
     setBusy(true);
     setError(null);
@@ -120,7 +120,7 @@ function SignIn({ pending }: { pending: number }) {
   };
 
   const signInWithLink = async () => {
-    const sb = getSupabase();
+    const sb = await loadSupabase();
     if (!sb) return;
     const token = tokenFromLink(link);
     if (!token) return setError(t("sync.badLink"));

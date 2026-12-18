@@ -31,12 +31,76 @@ export function sleepWeek(hours: readonly number[]): SleepWeek | null {
 }
 
 /** Bedtime moves earlier as the wedding nears, so the last nights are the longest. */
-export function bedtimeFor(prefs: Pick<Prefs, "bedtime">, left: number): string {
-  if (left < 0) return prefs.bedtime;
-  if (left <= 1) return shiftTime(prefs.bedtime, -60);
-  if (left <= 7) return shiftTime(prefs.bedtime, -30);
-  if (left <= 14) return shiftTime(prefs.bedtime, -15);
-  return prefs.bedtime;
+function earlierBed(bedtime: string, left: number): string {
+  if (left < 0) return bedtime;
+  if (left <= 1) return shiftTime(bedtime, -60);
+  if (left <= 7) return shiftTime(bedtime, -30);
+  if (left <= 14) return shiftTime(bedtime, -15);
+  return bedtime;
+}
+
+/** In the final week the wedding-day body clock sets bedtime, when it knows the wedding-day wake. */
+export function bedtimeFor(prefs: Pick<Prefs, "bedtime"> & Partial<Pick<Prefs, "wake" | "weddingWake" | "timeline">>, left: number): string {
+  const clock = prefs.wake != null ? bodyClock({ bedtime: prefs.bedtime, wake: prefs.wake, weddingWake: prefs.weddingWake ?? "", timeline: prefs.timeline ?? [] }, left) : null;
+  return clock?.bed ?? earlierBed(prefs.bedtime, left);
+}
+
+/** Wake-up for a day: the body clock's in the final week, else yours. */
+export function wakeFor(prefs: Pick<Prefs, "bedtime" | "wake" | "weddingWake" | "timeline">, left: number): string {
+  return bodyClock(prefs, left)?.wake ?? prefs.wake;
+}
+
+/* Wedding-day body clock ---------------------------------------------------------- */
+
+export const CLOCK_DAYS = 7;
+/** The night before the wedding aims for this much sleep. */
+export const CLOCK_SLEEP_MIN = 8 * 60;
+
+/** When you'll get up on the day: what you set, else 90 minutes before the first thing on the wedding timeline. */
+export function weddingWakeOf(prefs: Pick<Prefs, "weddingWake" | "timeline">): string | null {
+  if (prefs.weddingWake) return prefs.weddingWake;
+  const first = prefs.timeline.map((x) => x.time).filter((x) => x >= "05:00").sort()[0];
+  return first ? shiftTime(first, -90) : null;
+}
+
+/** Minutes from `from` to `to` the short way round the clock, -720..719. */
+const gap = (to: string, from: string) => ((((minutesOf(to) - minutesOf(from) + 720) % 1440) + 1440) % 1440) - 720;
+const round5 = (time: string) => shiftTime(time, Math.round(minutesOf(time) / 5) * 5 - minutesOf(time));
+const toward = (from: string, to: string, f: number) => round5(shiftTime(from, Math.round(gap(to, from) * f)));
+
+export interface BodyClock {
+  /** Day of the seven, 1 to 7; 8 on the wedding day. */
+  day: number;
+  wake: string;
+  bed: string;
+  /** The wedding-day wake and the bedtime the night before. */
+  target: { wake: string; bed: string };
+  /** Your usual times already match the day, so it only holds them. */
+  steady: boolean;
+}
+
+/**
+ * The last seven days walk your wake and bed times toward the wedding day's, a
+ * little each day, so the morning of the wedding feels like any other. Bedtime
+ * never moves later than it would anyway: an early night is never the wrong call.
+ */
+export function bodyClock(prefs: Pick<Prefs, "bedtime" | "wake" | "weddingWake" | "timeline">, left: number): BodyClock | null {
+  if (left < 0 || left > CLOCK_DAYS) return null;
+  const tw = weddingWakeOf(prefs);
+  if (!tw) return null;
+  const tb = shiftTime(tw, -CLOCK_SLEEP_MIN);
+  const f = (n: number) => Math.min(1, Math.max(0, (CLOCK_DAYS + 1 - n) / CLOCK_DAYS));
+  const wake = left === 0 ? tw : toward(prefs.wake, tw, f(left));
+  const shifted = toward(prefs.bedtime, tb, f(left - 1));
+  const usual = earlierBed(prefs.bedtime, left);
+  const bed = left === 0 ? usual : gap(shifted, usual) < 0 ? shifted : usual;
+  return {
+    day: CLOCK_DAYS + 1 - left,
+    wake,
+    bed,
+    target: { wake: tw, bed: gap(tb, prefs.bedtime) < 0 ? tb : earlierBed(prefs.bedtime, 1) },
+    steady: Math.abs(gap(tw, prefs.wake)) < 15 && Math.abs(gap(tb, prefs.bedtime)) < 15,
+  };
 }
 
 export interface WindDown {

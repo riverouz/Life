@@ -1,5 +1,6 @@
 "use client";
 
+import type { BodyClock } from "@/lib/care";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { formatDay, type Day } from "@/lib/dates";
 import { vibrate } from "@/lib/haptics";
@@ -158,7 +159,23 @@ export function orderTasks<T extends { done: boolean }>(items: T[]): T[] {
  * Evening and Night, with a "now" line, the next thing lit up and earlier rows faded.
  * Water and stands, done a little at a time, sit on top; finished rows fold into "Done".
  */
-export function TaskList({ items, clock, tz, at, showCount = false }: { items: TodoItem[]; clock: DayClock; tz: string; /** Fixed "HH:MM" for tests. */ at?: string; showCount?: boolean }) {
+export function TaskList({
+  items,
+  clock,
+  tz,
+  at,
+  showCount = false,
+  bodyClock = null,
+}: {
+  items: TodoItem[];
+  clock: DayClock;
+  tz: string;
+  /** Fixed "HH:MM" for tests. */
+  at?: string;
+  showCount?: boolean;
+  /** The wedding-week body clock, shown as one line under the heading that week. */
+  bodyClock?: BodyClock | null;
+}) {
   const { t } = useI18n();
   const done = items.filter((i) => i.done).length;
   // A fresh tick stays in place for a beat so you see it land, then folds away.
@@ -343,6 +360,11 @@ export function TaskList({ items, clock, tz, at, showCount = false }: { items: T
         <h2 className="text-[1.0625rem] font-bold text-ink">{t("dayline.title")}</h2>
         {showCount && items.length > 0 && <span className="text-[0.8125rem] font-semibold text-ink-3 tabular">{t("clean.of", { n: done, total: items.length })}</span>}
       </header>
+      {bodyClock && bodyClock.day <= 7 && (
+        <p className="tl-clock">
+          <span aria-hidden>⏰</span> {t(bodyClock.steady ? "clock.todaySteady" : "clock.today", { day: bodyClock.day, wake: bodyClock.wake, bed: bodyClock.bed })}
+        </p>
+      )}
       {plan.allDay.length > 0 && (
         <>
           <PeriodHead period="allDay" />

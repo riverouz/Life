@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 // Public project address and publishable key for the Life project in Retail App.
 // A publishable key is meant to ship in the app. Row access is still owner-only.
@@ -11,13 +11,21 @@ const key =
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
   LIFE_PUBLISHABLE_KEY;
 
-let client: SupabaseClient | null | undefined;
+/** Whether sync can be set up at all; known without loading the client. */
+export const supabaseConfigured = Boolean(url && key);
 
-/** null when Supabase isn't configured: the app then runs local-only. */
-export function getSupabase(): SupabaseClient | null {
-  if (client !== undefined) return client;
-  if (!url || !key || typeof window === "undefined") return (client = null);
-  return (client = createClient(url, key, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
-  }));
+let client: Promise<SupabaseClient | null> | undefined;
+
+/**
+ * The Supabase client, loaded on first use. It's a big library and the app runs
+ * from the phone first, so it stays out of the first screen. null when not configured.
+ */
+export function loadSupabase(): Promise<SupabaseClient | null> {
+  if (client) return client;
+  if (!supabaseConfigured || typeof window === "undefined") return (client = Promise.resolve(null));
+  return (client = import("@supabase/supabase-js").then(({ createClient }) =>
+    createClient(url, key, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+    }),
+  ));
 }

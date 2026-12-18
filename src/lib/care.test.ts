@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bedtimeFor, heavyStretch, caffeineMg, fastingState, groomDue, pastCutoff, sleepMoodLink, sleepScore, pastBedtime, sleepWeek, waterWindowOpen, windDown } from "./care";
+import { bedtimeFor, bodyClock, wakeFor, weddingWakeOf, heavyStretch, caffeineMg, fastingState, groomDue, pastCutoff, sleepMoodLink, sleepScore, pastBedtime, sleepWeek, waterWindowOpen, windDown } from "./care";
 
 describe("sleep", () => {
   it("scores the night", () => {
@@ -112,5 +112,36 @@ describe("heavy stretch", () => {
     const m = new Map([["2026-12-08", 1], ["2026-12-09", 2], ["2026-12-10", 1]]);
     expect(heavyStretch(m, "2026-12-11", add)).toBe(true);
     expect(heavyStretch(new Map([["2026-12-10", 1]]), "2026-12-11", add)).toBe(false);
+  });
+});
+
+describe("wedding-day body clock", () => {
+  const base = { wake: "07:00", bedtime: "23:00", weddingWake: "05:30", timeline: [] as { id: string; time: string; label: string }[] };
+  it("walks wake and bed toward the day over the last seven days", () => {
+    const days = [7, 6, 5, 4, 3, 2, 1, 0].map((l) => bodyClock(base, l));
+    expect(days.map((d) => d?.wake)).toEqual(["06:45", "06:35", "06:20", "06:10", "05:55", "05:45", "05:30", "05:30"]);
+    // Bed the night before lands at 8 hours before the wedding wake.
+    expect(days[6]?.bed).toBe("21:30");
+    expect(days[0]?.day).toBe(1);
+    expect(bodyClock(base, 8)).toBeNull();
+  });
+  it("never moves bedtime later than the usual final-week bedtime", () => {
+    const late = { ...base, weddingWake: "10:00" };
+    expect(bodyClock(late, 3)?.bed).toBe(bedtimeFor({ bedtime: "23:00" }, 3));
+    expect(bodyClock(late, 3)?.wake).toBe("09:10");
+  });
+  it("guesses the wedding wake from the timeline when not set", () => {
+    const tl = { ...base, weddingWake: "", timeline: [{ id: "1", time: "16:00", label: "Hall" }, { id: "2", time: "09:00", label: "Barber" }] };
+    expect(weddingWakeOf(tl)).toBe("07:30");
+    expect(bodyClock({ ...base, weddingWake: "" }, 3)).toBeNull();
+  });
+  it("feeds Today's wake and bed only in that week", () => {
+    expect(wakeFor(base, 10)).toBe("07:00");
+    expect(wakeFor(base, 1)).toBe("05:30");
+    expect(bedtimeFor(base, 1)).toBe("21:30");
+    expect(bedtimeFor(base, 10)).toBe("22:45");
+  });
+  it("calls it steady when your times already fit", () => {
+    expect(bodyClock({ ...base, weddingWake: "07:00" }, 4)?.steady).toBe(true);
   });
 });

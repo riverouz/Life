@@ -1,83 +1,173 @@
 "use client";
 
-import { useState } from "react";
-import { formatDay, type Day } from "@/lib/dates";
+import { useState, type CSSProperties } from "react";
+import { addDays, daysBetween, formatDay, type Day } from "@/lib/dates";
 import { putEntry, removeEntry } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
-import { useEntries, useWeights } from "@/lib/hooks";
-import { SUIT_MARGIN_KG, suitStatus } from "@/lib/suit";
+import { useEntries, useSettings, useWaists, useWeights } from "@/lib/hooks";
+import { fittingsOf, SUIT_MARGIN_KG, suitCheck, type Fitting } from "@/lib/suit";
+import { projectWeight, withAverage } from "@/lib/weightTrend";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle } from "../ui";
 
-const ID = "suit-fitting";
+const short = (d: Day) => formatDay(d, { weekday: "short", day: "numeric", month: "short" });
+const sign = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(1)}`;
 
-/** The suit fitting: a date, then a watch on the scale so the suit still fits on the day. */
+type Draft = { id: string | null; day: string; chest: string; waist: string };
+
+/**
+ * Suit fittings: each date with the chest and waist the tailor took, on one line
+ * to the wedding, and a check of whether the suit will still fit on the day,
+ * from the weight at the last fitting and where your trend is heading.
+ */
 export function SuitCard({ today, wedding }: { today: Day; wedding: Day }) {
   const { t } = useI18n();
   const rows = useEntries("suit");
   const weights = useWeights();
-  const [picking, setPicking] = useState(false);
-  if (!rows || !weights) return null;
-  const fitting = rows.find((r) => r.id === ID)?.day ?? null;
+  const waists = useWaists();
+  const settings = useSettings();
+  const [draft, setDraft] = useState<Draft | null>(null);
+  if (!rows || !weights || !settings) return null;
 
-  const save = (day: string) => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
-    vibrate("tap");
-    void putEntry({ id: ID, kind: "suit", day, data: {} });
-    setPicking(false);
+  const fittings = fittingsOf(rows);
+  const proj = projectWeight(withAverage(weights), today, wedding, settings.goalWeightKg ?? 0);
+  const check = suitCheck({
+    fittings,
+    today,
+    wedding,
+    weights,
+    perWeek: proj?.perWeek ?? null,
+    projectedKg: proj?.projected ?? null,
+    waists: waists ?? [],
+  });
+
+  const save = () => {
+    if (!draft || !/^\d{4}-\d{2}-\d{2}$/.test(draft.day)) return;
+    const num = (v: string) => (v.trim() && Number.isFinite(Number(v)) ? Number(v) : undefined);
+    vibrate("confirm");
+    void putEntry({
+      ...(draft.id ? { id: draft.id } : {}),
+      kind: "suit",
+      day: draft.day,
+      data: { ...(num(draft.chest) != null ? { chest: num(draft.chest) } : {}), ...(num(draft.waist) != null ? { waist: num(draft.waist) } : {}) },
+    });
+    setDraft(null);
   };
+  const edit = (f: Fitting) => setDraft({ id: f.id, day: f.day, chest: f.chest?.toString() ?? "", waist: f.waist?.toString() ?? "" });
 
-  const s = fitting ? suitStatus(fitting, today, weights) : null;
-  const sign = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(1)}`;
+  // The line from the first fitting (or today) to the wedding.
+  const start = [today, ...fittings.map((f) => f.day)].sort()[0];
+  const span = Math.max(1, daysBetween(start, wedding));
+  const at = (d: Day) => Math.min(100, Math.max(0, (daysBetween(start, d) / span) * 100));
+
+  const sub = check.next
+    ? t("suit.next", { date: short(check.next.day), n: daysBetween(today, check.next.day) })
+    : fittings.length
+      ? t("suit.count", { n: fittings.length })
+      : t("suit.sub");
 
   return (
     <Card>
-      <CardTitle
-        icon="🤵"
-        tone="gold"
-        sub={fitting ? t("suit.on", { date: formatDay(fitting, { weekday: "short", day: "numeric", month: "short" }) }) : t("suit.sub")}
-      >
+      <CardTitle icon="🤵" tone="gold" sub={sub}>
         {t("suit.title")}
       </CardTitle>
 
-      {picking || !fitting ? (
-        <div className="flex items-center gap-2">
-          <input
-            type="date"
-            defaultValue={fitting ?? ""}
-            max={wedding}
-            onChange={(e) => e.target.value && save(e.target.value)}
-            aria-label={t("suit.pick")}
-            className="figure min-w-0 flex-1 rounded-2xl border border-line bg-sunken px-3 py-3 text-[1rem] outline-none focus:border-gold"
-          />
-          {fitting && (
-            <Button variant="soft" className="shrink-0" onClick={() => setPicking(false)}>
+      {fittings.length > 0 && (
+        <div className="suit-line" aria-hidden>
+          <i className="suit-line-now" style={{ "--x": `${at(today)}%` } as CSSProperties} />
+          {fittings.map((f) => (
+            <b key={f.id} data-past={f.day <= today ? "1" : "0"} style={{ "--x": `${at(f.day)}%` } as CSSProperties} />
+          ))}
+          <span style={{ "--x": "100%" } as CSSProperties}>💍</span>
+        </div>
+      )}
+
+      {check.fit ? (
+        <div className="flex items-center gap-3">
+          <div className={`suit-dial grid size-16 shrink-0 place-items-center rounded-full ${check.fit.ok ? "suit-ok" : "suit-warn"}`}>
+            <bdi className="figure text-[0.9375rem] font-bold">{sign(check.fit.delta)}</bdi>
+          </div>
+          <p className="min-w-0 flex-1 text-[0.875rem] leading-snug text-ink-2">
+            {t(check.fit.projected ? "suit.heading" : "suit.nowKg", { kg: check.fit.dayKg.toFixed(1), d: sign(check.fit.delta) })}{" "}
+            {check.fit.ok ? t("suit.fits") : t(check.fit.delta > 0 ? "suit.tight" : "suit.loose", { n: SUIT_MARGIN_KG })}
+          </p>
+        </div>
+      ) : check.last ? (
+        <p className="text-[0.875rem] leading-snug text-ink-2">{t("suit.noWeight")}</p>
+      ) : null}
+      {check.drift && (
+        <p className={`text-[0.875rem] leading-snug text-ink-2 ${check.fit ? "mt-3" : ""}`}>
+          {t(check.drift.ok ? "suit.driftOk" : "suit.drift", { kg: Math.abs(check.drift.kg).toFixed(1) })}
+        </p>
+      )}
+      {check.next && check.next.day === today && <p className="mt-3 text-[0.875rem] leading-snug text-ink-2">{t("suit.today")}</p>}
+      {check.waist && Math.abs(check.waist.delta) >= 2 && (
+        <p className="mt-3 text-[0.875rem] leading-snug text-ink-2">{t("suit.waist", { now: check.waist.nowCm, d: sign(check.waist.delta) })}</p>
+      )}
+
+      {fittings.length > 0 && (
+        <ul className="mt-4 divide-y divide-line">
+          {fittings.map((f, n) => (
+            <li key={f.id} className="flex items-center gap-3 py-2">
+              <button type="button" className="min-w-0 flex-1 text-start" onClick={() => edit(f)}>
+                <span className="block text-[0.9375rem] font-semibold">
+                  {t("suit.nth", { n: n + 1 })} <span className="font-normal text-ink-3">· {short(f.day)}</span>
+                </span>
+                {(f.chest != null || f.waist != null) && (
+                  <span className="block text-[0.8125rem] text-ink-3 tabular">
+                    {[f.chest != null ? t("suit.chestCm", { n: f.chest }) : null, f.waist != null ? t("suit.waistCm", { n: f.waist }) : null].filter(Boolean).join(" · ")}
+                  </span>
+                )}
+              </button>
+              <button type="button" onClick={() => void removeEntry(f.id)} aria-label={t("suit.clear")} className="press grid size-8 place-items-center rounded-full text-ink-3">
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {draft ? (
+        <div className="mt-3 space-y-2 rounded-2xl bg-sunken p-3">
+          <label className="flex items-center justify-between gap-3 text-[0.875rem] font-semibold">
+            {t("suit.pick")}
+            <input
+              type="date"
+              value={draft.day}
+              max={wedding}
+              onChange={(e) => setDraft({ ...draft, day: e.target.value })}
+              className="figure w-[10rem] rounded-xl border border-line bg-card px-2 py-2"
+            />
+          </label>
+          {(["chest", "waist"] as const).map((k) => (
+            <label key={k} className="flex items-center justify-between gap-3 text-[0.875rem] font-semibold">
+              {t(k === "chest" ? "suit.chest" : "suit.waistLabel")}
+              <input
+                inputMode="decimal"
+                value={draft[k]}
+                placeholder="cm"
+                onChange={(e) => setDraft({ ...draft, [k]: e.target.value.replace(",", ".") })}
+                className="figure w-[6rem] rounded-xl border border-line bg-card px-2 py-2 text-end tabular"
+              />
+            </label>
+          ))}
+          <div className="flex gap-2 pt-1">
+            <Button className="btn-gold flex-1" disabled={!/^\d{4}-\d{2}-\d{2}$/.test(draft.day)} onClick={save}>
+              {t("suit.save")}
+            </Button>
+            <Button variant="soft" onClick={() => setDraft(null)}>
               {t("letter.cancel")}
             </Button>
-          )}
-        </div>
-      ) : s?.phase === "before" ? (
-        <p className="text-[0.875rem] leading-snug text-ink-2">{t(s.inDays === 0 ? "suit.today" : "suit.before", { n: s.inDays })}</p>
-      ) : s?.phase === "after" ? (
-        s.delta === null ? (
-          <p className="text-[0.875rem] leading-snug text-ink-2">{t("suit.noWeight")}</p>
-        ) : (
-          <div className="flex items-center gap-3">
-            <div className={`suit-dial grid size-16 shrink-0 place-items-center rounded-full ${s.ok ? "suit-ok" : "suit-warn"}`}>
-              <bdi className="figure text-[0.9375rem] font-bold">{sign(s.delta)}</bdi>
-            </div>
-            <p className="min-w-0 flex-1 text-[0.875rem] leading-snug text-ink-2">
-              {s.ok ? t("suit.ok", { n: SUIT_MARGIN_KG }) : t(s.delta > 0 ? "suit.up" : "suit.down", { n: SUIT_MARGIN_KG })}
-            </p>
           </div>
-        )
-      ) : null}
-
-      {fitting && !picking && (
-        <div className="mt-3 flex gap-4 text-[0.8125rem] font-semibold text-ink-3">
-          <button onClick={() => setPicking(true)}>{t("suit.change")}</button>
-          <button onClick={() => void removeEntry(ID)}>{t("suit.clear")}</button>
         </div>
+      ) : (
+        <button
+          type="button"
+          className="press mt-3 w-full rounded-2xl border border-dashed border-line py-2.5 text-[0.875rem] font-semibold text-ink-2"
+          onClick={() => setDraft({ id: null, day: [addDays(today, 7), wedding].sort()[0], chest: "", waist: "" })}
+        >
+          + {t("suit.add")}
+        </button>
       )}
     </Card>
   );

@@ -37,6 +37,8 @@ export interface Prefs {
   myName: string;
   /** Wedding-day timeline: "HH:MM" + what happens. */
   timeline: { id: string; time: string; label: string }[];
+  /** When you'll get up on the wedding day, "HH:MM"; empty to guess from the timeline. */
+  weddingWake: string;
   /** Grooming steps you've switched off. */
   groomOff: string[];
   /** What the falcon wears on his head (unlocked by active days). */
@@ -72,6 +74,7 @@ export const DEFAULT_PREFS: Prefs = {
   falconName: "",
   myName: "",
   timeline: [],
+  weddingWake: "",
   groomOff: [],
   accessory: "none",
   careHidden: [],
@@ -126,6 +129,7 @@ export function normalizePrefs(raw: unknown): Prefs {
       .filter((x) => typeof x.id === "string" && typeof x.label === "string" && HHMM.test(String(x.time)))
       .slice(0, 40)
       .map((x) => ({ id: String(x.id), time: String(x.time), label: String(x.label).slice(0, 80) })),
+    weddingWake: typeof r.weddingWake === "string" && HHMM.test(r.weddingWake) ? r.weddingWake : "",
     groomOff: strs(r.groomOff, 40),
     accessory: (ACCESSORIES as readonly unknown[]).includes(r.accessory) ? (r.accessory as Accessory) : "none",
     careHidden: strs(r.careHidden, 40),

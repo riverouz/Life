@@ -2165,6 +2165,16 @@ html:has(.welcome) .dock { visibility: hidden; }
 }
 
 /* ---------- Your day as a timeline (Dec 18, round 2) ---------- */
+.tl-clock {
+  margin: 2px 0 6px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--c-sleep-soft);
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
 .tl-row {
   display: flex;
   align-items: center;

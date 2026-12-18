@@ -1,5 +1,5 @@
 import { addStand, getSettings, importWatchSet, logWeight, SEED_IDS, setSleep, tickIfUntouched } from "./actions";
-import { bedtimeFor } from "./care";
+import { bedtimeFor, wakeFor } from "./care";
 import { challengeFor, ticked } from "./challenge";
 import { daysBetween, type Day } from "./dates";
 import { db } from "./db";
@@ -149,6 +149,7 @@ export async function applyHealth(batch: HealthBatch, ctx: { tz: string; today: 
   const prefs = await getPrefs();
   const settings = await getSettings();
   const bedFor = (day: Day) => bedtimeFor(prefs, daysBetween(day, settings.weddingDate));
+  const wakeOn = (day: Day) => wakeFor(prefs, daysBetween(day, settings.weddingDate));
   const tick = async (habitId: string, day: Day, start: Day) => {
     if (!notFuture(day) || day < start) return;
     if (await tickIfUntouched(habitId, day)) result.ticks++;
@@ -158,8 +159,10 @@ export async function applyHealth(batch: HealthBatch, ctx: { tz: string; today: 
   const habits = (await db.habits.toArray()).filter((h) => !h.archived && h.kind !== "supplement" && h.id !== SEED_IDS.walk);
   for (const h of habits) {
     if (WAKE_HABIT.test(h.name)) {
-      const target = h.remindAt || prefs.wake;
-      for (const x of night) if (wokeOnTime(x.wake, target, 30) || (x.wake < target && x.wake >= "04:00")) await tick(h.id, x.wakeDay, h.startDay);
+      for (const x of night) {
+        const target = h.remindAt || wakeOn(x.wakeDay);
+        if (wokeOnTime(x.wake, target, 30) || (x.wake < target && x.wake >= "04:00")) await tick(h.id, x.wakeDay, h.startDay);
+      }
     } else if (BEDTIME_HABIT.test(h.name) && !NOT_BEDTIME.test(h.name)) {
       for (const x of night) {
         const target = MIDNIGHT.test(h.name) ? "00:00" : h.remindAt || bedFor(x.bedDay);
@@ -176,7 +179,7 @@ export async function applyHealth(batch: HealthBatch, ctx: { tz: string; today: 
   const candidates = new Map<Day, Set<string>>();
   const add = (day: Day, id: string) => notFuture(day) && candidates.set(day, (candidates.get(day) ?? new Set()).add(id));
   for (const x of night) {
-    if (wokeOnTime(x.wake, prefs.wake, 30)) add(x.wakeDay, "early");
+    if (wokeOnTime(x.wake, wakeOn(x.wakeDay), 30)) add(x.wakeDay, "early");
     if (inBedOnTime(x.bedMin, bedFor(x.bedDay), 15)) add(x.bedDay, "sleep");
   }
   for (const day of walk20) add(day, "walk");

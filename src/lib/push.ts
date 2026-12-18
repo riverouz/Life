@@ -1,4 +1,4 @@
-import { getSupabase } from "./supabase";
+import { loadSupabase } from "./supabase";
 
 /** Public half of the closed-app ping key. The private half stays in the Life project's vault. */
 export const VAPID_PUBLIC_KEY = "BJGfWjat0ZZqKQxmvAp0VfIpnuvrAlPHYPxOAru2cap5cIJ4owkyELC7FP_MoiyRChZO3dCIaM_eg6IfCF9O5ZI";
@@ -13,7 +13,7 @@ function urlBase64ToBytes(base64: string): Uint8Array<ArrayBuffer> {
 
 /** Save this phone's push token on the signed-in account. No-op until sign-in and a service worker. */
 export async function savePushSubscription(): Promise<void> {
-  const sb = getSupabase();
+  const sb = await loadSupabase();
   if (!sb || !("serviceWorker" in navigator) || !("PushManager" in window)) return;
   const { data } = await sb.auth.getSession();
   if (!data.session) return;

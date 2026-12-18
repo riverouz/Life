@@ -20,6 +20,7 @@ import { FastingCard, FeastCard, MealsPerDayCard, IraqiDishes, PortionGuide } fr
 import { GroomingCard, DanceCard, LetterCard, NervesCard, TimelineCard } from "./Wedding";
 import { SoundsCard } from "./Sounds";
 import { SuitCard } from "../weight/Suit";
+import { BodyClockCard } from "./BodyClock";
 import { WorkoutScreen } from "../workout/WorkoutScreen";
 import { DaySetup } from "../settings/SettingsScreen";
 import { Segments, useSegDir, useSegment } from "../Segments";
@@ -59,6 +60,7 @@ export const CARDS: Record<Tab, PlanCard[]> = {
   ],
   wedding: [
     { id: "timeline", emoji: "🕰️", title: "tl.title", render: ({ left }) => <TimelineCard left={left} /> },
+    { id: "clock", emoji: "⏰", title: "clock.title", render: ({ today, wedding }) => <BodyClockCard today={today} wedding={wedding} /> },
     { id: "letter", emoji: "💌", title: "letter.title", render: ({ today }) => <LetterCard today={today} /> },
     { id: "grooming", emoji: "✨", title: "groom.title", render: ({ today, left }) => <GroomingCard today={today} left={left} /> },
     { id: "suit", emoji: "🤵", title: "suit.title", render: ({ today, wedding }) => <SuitCard today={today} wedding={wedding} /> },

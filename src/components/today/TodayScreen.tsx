@@ -1,7 +1,7 @@
 "use client";
 
 import { suppPart } from "@/lib/suppTips";
-import { bedtimeFor } from "@/lib/care";
+import { bedtimeFor, bodyClock, wakeFor } from "@/lib/care";
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -518,7 +518,7 @@ export function TodayScreen() {
           items={todos}
           tz={settings.timezone || DEFAULT_TZ}
           clock={{
-            wake: prefs.wake,
+            wake: wakeFor(prefs, daysBetween(today, settings.weddingDate)),
             bed: bedtimeFor(prefs, daysBetween(today, settings.weddingDate)),
             gym: prefs.gymAt,
             mealsPerDay: prefs.mealsPerDay,
@@ -527,7 +527,8 @@ export function TodayScreen() {
             suhoor: prefs.suhoor,
             iftar: prefs.iftar,
           }}
-          showCount={daysBetween(today, settings.weddingDate) > 0 && isFinalWeek(daysBetween(today, settings.weddingDate), prefs.finalWeek)} />
+          showCount={daysBetween(today, settings.weddingDate) > 0 && isFinalWeek(daysBetween(today, settings.weddingDate), prefs.finalWeek)}
+          bodyClock={bodyClock(prefs, daysBetween(today, settings.weddingDate))} />
       </Safe>
 
       {/* Only one extra note at a time sits under the list: the first one that has something to say. */}
