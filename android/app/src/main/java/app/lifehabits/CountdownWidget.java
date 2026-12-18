@@ -40,7 +40,8 @@ public class CountdownWidget extends AppWidgetProvider {
         String wedding = p.getString("wedding", null);
         int done = p.getInt("done", -1);
         int total = p.getInt("total", 0);
-        String name = p.getString("falcon", ar ? "صقر" : "Saqr");
+        String name = p.getString("falcon", "");
+        if (name.isEmpty() || "Saqr".equalsIgnoreCase(name) || "صقر".equals(name)) name = ar ? "بسبس" : "Bisbis";
 
         RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.widget_countdown);
 

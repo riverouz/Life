@@ -120,6 +120,7 @@ public class WidgetPlugin extends Plugin {
         if (lang != null) e.putString("lang", "ar".equals(lang) ? "ar" : "en");
         String falcon = call.getString("falcon");
         if (falcon != null && !falcon.trim().isEmpty()) e.putString("falcon", falcon.trim().length() > 20 ? falcon.trim().substring(0, 20) : falcon.trim());
+        else e.remove("falcon");
         Integer done = call.getInt("done");
         Integer total = call.getInt("total");
         if (done != null && total != null && done >= 0 && total >= 0) {
