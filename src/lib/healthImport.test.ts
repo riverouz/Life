@@ -4,7 +4,7 @@ import { addHabit, addMachine, addStand, deleteSet, ensureSeed, logWeight, SEED_
 import { challengeFor } from "./challenge";
 import { addDays } from "./dates";
 import { db, logKey } from "./db";
-import { applyHealth, readImported, watchFat, type HealthBatch } from "./healthImport";
+import { applyHealth, readImported, watchDays, watchFat, type HealthBatch } from "./healthImport";
 
 const TZ = "Asia/Baghdad";
 const T = "2026-12-10";
@@ -156,5 +156,8 @@ describe("applyHealth keeps distance, blood oxygen and body fat", () => {
       { day: "2026-12-08", pct: 25.3 },
       { day: "2026-12-10", pct: 24.8 },
     ]);
+    const days = await watchDays("2026-12-09");
+    expect([...days.keys()]).toEqual(["2026-12-10"]);
+    expect(days.get("2026-12-10")).toMatchObject({ km: 5.2 });
   });
 });

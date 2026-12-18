@@ -30,6 +30,7 @@ import { StatsCard } from "./StatsCard";
 import { ToolList } from "../ToolList";
 import { JournalPanel } from "./JournalPanel";
 import { PaceCard } from "./PaceCard";
+import { WorkingCard } from "./WorkingCard";
 import { pace } from "@/lib/pace";
 import { withAverage } from "@/lib/weightTrend";
 
@@ -213,6 +214,7 @@ export function JourneyScreen() {
               wedding={settings.weddingDate}
             />
           </Safe>
+          <Safe name="WorkingCard"><WorkingCard today={today} sleep={checkins.sleep} moods={checkins.moods} /></Safe>
           <Safe name="StatsCard">
             <StatsCard week={week} last={lastWeek} early={today < addDays(ws, 3)} workoutGoal={settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3} />
           </Safe>

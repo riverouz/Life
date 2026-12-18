@@ -7,9 +7,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { addStand, addWater, deleteSet, repeatSession, toggleHabit, updateSettings } from "@/lib/actions";
 import { addDays, daysBetween, DEFAULT_TZ, formatDay, weekday, type Day } from "@/lib/dates";
-import { EMPTY_DAYS, useEntries, usePrefs, useDayCheckin, useDoneDays, useHabits, useImported, useMachines, useNotes, useSets, useSettings, useStand, useToday, useWater, useWaists, useWeights } from "@/lib/hooks";
+import { EMPTY_DAYS, useCheckins, useEntries, usePrefs, useDayCheckin, useDoneDays, useHabits, useImported, useMachines, useNotes, useSets, useSettings, useStand, useToday, useWatchDays, useWater, useWaists, useWeights } from "@/lib/hooks";
 import { activeRun, MOODS } from "@/lib/insights";
 import { heroNudge, saqrHello } from "@/lib/mascot";
+import { pace } from "@/lib/pace";
+import { withAverage } from "@/lib/weightTrend";
+import { readiness, restingBaseline } from "@/lib/working";
 import { lastSessionBefore, weekGym, workoutDays } from "@/lib/workouts";
 import { MEAL_SLOTS } from "@/lib/db";
 import { MEAL_SKIP_KIND, mealSkipId, mealsGoalFor, skippedOf } from "@/lib/meals";
@@ -93,6 +96,8 @@ export function TodayScreen() {
   const waists = useWaists();
   const checkin = useDayCheckin(today);
   const watchDay = useImported(today);
+  const checkins = useCheckins();
+  const watchWeeks = useWatchDays(today ? addDays(today, -21) : null);
   const health = useHealth();
   const notes = useNotes();
   const skips = useEntries(MEAL_SKIP_KIND);
@@ -417,8 +422,39 @@ export function TodayScreen() {
       month: Number(today.slice(5, 7)),
       goal: settings.waterGoal,
       fasting: prefs.ramadan || occasion === "ramadan",
+      steps: watchDay?.steps ?? null,
+      resting: watchDay?.resting ?? null,
+      restingUsual: watchWeeks ? restingBaseline(watchWeeks, today) : null,
     }),
   });
+
+  // The week's wedding readiness, under the countdown.
+  const habitsOn = (d: Day) => {
+    if (away(d)) return null;
+    const due = lists.habits.filter((h) => isDue(scheduleOf(h), d));
+    return due.length ? due.filter((h) => daysFor(h.id).has(d)).length / due.length : null;
+  };
+  const weighPoints = withAverage(weights);
+  const ready =
+    checkins && watchWeeks
+      ? readiness({
+          today,
+          sleep: checkins.sleep,
+          watch: watchWeeks,
+          habitsOn,
+          // Weight pace counts once there are a few weigh-ins to make a trend.
+          weight: weighPoints.length < 3 ? null : pace({
+            points: weighPoints,
+            startKg: settings.startWeightKg,
+            goalKg: settings.goalWeightKg,
+            journeyStart: settings.journeyStart,
+            wedding: settings.weddingDate,
+            today,
+            sleep: checkins.sleep,
+            habitsOn,
+          }).weight,
+        })
+      : null;
 
   return (
     <div className="stage space-y-4">
@@ -443,6 +479,7 @@ export function TodayScreen() {
           done={closed}
           total={todos.length}
           hello={hello}
+          ready={ready}
         />
       </Safe>
       {welcome && <Welcome settings={settings} prefs={prefs} today={today} />}

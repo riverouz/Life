@@ -16,6 +16,8 @@ import { useAway } from "../../ui";
 import { CountdownPoster } from "../Poster";
 import { HeroArt, heroSkyAt } from "./HeroArt";
 import type { Day } from "@/lib/dates";
+import type { Readiness } from "@/lib/working";
+import { ReadyPill } from "./Readiness";
 
 /** The countdown in the units you can tap through. Pure, so it can be tested. */
 export function heroCount(left: number, unitIdx: number, today: Day, wedding: Day, perWeek: number) {
@@ -28,7 +30,7 @@ export function heroCount(left: number, unitIdx: number, today: Day, wedding: Da
  * The top of Today: an illustrated garden wedding that follows the clock, the countdown
  * in big type, Saqr on the lawn, and how far along the journey you are.
  */
-export function WeddingHero({ settings, prefs, today, hour, done, total, hello = null }: { settings: Settings; prefs: Prefs; today: Day; hour: number; done: number; total: number; hello?: Hello | null }) {
+export function WeddingHero({ settings, prefs, today, hour, done, total, hello = null, ready = null }: { settings: Settings; prefs: Prefs; today: Day; hour: number; done: number; total: number; hello?: Hello | null; ready?: Readiness | null }) {
   const { t, lang, dir } = useI18n();
   const left = daysBetween(today, settings.weddingDate);
   const score = total ? done / total : 0;
@@ -154,6 +156,7 @@ export function WeddingHero({ settings, prefs, today, hour, done, total, hello =
         ) : (
           <p className="wh-num wh-word figure mt-1 font-extrabold">{word}</p>
         )}
+        {left > 0 && ready && <ReadyPill ready={ready} />}
         {left > 0 && (
           <button type="button" className="sr-only" onClick={() => setPoster(true)}>
             {t("poster.open")}

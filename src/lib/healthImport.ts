@@ -221,3 +221,17 @@ export async function watchFat(): Promise<{ day: Day; pct: number }[]> {
   }
   return out.sort((a, b) => (a.day < b.day ? -1 : 1));
 }
+
+/** Everything the watch left, by day, from `from` on. */
+export async function watchDays(from: Day): Promise<Map<Day, Imported>> {
+  const rows = await db.meta.where("key").between(dayKey(from), "health:day:\uffff").toArray();
+  const out = new Map<Day, Imported>();
+  for (const r of rows) {
+    try {
+      out.set(r.key.slice("health:day:".length), JSON.parse(r.value) as Imported);
+    } catch {
+      // a broken row says nothing
+    }
+  }
+  return out;
+}

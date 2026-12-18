@@ -156,6 +156,9 @@ export function heroNudge({
   month = 0,
   goal = 0,
   fasting = false,
+  steps = null,
+  resting = null,
+  restingUsual = null,
 }: {
   sleep: number | null;
   water: number;
@@ -168,11 +171,21 @@ export function heroNudge({
   goal?: number;
   /** Ramadan: no water lines while fasting. */
   fasting?: boolean;
-}): "nudge.shortNight" | "nudge.weigh" | "nudge.noWater" | "nudge.heat" | null {
-  // The short-night line talks about coffee, so not while fasting.
-  if (!fasting && sleep != null && sleep > 0 && sleep < 6 && hour >= 5 && hour < 14) return "nudge.shortNight";
+  /** Today's steps from the watch so far. */
+  steps?: number | null;
+  /** This morning's resting heart rate, and your usual one. */
+  resting?: number | null;
+  restingUsual?: number | null;
+}): "nudge.shortNight" | "nudge.restingUp" | "nudge.weigh" | "nudge.lowSteps" | "nudge.noWater" | "nudge.heat" | null {
+  const morning = hour >= 5 && hour < 14;
+  // The short-night line was about coffee once; it stays quiet while fasting.
+  if (!fasting && sleep != null && sleep > 0 && sleep < 6 && morning) return "nudge.shortNight";
+  // A resting heart rate well over your usual often means a cold coming, stress or a short night.
+  if (resting != null && restingUsual != null && resting >= restingUsual + 6 && morning) return "nudge.restingUp";
   if (sinceWeigh != null && sinceWeigh >= 4 && hour >= 5 && hour < 11) return "nudge.weigh";
   if (fasting) return null;
+  // A quiet afternoon on the watch: a short walk before evening.
+  if (steps != null && steps < 2500 && hour >= 15 && hour < 20) return "nudge.lowSteps";
   if (water === 0 && hour >= 11 && hour < 20) return "nudge.noWater";
   // June to September afternoons: the heat takes water faster than you think.
   if (month >= 6 && month <= 9 && goal > 0 && water < goal / 2 && hour >= 12 && hour < 18) return "nudge.heat";
@@ -189,6 +202,8 @@ export type HelloKey =
   | "hello.fresh"
   | "hello.keepRun"
   | "nudge.shortNight"
+  | "nudge.restingUp"
+  | "nudge.lowSteps"
   | "nudge.weigh"
   | "nudge.noWater"
   | "nudge.heat";

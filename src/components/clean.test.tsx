@@ -130,3 +130,15 @@ describe("week stats rows", () => {
     expect(weekScore(week, 3, (k: Key, v) => tr("en", k, v))).toBe(avg);
   });
 });
+
+describe("wedding readiness pill", () => {
+  it("shows the score and the change on the countdown", async () => {
+    const { ReadyPill } = await import("./today/clean/Readiness");
+    const html = renderToStaticMarkup(
+      <ReadyPill ready={{ score: 72, change: 5, lift: "sleep", parts: [{ id: "sleep", value: 0.8, avg: 6.4, n: 6 }, { id: "habits", value: 0.6, avg: 0.6, n: 7 }] }} />,
+    );
+    expect(html).toContain("wh-ready");
+    expect(html).toContain(">72<");
+    expect(html).toContain('data-up="1"');
+  });
+});

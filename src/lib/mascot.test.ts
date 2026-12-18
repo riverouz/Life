@@ -81,3 +81,20 @@ describe("Saqr's own lines", () => {
     expect(saqrHello(base)?.key).toBe("hello.back");
   });
 });
+
+describe("heroNudge from the watch", () => {
+  it("speaks up when resting heart rate is well over usual, in the morning", () => {
+    expect(heroNudge({ sleep: 7, water: 2, hour: 9, resting: 70, restingUsual: 62 })).toBe("nudge.restingUp");
+    expect(heroNudge({ sleep: 7, water: 2, hour: 9, resting: 65, restingUsual: 62 })).toBeNull();
+    expect(heroNudge({ sleep: 7, water: 2, hour: 16, resting: 70, restingUsual: 62 })).toBeNull();
+  });
+  it("suggests a walk on a quiet afternoon, not in the morning or while fasting", () => {
+    expect(heroNudge({ sleep: 7, water: 3, hour: 16, steps: 1200 })).toBe("nudge.lowSteps");
+    expect(heroNudge({ sleep: 7, water: 3, hour: 10, steps: 1200 })).toBeNull();
+    expect(heroNudge({ sleep: 7, water: 3, hour: 16, steps: 5000 })).toBeNull();
+    expect(heroNudge({ sleep: 7, water: 3, hour: 16, steps: 1200, fasting: true })).toBeNull();
+  });
+  it("still says one thing at a time, short night first", () => {
+    expect(heroNudge({ sleep: 5, water: 0, hour: 9, resting: 75, restingUsual: 60 })).toBe("nudge.shortNight");
+  });
+});

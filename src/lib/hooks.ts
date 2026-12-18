@@ -5,7 +5,7 @@ import type { DayFacts } from "./todo";
 import { useSyncExternalStore } from "react";
 import { liveQuery } from "dexie";
 import { listSets } from "./actions";
-import { readImported, watchFat } from "./healthImport";
+import { readImported, watchDays, watchFat } from "./healthImport";
 import { DEFAULT_PREFS, normalizePrefs, type Prefs } from "./prefs";
 import { db, type Entry, type Habit, type MealQuality, type MealSlot, type Settings } from "./db";
 import { DEFAULT_TZ, todayIn, type Day } from "./dates";
@@ -205,6 +205,11 @@ export function useWatchFat() {
 }
 
 /** What the watch imported for a day (steps, resting heart rate, sleep…). Android app only. */
+/** The watch's values by day, from a day on (60 days is plenty for the insights). */
+export function useWatchDays(from: Day | null) {
+  return useLiveQuery(() => (from ? watchDays(from) : undefined), [from]);
+}
+
 export function useImported(day: Day | null) {
   return useLiveQuery(() => (day ? readImported(day) : undefined), [day]);
 }

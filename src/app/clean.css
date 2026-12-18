@@ -751,6 +751,46 @@ body::before {
 .wh-word {
   font-size: 2.75rem;
 }
+.wh-ready {
+  position: absolute;
+  top: 16px;
+  inset-inline-end: 16px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #1c2340;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  box-shadow: 0 4px 14px -8px rgb(28 35 64 / 0.4);
+}
+.wh-ready b {
+  font-weight: 800;
+}
+.wh-ready small {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #1f8a5b;
+}
+.wh-ready small[data-up="0"] {
+  color: #b4532a;
+}
+.wh[data-sky="night"] .wh-ready {
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+}
+.wh[data-sky="night"] .wh-ready small {
+  color: #8fe3b8;
+}
+.wh[data-sky="night"] .wh-ready small[data-up="0"] {
+  color: #ffb48a;
+}
 .wh-dots {
   display: flex;
   width: max-content;
