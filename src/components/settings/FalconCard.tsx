@@ -32,7 +32,7 @@ export function FalconCard() {
   const name = prefs.falconName.trim() || t("falcon.name");
   return (
     <Card className="overflow-hidden">
-      <CardTitle icon="🦅" tone="gold">
+      <CardTitle icon="🐱" tone="gold">
         {t("fal.title")}
       </CardTitle>
       <div className="flex items-center gap-3">

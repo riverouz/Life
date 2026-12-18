@@ -33,6 +33,7 @@ const PATHS = {
   link: "M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1",
   trophy: "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4a3 3 0 0 0 3.2 4M17 6h3a3 3 0 0 1-3.2 4",
   feather: "M20 4C12 4 7 9 7 16v4M7 16h7M10 12h7.5C19 10 20 7 20 4",
+  paw: "M12 20c-3 0-5-1.6-5-3.6 0-2.4 2.4-4.9 5-4.9s5 2.5 5 4.9c0 2-2 3.6-5 3.6ZM7.5 9.5a1.6 2 0 1 0 0-.1M10.3 6.6a1.6 2 0 1 0 0-.1M13.7 6.6a1.6 2 0 1 0 0-.1M16.5 9.5a1.6 2 0 1 0 0-.1",
   wind: "M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7",
   brain: "M9.5 4A3 3 0 0 0 6.6 6.3 3 3 0 0 0 4.8 11a3 3 0 0 0 1.3 5 3 3 0 0 0 5.9 1.5V5.6A2.5 2.5 0 0 0 9.5 4Zm5 0a3 3 0 0 1 2.9 2.3A3 3 0 0 1 19.2 11a3 3 0 0 1-1.3 5 3 3 0 0 1-5.9 1.5",
   leaf: "M5 20c0-9 5.5-15 15-16-.6 10-6.5 16-15 16Zm0 0 7.5-7.5",
@@ -85,7 +86,7 @@ export function Icon({ name, className = "size-5", draw = false }: { name: IconN
 /** The line icon that stands in for an emoji in card titles and tabs, so every screen uses one icon family. */
 const EMOJI_ICON: Record<string, IconName> = {
   "🔥": "flame", "🏠": "home", "🗓️": "calendar", "📅": "calendar", "🔁": "repeat", "📊": "chart", "📈": "trend", "🔗": "link",
-  "🪺": "trophy", "🏆": "trophy", "🦅": "feather", "🫧": "wind", "🌬️": "wind", "🧠": "brain", "🧘": "leaf", "🌿": "leaf",
+  "🪺": "trophy", "🏆": "trophy", "🦅": "feather", "🐱": "paw", "🫧": "wind", "🌬️": "wind", "🧠": "brain", "🧘": "leaf", "🌿": "leaf",
   "🥗": "leaf", "🤵": "tie", "💈": "scissors", "🙂": "smile", "😊": "smile", "🖐️": "hand", "🕰️": "clock", "⏳": "hourglass",
   "🔔": "bell", "📸": "camera", "📷": "camera", "📦": "box", "📓": "book", "📝": "pen", "✍️": "pen", "📏": "ruler",
   "💧": "drop", "💍": "ring", "💌": "mail", "💊": "pill", "💃": "music", "🎧": "headphones", "🎤": "mic", "🎚️": "sliders",

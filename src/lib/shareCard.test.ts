@@ -6,7 +6,7 @@ describe("shareCardText", () => {
     expect(shareCardText(106, "27 Mar 2027", "en", "").big).toBe("106");
     const ar = shareCardText(106, "27 Mar 2027", "ar", "");
     expect(ar.rtl).toBe(true);
-    expect(ar.line).toContain("صقر");
+    expect(ar.line).toContain("بسبس");
   });
   it("uses the falcon's own name", () => {
     expect(shareCardText(40, "x", "en", "Zuhair").line).toContain("Zuhair");

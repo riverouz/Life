@@ -12,13 +12,13 @@ export interface ShareCardText {
 /** The words on the card, kept apart from the drawing so they can be tested. */
 export function shareCardText(left: number, date: string, lang: "en" | "ar", falcon: string): ShareCardText {
   const ar = lang === "ar";
-  const name = falcon.trim() || (ar ? "صقر" : "Saqr");
+  const name = falcon.trim() || (ar ? "بسبس" : "Bisbis");
   if (left > 1)
     return {
       big: String(left),
       label: ar ? (left >= 3 && left <= 10 ? "أيام للعرس" : "يوم للعرس") : "days to the wedding",
       date,
-      line: ar ? `${name} يعد وياي 🦅` : `${name} is counting with me 🦅`,
+      line: ar ? `${name} يعد وياي 🐱` : `${name} is counting with me 🐱`,
       rtl: ar,
     };
   if (left === 1) return { big: ar ? "باجر" : "Tomorrow", label: ar ? "العرس باجر" : "is the wedding", date, line: "💍", rtl: ar };
@@ -41,7 +41,7 @@ export async function drawShareCard(text: ShareCardText): Promise<Blob | null> {
   ctx.textAlign = "center";
   ctx.direction = text.rtl ? "rtl" : "ltr";
   ctx.font = `120px ${family}`;
-  ctx.fillText("🦅", W / 2, 260);
+  ctx.fillText("🐱", W / 2, 260);
 
   // The number, in gold.
   const isNum = /^\d+$/.test(text.big);
@@ -179,7 +179,7 @@ export async function drawReportCard(r: ReportCard): Promise<Blob | null> {
   ctx.direction = r.rtl ? "rtl" : "ltr";
   ctx.textAlign = "center";
   ctx.font = `96px ${family}`;
-  ctx.fillText("🦅", W / 2, 210);
+  ctx.fillText("🐱", W / 2, 210);
   ctx.fillStyle = "#f3c25a";
   ctx.font = `800 72px ${family}`;
   ctx.fillText(r.title, W / 2, 320);

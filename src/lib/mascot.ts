@@ -11,7 +11,7 @@ export interface MoodInput {
   left: number;
 }
 
-/** How the falcon feels right now: late = sleepy, done = cheering, a slow evening = gently worried. */
+/** How the cat feels right now: late = sleepy, done = cheering, a slow evening = gently worried. */
 export function falconMood({ score, hour, left }: MoodInput): FalconMood {
   if (hour >= 23 || hour < 5) return "sleepy";
   if (score >= 1) return "cheer";
@@ -53,7 +53,7 @@ const LINES: Record<FalconMood, Record<Lang, string[]>> = {
   },
 };
 
-/** A line for the falcon's bubble. Steady through the day, a new one tomorrow. */
+/** A line for the cat's bubble. Steady through the day, a new one tomorrow. */
 export function falconLine(mood: FalconMood, lang: Lang, dayNumber: number): string {
   const options = LINES[mood][lang];
   return options[Math.abs(dayNumber) % options.length];
@@ -73,30 +73,30 @@ const REACTIONS: Record<Reaction, { mood: FalconMood; en: string[]; ar: string[]
   pet: {
     mood: "cheer",
     en: [
-      "Hey! Feathers, not a button.",
+      "Hey! Fur, not a button.",
       "That tickles. Now go drink some water.",
-      "Falcons don't do hugs. Fine, one.",
-      "I flew all the way here for this wedding. Don't make me fly back.",
+      "Cats don't do hugs. Fine, one.",
+      "I walked all the way here for this wedding. Don't make me walk back.",
       "You tap me, I tap your goals. Deal?",
       "Careful, I'm the best man.",
       "Poke me once more and I'm telling everyone you skipped leg day.",
-      "Easy, these feathers are for the wedding photos.",
+      "Easy, this fur is brushed for the wedding photos.",
       "Did you drink water, or are you just here to poke me?",
       "Tap me again and I'll tell your mother-in-law about the kleicha.",
-      "I'm a falcon, not a button. Okay, I live in a phone. Still a falcon.",
+      "I'm a cat, not a button. Okay, I live in a phone. Still a cat.",
     ],
     ar: [
-      "هاي! ريش، مو دكمة.",
+      "هاي! فرو، مو دكمة.",
       "كتلتني ضحك. هسه روح اشرب ماي.",
-      "الصقور ما تحضن. زين، وحدة بس.",
-      "جيت طاير للعرس، لا تخليني أرجع.",
+      "البزازين ما تحضن. زين، وحدة بس.",
+      "جيت ماشي للعرس، لا تخليني أرجع.",
       "انت تدگني، وآني أدگ أهدافك. اتفقنا؟",
       "دير بالك، آني الإشبين.",
       "دگني مرة لخ وأگول للكل إنك ما تمرنت رجول.",
-      "على كيفك، هالريش للصور مال العرس.",
+      "على كيفك، هالفرو ممشّط للصور مال العرس.",
       "شربت ماي لو بس جاي تدگني؟",
       "دگني مرة ثانية وأگول لحماتك عن الكليچة.",
-      "آني صقر، مو دكمة. زين، ساكن بموبايل. بس بعدني صقر.",
+      "آني بزون، مو دكمة. زين، ساكن بموبايل. بس بعدني بزون.",
     ],
   },
 };
@@ -110,7 +110,7 @@ export function reactionFor(kind: Reaction, lang: Lang, n: number, fasting = fal
   return { mood: r.mood, text: list[Math.abs(n) % list.length] };
 }
 
-/** The window event the falcon listens for. */
+/** The window event the cat listens for. */
 export const FALCON_EVENT = "life:falcon";
 export function falconReact(kind: Reaction) {
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(FALCON_EVENT, { detail: kind }));
@@ -128,7 +128,7 @@ export function falconSay(say: Say) {
 }
 
 /**
- * What Saqr says when the first tick of the day lands: the run it extends, if it's worth a word.
+ * What Bisbis says when the first tick of the day lands: the run it extends, if it's worth a word.
  * Marks get the big cheer on open (hello.streak), so this covers the plain days in between.
  */
 export function firstTickSay(runBefore: number): Say | null {
@@ -198,7 +198,7 @@ export function heroNudge({
   return null;
 }
 
-/** Run lengths worth a word from Saqr. */
+/** Run lengths worth a word from Bisbis. */
 export const RUN_MARKS = [3, 5, 7, 10, 14, 21, 30, 45, 60, 75, 90, 100] as const;
 
 export type HelloKey =
@@ -229,7 +229,7 @@ export function countdownMark(left: number): boolean {
 }
 
 /**
- * What Saqr says when Today opens. A streak worth naming, a welcome back after days away,
+ * What Bisbis says when Today opens. A streak worth naming, a welcome back after days away,
  * a countdown mark, a run that still needs today's tick, or one of the day's nudges.
  * Null when nothing stands out, and then he stays quiet.
  */

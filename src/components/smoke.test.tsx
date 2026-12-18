@@ -37,7 +37,7 @@ describe("cards render", () => {
   it("tip strip for every tab", () => {
     for (const tab of ["fuel", "mind", "sleep", "groom"] as const) {
       const html = renderToStaticMarkup(<TipStrip tab={tab} today="2026-12-11" />);
-      expect(html).toContain("Saqr&#x27;s tip");
+      expect(html).toContain("Bisbis&#x27;s tip");
     }
   });
   it("flight path from start to the wedding", () => {
@@ -65,7 +65,7 @@ describe("cards render", () => {
     const html = renderToStaticMarkup(
       <Welcome settings={{ ...DEFAULT_SETTINGS, journeyStart: "2026-12-01", updatedAt: "", dirty: 0 }} prefs={DEFAULT_PREFS} today="2026-12-11" />,
     );
-    expect(html).toContain("Hi, I&#x27;m Saqr.");
+    expect(html).toContain("Hi, I&#x27;m Bisbis.");
     expect(html).toContain("27 March 2027");
     expect(html).not.toMatch(/wel\.[a-z]/);
   });

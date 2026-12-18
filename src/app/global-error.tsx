@@ -45,7 +45,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
         <title>Life</title>
         <main style={{ maxWidth: 320 }}>
           <div aria-hidden style={{ fontSize: 72, lineHeight: 1 }}>
-            🦅
+            🐱
           </div>
           <h1 style={{ margin: "16px 0 8px", fontSize: 24 }}>{t(lang, "err.title")}</h1>
           <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, opacity: 0.75 }}>{t(lang, "err.body")}</p>

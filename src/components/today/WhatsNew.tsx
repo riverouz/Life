@@ -11,7 +11,7 @@ export const WHATS_NEW_ID = "whatsnew-2026-12-11";
 
 /** Where each new thing lives; the seg value opens the right tab there. */
 export const ITEMS: { emoji: string; key: string; href: "/" | "/plan" | "/journey" | "/settings"; seg?: [string, string] }[] = [
-  { emoji: "🦅", key: "falcon", href: "/settings", seg: ["settings", "you"] },
+  { emoji: "🐱", key: "falcon", href: "/settings", seg: ["settings", "you"] },
   { emoji: "👑", key: "hats", href: "/settings", seg: ["settings", "you"] },
   { emoji: "🏆", key: "challenge", href: "/" },
   { emoji: "↗️", key: "share", href: "/" },

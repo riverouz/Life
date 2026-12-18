@@ -252,7 +252,7 @@ export function Welcome({ settings, prefs, today }: { settings: Settings; prefs:
             <h2 className="welcome-title mt-1">{t(name.trim() ? "wel.ready" : "wel.readyNo", { name: name.trim() })}</h2>
             <ul className="welcome-tips">
               <li>
-                <span aria-hidden>🦅</span>
+                <span aria-hidden>🐱</span>
                 {t("wel.tip1", { name: falcon })}
               </li>
               <li>

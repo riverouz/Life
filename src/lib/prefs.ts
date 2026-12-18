@@ -135,7 +135,8 @@ export function normalizePrefs(raw: unknown): Prefs {
     windDownMode: bool(r.windDownMode, d.windDownMode),
     role: r.role === "bride" ? "bride" : "groom",
     seen: strs(r.seen, 400),
-    falconName: typeof r.falconName === "string" ? r.falconName.slice(0, 20) : "",
+    // The mascot became a cat: the old falcon's name falls back to the cat's.
+    falconName: typeof r.falconName === "string" && !/^(saqr|صقر)$/i.test(r.falconName.trim()) ? r.falconName.slice(0, 20) : "",
     myName: typeof r.myName === "string" ? r.myName.trim().slice(0, 24) : "",
     timeline: (Array.isArray(r.timeline) ? r.timeline : [])
       .map((x) => obj(x))

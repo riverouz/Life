@@ -28,7 +28,7 @@ export function FlightPath({ start, wedding, today }: { start: Day; wedding: Day
   const day = Math.min(span, Math.max(1, since + 1));
   return (
     <Card className="flight-card overflow-hidden">
-      <CardTitle icon="🦅" sub={t("flight.sub", { d: day, total: span, pct: Math.round(p * 100) })}>
+      <CardTitle icon="🐱" sub={t("flight.sub", { d: day, total: span, pct: Math.round(p * 100) })}>
         {t("flight.title")}
       </CardTitle>
       <div className="relative" dir="ltr">

@@ -235,7 +235,7 @@ export function JourneyScreen() {
                     ),
                   }]
                 : []),
-              { id: "flight", emoji: "🦅", title: t("flight.title"), render: () => <FlightPath start={settings.journeyStart} wedding={settings.weddingDate} today={today} /> },
+              { id: "flight", emoji: "🐱", title: t("flight.title"), render: () => <FlightPath start={settings.journeyStart} wedding={settings.weddingDate} today={today} /> },
             ]}
           />
           </>
