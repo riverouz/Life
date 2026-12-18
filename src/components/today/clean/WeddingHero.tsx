@@ -3,21 +3,29 @@
 import { useEffect, useRef, useState } from "react";
 import type { Settings } from "@/lib/db";
 import { daysBetween, DEFAULT_TZ } from "@/lib/dates";
-import { COUNT_UNITS, countIn, falconOutfit, isFinalWeek } from "@/lib/journey";
+import { COUNT_UNITS, countIn, isFinalWeek } from "@/lib/journey";
 import { vibrate } from "@/lib/haptics";
 import { countWords, type Key } from "@/lib/i18n";
-import { occasionOf } from "@/lib/hijri";
-import { FALCON_EVENT, falconMood, falconReact, reactionFor, type Hello, type Reaction, type Say } from "@/lib/mascot";
+import type { Hello } from "@/lib/mascot";
 import type { Prefs } from "@/lib/prefs";
+import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
-import { Falcon, type FalconMood } from "../../mascot/Falcon";
 import { CountUp } from "../../cinema/CountUp";
-import { useAway } from "../../ui";
+import { Icon } from "../../Icon";
+import { SegRing } from "../../SegRing";
 import { CountdownPoster } from "../Poster";
-import { HeroArt, heroSkyAt } from "./HeroArt";
 import type { Day } from "@/lib/dates";
 import type { Readiness } from "@/lib/working";
 import { ReadyPill } from "./Readiness";
+
+/** The next open row on today's timeline, as the hero shows it. */
+export interface HeroNext {
+  key: string;
+  emoji: string;
+  title: string;
+  time: string;
+  late: boolean;
+}
 
 /** The countdown in the units you can tap through. Pure, so it can be tested. */
 export function heroCount(left: number, unitIdx: number, today: Day, wedding: Day, perWeek: number) {
@@ -27,15 +35,15 @@ export function heroCount(left: number, unitIdx: number, today: Day, wedding: Da
 }
 
 /**
- * The top of Today: an illustrated garden wedding that follows the clock, the countdown
- * in big type, Saqr on the lawn, and how far along the journey you are.
+ * The top of Today, as one white card you read at a glance: the countdown, today's ring,
+ * the next thing on the timeline and the week's readiness. Tap the count to switch units,
+ * hold it for the poster.
  */
-export function WeddingHero({ settings, prefs, today, hour, done, total, hello = null, ready = null }: { settings: Settings; prefs: Prefs; today: Day; hour: number; done: number; total: number; hello?: Hello | null; ready?: Readiness | null }) {
-  const { t, lang, dir } = useI18n();
+export function WeddingHero({ settings, prefs, today, done, total, hello = null, ready = null, next = null }: { settings: Settings; prefs: Prefs; today: Day; hour?: number; done: number; total: number; hello?: Hello | null; ready?: Readiness | null; next?: HeroNext | null }) {
+  const { t, lang } = useI18n();
   const left = daysBetween(today, settings.weddingDate);
   const score = total ? done / total : 0;
   const complete = total > 0 && done >= total;
-  const sky = heroSkyAt(hour);
   const perWeek = settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3;
   const [unitIdx, setUnitIdx] = useState(0);
   const [poster, setPoster] = useState(false);
@@ -51,34 +59,7 @@ export function WeddingHero({ settings, prefs, today, hour, done, total, hello =
   const nights = Math.min(7, left);
   const word = left === 1 ? t("wedding.tomorrow") : left === 0 ? t("wedding.today") : left < 0 ? t("wedding.married") : null;
 
-  // Saqr's face follows the day; a log anywhere makes him react for a moment.
-  const dayN = Number(today.replaceAll("-", ""));
-  const fasting = prefs.ramadan || occasionOf(today) === "ramadan";
-  const base = falconMood({ score, hour, left });
-  const [react, setReact] = useState<{ mood: FalconMood; text: string; hop: number } | null>(null);
-  const hops = useRef(0);
-  const timer = useRef<number | undefined>(undefined);
-  useEffect(() => {
-    const onReact = (e: Event) => {
-      if (prefs.quiet) return;
-      hops.current += 1;
-      const detail = (e as CustomEvent<Reaction | Say>).detail;
-      // His own lines (a run, the day closing) stay up a little longer than a quick reaction.
-      const r = typeof detail === "string" ? reactionFor(detail, lang, hops.current + dayN, fasting) : { mood: detail.mood, text: countWords(t(detail.key, { n: detail.n ?? 0 }), lang) };
-      setReact({ ...r, hop: hops.current });
-      window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setReact(null), typeof detail === "string" ? 3200 : 4600);
-    };
-    window.addEventListener(FALCON_EVENT, onReact);
-    return () => {
-      window.removeEventListener(FALCON_EVENT, onReact);
-      window.clearTimeout(timer.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang, dayN, prefs.quiet, fasting]);
-
-  // Once a day (per app session), Saqr opens with what stands out: a streak, a welcome back,
-  // a countdown mark or the day's nudge. It fades by itself; taps and logs take over.
+  // The day's one useful line (a streak, a welcome back, a nudge from your data) shows once per session as a toast.
   const helloKey = hello ? `${hello.key}:${hello.n ?? ""}` : "";
   useEffect(() => {
     if (!hello || prefs.quiet) return;
@@ -89,102 +70,117 @@ export function WeddingHero({ settings, prefs, today, hour, done, total, hello =
       sessionStorage.setItem(seenKey, JSON.stringify([...seen, helloKey]));
     } catch {}
     const text = countWords(t(hello.key, { n: hello.n ?? 0 }), lang);
-    const show = window.setTimeout(() => {
-      hops.current += 1;
-      setReact({ mood: hello.mood, text, hop: hops.current });
-      window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setReact(null), 5200);
-    }, 900);
+    const show = window.setTimeout(() => toast("✨", text, 4200), 900);
     return () => window.clearTimeout(show);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [helloKey, today, prefs.quiet]);
 
-  const heroRef = useRef<HTMLElement>(null);
-  useAway(heroRef);
   const holdTimer = useRef<number | undefined>(undefined);
   const held = useRef(false);
   const stopHold = () => window.clearTimeout(holdTimer.current);
 
+  const goNext = () => {
+    if (!next) return;
+    vibrate("tap");
+    const el = document.getElementById(`tl-${next.key}`) ?? document.querySelector(".task-supps") ?? document.querySelector(".tl-row");
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
   return (
-    <section ref={heroRef} className="wh" data-sky={sky} data-final={final ? "1" : undefined} aria-label={t("clean.weddingIn")}>
-      <HeroArt sky={sky} rtl={dir === "rtl"} />
-      {final && (
-        <span className="wh-lights" aria-hidden>
-          {Array.from({ length: 13 }, (_, i) => (
-            <i key={i} style={{ "--i": i } as React.CSSProperties} />
-          ))}
-        </span>
-      )}
+    <section className="card hb" data-final={final ? "1" : undefined} aria-label={t("clean.weddingIn")}>
       {poster && <CountdownPoster wedding={settings.weddingDate} tz={settings.timezone || DEFAULT_TZ} prefs={prefs} onClose={() => setPoster(false)} />}
 
-      <div className="wh-copy">
-        {big && <p className="wh-kicker">{t(countUnit === "days" ? "clean.weddingIn" : "clean.before")}</p>}
-        {big ? (
-          <button
-            type="button"
-            className="mt-1 block text-start"
-            aria-label={t("hero.unitTap")}
-            onPointerDown={() => {
-              held.current = false;
-              stopHold();
-              holdTimer.current = window.setTimeout(() => {
-                held.current = true;
-                vibrate("confirm");
-                setPoster(true);
-              }, 550);
-            }}
-            onPointerUp={stopHold}
-            onPointerCancel={stopHold}
-            onPointerLeave={stopHold}
-            onContextMenu={(e) => e.preventDefault()}
-            onClick={() => {
-              if (held.current) return;
-              vibrate("tick");
-              setUnitIdx((i) => i + 1);
-            }}
-          >
-            <span key={big + countUnit} className="wh-num figure tabular count-pop block font-extrabold">
-              {/^\d+$/.test(big) ? <CountUp value={Number(big)} ms={900} /> : big}
-            </span>
-            <span className="wh-unit mt-1 block">{unit}</span>
-            <span className="wh-dots mt-2" aria-hidden>
-              {COUNT_UNITS.map((u) => (
-                <i key={u} data-on={u === countUnit ? "1" : "0"} />
-              ))}
-            </span>
-          </button>
-        ) : (
-          <p className="wh-num wh-word figure mt-1 font-extrabold">{word}</p>
-        )}
-        {left > 0 && ready && <ReadyPill ready={ready} />}
-        {left > 0 && (
-          <button type="button" className="sr-only" onClick={() => setPoster(true)}>
-            {t("poster.open")}
-          </button>
-        )}
+      <div className="hb-top">
+        <div className="min-w-0 flex-1">
+          {big && <p className="hb-kicker">{t(countUnit === "days" ? "clean.weddingIn" : "clean.before")}</p>}
+          {big ? (
+            <button
+              type="button"
+              className="mt-1 block text-start"
+              aria-label={t("hero.unitTap")}
+              onPointerDown={() => {
+                held.current = false;
+                stopHold();
+                holdTimer.current = window.setTimeout(() => {
+                  held.current = true;
+                  vibrate("confirm");
+                  setPoster(true);
+                }, 550);
+              }}
+              onPointerUp={stopHold}
+              onPointerCancel={stopHold}
+              onPointerLeave={stopHold}
+              onContextMenu={(e) => e.preventDefault()}
+              onClick={() => {
+                if (held.current) return;
+                vibrate("tick");
+                setUnitIdx((i) => i + 1);
+              }}
+            >
+              <span className="flex items-baseline gap-2">
+                <span key={big + countUnit} className="hb-num figure tabular count-pop font-extrabold">
+                  {/^\d+$/.test(big) ? <CountUp value={Number(big)} ms={900} /> : big}
+                </span>
+                <span className="hb-unit">{unit}</span>
+              </span>
+              <span className="wh-dots hb-dots mt-2" aria-hidden>
+                {COUNT_UNITS.map((u) => (
+                  <i key={u} data-on={u === countUnit ? "1" : "0"} />
+                ))}
+              </span>
+            </button>
+          ) : (
+            <p className="hb-num wh-word figure mt-1 font-extrabold">{word}</p>
+          )}
+          {left > 0 && (
+            <button type="button" className="sr-only" onClick={() => setPoster(true)}>
+              {t("poster.open")}
+            </button>
+          )}
+        </div>
+
+        {/* Today's ring. Sparks from a finished row land here. */}
+        <div className="hb-ring" id="saqr" data-done={complete ? "1" : undefined}>
+          <SegRing value={score} size={96} thickness={9} segments={20} hue={complete ? "var(--c-food)" : undefined} label={t("clean.of", { n: done, total })}>
+            {complete ? (
+              <Icon name="check" className="size-8 text-[var(--c-food)]" draw />
+            ) : (
+              <span className="text-center leading-none">
+                <b className="block text-[1.25rem] font-extrabold tabular">
+                  {done}
+                  <span className="text-[0.8125rem] font-semibold text-ink-3">/{total}</span>
+                </b>
+                <span className="mt-0.5 block text-[0.6875rem] font-semibold text-ink-3">{t("clean.today")}</span>
+              </span>
+            )}
+          </SegRing>
+        </div>
       </div>
 
-      <div className="wh-saqr" id="saqr">
-        {react && (
-          <p key={react.hop} className="wh-bubble" role="status">
-            {react.text}
-          </p>
-        )}
-        <button
-          type="button"
-          className="press"
-          aria-label={t("falcon.aria")}
-          onClick={() => {
-            vibrate("tap");
-            falconReact("pet");
-          }}
-        >
-          <Falcon mood={react?.mood ?? base} outfit={falconOutfit(left)} size={88} hop={react?.hop ?? 0} hat={prefs.accessory} />
+      {complete ? (
+        <div className="hb-row" data-tone="done">
+          <span className="hb-ico" aria-hidden>
+            <Icon name="check" className="size-5" />
+          </span>
+          <span className="min-w-0 flex-1 text-[0.9375rem] font-bold">{t("clean.allDone")}</span>
+        </div>
+      ) : next ? (
+        <button type="button" className="hb-row press" data-tone={next.late ? "late" : undefined} onClick={goNext}>
+          <span className="hb-ico" aria-hidden>
+            {next.emoji}
+          </span>
+          <span className="min-w-0 flex-1 text-start">
+            <span className="block text-[0.75rem] font-semibold text-ink-3">
+              {t(next.late ? "hb.late" : "hb.next")} · <time className="tabular" dateTime={next.time}>{next.time}</time>
+            </span>
+            <bdi className="block truncate text-[0.9375rem] font-bold text-ink">{next.title}</bdi>
+          </span>
+          <Icon name="chevronRight" className="hb-chev size-4 shrink-0 text-ink-3" />
         </button>
-      </div>
+      ) : null}
 
       {final ? (
-        <div className="wh-foot wh-final" role="img" aria-label={`${t("hero.finalWeek")}. ${countWords(`${left} ${t("hero.days")}`, lang)}`}>
+        <div className="hb-final" role="img" aria-label={`${t("hero.finalWeek")}. ${countWords(`${left} ${t("hero.days")}`, lang)}`}>
           <div className="mb-2 flex items-baseline justify-between gap-3">
             <span className="text-[0.8125rem] font-bold text-gold">{t("hero.finalWeek")}</span>
             {left <= 7 && <span className="text-[0.8125rem] font-bold tabular">{countWords(t("hero.nightsLeft", { n: left }), lang)}</span>}
@@ -197,23 +193,7 @@ export function WeddingHero({ settings, prefs, today, hour, done, total, hello =
           </div>
         </div>
       ) : (
-      <div
-        className="wh-foot"
-        data-done={complete ? "1" : undefined}
-        role="progressbar"
-        aria-label={t("clean.today")}
-        aria-valuenow={done}
-        aria-valuemin={0}
-        aria-valuemax={total}
-      >
-        <div className="mb-2 flex items-baseline justify-between gap-3">
-          <span className="text-[0.8125rem] font-semibold opacity-70">{t("clean.today")}</span>
-          <span className="text-[0.8125rem] font-bold tabular">{complete ? t("clean.allDone") : t("clean.of", { n: done, total })}</span>
-        </div>
-        <div className="bar" style={{ "--bar": complete ? "var(--c-food)" : "var(--accent-grad, var(--accent))" } as React.CSSProperties}>
-          <i style={{ "--v": String(Math.max(score, 0.02)) } as React.CSSProperties} />
-        </div>
-      </div>
+        left > 0 && ready && <ReadyPill ready={ready} row />
       )}
     </section>
   );

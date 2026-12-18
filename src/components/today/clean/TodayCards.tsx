@@ -261,7 +261,7 @@ export function TaskList({
     };
     const n = supps.filter((x) => x.done).length;
     return (
-      <div key={item.key} className={`tl-row ${cls}`} style={{ "--hue": hue } as CSSProperties}>
+      <div key={item.key} id={`tl-${item.key}`} className={`tl-row ${cls}`} style={{ "--hue": hue } as CSSProperties}>
         <span className="tl-time tabular" aria-hidden={!time}>
           {time && <time dateTime={time}>{time}</time>}
         </span>
@@ -428,6 +428,6 @@ function PeriodHead({ period }: { period: Period | "allDay" }) {
   );
 }
 
-function clockNow(tz: string): string {
+export function clockNow(tz: string): string {
   return shiftTime("00:00", nowMinIn(tz));
 }

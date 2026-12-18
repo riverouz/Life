@@ -2371,15 +2371,118 @@ button.tl-note { display: flex; width: 100%; align-items: center; gap: 6px; text
   letter-spacing: -0.01em;
 }
 
-/* The hero keeps room for the count and Saqr, so they never touch. */
-.wh {
-  min-height: 356px;
-}
-.wh-saqr {
-  bottom: 70px;
-}
 
 /* Today's wedding notes sit as one calm group. */
 .tl-note + .tl-note {
   margin-top: -2px;
+}
+
+/* ---------- Today's glance card (Dec 18): countdown, ring, next up, readiness ---------- */
+.card.hb {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-radius: var(--radius-card);
+}
+.hb-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.hb-kicker {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.hb-num {
+  font-size: 3.5rem;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+.hb-num.wh-word {
+  font-size: 2.25rem;
+}
+.hb-unit {
+  font-size: 1rem;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+.hb-dots {
+  color: var(--accent);
+}
+.hb-ring {
+  flex-shrink: 0;
+}
+.hb-ring[data-done="1"] {
+  animation: hb-pop 420ms var(--ease-out);
+}
+@keyframes hb-pop {
+  50% { transform: scale(1.06); }
+}
+.hb-row {
+  display: flex;
+  width: 100%;
+  min-height: 60px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: var(--sunken);
+}
+.hb-ico {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 13px;
+  background: var(--card);
+  font-size: 1.125rem;
+  box-shadow: 0 1px 2px rgb(28 35 64 / 0.08);
+}
+.hb-row[data-tone="late"] .hb-ico {
+  background: color-mix(in srgb, var(--gold) 18%, var(--card));
+}
+.hb-row[data-tone="done"] {
+  background: color-mix(in srgb, var(--c-food) 12%, var(--card));
+  color: var(--c-food);
+}
+.hb-row[data-tone="done"] .hb-ico {
+  color: var(--c-food);
+}
+.hb-ready {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 2px 0;
+}
+.hb-ready b {
+  font-size: 0.9375rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+.hb-ready small {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #1f8a5b;
+}
+.hb-ready small[data-up="0"] {
+  color: #c2562a;
+}
+[data-theme="dark"] .hb-ready small {
+  color: #8fe3b8;
+}
+[data-theme="dark"] .hb-ready small[data-up="0"] {
+  color: #ffb48a;
+}
+.hb-final {
+  padding-top: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-ring[data-done="1"] { animation: none; }
 }

@@ -61,8 +61,9 @@ import { LettersOpen } from "./LettersOpen";
 import { isFinalWeek, milestoneId } from "@/lib/journey";
 import { JournalSheet, MealsSheet, MoodSheet, SleepSheet, type TodaySheet } from "./TodaySheets";
 import { type Tone, type TodoItem } from "./TodoList";
-import { WeddingHero } from "./clean/WeddingHero";
-import { TaskList, TodayTop, type TimelineNote } from "./clean/TodayCards";
+import { WeddingHero, type HeroNext } from "./clean/WeddingHero";
+import { nextUp, type DayClock } from "@/lib/timeline";
+import { clockNow, TaskList, TodayTop, type TimelineNote } from "./clean/TodayCards";
 import { ModeChips } from "../settings/ModesCard";
 import { NewYearCard } from "./NewYearCard";
 import { WeddingDayCard } from "./WeddingDay";
@@ -132,7 +133,7 @@ export function TodayScreen() {
   if (!today || !settings || !lists || !doneDays || !weights || !checkin || !sets) {
     return (
       <div className="space-y-4 pt-6" aria-busy>
-        <Skeleton className="h-[356px] !rounded-[28px]" />
+        <Skeleton className="h-[248px]" />
         <Skeleton className="h-24" />
         <Skeleton className="h-52" />
       </div>
@@ -430,6 +431,19 @@ export function TodayScreen() {
       onClick: () => setCalmOpen(true),
     });
   }
+  const dayClock: DayClock = {
+    wake: wakeFor(prefs, leftNow),
+    bed: bedtimeFor(prefs, leftNow),
+    gym: prefs.gymAt,
+    mealsPerDay: prefs.mealsPerDay,
+    mealsDone: mealsLogged + skipped.length,
+    ramadan: prefs.ramadan || occasion === "ramadan",
+    suhoor: prefs.suhoor,
+    iftar: prefs.iftar,
+  };
+  // What the top card points at: the next open row on today's timeline.
+  const upNext = nextUp(todos, dayClock, clockNow(settings.timezone || DEFAULT_TZ));
+  const heroNext: HeroNext | null = upNext ? { key: upNext.item.key, emoji: upNext.item.emoji, title: upNext.item.title, time: upNext.time, late: upNext.late } : null;
   const hello = saqrHello({
     run: activeRun(activeSet, today),
     activeToday: activeSet.has(today),
@@ -500,11 +514,11 @@ export function TodayScreen() {
           settings={settings}
           prefs={prefs}
           today={today}
-          hour={hour}
           done={closed}
           total={todos.length}
           hello={hello}
           ready={ready}
+          next={heroNext}
         />
       </Safe>
       {welcome && <Welcome settings={settings} prefs={prefs} today={today} />}
@@ -553,16 +567,7 @@ export function TodayScreen() {
         <TaskList
           items={todos}
           tz={settings.timezone || DEFAULT_TZ}
-          clock={{
-            wake: wakeFor(prefs, daysBetween(today, settings.weddingDate)),
-            bed: bedtimeFor(prefs, daysBetween(today, settings.weddingDate)),
-            gym: prefs.gymAt,
-            mealsPerDay: prefs.mealsPerDay,
-            mealsDone: mealsLogged + skipped.length,
-            ramadan: prefs.ramadan || occasion === "ramadan",
-            suhoor: prefs.suhoor,
-            iftar: prefs.iftar,
-          }}
+          clock={dayClock}
           showCount={daysBetween(today, settings.weddingDate) > 0 && isFinalWeek(daysBetween(today, settings.weddingDate), prefs.finalWeek)}
           bodyClock={bodyClock(prefs, daysBetween(today, settings.weddingDate))}
           notes={dayNotes} />

@@ -881,6 +881,8 @@ const COPY = {
   "pace.habits": { en: "Habits kept", ar: "العادات" },
   "pace.span": { en: "Last 2 weeks", ar: "آخر أسبوعين" },
   "ready.pill": { en: "Ready", ar: "الجاهزية" },
+  "hb.next": { en: "Next", ar: "التالي" },
+  "hb.late": { en: "Still open", ar: "بعده ما خلص" },
   "ready.aria": { en: "Wedding readiness this week: {n} out of 100", ar: "جاهزيتك للعرس هالأسبوع: {n} من 100" },
   "ready.title": { en: "Wedding readiness", ar: "جاهزيتك للعرس" },
   "ready.sub": { en: "How ready this week made you.", ar: "شكد هالأسبوع جهزك." },

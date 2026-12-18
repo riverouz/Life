@@ -16,7 +16,7 @@ const HUE: Record<ReadyPart, string> = {
 };
 
 /** The week's wedding readiness: a small pill on the countdown that opens what moves it. */
-export function ReadyPill({ ready }: { ready: R }) {
+export function ReadyPill({ ready, row = false }: { ready: R; row?: boolean }) {
   const { t, lang } = useI18n();
   const [open, setOpen] = useState(false);
   const parts = ORDER.flatMap((id) => ready.parts.filter((p) => p.id === id));
@@ -31,25 +31,49 @@ export function ReadyPill({ ready }: { ready: R }) {
 
   return (
     <>
-      <button
-        type="button"
-        className="wh-ready press"
-        onClick={() => {
-          vibrate("tick");
-          setOpen(true);
-        }}
-        aria-label={t("ready.aria", { n: ready.score })}
-      >
-        <span aria-hidden>💍</span>
-        <span>{t("ready.pill")}</span>
-        <b className="tabular">{ready.score}</b>
-        {ready.change != null && ready.change !== 0 && (
-          <small className="tabular" data-up={ready.change > 0 ? "1" : "0"}>
-            {ready.change > 0 ? "↑" : "↓"}
-            {Math.abs(ready.change)}
-          </small>
-        )}
-      </button>
+      {row ? (
+        <button
+          type="button"
+          className="hb-ready press"
+          onClick={() => {
+            vibrate("tick");
+            setOpen(true);
+          }}
+          aria-label={t("ready.aria", { n: ready.score })}
+        >
+          <span className="text-[0.8125rem] font-semibold text-ink-2">{t("ready.pill")}</span>
+          <span className="bar min-w-0 flex-1" style={{ "--bar": "var(--accent)" } as React.CSSProperties}>
+            <i style={{ "--v": String(Math.max(0.03, ready.score / 100)) } as React.CSSProperties} />
+          </span>
+          <b className="tabular">{ready.score}</b>
+          {ready.change != null && ready.change !== 0 && (
+            <small className="tabular" data-up={ready.change > 0 ? "1" : "0"}>
+              {ready.change > 0 ? "↑" : "↓"}
+              {Math.abs(ready.change)}
+            </small>
+          )}
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="wh-ready press"
+          onClick={() => {
+            vibrate("tick");
+            setOpen(true);
+          }}
+          aria-label={t("ready.aria", { n: ready.score })}
+        >
+          <span aria-hidden>💍</span>
+          <span>{t("ready.pill")}</span>
+          <b className="tabular">{ready.score}</b>
+          {ready.change != null && ready.change !== 0 && (
+            <small className="tabular" data-up={ready.change > 0 ? "1" : "0"}>
+              {ready.change > 0 ? "↑" : "↓"}
+              {Math.abs(ready.change)}
+            </small>
+          )}
+        </button>
+      )}
       <Sheet open={open} onClose={() => setOpen(false)} title={t("ready.title")}>
         <div className="flex items-baseline gap-2">
           <span className="figure tabular text-5xl font-extrabold">{ready.score}</span>

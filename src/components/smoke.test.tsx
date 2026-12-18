@@ -80,24 +80,35 @@ describe("cards render", () => {
       expect(hasCopy(`new.${item.key}`) && hasCopy(`new.${item.key}.sub`), item.key).toBe(true);
     }
   });
-  it("the wedding hero renders the countdown and today's bar", () => {
+  it("the top card shows the countdown, today's ring and the next thing, with no falcon", () => {
     const html = renderToStaticMarkup(
       <WeddingHero
         settings={{ ...DEFAULT_SETTINGS, journeyStart: "2026-12-01", weddingDate: "2027-03-27", updatedAt: "", dirty: 0 }}
         prefs={DEFAULT_PREFS}
         today="2026-12-12"
-        hour={14}
         done={2} total={5}
+        next={{ key: "walk", emoji: "🚶", title: "Evening walk", time: "18:30", late: false }}
       />,
     );
     expect(html).toContain(">105<");
     expect(html).toContain("Wedding in");
-    expect(html).toContain('data-sky="day"');
     expect(html).toContain('id="saqr"');
     expect(html).toContain("2 of 5");
-    expect(html).not.toMatch(/(hero|clean|wedding)\.[a-z]/);
+    expect(html).toContain("Next");
+    expect(html).toContain("Evening walk");
+    expect(html).toContain("18:30");
+    expect(html).not.toContain("falcon");
+    expect(html).not.toMatch(/(hero|clean|wedding|hb)\.[a-z]/);
+    const late = renderToStaticMarkup(
+      <WeddingHero settings={{ ...DEFAULT_SETTINGS, journeyStart: "2026-12-01", weddingDate: "2027-03-27", updatedAt: "", dirty: 0 }} prefs={DEFAULT_PREFS} today="2026-12-12" done={2} total={5} next={{ key: "walk", emoji: "🚶", title: "Evening walk", time: "18:30", late: true }} />,
+    );
+    expect(late).toContain("Still open");
+    const done = renderToStaticMarkup(
+      <WeddingHero settings={{ ...DEFAULT_SETTINGS, journeyStart: "2026-12-01", weddingDate: "2027-03-27", updatedAt: "", dirty: 0 }} prefs={DEFAULT_PREFS} today="2026-12-12" done={5} total={5} />,
+    );
+    expect(done).toContain("All done today");
   });
-  it("in the final week the hero hangs lights and counts nights to the ring", () => {
+  it("in the final week the top card counts nights to the ring", () => {
     const settings = { ...DEFAULT_SETTINGS, journeyStart: "2026-12-01", weddingDate: "2027-03-27", updatedAt: "", dirty: 0 as const };
     const html = renderToStaticMarkup(<WeddingHero settings={settings} prefs={DEFAULT_PREFS} today="2027-03-22" hour={14} done={2} total={5} />);
     expect(html).toContain('data-final="1"');
@@ -105,7 +116,7 @@ describe("cards render", () => {
     expect(html).toContain("5 nights");
     expect(html.match(/data-s="past"/g)).toHaveLength(2);
     expect(html).toContain('data-s="now"');
-    expect(html).not.toContain("2 of 5");
+    expect(html).toContain("2 of 5");
     const off = renderToStaticMarkup(<WeddingHero settings={settings} prefs={{ ...DEFAULT_PREFS, finalWeek: "off" }} today="2027-03-22" hour={14} done={2} total={5} />);
     expect(off).not.toContain("data-final");
     const one = renderToStaticMarkup(<WeddingHero settings={settings} prefs={DEFAULT_PREFS} today="2027-03-26" hour={14} done={2} total={5} />);
@@ -115,7 +126,6 @@ describe("cards render", () => {
     const html = renderToStaticMarkup(
       <WeddingHero settings={{ ...DEFAULT_SETTINGS, journeyStart: "2026-12-01", weddingDate: "2027-03-27", updatedAt: "", dirty: 0 }} prefs={DEFAULT_PREFS} today="2027-03-27" hour={22} done={5} total={5} />,
     );
-    expect(html).toContain('data-sky="night"');
     expect(html).toContain("wh-word");
   });
   it("the top bar, ring card and task list render", () => {

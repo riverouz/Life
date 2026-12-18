@@ -123,3 +123,16 @@ export function planDay<T extends TodoBase>(open: T[], c: DayClock, now: string)
   const at = cut === -1 ? rows.length : cut;
   return { allDay, rows, nextKey: rows[at]?.item.key ?? null, nowAt: at, nowPeriod: periodOf(now, c.wake) };
 }
+
+/**
+ * The one thing the top of Today points at: the next timed row still open from now on,
+ * or, when every timed row is behind you, the earliest one still open (marked late).
+ * All-day counts like water never show here, since the list keeps them on top already.
+ */
+export function nextUp<T extends TodoBase>(items: readonly T[], c: DayClock, now: string): { item: T; time: string; late: boolean } | null {
+  const plan = planDay(items.filter((i) => !i.done), c, now);
+  const ahead = plan.rows[plan.nowAt];
+  if (ahead) return { item: ahead.item, time: ahead.time, late: false };
+  const behind = plan.rows[0];
+  return behind ? { item: behind.item, time: behind.time, late: true } : null;
+}

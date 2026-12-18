@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayMinute, mealTimes, periodOf, planDay, timeOf, type DayClock } from "./timeline";
+import { dayMinute, mealTimes, nextUp, periodOf, planDay, timeOf, type DayClock } from "./timeline";
 import type { TodoBase } from "./todo";
 
 const clock: DayClock = { wake: "07:00", bed: "23:00", gym: "18:00", mealsPerDay: 2, mealsDone: 0 };
@@ -56,5 +56,13 @@ describe("the day's timeline", () => {
     expect(plan.nextKey).toBeNull();
     expect(plan.nowAt).toBe(1);
     expect(plan.nowPeriod).toBe("night");
+  });
+
+  it("points the top of Today at the next open row, or the earliest one left behind", () => {
+    const day = [item("water", "water"), item("sleep", "sleep", { done: true }), item("walk", "habit", { time: "12:00" }), item("gym", "workout")];
+    expect(nextUp(day, clock, "11:00")).toMatchObject({ time: "12:00", late: false, item: { key: "walk" } });
+    expect(nextUp(day, clock, "19:00")).toMatchObject({ time: "12:00", late: true, item: { key: "walk" } });
+    expect(nextUp([item("water", "water")], clock, "11:00")).toBeNull();
+    expect(nextUp([item("gym", "workout", { done: true })], clock, "11:00")).toBeNull();
   });
 });
