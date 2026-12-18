@@ -134,5 +134,7 @@ export function nextUp<T extends TodoBase>(items: readonly T[], c: DayClock, now
   const ahead = plan.rows[plan.nowAt];
   if (ahead) return { item: ahead.item, time: ahead.time, late: false };
   const behind = plan.rows[0];
-  return behind ? { item: behind.item, time: behind.time, late: true } : null;
+  // In the small hours before you wake, the new day hasn't started yet, so nothing is late.
+  const early = minutesOf(now) < minutesOf(c.wake);
+  return behind ? { item: behind.item, time: behind.time, late: !early } : null;
 }

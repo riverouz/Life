@@ -62,6 +62,7 @@ describe("the day's timeline", () => {
     const day = [item("water", "water"), item("sleep", "sleep", { done: true }), item("walk", "habit", { time: "12:00" }), item("gym", "workout")];
     expect(nextUp(day, clock, "11:00")).toMatchObject({ time: "12:00", late: false, item: { key: "walk" } });
     expect(nextUp(day, clock, "19:00")).toMatchObject({ time: "12:00", late: true, item: { key: "walk" } });
+    expect(nextUp(day, clock, "01:30")).toMatchObject({ time: "12:00", late: false });
     expect(nextUp([item("water", "water")], clock, "11:00")).toBeNull();
     expect(nextUp([item("gym", "workout", { done: true })], clock, "11:00")).toBeNull();
   });
