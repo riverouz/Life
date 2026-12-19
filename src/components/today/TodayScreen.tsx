@@ -561,6 +561,8 @@ export function TodayScreen() {
           ready={ready}
           next={heroNext}
           evening={eveLeft ? { n: eveLeft, onOpen: () => setEveOpen(true) } : null}
+          sleep={checkin.sleep}
+          water={settings.waterGoal ? { n: water?.count ?? 0, goal: settings.waterGoal } : null}
         />
       </Safe>
       {welcome && <Welcome settings={settings} prefs={prefs} today={today} />}

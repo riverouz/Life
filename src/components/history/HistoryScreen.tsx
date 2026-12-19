@@ -314,12 +314,13 @@ export function JourneyScreen() {
         {tab === "reports" && (
           <ToolList
             tools={[
-              { id: "report", emoji: "🗒️", title: t("report.title"), render: () => <WeeklyReport today={today} /> },
-              { id: "mind", emoji: "🧠", title: t("mind.title"), render: () => <MindCard today={today} /> },
-              { id: "drinks", emoji: "☕", title: t("drink.title"), render: () => <DrinksCard today={today} /> },
+              { id: "report", hue: "var(--accent)", emoji: "🗒️", title: t("report.title"), render: () => <WeeklyReport today={today} /> },
+              { id: "mind", hue: "var(--c-mind)", emoji: "🧠", title: t("mind.title"), render: () => <MindCard today={today} /> },
+              { id: "drinks", hue: "var(--warm)", emoji: "☕", title: t("drink.title"), render: () => <DrinksCard today={today} /> },
               ...(settings.showMood
                 ? [{
                     id: "moodHabits",
+                    hue: "var(--c-mood)",
                     emoji: "🙂",
                     title: t("mh.title"),
                     render: () => (
@@ -327,7 +328,7 @@ export function JourneyScreen() {
                     ),
                   }]
                 : []),
-              { id: "journal", emoji: "📓", title: t("rep.journal"), render: () => <JournalPanel /> },
+              { id: "journal", hue: "var(--c-mind)", emoji: "📓", title: t("rep.journal"), render: () => <JournalPanel /> },
             ]}
           />
         )}

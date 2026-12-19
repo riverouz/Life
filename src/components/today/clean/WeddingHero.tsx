@@ -12,7 +12,7 @@ import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
 import { CountUp } from "../../cinema/CountUp";
 import { Icon } from "../../Icon";
-import { SegRing } from "../../SegRing";
+import { DayRings } from "./DayRings";
 import { CountdownPoster } from "../Poster";
 import type { Day } from "@/lib/dates";
 import type { Readiness } from "@/lib/working";
@@ -39,7 +39,7 @@ export function heroCount(left: number, unitIdx: number, today: Day, wedding: Da
  * the next thing on the timeline and the week's readiness. Tap the count to switch units,
  * hold it for the poster.
  */
-export function WeddingHero({ settings, prefs, today, done, total, hello = null, ready = null, next = null, evening = null }: { settings: Settings; prefs: Prefs; today: Day; hour?: number; done: number; total: number; hello?: Hello | null; ready?: Readiness | null; next?: HeroNext | null; evening?: { n: number; onOpen: () => void } | null }) {
+export function WeddingHero({ settings, prefs, today, done, total, hello = null, ready = null, next = null, evening = null, sleep = null, water = null }: { settings: Settings; prefs: Prefs; today: Day; hour?: number; done: number; total: number; sleep?: number | null; water?: { n: number; goal: number } | null; hello?: Hello | null; ready?: Readiness | null; next?: HeroNext | null; evening?: { n: number; onOpen: () => void } | null }) {
   const { t, lang } = useI18n();
   const left = daysBetween(today, settings.weddingDate);
   const score = total ? done / total : 0;
@@ -141,7 +141,15 @@ export function WeddingHero({ settings, prefs, today, done, total, hello = null,
 
         {/* Today's ring. Sparks from a finished row land here. */}
         <div className="hb-ring" id="saqr" data-done={complete ? "1" : undefined}>
-          <SegRing value={score} size={96} thickness={9} segments={20} hue={complete ? "var(--c-food)" : undefined} label={t("clean.of", { n: done, total })}>
+          <DayRings
+            size={100}
+            label={[t("clean.of", { n: done, total }), sleep != null ? t("ring.sleep", { h: sleep }) : null, water ? t("ring.water", { n: water.n, goal: water.goal }) : null].filter(Boolean).join(", ")}
+            rings={[
+              { value: score, hue: complete ? "var(--c-food)" : "var(--accent)", label: "habits" },
+              { value: sleep != null ? sleep / 8 : 0, hue: "var(--c-sleep)", label: "sleep" },
+              { value: water && water.goal ? water.n / water.goal : 0, hue: "var(--c-water)", label: "water" },
+            ]}
+          >
             {complete ? (
               <Icon name="check" className="size-8 text-[var(--c-food)]" draw />
             ) : (
@@ -153,7 +161,11 @@ export function WeddingHero({ settings, prefs, today, done, total, hello = null,
                 <span className="mt-0.5 block text-[0.6875rem] font-semibold text-ink-3">{t("clean.today")}</span>
               </span>
             )}
-          </SegRing>
+          </DayRings>
+          <p className="ring-key" aria-hidden>
+            <span style={{ color: "var(--c-sleep)" }}><i />{sleep != null ? `${sleep}${t("ring.h")}` : "–"}</span>
+            {water && <span style={{ color: "var(--c-water)" }}><i />{water.n}/{water.goal}</span>}
+          </p>
         </div>
       </div>
 

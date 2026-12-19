@@ -168,6 +168,8 @@
   --color-move-soft: var(--c-move-soft);
   --color-mind: var(--c-mind);
   --color-mind-soft: var(--c-mind-soft);
+  --color-wedding: var(--c-wedding);
+  --color-wedding-soft: var(--c-wedding-soft);
   /* Jakarta for Latin; Arabic glyphs fall through to Readex Pro, drawn for Arabic UI. */
   --font-sans: "Plus Jakarta Sans Variable", "Readex Pro Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }

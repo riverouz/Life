@@ -48,6 +48,8 @@
   --c-move-soft: #ddf5f2;
   --c-mind: #d9468c;
   --c-mind-soft: #fde7f1;
+  --c-wedding: #b9821f;
+  --c-wedding-soft: #fbf0dc;
   --heat-0: #e9edf6;
   --heat-1: #cdd7ff;
   --heat-2: #96a9ff;
@@ -108,6 +110,8 @@
   --c-move-soft: rgb(63 214 200 / 0.14);
   --c-mind: #f27fb8;
   --c-mind-soft: rgb(242 127 184 / 0.15);
+  --c-wedding: #ffcf7a;
+  --c-wedding-soft: rgb(255 207 122 / 0.14);
   --heat-0: rgb(255 255 255 / 0.06);
   --heat-1: #26306a;
   --heat-2: #3a4ab0;
@@ -2530,3 +2534,93 @@ button.tl-note { display: flex; width: 100%; align-items: center; gap: 6px; text
   box-shadow: none;
   border: 1px solid var(--line);
 }
+
+.plan-sum-tile .figure { color: var(--area, var(--ink)); }
+
+/* Today's three rings: habits, sleep, water. */
+.day-rings {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.day-rings svg { position: absolute; inset: 0; }
+.day-ring-fill { transition: stroke-dashoffset 520ms var(--ease-out, ease-out); }
+.day-rings-mid { position: relative; text-align: center; }
+.ring-key {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 0.6875rem;
+  font-weight: 650;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.ring-key i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 3px;
+  border-radius: 999px;
+  background: currentColor;
+  vertical-align: 1px;
+}
+@media (prefers-reduced-motion: reduce) { .day-ring-fill { transition: none; } }
+
+/* Compact page headers: the title, then straight to the content. */
+.ph { padding-top: 0.5rem; }
+.ph-top { min-height: 40px; }
+.ph-title { font-size: 1.75rem; }
+.ph-sub { margin-top: 2px; }
+
+/* ---------- Bride mode: her own colours, rose and champagne, light and dark ---------- */
+html[data-role="bride"][data-theme="light"],
+html[data-role="bride"]:not([data-theme]) {
+  --bg: #fbf4f3;
+  --bg-2: #f5e9e8;
+  --card-2: #fdf8f7;
+  --glass: rgb(255 255 255 / 0.84);
+  --sunken: #f7eceb;
+  --line: #f0e1df;
+  --line-2: rgb(74 31 54 / 0.06);
+  --ink: #3a2230;
+  --ink-2: #6e5361;
+  --ink-3: #85697a;
+  --accent: #c2457a;
+  --accent-ink: #ffffff;
+  --accent-soft: #fbe6ef;
+  --accent-grad: linear-gradient(135deg, #e27aa5 0%, #b13a6c 100%);
+  --heat-0: #f5e9e8;
+  --heat-1: #f6cddd;
+  --heat-2: #ec9cbd;
+  --heat-3: #d8689a;
+  --heat-4: #b13a6c;
+  --hero-a: #c2457a;
+  --hero-b: #4a1f36;
+  --hero-c: #e27aa5;
+  --c-wedding: #b37a3a;
+}
+html[data-role="bride"][data-theme="dark"] {
+  --bg: #170c13;
+  --bg-2: #1f1119;
+  --card: #26141e;
+  --card-2: #2d1824;
+  --glass: rgb(38 20 30 / 0.88);
+  --sunken: rgb(255 255 255 / 0.05);
+  --ink: #fbeef3;
+  --ink-2: #d4b6c4;
+  --ink-3: #ab8c9b;
+  --accent: #f39bc0;
+  --accent-ink: #170c13;
+  --accent-soft: rgb(243 155 192 / 0.15);
+  --accent-grad: linear-gradient(135deg, #f7b6d1 0%, #e0739f 100%);
+  --heat-1: #4a2236;
+  --heat-2: #7d3458;
+  --heat-3: #c25587;
+  --heat-4: #f39bc0;
+  --hero-a: #c2457a;
+  --hero-b: #2a0f1e;
+  --hero-c: #e27aa5;
+  --c-wedding: #f2c98a;
+}
+html[data-role="bride"][data-theme="dark"] .seg-pill { background: #3a2030; }

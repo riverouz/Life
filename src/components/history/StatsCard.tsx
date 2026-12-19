@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import type { WeekStats } from "@/lib/insights";
+import { Falcon } from "../mascot/Falcon";
 import { useI18n } from "@/lib/useI18n";
 import type { Key } from "@/lib/i18n";
 import { CountUp } from "../cinema/CountUp";
@@ -54,7 +55,14 @@ export function StatsCard({ week, last, early = false, workoutGoal }: { week: We
         </SegRing>
         <div className="min-w-0 flex-1">
           <p className="text-[1.0625rem] font-bold text-ink">{t("clean.week")}</p>
-          <p className="mt-1 text-[0.8125rem] text-ink-2">{t("stats.ticks", { n: week.habitsDone, total: week.habitsPossible })}</p>
+          {week.habitsPossible > 0 ? (
+            <p className="mt-1 text-[0.8125rem] text-ink-2">{t("stats.ticks", { n: week.habitsDone, total: week.habitsPossible })}</p>
+          ) : (
+            <p className="mt-1.5 flex items-center gap-2 text-[0.8125rem] text-ink-2">
+              <span className="shrink-0" aria-hidden><Falcon mood="happy" size={30} /></span>
+              <span>{t("stats.fresh")}</span>
+            </p>
+          )}
           {before != null && (
             <p className="mt-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.75rem] font-semibold"
               style={{ background: "color-mix(in srgb, var(--hue) 14%, transparent)", color: "var(--hue)", "--hue": diff > 0 ? "var(--c-food)" : diff < 0 ? "var(--warm)" : "var(--ink-3)" } as CSSProperties}>

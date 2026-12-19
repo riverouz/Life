@@ -13,6 +13,11 @@ export function RoleSync() {
   const prefs = usePrefs();
   useEffect(() => {
     setFem(prefs.role === "bride");
+    // The bride gets her own colours. Kept in localStorage too, so the first paint already wears them.
+    document.documentElement.dataset.role = prefs.role;
+    try {
+      localStorage.setItem("life-role", prefs.role);
+    } catch {}
   }, [prefs.role]);
   useEffect(() => {
     try {

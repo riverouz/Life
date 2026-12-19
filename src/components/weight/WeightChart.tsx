@@ -46,7 +46,7 @@ export function WaistChart({ points }: { points: { day: Day; cm: number }[] }) {
 type Domain = { x0: number; x1: number; lo: number; hi: number };
 
 /** The kilo range and day span a set of points needs, padded so the line never touches the edge. */
-function domainFor(points: Point[], first: Day, goalKg: number | null): Domain {
+function domainFor(points: Point[], first: Day, goalKg: number | null, until: Day | null = null): Domain {
   const vals = points.flatMap((p) => [p.kg, p.avg]);
   if (goalKg != null) vals.push(goalKg);
   let lo = Math.floor(Math.min(...vals) - 0.5);
@@ -56,7 +56,9 @@ function domainFor(points: Point[], first: Day, goalKg: number | null): Domain {
     lo = Math.floor(mid - 2);
     hi = Math.ceil(mid + 2);
   }
-  const x1 = daysBetween(first, points.at(-1)!.day);
+  const lastX = daysBetween(first, points.at(-1)!.day);
+  // "To the wedding" stretches the view to the big day, so the gap left reads at a glance.
+  const x1 = until ? Math.max(lastX, daysBetween(first, until)) : lastX;
   const x0 = Math.min(daysBetween(first, points[0].day), x1 - 1);
   return { x0, x1, lo, hi };
 }
@@ -67,7 +69,7 @@ const TWEEN_MS = 480;
  * Weigh-ins and the 7-day average. All points are drawn and the view glides between ranges,
  * so switching from a month to everything zooms out instead of jumping.
  */
-export function WeightChart({ points: all, from, goalKg }: { points: Point[]; from: Day; goalKg: number | null }) {
+export function WeightChart({ points: all, from, goalKg, wedding = null, toWedding = false }: { points: Point[]; from: Day; goalKg: number | null; wedding?: Day | null; toWedding?: boolean }) {
   const { t: tr, lang } = useI18n();
   // The plot is drawn left to right; words in it still read in their own direction.
   const rtl = lang === "ar";
@@ -90,7 +92,7 @@ export function WeightChart({ points: all, from, goalKg }: { points: Point[]; fr
     const s = all.filter((p) => p.day >= from);
     return s.length ? s : all.slice(-1);
   }, [all, from]);
-  const target = useMemo(() => domainFor(shown, first, goalKg), [shown, first, goalKg]);
+  const target = useMemo(() => domainFor(shown, first, goalKg, toWedding ? wedding : null), [shown, first, goalKg, toWedding, wedding]);
   const [dom, setDom] = useState<Domain>(target);
   const domRef = useRef(dom);
 
@@ -181,6 +183,26 @@ export function WeightChart({ points: all, from, goalKg }: { points: Point[]; fr
             </g>
           ))}
 
+          {goalKg != null && (
+            <rect
+              x={PAD.left}
+              width={iw}
+              y={y(goalKg + 1)}
+              height={Math.max(0, y(goalKg - 1) - y(goalKg + 1))}
+              rx={6}
+              fill="var(--c-food)"
+              opacity={0.12}
+            />
+          )}
+          {wedding && x(wedding) >= PAD.left - 1 && x(wedding) <= width - PAD.right + 1 && (
+            <g>
+              <line x1={x(wedding)} x2={x(wedding)} y1={PAD.top} y2={H - PAD.bottom} stroke="var(--c-wedding)" strokeWidth={1.5} strokeDasharray="3 4" />
+              <text x={x(wedding)} y={PAD.top - 2} fontSize={12} textAnchor="middle">💍</text>
+            </g>
+          )}
+          {toWedding && wedding && goalKg != null && last.day < wedding && (
+            <line x1={x(last.day)} y1={y(last.avg)} x2={x(wedding)} y2={y(goalKg)} stroke="var(--accent)" strokeWidth={1.5} strokeDasharray="2 5" strokeLinecap="round" opacity={0.7} />
+          )}
           {goalKg != null && (
             <g>
               <line x1={PAD.left} x2={width - PAD.right} y1={y(goalKg)} y2={y(goalKg)} stroke="var(--ink-2)" strokeWidth={1.5} strokeDasharray="4 4" />

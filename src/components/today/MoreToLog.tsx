@@ -25,10 +25,10 @@ export function MoreToLog({ today }: { today: Day }) {
     <ToolList
       title={t("log.more")}
       tools={[
-        { id: "measure", emoji: "📏", title: t("measure.title"), render: () => <MeasureForm today={today} /> },
-        { id: "photo", emoji: "📸", title: t("photo.title"), render: () => <ProgressPhotos today={today} mode="log" /> },
-        { id: "weighins", emoji: "⚖️", title: t("log.weighins"), render: () => <WeighIns today={today} /> },
-        { id: "pastday", emoji: "🗓️", title: t("log.pastDay"), render: () => <PastDay today={today} /> },
+        { id: "measure", hue: "var(--c-body)", emoji: "📏", title: t("measure.title"), render: () => <MeasureForm today={today} /> },
+        { id: "photo", hue: "var(--c-body)", emoji: "📸", title: t("photo.title"), render: () => <ProgressPhotos today={today} mode="log" /> },
+        { id: "weighins", hue: "var(--c-body)", emoji: "⚖️", title: t("log.weighins"), render: () => <WeighIns today={today} /> },
+        { id: "pastday", hue: "var(--accent)", emoji: "🗓️", title: t("log.pastDay"), render: () => <PastDay today={today} /> },
       ]}
     />
   );

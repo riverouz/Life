@@ -19,6 +19,7 @@ const RANGES = [
   { id: "1m", label: "wt.1m", days: 30 },
   { id: "3m", label: "wt.3m", days: 91 },
   { id: "all", label: "wt.all", days: Infinity },
+  { id: "wed", label: "wt.toWedding", days: Infinity },
 ] as const satisfies readonly { id: string; label: Key; days: number }[];
 
 /** Weight, waist, tape and photos, all looking back. You log the scale on Today. */
@@ -157,7 +158,7 @@ export function BodyPanel() {
                 ))}
               </div>
               {shown.length > 0 ? (
-                <WeightChart points={all} from={from} goalKg={settings.goalWeightKg} />
+                <WeightChart points={all} from={from} goalKg={settings.goalWeightKg} wedding={settings.weddingDate} toWedding={range === "wed"} />
               ) : (
                 <p className="py-8 text-center text-ink-2">{t("wt.emptyRange")}</p>
               )}

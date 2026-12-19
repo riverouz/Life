@@ -39,6 +39,15 @@ type PlanCard = { id: string; render: (c: Ctx) => ReactNode; emoji?: string; tit
 /** Tabs whose cards fold into one quiet list, each opening on tap. Habits and Gym show their setup as is. */
 const FOLDED: ReadonlySet<Tab> = new Set(["food", "calm", "wedding"]);
 
+/** One colour per area, used on every screen: food green, calm pink, wedding gold. */
+export const AREA_HUE: Record<Tab, string> = {
+  habits: "var(--accent)",
+  gym: "var(--c-move)",
+  food: "var(--c-food)",
+  calm: "var(--c-mind)",
+  wedding: "var(--c-wedding)",
+};
+
 /** Every card on each Plan tab, in order. Plan is where things get set up and practised, never logged twice. */
 export const CARDS: Record<Tab, PlanCard[]> = {
   habits: [
@@ -112,13 +121,13 @@ export function PlanScreen() {
           { id: "wedding", emoji: "💍", label: t("pTab.wedding") },
         ]}
       />
-      <div key={tab} className="stage seg-panel space-y-4" data-dir={segDir}>
+      <div key={tab} className="stage seg-panel space-y-4" data-dir={segDir} style={{ "--area": AREA_HUE[tab] } as React.CSSProperties}>
         <Safe name="PlanSummary"><PlanSummary tab={tab} today={today} /></Safe>
         {FOLDED.has(tab) ? (
           <ToolList
             tools={CARDS[tab].map((c) => {
               const b = role === "bride" ? c.bride : undefined;
-              return { id: c.id, emoji: b?.emoji ?? c.emoji ?? "•", title: b ? t(b.title) : c.title ? t(c.title) : c.id, render: () => c.render(ctx) };
+              return { id: c.id, emoji: b?.emoji ?? c.emoji ?? "•", title: b ? t(b.title) : c.title ? t(c.title) : c.id, hue: AREA_HUE[tab], render: () => c.render(ctx) };
             })}
           />
         ) : (
