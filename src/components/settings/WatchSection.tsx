@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ANDROID_RELEASES_URL } from "@/lib/appUpdate";
+import { APK_PATH } from "@/lib/appUpdate";
 import { formatDay, todayIn, type Day } from "@/lib/dates";
 import type { ImportResult } from "@/lib/healthImport";
 import { connectHealth, disconnectHealth, openHealthSettings, syncHealth, useHealth } from "@/lib/healthBridge";
@@ -41,7 +41,7 @@ export function WatchSection({ tz }: { tz: string }) {
       <Card>
         <CardTitle>⌚ {t("watch.title")}</CardTitle>
         <p className="text-[0.9375rem] text-ink-2">{t("watch.webBody")}</p>
-        <a href={ANDROID_RELEASES_URL} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center font-semibold text-accent">
+        <a href={APK_PATH} download="Life.apk" className="mt-2 inline-flex min-h-11 items-center font-semibold text-accent">
           {t("watch.webHow")} <span aria-hidden className="flip-rtl ms-1 inline-block">→</span>
         </a>
       </Card>

@@ -142,7 +142,7 @@ export function WeddingHero({ settings, prefs, today, done, total, hello = null,
         {/* Today's ring. Sparks from a finished row land here. */}
         <div className="hb-ring" id="saqr" data-done={complete ? "1" : undefined}>
           <DayRings
-            size={100}
+            size={104}
             label={[t("clean.of", { n: done, total }), sleep != null ? t("ring.sleep", { h: sleep }) : null, water ? t("ring.water", { n: water.n, goal: water.goal }) : null].filter(Boolean).join(", ")}
             rings={[
               { value: score, hue: complete ? "var(--c-food)" : "var(--accent)", label: "habits" },
@@ -151,15 +151,12 @@ export function WeddingHero({ settings, prefs, today, done, total, hello = null,
             ]}
           >
             {complete ? (
-              <Icon name="check" className="size-8 text-[var(--c-food)]" draw />
+              <Icon name="check" className="size-6 text-[var(--c-food)]" draw />
             ) : (
-              <span className="text-center leading-none">
-                <b className="block text-[1.25rem] font-extrabold tabular">
-                  {done}
-                  <span className="text-[0.8125rem] font-semibold text-ink-3">/{total}</span>
-                </b>
-                <span className="mt-0.5 block text-[0.6875rem] font-semibold text-ink-3">{t("clean.today")}</span>
-              </span>
+              <b className="block text-center text-[1.0625rem] leading-none font-extrabold tabular" dir="ltr">
+                {done}
+                <span className="text-[0.75rem] font-semibold text-ink-3">/{total}</span>
+              </b>
             )}
           </DayRings>
           <p className="ring-key" aria-hidden>

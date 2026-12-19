@@ -9,8 +9,8 @@ type Ring = { value: number; hue: string; label: string };
  * One look says how the day is going. Each ring fills from the top, clockwise.
  */
 export function DayRings({ rings, size = 100, children, label }: { rings: Ring[]; size?: number; children?: ReactNode; label: string }) {
-  const stroke = Math.round(size * 0.085);
-  const gap = Math.round(size * 0.025);
+  const stroke = Math.round(size * 0.07);
+  const gap = Math.max(2, Math.round(size * 0.018));
   const c = size / 2;
   return (
     <div className="day-rings" style={{ width: size, height: size }} role="img" aria-label={label}>

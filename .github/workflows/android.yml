@@ -85,3 +85,23 @@ jobs:
           gh release create "android-${LIFE_VERSION}" "Life-${LIFE_VERSION}.apk" \
             --title "Life for Android (build ${LIFE_VERSION})" \
             --notes "Install over the previous version. Site updates arrive on their own; this APK only changes when the Android shell does."
+
+      - name: Put the install on the site for the Update button (main only, signed, new version)
+        if: github.ref == 'refs/heads/main' && env.LIFE_SIGNED == '1'
+        run: |
+          if [ -f public/life-apk.json ] && [ "$(jq -r .version public/life-apk.json)" = "${LIFE_VERSION}" ]; then
+            echo "The site already serves build ${LIFE_VERSION}."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3; do
+            git fetch origin main && git checkout -B site-apk origin/main
+            cp "Life-${LIFE_VERSION}.apk" public/life.apk
+            printf '{"version": %s}\n' "${LIFE_VERSION}" > public/life-apk.json
+            git add public/life.apk public/life-apk.json
+            git commit -m "Serve Life-${LIFE_VERSION} for the in-app Update button"
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 5
+          done
+          exit 1
