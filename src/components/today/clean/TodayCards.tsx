@@ -301,7 +301,7 @@ export function TaskList({
         ) : (
           <div className={`task ${isDone && !item.counter ? "task-done" : ""} ${item.flash ? "task-flash" : ""}`}>
             <span className="ico ico-soft size-10 text-[1.125rem]" aria-hidden>
-              {item.kind === "habit" || item.kind === "supp" ? <span>{item.emoji}</span> : <Icon name={KIND_ICON[item.kind]} className="size-5" />}
+              {item.kind === "habit" || item.kind === "supp" || item.kind === "task" ? <span>{item.emoji}</span> : <Icon name={KIND_ICON[item.kind]} className="size-5" />}
             </span>
             <button type="button" className="min-w-0 flex-1 text-start" onClick={(e) => tap(e.currentTarget)}>
               <span className="task-title block truncate text-[0.9375rem] font-semibold text-ink">{item.title}</span>

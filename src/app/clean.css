@@ -2675,9 +2675,12 @@ html[data-role="bride"][data-theme="light"] .dock-bar { background: #fffafa; }
     radial-gradient(90% 55% at 20% 100%, rgb(96 58 214 / 0.42), transparent 72%),
     linear-gradient(165deg, #1b1244 0%, #0c0a1d 52%, #071b24 100%);
 }
-html[data-theme="dark"],
-[data-theme="dark"] body {
+html[data-theme="dark"] {
   background: var(--bg);
+}
+/* The body stays clear so the sky layer behind it shows through. */
+html[data-theme="dark"] body {
+  background: transparent;
 }
 [data-theme="dark"] body::before {
   background: var(--sky);
