@@ -2911,3 +2911,286 @@ html[data-role="bride"][data-theme="dark"] .hb-num {
   height: 22px;
   margin-top: 4px;
 }
+
+/* ===========================================================================
+   Today as a card grid (Dec 20, round 2): one big figure per card, two across,
+   wide cards for lists, logging on the card itself.
+   =========================================================================== */
+.tg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.tg-wide { grid-column: 1 / -1; }
+.tg-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 14px 16px 16px;
+  border-radius: 24px;
+}
+.tg-half { min-height: 172px; }
+.tg-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+.tg-ico {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--hue);
+  background: color-mix(in srgb, var(--hue) 18%, transparent);
+}
+.tg-label {
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.tg-right {
+  margin-inline-start: auto;
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--ink-3);
+}
+.tg-label-s {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--ink-3);
+}
+.tg-big {
+  margin-top: auto;
+  font-size: 2.75rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+.tg-big small {
+  margin-inline-start: 3px;
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  color: var(--ink-3);
+}
+.tg-unit {
+  margin-top: 2px;
+  font-size: 0.875rem;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+.tg-foot {
+  margin-top: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+/* The ring. */
+.tg-ring {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  margin: 10px auto 0;
+}
+.tg-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+[dir="rtl"] .tg-ring svg { transform: rotate(-90deg) scaleY(-1); }
+.tg-ring circle { fill: none; stroke-width: 9; stroke-linecap: round; }
+.tg-ring-off { stroke: var(--ring-off); }
+.tg-ring-on {
+  stroke: var(--accent);
+  stroke-dasharray: calc(var(--v) * 100) 100;
+  transition: stroke-dasharray 600ms var(--ease-out);
+}
+.tg-ring-mid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.tg-ring-mid b {
+  font-size: 1.75rem;
+  line-height: 1;
+  color: var(--ink);
+}
+.tg-ring-mid small { font-size: 0.8125rem; color: var(--ink-3); }
+.tg-half:first-child .tg-foot { text-align: center; }
+
+/* Next up. */
+.tg-next {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 14px;
+}
+.tg-next-ico {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 13px;
+  font-size: 1.125rem;
+  background: var(--sunken);
+}
+.tg-next[data-late="1"] .tg-label-s { color: var(--gold); }
+.tg-tick {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1.75px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/* Water: a glass that fills. */
+.tg-water {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 10px;
+}
+.tg-glass { width: 40px; height: 60px; flex-shrink: 0; }
+.tg-glass-bg { fill: color-mix(in srgb, var(--c-water) 10%, transparent); }
+.tg-glass-fill {
+  fill: var(--c-water);
+  opacity: 0.85;
+  transform-box: view-box;
+  transform-origin: bottom;
+  transform: scaleY(var(--v));
+  transition: transform 500ms var(--ease-out);
+}
+.tg-glass-edge { fill: none; stroke: color-mix(in srgb, var(--c-water) 60%, var(--ink-3)); stroke-width: 2; stroke-linejoin: round; }
+.tg-water .tg-big { margin-top: 0; }
+.tg-dots { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 6px; max-width: 70px; }
+.tg-dots i { width: 6px; height: 6px; border-radius: 99px; background: var(--ring-off); }
+.tg-dots i[data-on="1"] { background: var(--c-water); }
+.tg-steppers { display: flex; gap: 8px; margin-top: 10px; }
+.tg-step {
+  display: grid;
+  height: 34px;
+  flex: 1;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--ink-2);
+  background: var(--sunken);
+}
+.tg-step:disabled { opacity: 0.4; }
+.tg-step-on { color: #fff; background: var(--c-water); }
+
+/* Sleep: big number and a week of small bars. */
+.tg-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 30px;
+  margin-top: 10px;
+}
+.tg-bars i {
+  flex: 1;
+  height: calc(var(--h) * 100%);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--c-sleep) 35%, transparent);
+}
+.tg-bars i[data-ok="1"] { background: var(--c-sleep); }
+.tg-bars i:last-child { box-shadow: 0 0 0 1.5px var(--c-sleep); }
+
+/* Habits. */
+.tg-habits { margin-top: 6px; }
+.tg-habits li + li { border-top: 1px solid var(--line); }
+.tg-habit {
+  display: flex;
+  width: 100%;
+  min-height: 50px;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+.tg-check {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 99px;
+  color: #fff;
+  box-shadow: inset 0 0 0 1.75px var(--ink-3);
+  transition: background 200ms ease, box-shadow 200ms ease;
+}
+[data-done="1"] > .tg-check {
+  background: var(--accent);
+  box-shadow: none;
+}
+[data-theme="dark"] [data-done="1"] > .tg-check { color: var(--accent-ink); }
+.tg-habit[data-done="1"] bdi { color: var(--ink-3); text-decoration: line-through; text-decoration-thickness: 1px; }
+.tg-habit-emoji { width: 22px; flex-shrink: 0; text-align: center; font-size: 1rem; }
+.tg-hist { display: flex; gap: 4px; flex-shrink: 0; }
+.tg-hist i { width: 7px; height: 7px; border-radius: 99px; background: var(--ring-off); }
+.tg-hist i[data-on="1"] { background: var(--accent); }
+
+/* Everything else, as tiles. */
+.tg-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.tg-tile {
+  display: flex;
+  min-height: 84px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px;
+  border-radius: 16px;
+  background: var(--sunken);
+  text-align: start;
+}
+.tg-tile-emoji { font-size: 1.125rem; line-height: 1.3; }
+.tg-tile-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.tg-tile-sub {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 0.6875rem;
+  color: var(--ink-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tg-tile[data-done="1"] { background: color-mix(in srgb, var(--c-food) 14%, transparent); }
+.tg-tile[data-done="1"] .tg-tile-emoji { color: var(--c-food); font-weight: 800; }
+.tg-tile[data-done="1"] .tg-tile-title { color: var(--ink-3); }
+
+.tg-timeline {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 14px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+.dump-todo { min-height: 50px; }
+.dump-todo[data-done="1"] bdi { color: var(--ink-3); text-decoration: line-through; }
+html[lang="ar"] .tg-label { letter-spacing: 0; font-size: 0.75rem; }

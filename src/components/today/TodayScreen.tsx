@@ -53,6 +53,7 @@ const TONE: Record<HabitStats["status"], Tone> = {
 import { WeightSheet } from "../WeightSheet";
 import { MoreToLog } from "./MoreToLog";
 import { ClearYourHead } from "./ClearYourHead";
+import { lastDays, TodayGrid } from "./TodayGrid";
 import { TASK_KIND, tasksFor, tasksOf, type Task } from "@/lib/brainDump";
 import { whatNeedsYou } from "@/lib/needsYou";
 import { CHECK_ID, CHECK_KIND, checklistRows, cleanCheckState } from "@/lib/checklist";
@@ -131,6 +132,7 @@ export function TodayScreen() {
   const [sheet, setSheet] = useState<TodaySheet>(null);
   const [eveOpen, setEveOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [timeline, setTimeline] = useState(false);
   const welcome = useWelcomeDue();
   // Journey's "Write the first page", a widget button, a reminder or a shortcut lands here with a sheet open.
   useEffect(() => {
@@ -586,24 +588,27 @@ export function TodayScreen() {
           line={needsLine}
         />
       </Safe>
+      {timeline && (
       <Safe
-        name="WeddingHero"
-        fallback={<p className="figure pt-6 text-6xl font-extrabold">{Math.max(0, daysBetween(today, settings.weddingDate))}</p>}
-      >
-        <WeddingHero
-          settings={settings}
-          prefs={prefs}
-          today={today}
-          done={closed}
-          total={todos.length}
-          hello={hello}
-          ready={ready}
-          next={heroNext}
-          evening={eveLeft ? { n: eveLeft, onOpen: () => setEveOpen(true) } : null}
-          sleep={checkin.sleep}
-          water={settings.waterGoal ? { n: water?.count ?? 0, goal: settings.waterGoal } : null}
-        />
-      </Safe>
+          name="WeddingHero"
+          fallback={<p className="figure pt-6 text-6xl font-extrabold">{Math.max(0, daysBetween(today, settings.weddingDate))}</p>}
+        >
+          <WeddingHero
+            settings={settings}
+            prefs={prefs}
+            today={today}
+            done={closed}
+            total={todos.length}
+            hello={hello}
+            ready={ready}
+            next={heroNext}
+            evening={eveLeft ? { n: eveLeft, onOpen: () => setEveOpen(true) } : null}
+            sleep={checkin.sleep}
+            water={settings.waterGoal ? { n: water?.count ?? 0, goal: settings.waterGoal } : null}
+          />
+        </Safe>
+      )}
+
       {welcome && <Welcome settings={settings} prefs={prefs} today={today} />}
       {/* A milestone waits for the welcome and the what's new sheet, so two overlays never stack. */}
       <MilestoneOverlay left={daysBetween(today, settings.weddingDate)} prefs={prefs} ready={!welcome && prefs.seen.includes(WHATS_NEW_ID)} wedding={settings.weddingDate} />
@@ -656,17 +661,50 @@ export function TodayScreen() {
         </div>
       )}
 
-      <Safe name="TaskList" fallback={<PlainList items={listItems} />}>
-        <TaskList
-          items={listItems}
-          tz={settings.timezone || DEFAULT_TZ}
-          clock={dayClock}
-          showCount={daysBetween(today, settings.weddingDate) > 0 && isFinalWeek(daysBetween(today, settings.weddingDate), prefs.finalWeek)}
-          bodyClock={bodyClock(prefs, daysBetween(today, settings.weddingDate))}
-          notes={dayNotes} />
-      </Safe>
+      {timeline ? (
+        <>
+          <Safe name="TaskList" fallback={<PlainList items={listItems} />}>
+            <TaskList
+              items={listItems}
+              tz={settings.timezone || DEFAULT_TZ}
+              clock={dayClock}
+              showCount={daysBetween(today, settings.weddingDate) > 0 && isFinalWeek(daysBetween(today, settings.weddingDate), prefs.finalWeek)}
+              bodyClock={bodyClock(prefs, daysBetween(today, settings.weddingDate))}
+              notes={dayNotes} />
+          </Safe>
+          <button type="button" className="tg-timeline press w-full" onClick={() => setTimeline(false)}>
+            {t("tg.grid")}
+          </button>
+        </>
+      ) : (
+          <Safe name="TodayGrid" fallback={<PlainList items={listItems} />}>
+            <TodayGrid
+              today={today}
+              done={closed}
+              total={todos.length}
+              left={daysBetween(today, settings.weddingDate)}
+              ready={ready}
+              next={upNext ? { item: upNext.item, time: upNext.time, late: upNext.late } : null}
+              evening={eveLeft ? { n: eveLeft, onOpen: () => setEveOpen(true) } : null}
+              water={todos.find((i) => i.kind === "water") ?? null}
+              waterN={waterCount}
+              waterGoal={settings.waterGoal}
+              sleep={checkin.sleep}
+              sleepWeek={[...lastDays(today, 6), today].map((d) => (d === today ? checkin.sleep : (checkins?.sleep.get(d) ?? null)))}
+              onSleep={() => setSheet("sleep")}
+              habits={todos
+                .filter((i) => i.kind === "habit")
+                .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+                .map((item) => ({ item, history: lastDays(today, 5).map((d) => daysFor(item.key).has(d)) }))}
+              tasks={todos.filter((i) => i.kind === "task")}
+              rest={todos.filter((i) => ["supp", "weight", "workout", "stand", "meals", "mood", "note"].includes(i.kind))}
+              onTimeline={() => setTimeline(true)}
+              winding={winding}
+            />
+          </Safe>
+      )}
 
-      {!winding && <Safe name="ClearYourHead"><ClearYourHead today={today} /></Safe>}
+      {timeline && !winding && <Safe name="ClearYourHead"><ClearYourHead today={today} /></Safe>}
 
       {/* Only one extra note at a time sits under the list: the first one that has something to say. */}
       {!winding && <div className="one-note">

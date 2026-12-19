@@ -7,6 +7,8 @@ import { addDays, formatDay, type Day } from "@/lib/dates";
 import { putEntry, removeEntry } from "@/lib/entries";
 import { useI18n } from "@/lib/useI18n";
 import { vibrate } from "../ui";
+import { Icon } from "../Icon";
+import type { TodoItem } from "./TodoList";
 
 type Made = { sorted: Sorted; undo: () => Promise<void>; undone: boolean };
 
@@ -15,7 +17,7 @@ type Made = { sorted: Sorted; undo: () => Promise<void>; undone: boolean };
  * each line into a habit (repeating days), a reminder (a one-off with a time) or a to-do.
  * All on the phone, no outside service. What it made shows below, each with its own Undo.
  */
-export function ClearYourHead({ today }: { today: Day }) {
+export function ClearYourHead({ today, open = [] }: { today: Day; open?: TodoItem[] }) {
   const { t } = useI18n();
   const [text, setText] = useState("");
   const [made, setMade] = useState<Made[] | null>(null);
@@ -101,9 +103,31 @@ export function ClearYourHead({ today }: { today: Day }) {
         </>
       ) : (
         <>
+          {open.length > 0 && (
+            <ul className="mt-2 space-y-1.5">
+              {open.map((x) => (
+                <li key={x.key}>
+                  <button
+                    type="button"
+                    className="press dump-row dump-todo w-full"
+                    data-done={x.done ? "1" : undefined}
+                    aria-pressed={x.done}
+                    onClick={(e) => x.onTap(e.currentTarget)}
+                  >
+                    <span className="tg-check" aria-hidden>{x.done && <Icon name="check" className="size-4" />}</span>
+                    <span className="text-lg" aria-hidden>{x.emoji}</span>
+                    <span className="min-w-0 flex-1 text-start">
+                      <bdi className="block truncate font-semibold text-ink">{x.title}</bdi>
+                      {(x.time || x.sub) && <span className="block truncate text-[0.75rem] text-ink-3">{[x.time, x.sub].filter(Boolean).join(" · ")}</span>}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           <textarea
             className="dump-box mt-2"
-            rows={3}
+            rows={open.length ? 2 : 3}
             value={text}
             dir="auto"
             placeholder={t("dump.placeholder")}

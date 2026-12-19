@@ -656,6 +656,20 @@ const COPY = {
   "glance.sleep": { en: "Sleep a night", ar: "النوم في الليلة" },
   "glance.weight": { en: "Weight trend", ar: "اتجاه الوزن" },
   "glance.kg": { en: "kg", ar: "كغ" },
+  "tg.today": { en: "Today", ar: "اليوم" },
+  "tg.ofDone": { en: "{n} of {total} done", ar: "أُنجز {n} من {total}" },
+  "tg.wedding": { en: "Wedding", ar: "الزفاف" },
+  "tg.ready": { en: "Ready", ar: "الجاهزية" },
+  "tg.water": { en: "Water", ar: "الماء" },
+  "tg.sleep": { en: "Sleep", ar: "النوم" },
+  "tg.logSleep": { en: "Tap to log last night", ar: "اضغط لتسجيل الليلة الماضية" },
+  "tg.sevenNights": { en: "Last 7 nights", ar: "آخر 7 ليالٍ" },
+  "tg.habits": { en: "Habits", ar: "العادات" },
+  "tg.left": { en: "{n} left", ar: "باقٍ {n}" },
+  "tg.allDone": { en: "All done", ar: "أُنجزت كلها" },
+  "tg.also": { en: "Also today", ar: "أيضًا اليوم" },
+  "tg.timeline": { en: "See the day as a timeline", ar: "اعرض اليوم على خط زمني" },
+  "tg.grid": { en: "Back to cards", ar: "العودة إلى البطاقات" },
   "needs.one": { en: "1 thing needs you today", ar: "أمر واحد يحتاج إليك اليوم" },
   "needs.two": { en: "2 things need you today", ar: "أمران يحتاجان إليك اليوم" },
   "needs.many": { en: "{n} things need you today", ar: "{n} أمور تحتاج إليك اليوم" },
@@ -1937,6 +1951,7 @@ export function hasCopy(key: string): boolean {
  * here keeps the everyday wording.
  */
 const AR_FEM: Partial<Record<Key, string>> = {
+  "tg.logSleep": "اضغطي لتسجيل الليلة الماضية",
   "dump.title": "صفّي ذهنكِ",
   "dump.hint": "اكتبي أمرًا واحدًا في كل سطر، وأضيفي الأيام والوقت إن شئتِ.",
   "dump.sort": "رتّبيها",
