@@ -3194,3 +3194,156 @@ html[data-role="bride"][data-theme="dark"] .hb-num {
 .dump-todo { min-height: 50px; }
 .dump-todo[data-done="1"] bdi { color: var(--ink-3); text-decoration: line-through; }
 html[lang="ar"] .tg-label { letter-spacing: 0; font-size: 0.75rem; }
+.dump.tg-card { padding: 14px 16px 16px; }
+.dump-go-s {
+  width: auto;
+  min-height: 40px;
+  flex-shrink: 0;
+  padding: 0 18px;
+  border-radius: 999px;
+}
+.dump-box { min-height: 4.5rem; }
+.tg-ring + .tg-foot { text-align: center; }
+
+/* The week strip. */
+.tg-weekcard { padding: 12px 12px 12px; }
+.tg-month {
+  padding: 0 4px 8px;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+.tg-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.tg-week li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 0 8px;
+  border-radius: 14px;
+}
+.tg-wd { font-size: 0.6875rem; font-weight: 650; color: var(--ink-3); }
+.tg-week b { font-size: 1.0625rem; font-weight: 800; color: var(--ink); }
+.tg-week i { width: 5px; height: 5px; border-radius: 99px; background: transparent; }
+.tg-week i[data-l="0"] { background: var(--ring-off); }
+.tg-week i[data-l="1"] { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+.tg-week i[data-l="2"], .tg-week i[data-l="3"] { background: var(--accent); }
+.tg-week li[data-future="1"] b { color: var(--ink-3); }
+.tg-week li[data-today="1"] { background: var(--hero-bg, var(--accent)); }
+.tg-week li[data-today="1"] :is(.tg-wd, b) { color: #fff; }
+.tg-week li[data-today="1"] i[data-l] { background: #ffb36b; }
+
+/* The countdown hero, with one orange button. */
+.tg-hero {
+  padding: 16px 18px 18px;
+  color: #fff;
+  background: var(--hero-bg) !important;
+}
+.tg-hero-top { display: flex; align-items: center; gap: 10px; }
+.tg-hero-label { color: rgb(255 255 255 / 0.72); }
+.tg-hero-ready {
+  margin-inline-start: auto;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: rgb(255 255 255 / 0.85);
+  background: rgb(255 255 255 / 0.12);
+}
+.tg-hero-ready b { color: #fff; }
+.tg-hero-row { display: flex; align-items: flex-end; gap: 12px; margin-top: 10px; }
+.tg-hero-row p { flex: 1; }
+.tg-hero-num {
+  display: block;
+  font-size: 4rem;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  color: #fff;
+}
+.tg-hero-unit { display: block; margin-top: 4px; font-size: 0.9375rem; font-weight: 650; color: rgb(255 255 255 / 0.78); }
+.tg-orange {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 99px;
+  font-size: 0.8125rem;
+  font-weight: 750;
+  color: #3a1a00;
+  background: linear-gradient(180deg, #ffb46a, #ff8a3d);
+  box-shadow: 0 8px 18px -8px rgb(255 120 40 / 0.7);
+}
+
+/* Weight: a pastel bar to the goal. */
+.tg-goalbar {
+  position: relative;
+  height: 10px;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: color-mix(in srgb, #ffb38a 45%, transparent);
+}
+.tg-goalbar i {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: calc(var(--v) * 100%);
+  border-radius: 99px;
+  background: var(--c-food);
+}
+
+/* Dark: the hero is the brightest glass, purple to teal. */
+[data-theme="dark"] {
+  --hero-bg: linear-gradient(135deg, #6b4dff 0%, #3a2aa8 55%, #1d7d86 100%);
+}
+html[data-role="bride"][data-theme="dark"] {
+  --hero-bg: linear-gradient(135deg, #c2457a 0%, #7a2a55 55%, #a0703a 100%);
+}
+
+/* Light: a mint-to-cream bento. White cards, one deep green hero, pastel bars. */
+[data-theme="light"] {
+  --hero-bg: linear-gradient(150deg, #1f5c48 0%, #143f33 100%);
+  --bg: #eef5ef;
+  --accent: #1f7a5c;
+  --accent-soft: #dcefe6;
+  --accent-grad: linear-gradient(180deg, #2a8a69 0%, #1d6a50 100%);
+  --ring-off: #e3ece5;
+  --c-food: #3fa77a;
+}
+[data-theme="light"] body::before {
+  background: linear-gradient(170deg, #e2f3ea 0%, #f2f6ee 45%, #fbf6ec 100%);
+}
+html[data-theme="light"] body { background: transparent; }
+[data-theme="light"] .tg-card:not(.tg-hero) {
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(20 50 40 / 0.05), 0 12px 28px -18px rgb(20 50 40 / 0.22);
+}
+[data-theme="light"] .tg-bars i { background: color-mix(in srgb, #9cd7b9 55%, transparent); }
+[data-theme="light"] .tg-bars i[data-ok="1"] { background: #57b98b; }
+[data-theme="light"] .tg-bars i:last-child { box-shadow: 0 0 0 1.5px #1f7a5c; }
+[data-theme="light"] .tg-tile { background: #f3f7f3; }
+[data-theme="light"] .tg-ring-on { stroke: #1f7a5c; }
+html[data-role="bride"][data-theme="light"] {
+  --hero-bg: linear-gradient(150deg, #8a2f58 0%, #5a1d3a 100%);
+}
+
+/* Journey's week, in the same grid: two across, the weight trend wide. */
+.glance { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.glance-tile { padding: 14px 16px; border-radius: 24px; min-height: 128px; }
+.glance-tile:nth-child(3) { grid-column: 1 / -1; min-height: 0; }
+.glance-label { font-size: 0.6875rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+html[lang="ar"] .glance-label { letter-spacing: 0; font-size: 0.75rem; }
+.glance-num { margin-top: auto; font-size: 2.5rem; letter-spacing: -0.04em; }
+.glance-spark { height: 34px; }
+[data-theme="light"] .glance-tile { background: #fff; }
+.glance-tile:nth-child(3) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 16px;
+  align-items: end;
+}
+.glance-tile:nth-child(3) .glance-label { grid-column: 1 / -1; }
+.glance-tile:nth-child(3) .glance-spark { height: 44px; margin-top: 0; }

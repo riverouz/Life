@@ -56,6 +56,7 @@ import { ClearYourHead } from "./ClearYourHead";
 import { lastDays, TodayGrid } from "./TodayGrid";
 import { TASK_KIND, tasksFor, tasksOf, type Task } from "@/lib/brainDump";
 import { whatNeedsYou } from "@/lib/needsYou";
+import { weekStartOf } from "@/lib/insights";
 import { CHECK_ID, CHECK_KIND, checklistRows, cleanCheckState } from "@/lib/checklist";
 import { putEntry } from "@/lib/entries";
 import { AppUpdateCard } from "./AppUpdateCard";
@@ -683,7 +684,23 @@ export function TodayScreen() {
               done={closed}
               total={todos.length}
               left={daysBetween(today, settings.weddingDate)}
+              wedding={settings.weddingDate}
+              perWeek={cfg.workoutGoal}
               ready={ready}
+              week={Array.from({ length: 7 }, (_, i) => addDays(weekStartOf(today), i)).map((d) => ({ day: d, level: d > today ? null : habitsOn(d) }))}
+              weight={
+                latest
+                  ? {
+                      kg: weighPoints.at(-1)?.avg ?? latest.weightKg,
+                      toGoal: settings.goalWeightKg ? (weighPoints.at(-1)?.avg ?? latest.weightKg) - settings.goalWeightKg : null,
+                      frac:
+                        settings.goalWeightKg && settings.startWeightKg > settings.goalWeightKg
+                          ? Math.max(0, Math.min(1, (settings.startWeightKg - (weighPoints.at(-1)?.avg ?? latest.weightKg)) / (settings.startWeightKg - settings.goalWeightKg)))
+                          : null,
+                    }
+                  : null
+              }
+              onWeigh={() => setWeightOpen(true)}
               next={upNext ? { item: upNext.item, time: upNext.time, late: upNext.late } : null}
               evening={eveLeft ? { n: eveLeft, onOpen: () => setEveOpen(true) } : null}
               water={todos.find((i) => i.kind === "water") ?? null}
@@ -697,7 +714,7 @@ export function TodayScreen() {
                 .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
                 .map((item) => ({ item, history: lastDays(today, 5).map((d) => daysFor(item.key).has(d)) }))}
               tasks={todos.filter((i) => i.kind === "task")}
-              rest={todos.filter((i) => ["supp", "weight", "workout", "stand", "meals", "mood", "note"].includes(i.kind))}
+              rest={todos.filter((i) => ["supp", "workout", "stand", "meals", "mood", "note"].includes(i.kind))}
               onTimeline={() => setTimeline(true)}
               winding={winding}
             />

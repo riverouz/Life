@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { addHabit, updateHabit } from "@/lib/actions";
 import { sortDump, TASK_KIND, type Sorted } from "@/lib/brainDump";
 import { addDays, formatDay, type Day } from "@/lib/dates";
@@ -66,10 +66,13 @@ export function ClearYourHead({ today, open = [] }: { today: Day; open?: TodoIte
       : [s.time ? t("dump.reminder") : t("dump.task"), dayWord(s.day), s.time].filter(Boolean).join(" · ");
 
   return (
-    <section className="card dump" aria-labelledby="dump-title">
-      <div className="flex items-center gap-2">
-        <span className="dump-icon" aria-hidden>🧠</span>
-        <h2 id="dump-title" className="text-[1.0625rem] font-bold text-ink">{t("dump.title")}</h2>
+    <section className="card tg-card dump" aria-labelledby="dump-title">
+      <div className="tg-head" style={{ "--hue": "var(--accent)" } as CSSProperties}>
+        <span className="tg-ico" aria-hidden>
+          <Icon name="brain" className="size-3.5" />
+        </span>
+        <h2 id="dump-title" className="tg-label">{t("dump.title")}</h2>
+        <span className="tg-right">{t("dump.short")}</span>
       </div>
       {made ? (
         <>
@@ -137,10 +140,12 @@ export function ClearYourHead({ today, open = [] }: { today: Day; open?: TodoIte
               setEmpty(false);
             }}
           />
-          <p className="mt-1 text-[0.8125rem] text-ink-3">{empty ? t("dump.nothing") : t("dump.hint")}</p>
-          <button type="button" className="press dump-go mt-3" disabled={busy || !text.trim()} onClick={sort}>
-            {t("dump.sort")}
-          </button>
+          <div className="mt-2 flex items-center gap-3">
+            <p className="min-w-0 flex-1 text-[0.75rem] text-ink-3">{empty ? t("dump.nothing") : t("dump.hint")}</p>
+            <button type="button" className="press dump-go dump-go-s" disabled={busy || !text.trim()} onClick={sort}>
+              {t("dump.sort")}
+            </button>
+          </div>
         </>
       )}
     </section>

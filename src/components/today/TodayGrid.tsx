@@ -1,9 +1,10 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
-import { addDays, type Day } from "@/lib/dates";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { addDays, formatDay, type Day } from "@/lib/dates";
 import { vibrate } from "@/lib/haptics";
-import { countWords } from "@/lib/i18n";
+import { countWords, type Key } from "@/lib/i18n";
+import { heroCount } from "./clean/WeddingHero";
 import { useI18n } from "@/lib/useI18n";
 import type { Readiness } from "@/lib/working";
 import { Icon, type IconName } from "../Icon";
@@ -26,7 +27,12 @@ export function TodayGrid(p: {
   done: number;
   total: number;
   left: number;
+  wedding: Day;
+  perWeek: number;
   ready: Readiness | null;
+  week: { day: Day; level: number | null }[];
+  weight: { kg: number; toGoal: number | null; frac: number | null } | null;
+  onWeigh: () => void;
   next: GridNext | null;
   evening: { n: number; onOpen: () => void } | null;
   water: TodoItem | null;
@@ -47,6 +53,34 @@ export function TodayGrid(p: {
 
   return (
     <div className="tg">
+      {/* This week, today lit. */}
+      <section className="card tg-card tg-wide tg-weekcard" aria-label={formatDay(p.today, { month: "long", year: "numeric" })}>
+        <p className="tg-month">{formatDay(p.today, { month: "long", year: "numeric" })}</p>
+        <ol className="tg-week">
+          {p.week.map((w) => (
+            <li key={w.day} data-today={w.day === p.today ? "1" : undefined} data-future={w.day > p.today ? "1" : undefined}>
+              <span className="tg-wd">{formatDay(w.day, { weekday: "short" })}</span>
+              <b className="tabular">{Number(w.day.slice(8))}</b>
+              <i data-l={w.level == null ? undefined : w.level >= 0.99 ? "3" : w.level >= 0.5 ? "2" : w.level > 0 ? "1" : "0"} />
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* The countdown, as the one dark hero. */}
+      <section className="card tg-card tg-wide tg-hero" aria-label={t("tg.wedding")}>
+        <div className="tg-hero-top">
+          <span className="tg-label tg-hero-label">{t("tg.wedding")}</span>
+          {p.ready && p.left > 0 && (
+            <span className="tg-hero-ready">
+              {t("tg.ready")} <b className="tabular">{p.ready.score}</b>
+              {p.ready.change ? <span> {p.ready.change > 0 ? "↑" : "↓"}{Math.abs(p.ready.change)}</span> : null}
+            </span>
+          )}
+        </div>
+        <Countdown left={p.left} today={p.today} wedding={p.wedding} perWeek={p.perWeek} />
+      </section>
+
       {/* The day, as one ring. */}
       <Card label={t("tg.today")} icon="sun" hue="var(--accent)">
         <div className="tg-ring" style={{ "--v": String(p.total ? p.done / p.total : 0) } as CSSProperties}>
@@ -63,47 +97,6 @@ export function TodayGrid(p: {
         </div>
         <p className="tg-foot tabular">{t("tg.ofDone", { n: p.done, total: p.total })}</p>
       </Card>
-
-      {/* The countdown. */}
-      <Card label={t("tg.wedding")} icon="ring" hue="var(--c-wedding)">
-        <p className="tg-big figure tabular">{p.left > 0 ? p.left : "💍"}</p>
-        <p className="tg-unit">{p.left > 1 ? countWords(`${p.left} ${t("hero.days")}`, lang).replace(/^\S+\s/, "") : p.left === 1 ? t("wedding.tomorrow") : t("wedding.today")}</p>
-        {p.ready && p.left > 0 && (
-          <p className="tg-foot">
-            {t("tg.ready")} <b className="tabular text-ink">{p.ready.score}</b>
-            {p.ready.change ? (
-              <span className={p.ready.change > 0 ? "text-food" : "text-warm"}> {p.ready.change > 0 ? "↑" : "↓"}{Math.abs(p.ready.change)}</span>
-            ) : null}
-          </p>
-        )}
-      </Card>
-
-      {/* What's next, or the evening check-in. */}
-      {p.evening ? (
-        <button type="button" className="card tg-card tg-wide tg-next press" onClick={p.evening.onOpen}>
-          <span className="tg-next-ico" aria-hidden>🌙</span>
-          <span className="min-w-0 flex-1 text-start">
-            <span className="tg-label-s">{t("eve.title")}</span>
-            <span className="block truncate font-bold text-ink">{countWords(t("eve.row", { n: p.evening.n }), lang)}</span>
-          </span>
-          <Icon name="chevronRight" className="flip-rtl size-4 text-ink-3" />
-        </button>
-      ) : p.next ? (
-        <div className="card tg-card tg-wide tg-next" data-late={p.next.late ? "1" : undefined}>
-          <span className="tg-next-ico" aria-hidden>{p.next.item.emoji}</span>
-          <span className="min-w-0 flex-1">
-            <span className="tg-label-s">
-              {t(p.next.late ? "hb.late" : "hb.next")} · <time className="tabular">{p.next.time}</time>
-            </span>
-            <bdi className="block truncate font-bold text-ink">{p.next.item.title}</bdi>
-          </span>
-          {!p.next.item.counter && (
-            <button type="button" className="tg-tick press" aria-label={p.next.item.title} onClick={(e) => p.next!.item.onTap(e.currentTarget)}>
-              <Icon name="check" className="size-5" />
-            </button>
-          )}
-        </div>
-      ) : null}
 
       {/* Water: a glass that fills, logged right here. */}
       {p.water && p.waterGoal > 0 && (
@@ -144,6 +137,33 @@ export function TodayGrid(p: {
         </Card>
       )}
 
+      {/* What's next, or the evening check-in. */}
+      {p.evening ? (
+        <button type="button" className="card tg-card tg-wide tg-next press" onClick={p.evening.onOpen}>
+          <span className="tg-next-ico" aria-hidden>🌙</span>
+          <span className="min-w-0 flex-1 text-start">
+            <span className="tg-label-s">{t("eve.title")}</span>
+            <span className="block truncate font-bold text-ink">{countWords(t("eve.row", { n: p.evening.n }), lang)}</span>
+          </span>
+          <Icon name="chevronRight" className="flip-rtl size-4 text-ink-3" />
+        </button>
+      ) : p.next ? (
+        <div className="card tg-card tg-wide tg-next" data-late={p.next.late ? "1" : undefined}>
+          <span className="tg-next-ico" aria-hidden>{p.next.item.emoji}</span>
+          <span className="min-w-0 flex-1">
+            <span className="tg-label-s">
+              {t(p.next.late ? "hb.late" : "hb.next")} · <time className="tabular">{p.next.time}</time>
+            </span>
+            <bdi className="block truncate font-bold text-ink">{p.next.item.title}</bdi>
+          </span>
+          {!p.next.item.counter && (
+            <button type="button" className="tg-tick press" aria-label={p.next.item.title} onClick={(e) => p.next!.item.onTap(e.currentTarget)}>
+              <Icon name="check" className="size-5" />
+            </button>
+          )}
+        </div>
+      ) : null}
+
       {/* Sleep: last night big, the week as small bars. */}
       <Card label={t("tg.sleep")} icon="moon" hue="var(--c-sleep)" onTap={p.onSleep}>
         <p className="tg-big figure tabular" dir="ltr">
@@ -156,6 +176,20 @@ export function TodayGrid(p: {
           ))}
         </div>
         <p className="tg-foot">{p.sleep == null ? t("tg.logSleep") : t("tg.sevenNights")}</p>
+      </Card>
+
+      {/* Weight: the trend, and how far to the goal. */}
+      <Card label={t("tg.weight")} icon="scale" hue="var(--c-food)" onTap={p.onWeigh}>
+        <p className="tg-big figure tabular" dir="ltr">
+          {p.weight ? p.weight.kg.toFixed(1) : "–"}
+          <small>{t("glance.kg")}</small>
+        </p>
+        <div className="tg-goalbar" aria-hidden>
+          <i style={{ "--v": String(p.weight?.frac ?? 0) } as CSSProperties} />
+        </div>
+        <p className="tg-foot">
+          {!p.weight ? t("tg.weighIn") : p.weight.toGoal != null && p.weight.toGoal > 0.05 ? t("tg.toGoal", { n: p.weight.toGoal.toFixed(1) }) : t("tg.atGoal")}
+        </p>
       </Card>
 
       {/* Habits, ticked here, with the last few days as dots. */}
@@ -223,6 +257,39 @@ export function TodayGrid(p: {
         <Icon name="clock" className="size-4" />
         {t("tg.timeline")}
       </button>
+    </div>
+  );
+}
+
+/** The count, tapped through days, weeks, Fridays and more, with the one orange button. */
+function Countdown({ left, today, wedding, perWeek }: { left: number; today: Day; wedding: Day; perWeek: number }) {
+  const { t, lang } = useI18n();
+  const [idx, setIdx] = useState(0);
+  const { unit, big } = heroCount(left, idx, today, wedding, perWeek);
+  let label = left === 1 ? t("wedding.tomorrow") : left === 0 ? t("wedding.today") : left < 0 ? t("wedding.married") : "";
+  if (big) {
+    label = unit === "days" ? t("hero.days") : t(`hero.unit.${unit}` as Key, { n: perWeek });
+    const joined = countWords(`${big} ${label}`, lang);
+    if (joined.startsWith(`${big} `)) label = joined.slice(big.length + 1);
+  }
+  return (
+    <div className="tg-hero-row">
+      <p className="min-w-0">
+        {big && <b className="tg-hero-num figure tabular">{big}</b>}
+        <span className="tg-hero-unit">{label}</span>
+      </p>
+      {big && (
+        <button
+          type="button"
+          className="tg-orange press"
+          onClick={() => {
+            vibrate("tap");
+            setIdx((i) => i + 1);
+          }}
+        >
+          {t("tg.another")}
+        </button>
+      )}
     </div>
   );
 }
