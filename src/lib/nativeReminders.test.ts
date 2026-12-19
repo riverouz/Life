@@ -29,6 +29,17 @@ describe("reminders the phone keeps", () => {
     expect(b).toMatchObject({ kind: "habit", habitId: "b", button: "Done", day: "2026-12-19" });
     expect(b.at).toBe(Date.parse("2026-12-19T15:00:00Z"));
   });
+  it("rings once for a timed one-off to-do, with no button, and never for a done one", () => {
+    const tasks = [
+      { id: "t1", title: "Dentist", emoji: "🦷", day: "2026-12-19", time: "16:00", done: false },
+      { id: "t2", title: "Tailor", emoji: "📞", day: "2026-12-19", time: null, done: false },
+      { id: "t3", title: "Flowers", emoji: "💐", day: "2026-12-20", time: "10:00", done: true },
+    ];
+    const list = nativeReminders({ ...base, habits: [], tasks });
+    const mine = list.filter((r) => r.id.startsWith("t-"));
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ id: "t-t1", kind: "plain", button: "", title: "🦷 Dentist", at: Date.parse("2026-12-19T13:00:00Z") });
+  });
   it("skips what's done, and stays quiet while travelling", () => {
     const done = new Map([["b", new Set(["2026-12-19"])]]);
     expect(nativeReminders({ ...base, habits: [habit("b", "18:00")], doneDays: done }).some((r) => r.id === "h-b-2026-12-19")).toBe(false);

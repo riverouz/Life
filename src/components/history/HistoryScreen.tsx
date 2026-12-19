@@ -184,7 +184,7 @@ export function JourneyScreen() {
   const sleepAvg = avg(sleepSeries);
   const lastKg = weightPoints.at(-1);
   const glance: Glance[] = [
-    ...(habitAvg != null ? [{ id: "habits", label: t("glance.habits"), value: String(Math.round(habitAvg)), unit: "%", hue: "var(--accent)", series: habitSeries }] : []),
+    ...(habitAvg != null ? [{ id: "habits", label: t("glance.habits"), value: String(Math.round(habitAvg)), unit: lang === "ar" ? "٪" : "%", hue: "var(--accent)", series: habitSeries }] : []),
     ...(sleepAvg != null ? [{ id: "sleep", label: t("glance.sleep"), value: sleepAvg.toFixed(1), unit: t("ring.h"), hue: "var(--c-sleep)", series: sleepSeries }] : []),
     ...(lastKg ? [{ id: "kg", label: t("glance.weight"), value: lastKg.avg.toFixed(1), unit: t("glance.kg"), hue: "var(--c-body)", series: weightPoints.slice(-8).map((p) => p.avg) }] : []),
   ];
