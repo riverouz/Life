@@ -99,7 +99,7 @@ jobs:
             git fetch origin main && git checkout -B site-apk origin/main
             cp "Life-${LIFE_VERSION}.apk" public/life.apk
             printf '{"version": %s}\n' "${LIFE_VERSION}" > public/life-apk.json
-            git add public/life.apk public/life-apk.json
+            git add -f public/life.apk public/life-apk.json
             git commit -m "Serve Life-${LIFE_VERSION} for the in-app Update button"
             if git push origin HEAD:main; then exit 0; fi
             sleep 5

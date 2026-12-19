@@ -2635,3 +2635,5 @@ html[lang="ar"] :is(.uppercase, .wh-kicker) { text-transform: none; letter-spaci
 html[lang="ar"] .card-title, html[lang="ar"] .tool-list h2 { font-weight: 650; }
 /* Arrows and chevrons point the way the reading goes. */
 [dir="rtl"] .tool-chev, [dir="rtl"] .flip-rtl, [dir="rtl"] .hb-row svg.chev { transform: scaleX(-1); }
+html[data-role="bride"][data-theme="dark"] .dock-bar { background: #1d0f17; }
+html[data-role="bride"][data-theme="light"] .dock-bar { background: #fffafa; }
