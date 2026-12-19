@@ -25,7 +25,7 @@ export function TodayTop({ greeting, today, left, wedding, falconName, line }: {
   const { t, lang } = useI18n();
   const hijri = hijriShort(today, lang);
   return (
-    <header className="flex items-center gap-3 pt-2">
+    <header className="tt-head flex items-center gap-3 pt-2">
       <span className="tt-avatar" aria-hidden>
         <Falcon size={46} mood="happy" />
       </span>

@@ -576,6 +576,16 @@ export function TodayScreen() {
         })
       : null;
 
+  // For the grid: the weight trend now and a week ago, and the next wedding to-do still ahead.
+  const trendKg = weighPoints.at(-1)?.avg ?? latest?.weightKg ?? settings.startWeightKg;
+  const weekAgoKg = [...weighPoints].reverse().find((pt) => pt.day <= addDays(today, -7))?.avg ?? null;
+  const nextMilestone = (() => {
+    const r = checklistRows(settings.weddingDate, prefs.role, cleanCheckState(checkRows?.find((e) => e.id === CHECK_ID)?.data), []).find(
+      (x) => x.kind !== "linked" && !x.done && x.day >= today,
+    );
+    return r && r.kind !== "linked" ? { title: r.kind === "custom" ? r.title : t(`ck.${r.id}` as Key), day: r.day } : null;
+  })();
+
   return (
     <div className="stage space-y-4" data-wind={winding ? "1" : undefined}>
       {winding && <div className="wind-dim" aria-hidden />}
@@ -586,7 +596,7 @@ export function TodayScreen() {
           left={daysBetween(today, settings.weddingDate)}
           wedding={settings.weddingDate}
           falconName={prefs.falconName}
-          line={needsLine}
+          line={needs.length ? needsLine : undefined}
         />
       </Safe>
       {timeline && (
@@ -688,15 +698,19 @@ export function TodayScreen() {
               perWeek={cfg.workoutGoal}
               ready={ready}
               week={Array.from({ length: 7 }, (_, i) => addDays(weekStartOf(today), i)).map((d) => ({ day: d, level: d > today ? null : habitsOn(d) }))}
+              start={settings.journeyStart || today}
+              nextMilestone={nextMilestone}
               weight={
                 latest
                   ? {
-                      kg: weighPoints.at(-1)?.avg ?? latest.weightKg,
-                      toGoal: settings.goalWeightKg ? (weighPoints.at(-1)?.avg ?? latest.weightKg) - settings.goalWeightKg : null,
+                      kg: trendKg,
+                      start: settings.startWeightKg,
+                      goal: settings.goalWeightKg ?? null,
                       frac:
                         settings.goalWeightKg && settings.startWeightKg > settings.goalWeightKg
-                          ? Math.max(0, Math.min(1, (settings.startWeightKg - (weighPoints.at(-1)?.avg ?? latest.weightKg)) / (settings.startWeightKg - settings.goalWeightKg)))
+                          ? Math.max(0, Math.min(1, (settings.startWeightKg - trendKg) / (settings.startWeightKg - settings.goalWeightKg)))
                           : null,
+                      week: weekAgoKg == null ? null : Math.round((trendKg - weekAgoKg) * 10) / 10,
                     }
                   : null
               }
@@ -706,8 +720,11 @@ export function TodayScreen() {
               water={todos.find((i) => i.kind === "water") ?? null}
               waterN={waterCount}
               waterGoal={settings.waterGoal}
+              waterMl={settings.waterUnitMl}
               sleep={checkin.sleep}
-              sleepWeek={[...lastDays(today, 6), today].map((d) => (d === today ? checkin.sleep : (checkins?.sleep.get(d) ?? null)))}
+              sleepWeek={[...lastDays(today, 6), today].map((d) => ({ day: d, h: d === today ? checkin.sleep : (checkins?.sleep.get(d) ?? null) }))}
+              bed={dayClock.bed}
+              wake={watchDay?.wake ?? dayClock.wake}
               onSleep={() => setSheet("sleep")}
               habits={todos
                 .filter((i) => i.kind === "habit")

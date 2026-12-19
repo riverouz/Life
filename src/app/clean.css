@@ -3347,3 +3347,246 @@ html[lang="ar"] .glance-label { letter-spacing: 0; font-size: 0.75rem; }
 }
 .glance-tile:nth-child(3) .glance-label { grid-column: 1 / -1; }
 .glance-tile:nth-child(3) .glance-spark { height: 44px; margin-top: 0; }
+
+/* ===========================================================================
+   Card grid, refined (Dec 20, round 3): quieter labels, the same padding and
+   corners everywhere, and every number with the context that makes it mean something.
+   =========================================================================== */
+.tg { gap: 12px; padding-bottom: 12px; }
+.tg-card { padding: 16px; border-radius: 24px; }
+.tg-half { min-height: 0; }
+.tg-head { min-height: 26px; gap: 8px; }
+.tg-ico { width: 26px; height: 26px; border-radius: 9px; }
+.tg-label,
+html[lang="ar"] .tg-label {
+  font-size: 0.875rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-2);
+}
+.tg-right { font-size: 0.75rem; }
+.tg-big { margin-top: 14px; font-size: 2.5rem; }
+.tg-big small { font-size: 0.9375rem; }
+.tg-sub {
+  margin-top: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.tg-down { color: var(--c-food); font-weight: 750; }
+.tg-up { color: var(--warm, #e8780f); font-weight: 750; }
+
+/* Header sits tighter, so the grid starts higher. */
+.tt-head { padding-top: 0 !important; }
+.tt-needs { margin-top: 0; }
+
+/* Week strip: compact, each day a tiny ring of its habits. */
+.tg-weekcard { padding: 10px 8px; }
+.tg-week { gap: 2px; }
+.tg-week li { gap: 4px; padding: 4px 0 6px; border-radius: 16px; }
+.tg-wd { font-size: 0.6875rem; font-weight: 700; }
+.tg-dayring { position: relative; display: grid; width: 34px; height: 34px; place-items: center; }
+.tg-dayring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+[dir="rtl"] .tg-dayring svg { transform: rotate(-90deg) scaleY(-1); }
+.tg-dayring circle { fill: none; stroke-width: 3.5; stroke-linecap: round; }
+.tg-dayring .off { stroke: var(--ring-off); }
+.tg-dayring .on { stroke: var(--accent); stroke-dasharray: calc(var(--v) * 100) 100; }
+.tg-dayring b { position: relative; font-size: 0.8125rem; font-weight: 800; color: var(--ink); }
+.tg-week li[data-today="1"] .off { stroke: rgb(255 255 255 / 0.25); }
+.tg-week li[data-today="1"] .on { stroke: #ffb36b; }
+.tg-week li[data-future="1"] .tg-dayring b { color: var(--ink-3); }
+
+/* The hero: date, count, the road from start to the day, the next to-do. */
+.tg-hero { padding: 16px 18px; }
+.tg-hero-label {
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: rgb(255 255 255 / 0.75);
+}
+.tg-hero-row { align-items: baseline; gap: 8px; margin-top: 6px; }
+.tg-hero-num { display: inline; font-size: 3.5rem; }
+.tg-hero-unit { display: inline; margin: 0; flex: 1; min-width: 0; }
+.tg-orange {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  min-height: 0;
+  padding: 0;
+  place-items: center;
+  align-self: center;
+  border-radius: 99px;
+}
+.tg-road {
+  position: relative;
+  height: 6px;
+  margin-top: 14px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.18);
+}
+.tg-road i {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: calc(var(--v) * 100%);
+  border-radius: 99px;
+  background: linear-gradient(90deg, #ffd29c, #ff9a4d);
+}
+[dir="rtl"] .tg-road i { background: linear-gradient(270deg, #ffd29c, #ff9a4d); }
+.tg-road-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.65);
+}
+.tg-milestone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: #fff;
+  background: rgb(255 255 255 / 0.1);
+}
+.tg-milestone-dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 99px; background: #ffb36b; }
+
+/* Three rings and their legend. */
+.tg-rings { position: relative; width: 108px; height: 108px; margin: 12px auto 0; }
+.tg-rings svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+[dir="rtl"] .tg-rings svg { transform: rotate(-90deg) scaleY(-1); }
+.tg-rings circle { fill: none; stroke-width: 8.5; stroke-linecap: round; }
+.tg-rings .off { stroke: color-mix(in srgb, var(--hue) 16%, transparent); }
+.tg-rings .on { stroke: var(--hue); stroke-dasharray: calc(var(--v) * 100) 100; transition: stroke-dasharray 600ms var(--ease-out); }
+.tg-rings-mid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.125rem;
+  color: var(--ink);
+}
+.tg-rings-mid small { font-size: 0.6875rem; color: var(--ink-3); }
+.tg-legend { display: grid; gap: 4px; margin-top: 12px; }
+.tg-legend li { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; font-weight: 600; color: var(--ink-3); }
+.tg-legend i { width: 8px; height: 8px; border-radius: 99px; background: var(--hue); }
+.tg-legend b { margin-inline-start: auto; color: var(--ink); font-weight: 750; }
+
+/* Water: a big glass, friendly buttons. */
+.tg-water { align-items: center; gap: 14px; margin-top: 14px; padding-top: 0; }
+.tg-glass { width: 58px; height: 80px; }
+.tg-water .tg-big { margin-top: 0; }
+.tg-glass-tick { stroke: rgb(255 255 255 / 0.35); stroke-width: 1.5; stroke-linecap: round; }
+[data-theme="light"] .tg-glass-tick { stroke: color-mix(in srgb, var(--c-water) 40%, white); }
+.tg-steppers { gap: 8px; margin-top: auto; padding-top: 14px; }
+.tg-step {
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 99px;
+}
+.tg-step-on {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  justify-content: center;
+  font-size: 0.875rem;
+  font-weight: 750;
+}
+
+/* Sleep: day letters, an 8-hour line. */
+.tg-bars {
+  position: relative;
+  display: flex;
+  height: auto;
+  align-items: flex-end;
+  gap: 5px;
+  margin-top: auto;
+  padding-top: 14px;
+}
+.tg-goal {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(18px + var(--goal) * 40px);
+  border-top: 1.5px dashed color-mix(in srgb, var(--c-sleep) 55%, transparent);
+}
+.tg-bar { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 4px; }
+.tg-bars .tg-bar i {
+  display: block;
+  width: 100%;
+  height: calc(var(--h) * 40px);
+  min-height: 3px;
+  flex: none;
+  border-radius: 5px;
+  box-shadow: none;
+  background: color-mix(in srgb, var(--c-sleep) 35%, transparent);
+}
+.tg-bars .tg-bar i[data-ok="1"] { background: var(--c-sleep); }
+.tg-bar em { font-size: 0.625rem; font-style: normal; font-weight: 700; color: var(--ink-3); line-height: 14px; }
+.tg-bar[data-today="1"] em { color: var(--c-sleep); }
+
+/* Weight: the bar between start and goal. */
+.tg-goalbar { height: 8px; margin-top: auto; }
+.tg-half > .tg-goalbar { margin-top: 14px; }
+.tg-goal-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 0.6875rem;
+  font-weight: 650;
+  color: var(--ink-3);
+}
+
+/* Habits: time under the name, today's dot ringed. */
+.tg-habit { min-height: 54px; }
+.tg-habit-time { display: block; font-size: 0.6875rem; font-weight: 600; color: var(--ink-3); }
+.tg-hist i[data-today="1"] { box-shadow: 0 0 0 1.5px var(--accent); background: transparent; }
+.tg-hist i[data-today="1"][data-on="1"] { background: var(--accent); }
+
+/* Tiles: emoji with a small tick corner. */
+.tg-tile { min-height: 92px; padding: 12px; gap: 4px; }
+.tg-tile-top { display: flex; width: 100%; align-items: center; justify-content: space-between; }
+.tg-tile-tick {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 99px;
+  color: #fff;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.tg-tile[data-done="1"] .tg-tile-tick { background: var(--c-food); box-shadow: none; }
+.tg-tile[data-done="1"] .tg-tile-emoji { color: inherit; font-weight: 400; }
+
+/* Light: soft depth so white cards don't look flat. */
+[data-theme="light"] .tg-card:not(.tg-hero),
+[data-theme="light"] .glance-tile {
+  box-shadow: 0 0 0 1px rgb(20 50 40 / 0.04), 0 2px 4px rgb(20 50 40 / 0.04), 0 14px 32px -16px rgb(20 60 45 / 0.25);
+}
+[data-theme="light"] .tg-hero { box-shadow: 0 20px 40px -20px rgb(20 70 50 / 0.6); }
+[data-theme="light"] .tg-step:not(.tg-step-on) { background: #eef3ef; }
+.tg-rings circle { stroke-width: 7.5; }
+.tg-rings-mid { font-size: 1rem; }
+.tg-rings-mid small { font-size: 0.625rem; }
+.tg-water { margin-top: 10px; gap: 12px; }
+.tg-glass { width: 76px; height: 106px; }
+.tg-water .tg-big { font-size: 2.25rem; }
+.tg-goalbar { background: rgb(255 170 120 / 0.28); }
+[data-theme="light"] .tg-goalbar { background: #ffe3d2; }
+.glance-label, html[lang="ar"] .glance-label { font-size: 0.875rem; font-weight: 650; letter-spacing: 0; text-transform: none; }
+.glance-tile { padding: 16px; }
+.tg-rings-mid { display: flex; align-items: baseline; justify-content: center; align-content: center; flex-wrap: nowrap; }
+.tg-rings-mid { top: 50%; bottom: auto; transform: translateY(-50%); inset-inline: 0; line-height: 1; }
+/* The lists under the grid use the same quiet label. */
+.tool-list h2,
+html[lang="ar"] .tool-list h2 {
+  font-size: 0.875rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-2);
+}
