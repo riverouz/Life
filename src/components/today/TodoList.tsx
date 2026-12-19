@@ -20,6 +20,7 @@ const KIND_HUE: Record<TodoKind, string> = {
   meals: "var(--c-food)",
   mood: "var(--c-mood)",
   note: "var(--c-mind)",
+  task: "var(--c-wedding)",
 };
 
 export type Tone = "accent" | "muted" | "warm" | "rose";

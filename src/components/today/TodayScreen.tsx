@@ -39,7 +39,7 @@ import { FridayStory } from "../care/WeekStory";
 import { CalmSheet, useCalm } from "../care/CalmCheck";
 import { WeddingMorningStory } from "../care/JourneyStory";
 import { BackupNudge } from "./BackupNudge";
-import { Card, CardTitle, Skeleton } from "../ui";
+import { Card, CardTitle, Skeleton, vibrate } from "../ui";
 
 const TONE: Record<HabitStats["status"], Tone> = {
   "done-today": "accent",
@@ -52,6 +52,11 @@ const TONE: Record<HabitStats["status"], Tone> = {
 
 import { WeightSheet } from "../WeightSheet";
 import { MoreToLog } from "./MoreToLog";
+import { ClearYourHead } from "./ClearYourHead";
+import { TASK_KIND, tasksFor, tasksOf, type Task } from "@/lib/brainDump";
+import { whatNeedsYou } from "@/lib/needsYou";
+import { CHECK_ID, CHECK_KIND, checklistRows, cleanCheckState } from "@/lib/checklist";
+import { putEntry } from "@/lib/entries";
 import { AppUpdateCard } from "./AppUpdateCard";
 import { WatchCard } from "./WatchCard";
 import { WAKE_HABIT, WALK_HABIT } from "@/lib/healthImport";
@@ -75,7 +80,7 @@ import { WeddingDayCard } from "./WeddingDay";
 import { useWelcomeDue, Welcome } from "./Welcome";
 import { DayDoneBurst, DayDoneWatch, SaqrWatch } from "./DayDone";
 import { Safe } from "@/components/Safe";
-import { checklist, habitPart, partOf, withModes, type ChecklistConfig, type ChecklistInput, type DayFacts, type TodoBase } from "@/lib/todo";
+import { checklist, habitPart, isLate, partOf, withModes, type ChecklistConfig, type ChecklistInput, type DayFacts, type TodoBase } from "@/lib/todo";
 import { occasionOf } from "@/lib/hijri";
 import { waterBehind } from "@/lib/waterGoal";
 
@@ -113,6 +118,8 @@ export function TodayScreen() {
   const skips = useEntries(MEAL_SKIP_KIND);
   const journal = useEntries(JOURNAL_KIND);
   const suitRows = useEntries("suit");
+  const taskRows = useEntries(TASK_KIND);
+  const checkRows = useEntries(CHECK_KIND);
   const calm = useCalm(today);
   const [calmOpen, setCalmOpen] = useState(false);
   const water = useWater(today);
@@ -259,6 +266,12 @@ export function TodayScreen() {
     note: Boolean(pageText),
   });
   const habitById = new Map([...lists.habits, ...lists.supplements].map((h) => [h.id, h]));
+  // One-off things from "Clear your head": today's, and any left open from the last week.
+  const tasks = today ? tasksFor(tasksOf(taskRows), today) : [];
+  const taskById = new Map(tasks.map((x) => [`task-${x.id}`, x]));
+  const taskTodos: TodoBase[] = tasks.map((x) => ({ key: `task-${x.id}`, kind: "task", done: x.done, time: x.day === today ? x.time : null }));
+  const toggleTask = (x: Task) =>
+    putEntry({ id: x.id, kind: TASK_KIND, day: x.day, data: { title: x.title, emoji: x.emoji, time: x.time, done: !x.done } });
 
   /** "2 of 2 · 1 healthy · 1 skipped": what's logged against how many meals you eat. */
   const mealsSub = () => {
@@ -423,9 +436,22 @@ export function TodayScreen() {
         };
       case "note":
         return { ...row, emoji: "📓", title: t("todo.note"), sub: pageText ? pageText.split("\n")[0] : null, onTap: () => setSheet("note") };
+      case "task": {
+        const x = taskById.get(row.key)!;
+        return {
+          ...row,
+          emoji: x.emoji,
+          title: x.title,
+          sub: x.day < today ? t("todo.taskFrom", { day: formatDay(x.day, { weekday: "long" }) }) : null,
+          onTap: () => {
+            vibrate("tap");
+            void toggleTask(x);
+          },
+        };
+      }
     }
   };
-  const todos = todayRows.map(decorate);
+  const todos = [...todayRows, ...taskTodos].map(decorate);
 
   const closed = todos.filter((i) => i.done).length;
   const occasion = occasionOf(today);
@@ -462,6 +488,18 @@ export function TodayScreen() {
   // What the top card points at: the next open row on today's timeline, or the evening check-in.
   const nowClock = clockNow(settings.timezone || DEFAULT_TZ);
   const upNext = nextUp(todos, dayClock, nowClock);
+  // The line under the greeting: how many things need you today, and the first few by name.
+  const weddingDue = checklistRows(settings.weddingDate, prefs.role, cleanCheckState(checkRows?.find((e) => e.id === CHECK_ID)?.data), [])
+    .flatMap((r) => (r.kind !== "linked" && !r.done && r.day <= today ? [{ id: r.id, day: r.day, title: r.kind === "custom" ? r.title : t(`ck.${r.id}` as Key) }] : []));
+  const needs = whatNeedsYou({
+    today,
+    now: nowClock,
+    tasks,
+    wedding: weddingDue,
+    late: todos.filter((i) => i.kind !== "task" && !i.counter && isLate(i, nowClock)).map((i) => ({ key: i.key, title: i.title })),
+  });
+  const needsHead = needs.length === 0 ? t("needs.none") : needs.length === 1 ? t("needs.one") : needs.length === 2 ? t("needs.two") : countWords(t("needs.many", { n: needs.length }), lang);
+  const needsLine = needs.length ? `${needsHead}: ${needs.slice(0, 3).map((n) => n.title).join(lang === "ar" ? "، " : ", ")}` : needsHead;
   const openSupps: OpenSupp[] = todos.filter((i) => i.kind === "supp" && !i.done).map((i) => ({ id: i.key, emoji: i.emoji, title: i.title }));
   const eveInput: EveningInput = {
     showMood: settings.showMood,
@@ -545,6 +583,7 @@ export function TodayScreen() {
           left={daysBetween(today, settings.weddingDate)}
           wedding={settings.weddingDate}
           falconName={prefs.falconName}
+          line={needsLine}
         />
       </Safe>
       <Safe
@@ -626,6 +665,8 @@ export function TodayScreen() {
           bodyClock={bodyClock(prefs, daysBetween(today, settings.weddingDate))}
           notes={dayNotes} />
       </Safe>
+
+      {!winding && <Safe name="ClearYourHead"><ClearYourHead today={today} /></Safe>}
 
       {/* Only one extra note at a time sits under the list: the first one that has something to say. */}
       {!winding && <div className="one-note">

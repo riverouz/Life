@@ -26,6 +26,8 @@ export interface NativeInput {
   remindersOn: boolean;
   habits: Habit[];
   doneDays: Map<string, Set<Day>>;
+  /** One-off things from "Clear your head" that have a time. */
+  tasks?: { id: string; title: string; emoji: string; day: Day; time: string | null; done: boolean }[];
   prefs: Pick<Prefs, "quiet" | "travel" | "notify" | "bedtime" | "wake" | "weddingWake" | "timeline" | "screenOffMin" | "ramadan" | "iftar" | "suhoor">;
   now: number;
 }
@@ -55,6 +57,12 @@ export function nativeReminders(i: NativeInput): NativeReminder[] {
           day,
           button: tr(i.lang, "rem.doneBtn"),
         });
+      }
+    }
+    if (i.remindersOn) {
+      for (const task of i.tasks ?? []) {
+        if (task.day !== day || !task.time || task.done) continue;
+        add({ id: `t-${task.id}`, at: zonedTime(day, task.time, i.tz).getTime(), title: `${task.emoji} ${task.title}`.trim(), body: tr(i.lang, "rem.due"), kind: "plain", day, button: "" });
       }
     }
     if (quiet) continue;

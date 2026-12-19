@@ -21,7 +21,7 @@ import { CountUp } from "../../cinema/CountUp";
 import type { TodoItem } from "../TodoList";
 
 /** Avatar, greeting, date and the two round buttons. */
-export function TodayTop({ greeting, today, left, wedding, falconName }: { greeting: string; today: Day; left: number; wedding: Day; falconName?: string }) {
+export function TodayTop({ greeting, today, left, wedding, falconName, line }: { greeting: string; today: Day; left: number; wedding: Day; falconName?: string; line?: string }) {
   const { t, lang } = useI18n();
   const hijri = hijriShort(today, lang);
   return (
@@ -35,6 +35,7 @@ export function TodayTop({ greeting, today, left, wedding, falconName }: { greet
           {hijri && <span> · {hijri}</span>}
         </p>
         <h1 className="truncate text-[1.375rem] font-extrabold tracking-tight text-ink">{greeting}</h1>
+        {line && <p className="tt-needs">{line}</p>}
       </div>
       {left > 0 && (
         <button
@@ -131,6 +132,7 @@ const KIND_ICON: Record<TodoKind, IconName> = {
   meals: "fork",
   mood: "smile",
   note: "pen",
+  task: "check",
 };
 const KIND_HUE: Record<TodoKind, string> = {
   sleep: "var(--c-sleep)",
@@ -143,6 +145,7 @@ const KIND_HUE: Record<TodoKind, string> = {
   meals: "var(--c-food)",
   mood: "var(--c-mood)",
   note: "var(--c-mind)",
+  task: "var(--c-wedding)",
 };
 const SUPP_GROUP = "__supps";
 

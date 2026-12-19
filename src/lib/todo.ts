@@ -2,7 +2,7 @@
  * Today as one to-do list. Every piece of the day (habits, supplements, water,
  * stands, weigh-in, sleep, mood, the day's line) is a row you tick off.
  */
-export type TodoKind = "sleep" | "weight" | "habit" | "supp" | "workout" | "water" | "stand" | "meals" | "mood" | "note";
+export type TodoKind = "sleep" | "weight" | "habit" | "supp" | "workout" | "water" | "stand" | "meals" | "mood" | "note" | "task";
 
 /** Morning things first, then the day's habits, then the running counts, then the evening bits. */
 const RANK: Record<TodoKind, number> = {
@@ -16,6 +16,7 @@ const RANK: Record<TodoKind, number> = {
   meals: 7,
   mood: 8,
   note: 9,
+  task: 2,
 };
 
 export interface TodoBase {

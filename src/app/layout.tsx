@@ -18,7 +18,7 @@ import "@fontsource-variable/readex-pro";
 import "./globals.css";
 import "./clean.css";
 
-const FIRST_PAINT_CSS = 'html{background:#f3f5fa;color:#1c2340}html[data-theme="dark"]{background:#0b0e1b;color:#eef1fb}';
+const FIRST_PAINT_CSS = 'html{background:#f3f5fa;color:#1c2340}html[data-theme="dark"]{background:#0c0a1d;color:#f4f2ff}';
 
 export const metadata: Metadata = {
   title: "Life",
@@ -42,7 +42,7 @@ export const viewport: Viewport = {
   colorScheme: "light dark",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f3f5fa" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0e1b" },
+    { media: "(prefers-color-scheme: dark)", color: "#140f30" },
   ],
 };
 

@@ -2637,3 +2637,274 @@ html[lang="ar"] .card-title, html[lang="ar"] .tool-list h2 { font-weight: 650; }
 [dir="rtl"] .tool-chev, [dir="rtl"] .flip-rtl, [dir="rtl"] .hb-row svg.chev { transform: scaleX(-1); }
 html[data-role="bride"][data-theme="dark"] .dock-bar { background: #1d0f17; }
 html[data-role="bride"][data-theme="light"] .dock-bar { background: #fffafa; }
+
+/* ===========================================================================
+   Dark glass (Dec 20): the default look. A deep purple-to-teal sky, see-through
+   cards with a soft hairline, big bold figures. Light stays one tap away.
+   Blur only where something floats over content (dock, sheets), to stay fast.
+   =========================================================================== */
+[data-theme="dark"] {
+  --bg: #0c0a1d;
+  --bg-2: #141030;
+  --card: rgb(255 255 255 / 0.065);
+  --card-2: rgb(255 255 255 / 0.09);
+  --card-solid: #1a1538;
+  --glass: rgb(24 19 52 / 0.78);
+  --sunken: rgb(255 255 255 / 0.07);
+  --line: rgb(255 255 255 / 0.11);
+  --line-2: rgb(255 255 255 / 0.07);
+  --ink: #f4f2ff;
+  --ink-2: #c2bde0;
+  --ink-3: #9d97c4;
+  --accent: #ad9cff;
+  --accent-ink: #120f2a;
+  --accent-soft: rgb(173 156 255 / 0.16);
+  --accent-grad: linear-gradient(135deg, #b9a4ff 0%, #6fd8d2 100%);
+  --glass-edge: inset 0 0 0 1px rgb(255 255 255 / 0.1), inset 0 1px 0 rgb(255 255 255 / 0.12);
+  --shadow-card: var(--glass-edge), 0 18px 40px -26px rgb(0 0 0 / 0.75);
+  --shadow-pop: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 24px 48px -16px rgb(0 0 0 / 0.8);
+  --ring-off: rgb(255 255 255 / 0.1);
+  --heat-0: rgb(255 255 255 / 0.07);
+  --heat-1: #33296e;
+  --heat-2: #5543b8;
+  --heat-3: #8f7bff;
+  --heat-4: #7fe0d8;
+  --sky:
+    radial-gradient(90% 55% at 0% 0%, rgb(124 82 255 / 0.55), transparent 70%),
+    radial-gradient(70% 45% at 100% 28%, rgb(34 190 196 / 0.3), transparent 72%),
+    radial-gradient(90% 55% at 20% 100%, rgb(96 58 214 / 0.42), transparent 72%),
+    linear-gradient(165deg, #1b1244 0%, #0c0a1d 52%, #071b24 100%);
+}
+html[data-theme="dark"],
+[data-theme="dark"] body {
+  background: var(--bg);
+}
+[data-theme="dark"] body::before {
+  background: var(--sky);
+}
+[data-theme="dark"] .card,
+[data-theme="dark"] .solid {
+  background: var(--card);
+  border-color: transparent !important;
+  box-shadow: var(--shadow-card);
+}
+[data-theme="dark"] .float-solid,
+[data-theme="dark"] .sheet-panel,
+[data-theme="dark"] .sheet-hero {
+  background: var(--card-solid) !important;
+}
+[data-theme="dark"] .sheet-panel {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 -16px 40px -16px rgb(0 0 0 / 0.7);
+}
+[data-theme="dark"] .sheet::backdrop {
+  background: rgb(6 4 18 / 0.6);
+}
+[data-theme="dark"] .dock-bar {
+  background: rgb(22 17 48 / 0.72);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
+}
+[data-theme="dark"] .seg-pill {
+  background: rgb(255 255 255 / 0.12);
+}
+[data-theme="dark"] .btn-gold,
+[data-theme="dark"] .chip-on {
+  color: #120f2a;
+}
+/* The hero: the brightest glass on the page, tinted from the sky behind it. */
+[data-theme="dark"] .hb {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(111 216 210 / 0.16), transparent 60%),
+    linear-gradient(150deg, rgb(150 110 255 / 0.24), rgb(255 255 255 / 0.05));
+  box-shadow: var(--glass-edge), 0 26px 50px -28px rgb(80 50 200 / 0.7);
+}
+[data-theme="dark"] .hb-num {
+  background: linear-gradient(180deg, #ffffff 30%, #cbbfff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+[data-theme="dark"] .hb-row {
+  background: rgb(255 255 255 / 0.07);
+}
+[data-theme="dark"] .hb-ico {
+  background: rgb(255 255 255 / 0.1);
+}
+[data-theme="dark"] .wh-foot {
+  background: rgb(24 19 52 / 0.8);
+}
+[data-theme="dark"] .plan-sum-tile,
+[data-theme="dark"] .tool-emoji[data-icon] {
+  background: color-mix(in srgb, var(--hue, var(--accent)) 16%, rgb(255 255 255 / 0.04));
+}
+[data-theme="dark"] .plan-sum-tile {
+  background: rgb(255 255 255 / 0.06);
+  box-shadow: var(--glass-edge);
+}
+[data-theme="dark"] :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+  color-scheme: dark;
+}
+/* Big figures, small labels. */
+.hb-num { font-size: 4rem; }
+.plan-sum-tile .figure { font-size: 1.5rem; }
+
+/* Bride mode keeps her rose and champagne, as dark glass. */
+html[data-role="bride"][data-theme="dark"] {
+  --bg: #170a16;
+  --card-solid: #2a1426;
+  --glass: rgb(42 20 38 / 0.8);
+  --ink: #fff1f6;
+  --ink-2: #e0bfd0;
+  --ink-3: #b9939f;
+  --accent: #f6a8c9;
+  --accent-ink: #1d0c18;
+  --accent-soft: rgb(246 168 201 / 0.16);
+  --accent-grad: linear-gradient(135deg, #f8bcd5 0%, #f2c98a 100%);
+  --heat-1: #4c2038;
+  --heat-2: #8a3a62;
+  --heat-3: #d66d9c;
+  --heat-4: #f6c99a;
+  --sky:
+    radial-gradient(90% 55% at 0% 0%, rgb(226 92 152 / 0.45), transparent 70%),
+    radial-gradient(70% 45% at 100% 28%, rgb(242 190 120 / 0.24), transparent 72%),
+    radial-gradient(90% 55% at 20% 100%, rgb(150 50 120 / 0.42), transparent 72%),
+    linear-gradient(165deg, #3a0f2c 0%, #170a16 52%, #22120c 100%);
+}
+html[data-role="bride"][data-theme="dark"] .dock-bar {
+  background: rgb(44 18 38 / 0.72);
+}
+html[data-role="bride"][data-theme="dark"] .seg-pill {
+  background: rgb(255 255 255 / 0.12);
+}
+html[data-role="bride"][data-theme="dark"] .hb {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(242 201 138 / 0.16), transparent 60%),
+    linear-gradient(150deg, rgb(240 110 170 / 0.24), rgb(255 255 255 / 0.05));
+  box-shadow: var(--glass-edge), 0 26px 50px -28px rgb(180 40 110 / 0.6);
+}
+html[data-role="bride"][data-theme="dark"] .hb-num {
+  background-image: linear-gradient(180deg, #ffffff 30%, #f8c6da 100%);
+}
+
+/* ---------- The line under the greeting ---------- */
+.tt-needs {
+  margin-top: 2px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---------- Clear your head ---------- */
+.dump {
+  padding: 16px 18px 18px;
+}
+.dump-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 31%;
+  font-size: 1.05rem;
+  background: var(--accent-soft);
+}
+.dump-box {
+  display: block;
+  width: 100%;
+  min-height: 5.5rem;
+  resize: vertical;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--sunken);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.dump-box:focus {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.dump-box::placeholder {
+  color: var(--ink-3);
+  opacity: 0.8;
+}
+.dump-go {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 14px;
+  background: var(--accent-grad);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+[data-theme="light"] .dump-go { color: #fff; }
+.dump-go:disabled {
+  opacity: 0.45;
+}
+.dump-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 10px 8px 12px;
+  border-radius: 16px;
+  background: var(--sunken);
+}
+.dump-row.is-undone {
+  opacity: 0.5;
+}
+.dump-undo {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* ---------- The week at a glance: big figure, small label, tiny trend ---------- */
+.glance {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 10px;
+}
+.glance-tile {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 12px 10px;
+  border-radius: 20px;
+}
+.glance-label {
+  overflow: hidden;
+  font-size: 0.6875rem;
+  font-weight: 650;
+  color: var(--ink-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.glance-num {
+  font-size: 1.75rem;
+  line-height: 1.05;
+  color: var(--ink);
+  text-align: start;
+}
+[dir="rtl"] .glance-num { text-align: end; }
+.glance-unit {
+  margin-inline-start: 2px;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: var(--ink-3);
+}
+.glance-spark {
+  display: block;
+  width: 100%;
+  height: 22px;
+  margin-top: 4px;
+}

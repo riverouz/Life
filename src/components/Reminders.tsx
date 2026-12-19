@@ -3,7 +3,8 @@
 import { useEffect } from "react";
 import { addDays, DEFAULT_TZ, zonedTime, type Day } from "@/lib/dates";
 import type { Habit } from "@/lib/db";
-import { useDoneDays, useHabits, usePrefs, useSettings, useToday } from "@/lib/hooks";
+import { useDoneDays, useEntries, useHabits, usePrefs, useSettings, useToday } from "@/lib/hooks";
+import { TASK_KIND, tasksOf } from "@/lib/brainDump";
 import { db } from "@/lib/db";
 import { daysBetween } from "@/lib/dates";
 import { bedtimeFor, nowMinIn, waterWindowOpen, windDown } from "@/lib/care";
@@ -128,6 +129,7 @@ export function Reminders() {
 
   // In the Android app (build 12+), the phone keeps the reminders itself, with their buttons.
   const { lang } = useI18n();
+  const taskRows = useEntries(TASK_KIND);
   useEffect(() => {
     const p = nativePlugin();
     if (!p || !today || !settings || !lists || !doneDays) return;
@@ -140,6 +142,7 @@ export function Reminders() {
       remindersOn: settings.remindersEnabled !== false,
       habits,
       doneDays,
+      tasks: tasksOf(taskRows),
       prefs,
       now: Date.now(),
     });
@@ -156,7 +159,7 @@ export function Reminders() {
         void p.askNotify().catch(() => {});
       }
     } catch {}
-  }, [today, settings, lists, doneDays, prefs, lang]);
+  }, [today, settings, lists, doneDays, prefs, lang, taskRows]);
 
   return null;
 }

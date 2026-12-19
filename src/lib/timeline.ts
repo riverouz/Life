@@ -61,6 +61,8 @@ export function timeOf(item: TodoBase, c: DayClock): string | null {
       return earlier("21:00", shiftTime(c.bed, -90), c);
     case "note":
       return shiftTime(c.bed, -45);
+    case "task":
+      return item.time ?? null;
     case "water":
     case "stand":
       return null;

@@ -25,6 +25,7 @@ import { Nest, YearCard } from "./Nest";
 import { Segments, useSegDir, useSegment } from "../Segments";
 import { Safe } from "../Safe";
 import { StatsCard } from "./StatsCard";
+import { GlanceTiles, type Glance } from "./GlanceTiles";
 import { ToolList } from "../ToolList";
 import { JournalPanel } from "./JournalPanel";
 import { PaceCard } from "./PaceCard";
@@ -168,6 +169,25 @@ export function JourneyScreen() {
   const lastWeek = weekStats(addDays(ws, -7), addDays(ws, -1), today, insightInput);
   const chartFrom = [addDays(today, -29), settings.journeyStart].sort()[1];
   const firstWorkout = [...wDays].sort()[0];
+  // The week at a glance: habits, sleep and weight, each with its last few values.
+  const last7 = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+  const habitSeries = last7.map((d) => {
+    const { eligible, done } = allInfo(d);
+    return eligible ? Math.round((done / eligible) * 100) : null;
+  });
+  const sleepSeries = last7.map((d) => checkins.sleep.get(d) ?? null);
+  const avg = (xs: (number | null)[]) => {
+    const v = xs.filter((x): x is number => x != null);
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  };
+  const habitAvg = avg(habitSeries);
+  const sleepAvg = avg(sleepSeries);
+  const lastKg = weightPoints.at(-1);
+  const glance: Glance[] = [
+    ...(habitAvg != null ? [{ id: "habits", label: t("glance.habits"), value: String(Math.round(habitAvg)), unit: "%", hue: "var(--accent)", series: habitSeries }] : []),
+    ...(sleepAvg != null ? [{ id: "sleep", label: t("glance.sleep"), value: sleepAvg.toFixed(1), unit: t("ring.h"), hue: "var(--c-sleep)", series: sleepSeries }] : []),
+    ...(lastKg ? [{ id: "kg", label: t("glance.weight"), value: lastKg.avg.toFixed(1), unit: t("glance.kg"), hue: "var(--c-body)", series: weightPoints.slice(-8).map((p) => p.avg) }] : []),
+  ];
   const lifts = firstWorkout
     ? moodByHabit([...lists.habits, workoutHabit(firstWorkout)], new Map([...doneDays, [WORKOUT_ID, wDays]]), checkins.moods, today)
     : moodByHabit(lists.habits, doneDays, checkins.moods, today);
@@ -190,6 +210,7 @@ export function JourneyScreen() {
       <div key={tab} className="stage seg-panel space-y-4" data-dir={segDir}>
         {tab === "week" && (
           <>
+          <Safe name="GlanceTiles"><GlanceTiles tiles={glance} /></Safe>
           <Safe name="PaceCard">
             <PaceCard
               pace={pace({
