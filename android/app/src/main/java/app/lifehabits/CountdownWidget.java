@@ -50,7 +50,7 @@ public class CountdownWidget extends AppWidgetProvider {
         boolean groom = false;
         if (wedding == null) {
             big = "💍";
-            label = ar ? "افتح Life حتى يبدأ العد" : "Open Life to start the countdown";
+            label = ar ? "افتح Life ليبدأ العدّ" : "Open Life to start the countdown";
         } else {
             long left;
             try {
@@ -62,16 +62,16 @@ public class CountdownWidget extends AppWidgetProvider {
             groom = left <= 7 && left >= -1;
             if (left > 1) {
                 big = String.valueOf(left);
-                label = ar ? "يوم للعرس" : "days to the wedding";
+                label = ar ? "يومًا حتى الزفاف" : "days to the wedding";
             } else if (left == 1) {
-                big = ar ? "باجر" : "Tomorrow";
-                label = ar ? "نام بدري الليلة" : "Early night tonight";
+                big = ar ? "غدًا" : "Tomorrow";
+                label = ar ? "نم مبكرًا الليلة" : "Early night tonight";
             } else if (left == 0) {
                 big = ar ? "اليوم" : "Today";
-                label = ar ? "مبروك 💍" : "Congratulations 💍";
+                label = ar ? "مبارك 💍" : "Congratulations 💍";
             } else {
                 big = "💍";
-                label = ar ? "متزوج" : "Married";
+                label = ar ? "متزوجان" : "Married";
             }
         }
         v.setImageViewResource(R.id.widget_falcon, groom ? R.drawable.widget_falcon_groom : R.drawable.widget_falcon);

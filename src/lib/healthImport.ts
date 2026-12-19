@@ -52,10 +52,10 @@ export interface ImportResult {
 
 /** Habits the watch can settle, by what they're called. */
 export const WALK_HABIT = /\bwalk|\bsteps\b|مشي|مشية|خطوات/i;
-export const WAKE_HABIT = /\bwak(e|ing)\b|\bget up\b|\bup by\b|الگعدة|اگعد|اصحى|الصحيان/i;
-export const BEDTIME_HABIT = /\b(in|to) bed\b|bedtime|\bsleep by\b|\basleep by\b|lights out|بالفراش|انام|وقت النوم/i;
-const NOT_BEDTIME = /phone|screen|موبايل|تلفون|شاشة/i;
-const MIDNIGHT = /midnight|نص الليل|12 ?am/i;
+export const WAKE_HABIT = /\bwak(e|ing)\b|\bget up\b|\bup by\b|الگعدة|اگعد|اصحى|الصحيان|الاستيقاظ|استيقظ/i;
+export const BEDTIME_HABIT = /\b(in|to) bed\b|bedtime|\bsleep by\b|\basleep by\b|lights out|بالفراش|انام|وقت النوم|في السرير|موعد النوم/i;
+const NOT_BEDTIME = /phone|screen|موبايل|تلفون|هاتف|شاشة/i;
+const MIDNIGHT = /midnight|نص الليل|منتصف الليل|12 ?am/i;
 
 const dayKey = (day: Day) => `health:day:${day}`;
 

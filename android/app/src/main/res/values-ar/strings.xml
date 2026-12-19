@@ -2,13 +2,13 @@
 <resources>
     <string name="app_name">Life</string>
     <string name="title_activity_main">Life</string>
-    <string name="widget_name">العد للعرس</string>
-    <string name="widget_description">كم يوم باقي للعرس وإنجاز اليوم</string>
-    <string name="shortcut_water">زيد ماي</string>
+    <string name="widget_name">العدّ حتى الزفاف</string>
+    <string name="widget_description">الأيام المتبقية حتى الزفاف وإنجاز اليوم</string>
+    <string name="shortcut_water">أضف ماءً</string>
     <string name="shortcut_weight">سجّل الوزن</string>
     <string name="shortcut_breathe">تنفّس</string>
     <string name="quick_name">تسجيل سريع</string>
-    <string name="quick_description">سجّل الماي بضغطة، وافتح الوزن أو المزاج أو تسجيل المسا</string>
-    <string name="shortcut_checkin">تسجيل المسا</string>
+    <string name="quick_description">سجّل الماء بضغطة، وافتح الوزن أو المزاج أو تسجيل المساء</string>
+    <string name="shortcut_checkin">تسجيل المساء</string>
     <string name="reminders_channel">التذكيرات</string>
 </resources>

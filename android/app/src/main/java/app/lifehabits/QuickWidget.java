@@ -32,7 +32,7 @@ public class QuickWidget extends AppWidgetProvider {
             int water = day.equals(p.getString("waterDay", "")) ? p.getInt("water", 0) : 0;
             p.edit().putString("waterDay", day).putInt("water", water + 1).apply();
             boolean ar = "ar".equals(p.getString("lang", "en"));
-            Toast.makeText(context, ar ? "💧 +1 كاس" : "💧 +1 glass", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, ar ? "💧 +1 كوب" : "💧 +1 glass", Toast.LENGTH_SHORT).show();
             refreshAll(context);
             return;
         }
@@ -58,10 +58,10 @@ public class QuickWidget extends AppWidgetProvider {
         } else {
             v.setTextViewText(R.id.quick_line, ar ? "تسجيل سريع" : "Quick log");
         }
-        v.setTextViewText(R.id.quick_water_label, ar ? "+1 كاس" : "+1 glass");
+        v.setTextViewText(R.id.quick_water_label, ar ? "+1 كوب" : "+1 glass");
         v.setTextViewText(R.id.quick_weight_label, ar ? "الوزن" : "Weight");
         v.setTextViewText(R.id.quick_mood_label, ar ? "المزاج" : "Mood");
-        v.setTextViewText(R.id.quick_checkin_label, ar ? "المسا" : "Evening");
+        v.setTextViewText(R.id.quick_checkin_label, ar ? "المساء" : "Evening");
 
         Intent water = new Intent(context, QuickWidget.class).setAction(ACTION_WATER);
         v.setOnClickPendingIntent(R.id.quick_water, PendingIntent.getBroadcast(context, 31, water, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));

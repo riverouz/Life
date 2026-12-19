@@ -25,31 +25,31 @@ export function falconMood({ score, hour, left }: MoodInput): FalconMood {
 const LINES: Record<FalconMood, Record<Lang, string[]>> = {
   idle: {
     en: ["One small thing and we're moving.", "Pick the easiest one first.", "I'm with you. What's first?", "No rush. Start anywhere."],
-    ar: ["شي صغير واحد وننطلق.", "ابدي بأسهل واحد.", "أنا وياك. شنو أول شي؟", "ماكو استعجال. ابدي من أي مكان."],
+    ar: ["خطوة صغيرة واحدة وننطلق.", "ابدأ بالأسهل.", "أنا معك. ما أول خطوة؟", "لا عجلة. ابدأ من أي مكان."],
   },
   happy: {
     en: ["That's the way. Keep going.", "Nice start. Don't stop now.", "Look at you go.", "Good. One more?"],
-    ar: ["هيج الشغل. كمّل.", "بداية حلوة. لا توقف.", "شوف شلون ماشي.", "زين. واحد بعد؟"],
+    ar: ["هكذا يكون العمل. واصل.", "بداية جميلة. لا تتوقف.", "انظر كيف تتقدّم.", "أحسنت. واحدة أخرى؟"],
   },
   proud: {
     en: ["More than halfway. Proud of you.", "This is what a good day looks like.", "Steady wins weddings.", "Almost there."],
-    ar: ["عدّيت النص. فخور بيك.", "هذا شكل اليوم الزين.", "الثبات هو السر.", "قربنا."],
+    ar: ["تجاوزت المنتصف. أنا فخور بك.", "هكذا يبدو اليوم الجيد.", "الثبات هو السر.", "اقتربنا."],
   },
   cheer: {
     en: ["The whole list. Today counted!", "Perfect day. Go rest.", "That's a full day. Well done.", "You did everything. I'm out of words."],
-    ar: ["كل القائمة! اليوم انحسب.", "يوم كامل. ارتاح.", "خلّصت كلشي. عاش.", "سويت كلشي. ما عندي كلام."],
+    ar: ["القائمة كلها! اكتمل اليوم.", "يوم مكتمل. استرح.", "أنجزت كل شيء. أحسنت.", "أنجزت كل شيء. لا أجد كلامًا."],
   },
   sleepy: {
     en: ["It's late. The rest can wait.", "Sleep is part of the plan.", "Eyes closed counts as progress.", "Goodnight. See you in the morning."],
-    ar: ["صار وكت متأخر. الباقي يصبر.", "النوم جزء من الخطة.", "النوم تقدم هم.", "تصبح على خير. نشوفك الصبح."],
+    ar: ["تأخّر الوقت. البقية يمكن أن تنتظر.", "النوم جزء من الخطة.", "النوم تقدّم أيضًا.", "تصبح على خير. نلتقي صباحًا."],
   },
   worried: {
     en: ["Not too late. One thing still helps.", "Pick one small thing before bed.", "A rough day is still a day. Try one.", "Easy does it. One step."],
-    ar: ["ما فات الوقت. شي واحد يفيد.", "اختار شي صغير قبل النوم.", "اليوم الصعب هم يوم. جرّب واحد.", "على راحتك. خطوة وحدة."],
+    ar: ["لم يفت الوقت. خطوة واحدة تفيد.", "اختر أمرًا صغيرًا قبل النوم.", "اليوم الصعب يوم أيضًا. جرّب خطوة.", "على مهلك. خطوة واحدة."],
   },
   focus: {
     en: ["Final stretch. Sleep, water, calm.", "Nothing new now. Just the basics.", "Steady. You've done the hard part.", "Breathe. It's nearly here."],
-    ar: ["آخر الطريق. نوم وماي وهدوء.", "ماكو جديد هسه. الأساسيات بس.", "ثابت. خلّصت الجزء الصعب.", "تنفّس. قرب."],
+    ar: ["آخر الطريق. نوم وماء وهدوء.", "لا جديد الآن. الأساسيات فقط.", "ثابت. أنجزت الجزء الصعب.", "تنفّس. اقترب الموعد."],
   },
 };
 
@@ -62,14 +62,14 @@ export function falconLine(mood: FalconMood, lang: Lang, dayNumber: number): str
 export type Reaction = "tick" | "water" | "waterGoal" | "stand" | "log" | "all" | "workout" | "breathe" | "pet";
 
 const REACTIONS: Record<Reaction, { mood: FalconMood; en: string[]; ar: string[] }> = {
-  tick: { mood: "happy", en: ["Nice!", "Got it.", "One down.", "Yes!"], ar: ["حلو!", "تمام.", "واحد خلص.", "عاش!"] },
-  water: { mood: "happy", en: ["Glug glug 💧", "Hydrated.", "Good sip."], ar: ["غلغل 💧", "ماي زين.", "زين."] },
-  waterGoal: { mood: "cheer", en: ["Water goal done! 💧", "Full tank. Well done.", "That's the whole bottle count!"], ar: ["خلّصت هدف الماي! 💧", "التانكي مليان. عاش.", "كمّلت كل الماي!"] },
-  stand: { mood: "happy", en: ["Legs say thanks.", "Up and moving.", "Good stretch."], ar: ["رجولك تشكرك.", "قمت وتحركت.", "زين."] },
-  log: { mood: "proud", en: ["Logged.", "Noted.", "Thanks for telling me."], ar: ["انسجل.", "تمام.", "شكراً."] },
-  all: { mood: "cheer", en: ["THE WHOLE LIST! 🎉", "Perfect day!"], ar: ["كل القائمة! 🎉", "يوم كامل!"] },
-  workout: { mood: "proud", en: ["Strong. 💪", "That's a workout."], ar: ["قوي. 💪", "هذا تمرين."] },
-  breathe: { mood: "happy", en: ["Calm.", "Good breaths."], ar: ["هدوء.", "نفس زين."] },
+  tick: { mood: "happy", en: ["Nice!", "Got it.", "One down.", "Yes!"], ar: ["جميل!", "تم.", "أُنجزت واحدة.", "أحسنت!"] },
+  water: { mood: "happy", en: ["Glug glug 💧", "Hydrated.", "Good sip."], ar: ["رشفة منعشة 💧", "ارتواء جيد.", "أحسنت."] },
+  waterGoal: { mood: "cheer", en: ["Water goal done! 💧", "Full tank. Well done.", "That's the whole bottle count!"], ar: ["اكتمل هدف الماء! 💧", "الخزان ممتلئ. أحسنت.", "أكملت كل الماء!"] },
+  stand: { mood: "happy", en: ["Legs say thanks.", "Up and moving.", "Good stretch."], ar: ["ساقاك تشكرانك.", "قمت وتحرّكت.", "أحسنت."] },
+  log: { mood: "proud", en: ["Logged.", "Noted.", "Thanks for telling me."], ar: ["سُجّل.", "تم.", "شكرًا."] },
+  all: { mood: "cheer", en: ["THE WHOLE LIST! 🎉", "Perfect day!"], ar: ["القائمة كلها! 🎉", "يوم مكتمل!"] },
+  workout: { mood: "proud", en: ["Strong. 💪", "That's a workout."], ar: ["قوي. 💪", "هذا هو التمرين."] },
+  breathe: { mood: "happy", en: ["Calm.", "Good breaths."], ar: ["هدوء.", "أنفاس جيدة."] },
   pet: {
     mood: "cheer",
     en: [
@@ -86,23 +86,23 @@ const REACTIONS: Record<Reaction, { mood: FalconMood; en: string[]; ar: string[]
       "I'm a cat, not a button. Okay, I live in a phone. Still a cat.",
     ],
     ar: [
-      "هاي! فرو، مو دكمة.",
-      "كتلتني ضحك. هسه روح اشرب ماي.",
-      "البزازين ما تحضن. زين، وحدة بس.",
-      "جيت ماشي للعرس، لا تخليني أرجع.",
-      "انت تدگني، وآني أدگ أهدافك. اتفقنا؟",
-      "دير بالك، آني الإشبين.",
-      "دگني مرة لخ وأگول للكل إنك ما تمرنت رجول.",
-      "على كيفك، هالفرو ممشّط للصور مال العرس.",
-      "شربت ماي لو بس جاي تدگني؟",
-      "دگني مرة ثانية وأگول لحماتك عن الكليچة.",
-      "آني بزون، مو دكمة. زين، ساكن بموبايل. بس بعدني بزون.",
+      "مهلًا! هذا فرو، لا زر.",
+      "أضحكتني كثيرًا. والآن اذهب واشرب ماءً.",
+      "القطط لا تعانق. حسنًا، مرة واحدة فقط.",
+      "جئت ماشيًا إلى الزفاف، فلا تجعلني أعود.",
+      "أنت تنقرني، وأنا أنقر أهدافك. اتفقنا؟",
+      "انتبه، فأنا إشبينك.",
+      "انقرني مرة أخرى وسأخبر الجميع أنك تخطّيت تمرين الساقين.",
+      "على مهلك، هذا الفرو مُمشّط لصور الزفاف.",
+      "هل شربت ماءً، أم جئت لتنقرني فقط؟",
+      "انقرني مرة أخرى وسأخبر حماتك عن الكليجة.",
+      "أنا قط، لا زر. صحيح أنني أعيش في هاتف، لكنني ما زلت قطًا.",
     ],
   },
 };
 
 /** Lines that tell you to drink: skipped while fasting. */
-const DRINK_RE = /water|ماي/i;
+const DRINK_RE = /water|ماي|ماء/i;
 
 export function reactionFor(kind: Reaction, lang: Lang, n: number, fasting = false): { mood: FalconMood; text: string } {
   const r = REACTIONS[kind];

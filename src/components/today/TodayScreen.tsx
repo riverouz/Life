@@ -80,7 +80,7 @@ import { occasionOf } from "@/lib/hijri";
 import { waterBehind } from "@/lib/waterGoal";
 
 /** A habit about going to bed, placed at bedtime when it has no reminder time. */
-const BED_HABIT = /\bbed\b|bedtime|sleep by|نوم|فراش/i;
+const BED_HABIT = /\bbed\b|bedtime|sleep by|نوم|فراش|سرير/i;
 
 /** "Good morning" becomes "Good morning, Mohammed" once a name is set. A question keeps its mark at the end. */
 function withName(greeting: string, name: string, lang: string) {

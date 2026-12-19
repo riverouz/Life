@@ -2624,3 +2624,14 @@ html[data-role="bride"][data-theme="dark"] {
   --c-wedding: #f2c98a;
 }
 html[data-role="bride"][data-theme="dark"] .seg-pill { background: #3a2030; }
+
+/* ---------- Arabic: joined letters need no tracking, a little more line height, steadier weights ---------- */
+html[lang="ar"] body { line-height: 1.6; }
+html[lang="ar"] :is(h1, h2, h3, .ph-title, .card-title, .figure, .seg-btn, .tool-row, .ring-key, .plan-sum-tile p, .hb-row, .tl-head, b, strong) {
+  letter-spacing: 0 !important;
+}
+html[lang="ar"] .ph-title { font-weight: 700; line-height: 1.3; }
+html[lang="ar"] :is(.uppercase, .wh-kicker) { text-transform: none; letter-spacing: 0; }
+html[lang="ar"] .card-title, html[lang="ar"] .tool-list h2 { font-weight: 650; }
+/* Arrows and chevrons point the way the reading goes. */
+[dir="rtl"] .tool-chev, [dir="rtl"] .flip-rtl, [dir="rtl"] .hb-row svg.chev { transform: scaleX(-1); }

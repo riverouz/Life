@@ -75,18 +75,18 @@ describe("counting words", () => {
   });
   it("Arabic takes the plural from 3 to 10 and the singular otherwise", () => {
     expect(countWords("5 يوم", "ar")).toBe("5 أيام");
-    expect(countWords("14 أيام", "ar")).toBe("14 يوم");
+    expect(countWords("14 أيام", "ar")).toBe("14 يومًا");
     expect(countWords("7.5 ساعات", "ar")).toBe("7.5 ساعة");
     expect(countWords("8 ساعة", "ar")).toBe("8 ساعات");
-    expect(countWords("3 دقائق", "ar")).toBe("3 دقايق");
+    expect(countWords("3 دقائق", "ar")).toBe("3 دقائق");
     expect(countWords("12 مرات", "ar")).toBe("12 مرة");
-    expect(countWords("4 مشيات", "ar")).toBe("4 مشيات");
-    expect(countWords("1 مشيات", "ar")).toBe("1 مشية");
+    expect(countWords("4 مشيات", "ar")).toBe("4 نزهات");
+    expect(countWords("1 مشيات", "ar")).toBe("1 نزهة");
     expect(countWords("6 جلسات", "ar")).toBe("6 جلسات");
     expect(countWords("12 جلسات", "ar")).toBe("12 جلسة");
     // A grouped number like 1,005 is left as written, not read as 5.
     expect(countWords("1,005 خطوة", "ar")).toBe("1,005 خطوة");
-    expect(t("ar", "wedding.when", { weeks: 15, days: 4, date: "x" })).toBe("15 أسبوع و4 أيام · x");
+    expect(t("ar", "wedding.when", { weeks: 15, days: 4, date: "x" })).toBe("15 أسبوعًا و4 أيام · x");
   });
   it("leaves longer words alone", () => {
     expect(countWords("5 يومين", "ar")).toBe("5 يومين");
@@ -97,15 +97,15 @@ describe("counting words", () => {
 describe("hero units count with the big number", () => {
   it("weeks and Fridays", () => {
     expect(countWords("8 أسبوع للعرس", "ar")).toBe("8 أسابيع للعرس");
-    expect(countWords("15 أسبوع للعرس", "ar")).toBe("15 أسبوع للعرس");
-    expect(countWords("4 جمعة باقية قبله", "ar")).toBe("4 جمعات باقية قبله");
+    expect(countWords("15 أسبوع للعرس", "ar")).toBe("15 أسبوعًا للعرس");
+    expect(countWords("4 جمعة باقية قبله", "ar")).toBe("4 جُمع باقية قبله");
     expect(countWords("1 Fridays left before it", "en")).toBe("1 Friday left before it");
   });
 });
 
 describe("signed numbers in Arabic", () => {
   it("keep their sign on the left", () => {
-    expect(t("ar", "wedding.lost", { n: 3 })).toBe("⁦−3⁩ كغم لحد هسه");
+    expect(t("ar", "wedding.lost", { n: 3 })).toBe("⁦−3⁩ كغم حتى الآن");
     expect(t("ar", "report.weightVal", { n: "-1.2" })).toBe("⁦-1.2⁩ كغم");
     expect(t("en", "wedding.lost", { n: 3 })).toBe("−3 kg so far");
   });

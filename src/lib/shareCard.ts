@@ -16,14 +16,14 @@ export function shareCardText(left: number, date: string, lang: "en" | "ar", fal
   if (left > 1)
     return {
       big: String(left),
-      label: ar ? (left >= 3 && left <= 10 ? "أيام للعرس" : "يوم للعرس") : "days to the wedding",
+      label: ar ? (left >= 3 && left <= 10 ? "أيام حتى الزفاف" : "يومًا حتى الزفاف") : "days to the wedding",
       date,
-      line: ar ? `${name} يعد وياي 🐱` : `${name} is counting with me 🐱`,
+      line: ar ? `${name} يعدّ الأيام معي 🐱` : `${name} is counting with me 🐱`,
       rtl: ar,
     };
-  if (left === 1) return { big: ar ? "باجر" : "Tomorrow", label: ar ? "العرس باجر" : "is the wedding", date, line: "💍", rtl: ar };
-  if (left === 0) return { big: ar ? "اليوم" : "Today", label: ar ? "يوم العرس" : "is the wedding day", date, line: "💍", rtl: ar };
-  return { big: "💍", label: ar ? "متزوج" : "Married", date, line: "", rtl: ar };
+  if (left === 1) return { big: ar ? "غدًا" : "Tomorrow", label: ar ? "الزفاف غدًا" : "is the wedding", date, line: "💍", rtl: ar };
+  if (left === 0) return { big: ar ? "اليوم" : "Today", label: ar ? "يوم الزفاف" : "is the wedding day", date, line: "💍", rtl: ar };
+  return { big: "💍", label: ar ? "متزوجان" : "Married", date, line: "", rtl: ar };
 }
 
 const W = 1080;
