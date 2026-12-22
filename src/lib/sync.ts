@@ -339,8 +339,45 @@ function isMissingTable(e: unknown) {
 /** Tables the server doesn't have yet, from the last sync (the entries update not applied). */
 let missingNow = new Set<string>();
 
+async function applyRemote<T extends Local>(spec: Spec<T>, data: Row[]) {
+  await db.transaction("rw", spec.local, async () => {
+    for (const row of data) {
+      const incoming = spec.fromRemote(row);
+      const key = spec.local.schema.primKey.keyPath as string;
+      const mine = await spec.local.get((incoming as Row)[key] as string);
+      // Remote wins unless this device has a newer unpushed edit.
+      if (!mine || !mine.dirty || Date.parse(mine.updatedAt) <= Date.parse(incoming.updatedAt)) {
+        await spec.local.put({ ...incoming, dirty: 0 } as T);
+      }
+    }
+  });
+}
+
+/**
+ * Every row stamped exactly `ts`. A pull page can end in the middle of a shared
+ * timestamp (Postgres stores microseconds; the JSON stamp is often milliseconds),
+ * and `.gt(cursor)` would then skip the rest forever.
+ */
+async function pullTies<T extends Local>(sb: SupabaseClient, spec: Spec<T>, ts: string) {
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await sb.from(spec.remote).select("*").eq("server_updated_at", ts).order("server_updated_at", { ascending: true }).range(from, from + PAGE - 1);
+    if (error) {
+      if (spec.optional && isMissingTable(error)) {
+        missingNow.add(spec.remote);
+        return;
+      }
+      throw error;
+    }
+    if (!data.length) return;
+    await applyRemote(spec, data);
+    if (data.length < PAGE) return;
+  }
+}
+
 async function pull<T extends Local>(sb: SupabaseClient, spec: Spec<T>) {
   let cursor = (await db.meta.get(cursorKey(spec.remote)))?.value ?? "1970-01-01T00:00:00Z";
+  // An older sync may have stopped on a timestamp that more than one row shares.
+  await pullTies(sb, spec, cursor);
   for (;;) {
     const { data, error } = await sb
       .from(spec.remote)
@@ -357,19 +394,11 @@ async function pull<T extends Local>(sb: SupabaseClient, spec: Spec<T>) {
     }
     if (!data.length) return;
 
-    await db.transaction("rw", spec.local, db.meta, async () => {
-      for (const row of data) {
-        const incoming = spec.fromRemote(row);
-        const key = spec.local.schema.primKey.keyPath as string;
-        const mine = await spec.local.get((incoming as Row)[key] as string);
-        // Remote wins unless this device has a newer unpushed edit.
-        if (!mine || !mine.dirty || Date.parse(mine.updatedAt) <= Date.parse(incoming.updatedAt)) {
-          await spec.local.put({ ...incoming, dirty: 0 } as T);
-        }
-      }
-      cursor = data[data.length - 1].server_updated_at as string;
-      await db.meta.put({ key: cursorKey(spec.remote), value: cursor });
-    });
+    await applyRemote(spec, data);
+    cursor = data[data.length - 1].server_updated_at as string;
+    // The page was full, so more rows may share this last timestamp.
+    if (data.length === PAGE) await pullTies(sb, spec, cursor);
+    await db.meta.put({ key: cursorKey(spec.remote), value: cursor });
     if (data.length < PAGE) return;
   }
 }

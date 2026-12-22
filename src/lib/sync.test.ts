@@ -18,18 +18,20 @@ function fakeServer() {
       const rows = (tables[name] ??= []);
       return {
         select() {
-          let after = "";
+          let after: string | null = null;
+          let exact: string | null = null;
           const q = {
             gt: (_c: string, v: string) => ((after = v), q),
+            eq: (_c: string, v: string) => ((exact = v), q),
             order: () => q,
-            limit: async (n: number) => ({
-              data: rows
-                .filter((r) => (r.server_updated_at as string) > after)
-                .sort((a, b) => String(a.server_updated_at).localeCompare(String(b.server_updated_at)))
-                .slice(0, n),
-              error: null,
-            }),
+            limit: async (n: number) => ({ data: page(0, n), error: null }),
+            range: async (from: number, to: number) => ({ data: page(from, to - from + 1), error: null }),
           };
+          const page = (from: number, n: number) =>
+            rows
+              .filter((r) => (exact != null ? r.server_updated_at === exact : (r.server_updated_at as string) > (after ?? "")))
+              .sort((a, b) => String(a.server_updated_at).localeCompare(String(b.server_updated_at)))
+              .slice(from, from + n);
           return q;
         },
         async upsert(batch: Row[], { onConflict }: { onConflict: string }) {
@@ -125,5 +127,22 @@ describe("sync", () => {
     await syncOnce(sb);
     expect((await db.machines.get(m.id))?.name).toBe("Chest press");
     expect(await db.sets.where("machineId").equals(m.id).toArray()).toEqual([expect.objectContaining({ weightKg: 30, dirty: 0 })]);
+  });
+
+  it("pulls every row when a page ends on a shared timestamp", async () => {
+    const { tables, sb } = fakeServer();
+    const stamp = "2030-06-01T12:00:00.000Z";
+    tables.habit_logs = Array.from({ length: 1005 }, (_, i) => ({
+      user_id: "me",
+      habit_id: SEED_IDS.walk,
+      day: `2024-01-${String((i % 28) + 1).padStart(2, "0")}`,
+      done: true,
+      updated_at: stamp,
+      server_updated_at: stamp,
+    }));
+    // Same habit and day would collapse; give each row its own day key via a unique habit id.
+    tables.habit_logs = tables.habit_logs.map((r, i) => ({ ...r, habit_id: `h-${i}`, day: "2024-06-01" }));
+    await syncOnce(sb);
+    expect(await db.habitLogs.count()).toBe(1005);
   });
 });
