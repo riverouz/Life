@@ -10,4 +10,10 @@ describe("service worker", () => {
       .map((d) => `/${d.name}`)];
     expect([...pages].sort()).toEqual(routes.sort());
   });
+
+  it("also keeps the share page and the fonts named in the stylesheets", () => {
+    const sw = readFileSync("public/sw.js", "utf8");
+    expect(sw).toContain("/w.html");
+    expect(sw).toContain("static\\/media");
+  });
 });

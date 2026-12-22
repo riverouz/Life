@@ -85,8 +85,10 @@ describe("sync when the server has no entries table yet", () => {
           select() {
             const q = {
               gt: () => q,
+              eq: () => q,
               order: () => q,
               limit: async () => (name === "entries" ? { data: null, error: missing } : { data: [], error: null }),
+              range: async () => (name === "entries" ? { data: null, error: missing } : { data: [], error: null }),
             };
             return q;
           },

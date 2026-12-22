@@ -5,7 +5,7 @@ import { useState } from "react";
 import { tokenFromLink } from "@/lib/authLink";
 import { loadSupabase } from "@/lib/supabase";
 import { pendingCount } from "@/lib/sync";
-import { requestSync, useSyncState } from "@/lib/syncStatus";
+import { requestSync, syncSettled, useSyncState } from "@/lib/syncStatus";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle } from "../ui";
 import { normalizeNum } from "@/lib/num";
@@ -73,12 +73,24 @@ function SignedIn({ email, pending }: { email: string; pending: number }) {
         <Button variant="soft" className="flex-1" onClick={requestSync} disabled={sync.phase === "syncing"}>
           {t("sync.now")}
         </Button>
-        <Button variant="ghost" onClick={() => void loadSupabase().then((sb) => sb?.auth.signOut())}>
+        <Button variant="ghost" onClick={() => void leave()}>
           {t("sync.out")}
         </Button>
       </div>
     </div>
   );
+
+  async function leave() {
+    const waiting = await pendingCount();
+    if (waiting > 0 && navigator.onLine) {
+      requestSync();
+      await syncSettled(8000);
+    }
+    const left = await pendingCount();
+    const ok = window.confirm(left > 0 ? t("sync.outPending", { n: left }) : t("sync.outAsk"));
+    if (!ok) return;
+    await loadSupabase().then((sb) => sb?.auth.signOut());
+  }
 }
 
 function SignIn({ pending }: { pending: number }) {

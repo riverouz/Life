@@ -3,14 +3,14 @@
 // Hashed build assets and icons: cache first (they never change in place).
 // Supabase and other cross-origin requests are never touched.
 
-const VERSION = "v45";
+const VERSION = "v46";
 const CACHE = `life-${VERSION}`;
 const PAGES = ["/", "/journey", "/plan", "/settings", "/care", "/history", "/workout", "/weight"];
 const NETWORK_TIMEOUT_MS = 3500;
 
 async function precache() {
   const cache = await caches.open(CACHE);
-  await cache.addAll(["/manifest.webmanifest", "/icons/icon-192.png"]);
+  await cache.addAll(["/manifest.webmanifest", "/icons/icon-192.png", "/w.html"]);
   await Promise.all(
     PAGES.map(async (path) => {
       const res = await fetch(path, { cache: "no-store" });
@@ -19,7 +19,20 @@ async function precache() {
       await cache.put(path, res);
       // Pull in the JS/CSS each page needs, so routes never visited still open offline.
       const assets = [...new Set(html.match(/\/_next\/static\/[^"'\s)\\]+/g) || [])];
-      await Promise.all(assets.map((a) => cache.match(a).then((hit) => hit || cache.add(a).catch(() => {}))));
+      await Promise.all(
+        assets.map(async (a) => {
+          if (await cache.match(a)) return;
+          const got = await fetch(a).catch(() => null);
+          if (!got || !got.ok) return;
+          await cache.put(a, got.clone());
+          // Fonts are named only inside the CSS, so a page opened offline still gets its type.
+          if (a.endsWith(".css")) {
+            const css = await got.text();
+            const fonts = [...new Set(css.match(/\/_next\/static\/media\/[^"')\s]+/g) || [])];
+            await Promise.all(fonts.map((f) => cache.match(f).then((hit) => hit || cache.add(f).catch(() => {}))));
+          }
+        }),
+      );
     }),
   );
 }
