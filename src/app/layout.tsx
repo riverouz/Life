@@ -18,7 +18,7 @@ import "@fontsource-variable/readex-pro";
 import "./globals.css";
 import "./clean.css";
 
-const FIRST_PAINT_CSS = 'html{background:#f3f5fa;color:#1c2340}html[data-theme="dark"]{background:#0c0a1d;color:#f4f2ff}';
+const FIRST_PAINT_CSS = 'html{background:#0c0a1d;color:#f4f2ff}html[data-theme="light"]{background:#f3f5fa;color:#1c2340}';
 
 export const metadata: Metadata = {
   title: "Life",
@@ -48,7 +48,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning className="h-full antialiased">
+    <html lang="en" data-theme="dark" suppressHydrationWarning className="h-full antialiased">
       <head>
         {/* First paint is the night colour, even before the stylesheet loads. */}
         <style dangerouslySetInnerHTML={{ __html: FIRST_PAINT_CSS }} />

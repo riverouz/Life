@@ -30,7 +30,7 @@ export function TodayTop({ greeting, today, left, wedding, falconName, line }: {
         <Falcon size={46} mood="happy" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[0.8125rem] font-medium text-ink-3">
+        <p className="text-[0.8125rem] font-medium leading-snug text-ink-3">
           {formatDay(today, { weekday: "long", day: "numeric", month: "long" })}
           {hijri && <span> · {hijri}</span>}
         </p>

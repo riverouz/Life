@@ -505,6 +505,8 @@ const COPY = {
   "sync.as": { en: "Signed in as", ar: "مسجّل الدخول باسم" },
   "sync.now": { en: "Sync now", ar: "زامن الآن" },
   "sync.out": { en: "Sign out", ar: "تسجيل الخروج" },
+  "sync.outAsk": { en: "Sign out? This phone's copy is cleared. Your account keeps what already uploaded.", ar: "تسجيل الخروج؟ تُمسح نسخة هذا الهاتف. يبقى في الحساب ما رُفع إليه." },
+  "sync.outPending": { en: "{n} changes are not uploaded yet. Sign out anyway and lose them on this phone?", ar: "{n} تغييرات لم تُرفع بعد. هل تريد تسجيل الخروج وفقدانها على هذا الهاتف؟" },
   "sync.send": { en: "Email me a 6-digit code", ar: "أرسل لي رمزًا من 6 أرقام" },
   "sync.sending": { en: "Sending…", ar: "جارٍ الإرسال…" },
   "sync.sent": { en: "Code sent to {email}. It can take a minute.", ar: "أُرسل الرمز إلى {email}. قد يتأخر دقيقة." },
