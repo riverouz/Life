@@ -11,6 +11,9 @@ const key =
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
   LIFE_PUBLISHABLE_KEY;
 
+export const SUPABASE_URL = url;
+export const SUPABASE_KEY = key;
+
 /** Whether sync can be set up at all; known without loading the client. */
 export const supabaseConfigured = Boolean(url && key);
 

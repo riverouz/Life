@@ -1,0 +1,339 @@
+import Dexie, { type Table } from "dexie";
+import type { RealtimeChannel } from "@supabase/supabase-js";
+import { DuoError, duoClient, phoneAccount, rpc } from "./client";
+import { EMPTY, type Lang, type Member, type Post, type PostKind, type Role, type Tables } from "./types";
+
+/**
+ * Everything the two share, held in memory and copied to this phone, so the app opens
+ * at once and still reads with no signal. The server only says "this table moved";
+ * the phone then reads the rows it's allowed to see.
+ */
+export type Phase = "loading" | "none" | "alone" | "paired";
+export type State = Tables & {
+  phase: Phase;
+  me: string | null;
+  /** The last read reached the server. */
+  online: boolean;
+  /** The partner has the app open right now, and what they're doing in it. */
+  here: { on: boolean; typing: boolean; place: string | null };
+};
+
+type Outgoing = { id: string; at: number; args: Record<string, unknown>; photo?: Blob };
+class Cache extends Dexie {
+  kv!: Table<{ key: string; value: unknown }, string>;
+  outbox!: Table<Outgoing, string>;
+  constructor() {
+    super("life-duo");
+    this.version(1).stores({ kv: "key", outbox: "id, at" });
+  }
+}
+let cache: Cache | null = null;
+const disk = () => (cache ??= new Cache());
+
+let state: State = { ...EMPTY, phase: "loading", me: null, online: true, here: { on: false, typing: false, place: null } };
+const listeners = new Set<() => void>();
+export const peekDuo = () => state;
+export const subscribeDuo = (fn: () => void) => {
+  listeners.add(fn);
+  return () => void listeners.delete(fn);
+};
+function set(patch: Partial<State>) {
+  state = { ...state, ...patch };
+  listeners.forEach((fn) => fn());
+}
+
+// ------------------------------------------------------------------ reading
+type Key = keyof Tables;
+const TABLE_KEY: Record<string, Key[]> = {
+  duo_couples: ["couple"], duo_members: ["members"], duo_posts: ["posts"], duo_reacts: ["reacts"],
+  duo_reveals: ["reveals", "parts"], duo_duels: ["duels"], duo_duel_days: ["duelDays"], duo_goals: ["goals"],
+  duo_goal_adds: ["adds"], duo_days: ["days"], duo_games: ["games"], duo_moves: ["moves", "games"], duo_seals: ["seals"],
+};
+const ALL = Object.keys(EMPTY) as Key[];
+const since = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+let olderThan: string | null = null; // chat scrolled back further than the first page
+
+async function read(key: Key): Promise<Partial<Tables>> {
+  const sb = await duoClient();
+  const get = async <T>(q: PromiseLike<{ data: unknown; error: unknown }>) => {
+    const { data, error } = await q;
+    if (error) throw error;
+    return data as T;
+  };
+  switch (key) {
+    case "couple": return { couple: (await get<Tables["couple"][]>(sb.from("duo_couples").select("id,wedding_on")))[0] ?? null };
+    case "members": return { members: await get(sb.from("duo_members").select("user_id,seat,name,role,lang,share,seen_at")) };
+    case "posts": {
+      let q = sb.from("duo_posts").select("id,author,kind,body,photo,meta,reply_to,created_at,gone_at").order("created_at", { ascending: false });
+      q = olderThan ? q.gte("created_at", olderThan).limit(1000) : q.limit(80);
+      const rows = (await get<Post[]>(q)).reverse();
+      const known = new Set(rows.map((r) => r.id));
+      return { posts: [...rows, ...state.posts.filter((p) => p.waiting && !known.has(p.id))] };
+    }
+    case "reacts": return { reacts: await get(sb.from("duo_reacts").select("post_id,user_id,face").order("at", { ascending: false }).limit(600)) };
+    case "reveals": return { reveals: await get(sb.from("duo_reveals").select("id,kind,day,slot,done,opened_at,created_at").order("created_at", { ascending: false }).limit(200)) };
+    case "parts": return { parts: await get(sb.from("duo_reveal_parts").select("reveal_id,user_id,photo,body,at").order("at", { ascending: false }).limit(400)) };
+    case "duels": return { duels: await get(sb.from("duo_duels").select("*").order("created_at", { ascending: false }).limit(30)) };
+    case "duelDays": return { duelDays: await get(sb.from("duo_duel_days").select("duel_id,user_id,day,value").order("day", { ascending: false }).limit(420)) };
+    case "goals": return { goals: await get(sb.from("duo_goals").select("*").is("gone_at", null).order("created_at", { ascending: false }).limit(60)) };
+    case "adds": return { adds: await get(sb.from("duo_goal_adds").select("id,goal_id,user_id,amount,at").order("at", { ascending: false }).limit(1000)) };
+    case "days": return { days: await get(sb.from("duo_days").select("user_id,day,data,updated_at").gte("day", since(35).slice(0, 10))) };
+    case "games": return { games: await get(sb.from("duo_games").select("*").order("created_at", { ascending: false }).limit(120)) };
+    case "moves": return { moves: await get(sb.from("duo_moves").select("game_id,n,user_id,move,at").gte("at", since(14)).order("at", { ascending: false }).limit(900)) };
+    case "seals": return { seals: await get(sb.from("duo_seals").select("game_id,round,user_id,body,opened_at").limit(500)) };
+  }
+}
+
+const wanted = new Set<Key>();
+let timer: ReturnType<typeof setTimeout> | undefined;
+let running: Promise<void> | null = null;
+let again = false;
+
+export function refresh(keys: Key[] = ALL, wait = 60): void {
+  keys.forEach((k) => wanted.add(k));
+  clearTimeout(timer);
+  timer = setTimeout(() => void pull(), wait);
+}
+
+async function pull(): Promise<void> {
+  if (running) {
+    again = true;
+    return running;
+  }
+  running = (async () => {
+    const keys = [...wanted];
+    wanted.clear();
+    try {
+      const parts = await Promise.all(keys.map(read));
+      const next = Object.assign({}, ...parts) as Partial<Tables>;
+      const members = next.members ?? state.members;
+      const mine = members.some((m) => m.user_id === state.me);
+      set({ ...next, online: true, phase: !mine ? "none" : members.length > 1 ? "paired" : "alone" });
+      void save();
+    } catch {
+      keys.forEach((k) => wanted.add(k)); // kept for the next try
+      set({ online: false });
+    }
+  })().finally(() => {
+    running = null;
+    if (again) {
+      again = false;
+      void pull();
+    }
+  });
+  return running;
+}
+
+async function save() {
+  const { here: _here, online: _online, ...keep } = state;
+  void _here;
+  void _online;
+  await disk().kv.put({ key: "state", value: keep }).catch(() => {});
+}
+
+export async function loadOlder(): Promise<boolean> {
+  const first = state.posts.find((p) => !p.waiting);
+  if (!first) return false;
+  const sb = await duoClient();
+  const { data } = await sb.from("duo_posts").select("created_at").lt("created_at", first.created_at).order("created_at", { ascending: false }).limit(60);
+  if (!data?.length) return false;
+  olderThan = data[data.length - 1].created_at as string;
+  wanted.add("posts");
+  await pull();
+  return true;
+}
+
+// ------------------------------------------------------------------ live
+let channel: RealtimeChannel | null = null;
+let channelFor: string | null = null;
+let typingOff: ReturnType<typeof setTimeout> | undefined;
+type Live = { from: string; [k: string]: unknown };
+const liveListeners = new Map<string, Set<(p: Live) => void>>();
+
+/** Short-lived messages straight between the phones: typing, a stroke, a tug. Nothing is stored. */
+export function onLive(event: string, fn: (p: Live) => void): () => void {
+  const list = liveListeners.get(event) ?? new Set();
+  list.add(fn);
+  liveListeners.set(event, list);
+  return () => void list.delete(fn);
+}
+export function sendLive(event: string, payload: Record<string, unknown> = {}): void {
+  if (channel?.state === "joined") void channel.send({ type: "broadcast", event: "live", payload: { ...payload, e: event, from: state.me } });
+}
+let place: string | null = null;
+export function setPlace(p: string | null): void {
+  place = p;
+  if (channel?.state === "joined") void channel.track({ user: state.me, place });
+}
+
+async function listen(): Promise<void> {
+  const couple = state.couple?.id;
+  if (!couple || (channel && channelFor === couple)) return;
+  const sb = await duoClient();
+  if (channel) await sb.removeChannel(channel);
+  channelFor = couple;
+  await sb.realtime.setAuth();
+  channel = sb
+    .channel(`duo:${couple}`, { config: { private: true, presence: { key: state.me ?? "" } } })
+    .on("broadcast", { event: "change" }, ({ payload }) => refresh(TABLE_KEY[(payload as { t: string }).t] ?? ALL))
+    .on("broadcast", { event: "live" }, ({ payload }) => {
+      const p = payload as Live;
+      if (p.from === state.me) return;
+      if (p.e === "typing") {
+        clearTimeout(typingOff);
+        set({ here: { ...state.here, typing: true } });
+        typingOff = setTimeout(() => set({ here: { ...state.here, typing: false } }), 3500);
+      }
+      liveListeners.get(String(p.e))?.forEach((fn) => fn(p));
+    })
+    .on("presence", { event: "sync" }, () => {
+      const all = channel?.presenceState<{ user: string; place: string | null }>() ?? {};
+      const them = Object.entries(all).find(([k]) => k !== state.me)?.[1];
+      set({ here: { ...state.here, on: !!them?.length, place: them?.[them.length - 1]?.place ?? null } });
+    })
+    .subscribe((status) => {
+      if (status === "SUBSCRIBED") {
+        void channel?.track({ user: state.me, place });
+        refresh(); // whatever moved while the line was down
+      }
+    });
+}
+
+// ------------------------------------------------------------------ start
+let started = false;
+export function startDuo(): void {
+  if (started || typeof window === "undefined") return;
+  started = true;
+  void (async () => {
+    const saved = await disk().kv.get("state").catch(() => undefined);
+    if (saved && state.phase === "loading") set({ ...(saved.value as Partial<State>), online: state.online });
+    const sb = await duoClient();
+    const { data } = await sb.auth.getSession();
+    if (!data.session) return set({ ...EMPTY, me: null, phase: "none" });
+    set({ me: data.session.user.id });
+    await wake();
+  })();
+  const back = () => document.visibilityState === "visible" && state.me && void wake();
+  document.addEventListener("visibilitychange", back);
+  window.addEventListener("online", back);
+  setInterval(() => document.visibilityState === "visible" && state.me && !state.online && void wake(), 15_000);
+}
+
+async function wake(): Promise<void> {
+  ALL.forEach((k) => wanted.add(k));
+  await pull();
+  await listen();
+  if (state.online && state.couple) void rpc("seen").catch(() => {});
+  void flush();
+}
+
+// ------------------------------------------------------------------ pairing
+export async function begin(input: { name: string; role: Role; lang: Lang; wedding: string | null }): Promise<void> {
+  const me = await phoneAccount(null);
+  set({ me });
+  await rpc("start", { p_name: input.name, p_role: input.role, p_lang: input.lang, p_wedding: input.wedding });
+  await wake();
+}
+export async function join(input: { code: string; name: string; role: Role; lang: Lang }): Promise<void> {
+  const me = await phoneAccount(input.code);
+  set({ me });
+  await rpc("join", { p_code: input.code, p_name: input.name, p_role: input.role, p_lang: input.lang });
+  await wake();
+}
+export const newCode = (who: "partner" | "me") => rpc<string>("code", { p_for: who });
+export async function leave(): Promise<void> {
+  await rpc("leave");
+  const sb = await duoClient();
+  if (channel) await sb.removeChannel(channel);
+  channel = null;
+  channelFor = null;
+  await sb.auth.signOut();
+  await Promise.all([disk().kv.clear(), disk().outbox.clear()]);
+  if ("caches" in window) await caches.delete(PHOTOS);
+  set({ ...EMPTY, me: null, phase: "none" });
+}
+
+// ------------------------------------------------------------------ chat, kept until it's sent
+export type NewPost = { kind: PostKind; body?: string; photo?: Blob; meta?: Record<string, unknown>; reply?: string | null };
+export async function post(p: NewPost): Promise<string> {
+  const id = crypto.randomUUID();
+  const at = Date.now();
+  const args = { p_id: id, p_kind: p.kind, p_body: p.body ?? null, p_meta: p.meta ?? {}, p_reply: p.reply ?? null };
+  await disk().outbox.put({ id, at, args, photo: p.photo });
+  if (p.photo) localPhotos.set(id, URL.createObjectURL(p.photo));
+  set({
+    posts: [...state.posts, {
+      id, author: state.me, kind: p.kind, body: p.body ?? null, photo: p.photo ? `local:${id}` : null, meta: p.meta ?? {},
+      reply_to: p.reply ?? null, created_at: new Date(at).toISOString(), gone_at: null, waiting: true,
+    }],
+  });
+  void flush();
+  return id;
+}
+
+let flushing = false;
+export async function flush(): Promise<void> {
+  if (flushing || !state.couple) return;
+  flushing = true;
+  try {
+    for (const out of await disk().outbox.orderBy("at").toArray()) {
+      try {
+        const photo = out.photo ? await upload(out.photo, out.id) : null;
+        await rpc("send", { ...out.args, p_photo: photo });
+      } catch (e) {
+        // No signal: stop and keep the order. Refused for good: drop it so it can't block the rest.
+        if (e instanceof DuoError && e.code === "offline") {
+          out.at = out.at || Date.now();
+          set({ online: false });
+          break;
+        }
+      }
+      await disk().outbox.delete(out.id);
+      set({ posts: state.posts.map((p) => (p.id === out.id ? { ...p, waiting: false } : p)) });
+    }
+    refresh(["posts"]);
+  } finally {
+    flushing = false;
+  }
+}
+
+// ------------------------------------------------------------------ photos
+const PHOTOS = "duo-photos";
+const localPhotos = new Map<string, string>();
+const urls = new Map<string, Promise<string | null>>();
+
+export async function upload(blob: Blob, id: string = crypto.randomUUID()): Promise<string> {
+  const path = `${state.couple?.id}/${state.me}/${id}.jpg`;
+  const sb = await duoClient();
+  const { error } = await sb.storage.from("duo-photos").upload(path, blob, { contentType: "image/jpeg" });
+  // The same photo again after a lost answer is fine; it's the same file.
+  if (error && !/exists/i.test(error.message)) throw new DuoError("offline");
+  if ("caches" in window) await (await caches.open(PHOTOS)).put(`/duo/${path}`, new Response(blob)).catch(() => {});
+  return path;
+}
+
+/** An address this page can show. The file is fetched once and then lives on the phone. */
+export function photoUrl(path: string): Promise<string | null> {
+  if (path.startsWith("local:")) return Promise.resolve(localPhotos.get(path.slice(6)) ?? null);
+  const known = urls.get(path);
+  if (known) return known;
+  const job = (async () => {
+    const box = "caches" in window ? await caches.open(PHOTOS).catch(() => null) : null;
+    const hit = await box?.match(`/duo/${path}`);
+    if (hit) return URL.createObjectURL(await hit.blob());
+    const sb = await duoClient();
+    const { data, error } = await sb.storage.from("duo-photos").download(path);
+    if (error || !data) {
+      urls.delete(path); // try again next time it's on screen
+      return null;
+    }
+    await box?.put(`/duo/${path}`, new Response(data)).catch(() => {});
+    return URL.createObjectURL(data);
+  })();
+  urls.set(path, job);
+  return job;
+}
+
+// ------------------------------------------------------------------ small helpers for the screens
+export const meOf = (s: State): Member | undefined => s.members.find((m) => m.user_id === s.me);
+export const themOf = (s: State): Member | undefined => s.members.find((m) => m.user_id !== s.me);
