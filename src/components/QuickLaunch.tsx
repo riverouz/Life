@@ -6,7 +6,8 @@ import { addWater, getSettings, toggleHabit } from "@/lib/actions";
 import { DEFAULT_TZ, todayIn } from "@/lib/dates";
 import { db, logKey } from "@/lib/db";
 import { vibrate } from "@/lib/haptics";
-import { cleanQuick, isQuickSheet, mergeQuick, openTodaySheet, takeSwQueue, type QuickLog } from "@/lib/quick";
+import { logFromLink, openLog } from "@/lib/log";
+import { cleanQuick, mergeQuick, takeSwQueue, type QuickLog } from "@/lib/quick";
 import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
 
@@ -71,10 +72,8 @@ export function QuickLaunch() {
         router.push("/plan");
         return;
       }
-      if (isQuickSheet(q)) {
-        openTodaySheet(q);
-        router.push("/day");
-      }
+      const to = logFromLink(q);
+      if (to) openLog(to.at);
     };
 
     const take = async () => {
@@ -86,7 +85,7 @@ export function QuickLaunch() {
         await addWater(todayIn(s.timezone || DEFAULT_TZ), 1);
         vibrate("done");
         toast("💧", t("quick.water"));
-        router.push("/day");
+        openLog("water");
       } else open(q);
     };
 

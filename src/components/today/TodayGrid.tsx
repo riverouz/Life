@@ -151,7 +151,7 @@ export function TodayGrid(p: {
 
       {/* Water: the glass is the picture, logged right here. */}
       {p.water && p.waterGoal > 0 ? (
-        <Card label={t("tg.water")} icon="drop" hue="var(--c-water)">
+        <Card label={t("tg.water")} icon="drop" hue="var(--c-water)" onTap={() => p.water!.onTap()}>
           <div className="tg-water">
             <svg viewBox="0 0 64 88" className="tg-glass" preserveAspectRatio="xMidYMid meet" aria-hidden style={{ "--v": String(Math.min(1, p.waterN / p.waterGoal)) } as CSSProperties}>
               <defs>
@@ -175,15 +175,6 @@ export function TodayGrid(p: {
               </p>
               <p className="tg-sub tabular">{t("tg.litres", { n: ((p.waterN * p.waterMl) / 1000).toFixed(1) })}</p>
             </div>
-          </div>
-          <div className="tg-steppers">
-            <button type="button" className="tg-step press" disabled={!p.water.counter?.canMinus} aria-label={p.water.counter?.minusLabel} onClick={() => p.water!.counter?.onMinus()}>
-              <Icon name="minus" className="size-5" />
-            </button>
-            <button type="button" className="tg-step tg-step-on press" aria-label={p.water.counter?.plusLabel} onClick={(e) => p.water!.onTap(e.currentTarget)}>
-              <Icon name="plus" className="size-5" />
-              <span>{t("tg.glass")}</span>
-            </button>
           </div>
         </Card>
       ) : (
@@ -214,7 +205,7 @@ export function TodayGrid(p: {
             </span>
             <bdi className="block truncate font-bold text-ink">{p.next.item.title}</bdi>
           </span>
-          {!p.next.item.counter && (
+          {p.next.item.kind === "task" && (
             <button type="button" className="tg-tick press" aria-label={p.next.item.title} onClick={(e) => p.next!.item.onTap(e.currentTarget)}>
               <Icon name="check" className="size-5" />
             </button>

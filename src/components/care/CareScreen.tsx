@@ -18,8 +18,7 @@ import { ShareCountdownCard } from "./ShareCountdown";
 import { ChecklistCard } from "./Checklist";
 import { Breathing } from "./Breathing";
 import { StretchCard, SupplementShelf, WindDownCard } from "./Cards";
-import { Craving } from "./Craving";
-import { FastingCard, FeastCard, MealsPerDayCard, IraqiDishes, PortionGuide } from "./Food";
+import { FastingCard, MealsPerDayCard, IraqiDishes, PortionGuide } from "./Food";
 import { GroomingCard, DanceCard, LetterCard, NervesCard, TimelineCard } from "./Wedding";
 import { SoundsCard } from "./Sounds";
 import { SuitCard } from "../weight/Suit";
@@ -60,8 +59,6 @@ export const CARDS: Record<Tab, PlanCard[]> = {
     { id: "fasting", emoji: "⏳", title: "fast.title", render: () => <FastingCard /> },
     { id: "portion", emoji: "🖐️", title: "portion.title", render: () => <PortionGuide /> },
     { id: "dishes", emoji: "📓", title: "dish.title", render: () => <IraqiDishes /> },
-    { id: "feast", emoji: "✨", title: "feast.title", render: ({ today }) => <FeastCard today={today} /> },
-    { id: "craving", emoji: "🍫", title: "crave.title", render: ({ today }) => <Craving today={today} /> },
   ],
   calm: [
     { id: "breathe", emoji: "🫧", title: "breathe.title", render: ({ today }) => <Breathing today={today} /> },

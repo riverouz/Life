@@ -3,9 +3,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { addStand, addWater, getSettings, logWaist, logWeight, deleteWaist, deleteWeight, setMood, setSleep, toggleHabit } from "@/lib/actions";
 import type { Drink } from "@/lib/care";
 import { nowMinIn, pastCutoff } from "@/lib/care";
-import { kgMilestone } from "@/lib/celebrate";
+import { celebrationFor, kgMilestone } from "@/lib/celebrate";
+import { chime } from "@/lib/chime";
 import { addDays, DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
-import { db, type Mood } from "@/lib/db";
+import { db, type Habit, type Mood } from "@/lib/db";
 import { slotAt } from "@/lib/duo/rules";
 import { putEntry, removeEntry, restoreEntry } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
@@ -13,6 +14,7 @@ import { useDayCheckin, useDoneDays, useEntries, useHabits, useImported, usePref
 import { displayName, MOOD_KEYS } from "@/lib/i18n";
 import { clock, closeLog, step, useLog, type LogAt, type LogOpen } from "@/lib/log";
 import { isDue, scheduleOf } from "@/lib/schedule";
+import { dayIsAway, habitStats } from "@/lib/streaks";
 import { toast } from "@/lib/toast";
 import { offerUndo, runUndo, undoNow, useUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
@@ -20,18 +22,28 @@ import { Icon, type IconName } from "../../Icon";
 import { Bean, type Face } from "../Bean";
 import { Over } from "../parts";
 import { useHour, useUs } from "../useUs";
+import { AskShare } from "./AskShare";
 import { Food } from "./Food";
 import { MoreSheet, type Rare } from "./More";
 import { Num } from "./Stepper";
 
 const MOODS: Face[] = ["cry", "sad", "calm", "happy", "love"];
-const RARE: Rare[] = ["measures", "workout", "stand", "energy", "journal", "drinks2", "craving", "feast", "photos"];
-const RARE_ICON: Record<Rare, IconName> = { measures: "ruler", workout: "dumbbell", stand: "stand", energy: "flame", journal: "book", drinks2: "box", craving: "cookie", feast: "fork", photos: "camera" };
+const RARE: Rare[] = ["measures", "workout", "journal", "drinks2", "craving", "feast", "photos"];
+const RARE_ICON: Record<Rare, IconName> = { measures: "ruler", workout: "dumbbell", journal: "book", drinks2: "box", craving: "cookie", feast: "fork", photos: "camera" };
 
 export function LogHost() {
   const open = useLog();
   const today = useToday();
   return open && today ? <Log key={open.n} open={open} today={today} /> : null;
+}
+
+let last: { key: string; id: number } | null = null;
+/** One press on Undo takes back a whole run of taps on the same thing, not just the last one. */
+function undoable(key: string, restore: () => Promise<unknown>) {
+  const now = undoNow();
+  if (now && last?.key === key && now.id === last.id) offerUndo("", now.undo);
+  else offerUndo("", async () => void (await restore()));
+  last = { key, id: undoNow()!.id };
 }
 
 /** Everything he or she notes down, on one screen: open, tap, close. */
@@ -51,10 +63,10 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
   const waists = useWaists();
   const stand = useStand(day);
   const drinks = useEntries("drink");
+  const energies = useEntries("energy");
   const lists = useHabits();
   const doneDays = useDoneDays();
   const undo = useUndo();
-  const last = useRef<{ key: string; id: number } | null>(null);
   const ready = !!settings && water !== undefined && !!checkin && !!weights && !!waists && !!lists && !!doneDays && !!drinks;
 
   // Opened from a number, a reminder or the widget: go to that item and light it for a moment.
@@ -63,15 +75,6 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
     if (!ready || !at) return;
     document.getElementById(`log-${at}`)?.scrollIntoView({ block: "center" });
   }, [ready, at]);
-
-  /** One press on Undo takes back a whole run of taps on the same thing, not just the last one. */
-  const undoable = (key: string, restore: () => Promise<unknown>) => {
-    if (last.current?.key === key && undoNow()?.id === last.current.id) {
-      const { undo: first } = undoNow()!;
-      offerUndo("", first);
-    } else offerUndo("", async () => void (await restore()));
-    last.current = { key, id: undoNow()!.id };
-  };
 
   // A new low or the goal gets its cheer once the number has settled, not on every tenth on the way.
   const cheer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -138,6 +141,18 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
       undoable(`waist ${day}`, () => (was == null ? deleteWaist(day) : logWaist(day, was)));
       void logWaist(day, next);
     };
+    const energy = energies?.find((e) => e.day === day);
+    const power = Math.min(5, Math.max(1, Number(energy?.data.level) || 3));
+    const putEnergy = (level: number) => {
+      const was = energy;
+      undoable(`energy ${day}`, () => (was ? putEntry({ id: was.id, kind: "energy", day, data: was.data }) : removeEntry(`energy-${day}`)));
+      void putEntry({ id: `energy-${day}`, kind: "energy", day, data: { level } });
+    };
+    const up = stand?.count ?? 0;
+    const putStand = (by: number) => {
+      undoable(`stand ${day}`, async () => addStand(day, up - ((await db.stands.get(day))?.count ?? 0)));
+      void addStand(day, by);
+    };
     const slept = checkin.sleep;
     const hours = slept ?? 7.5;
     const putSleep = (next: number) => {
@@ -147,7 +162,19 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
 
     const due = [...lists.habits, ...(settings.supplementsEnabled ? lists.supplements : [])].filter((h) => (h.startDay <= day && isDue(scheduleOf(h), day)) || doneDays.get(h.id)?.has(day));
     const isDone = (id: string) => doneDays.get(id)?.has(day) ?? false;
-    const rares = RARE.filter((r) => (r === "journal" ? settings.showNotes : r === "stand" ? settings.showStands : r === "photos" || r === "workout" || r === "craving" ? day === today : true));
+    const tick = async (h: Habit) => {
+      const done = await toggleHabit(h.id, day);
+      undoable(`tick ${h.id} ${day} ${done}`, () => toggleHabit(h.id, day));
+      if (!done || day !== today || h.kind !== "habit") return;
+      const mine = due.filter((x) => x.kind === "habit");
+      const all = mine.every((x) => x.id === h.id || isDone(x.id));
+      const days = new Set(doneDays.get(h.id)).add(day);
+      const streak = habitStats(days, h.startDay, today, scheduleOf(h), (d) => dayIsAway(d, settings.awayFrom, settings.awayUntil)).current;
+      const c = celebrationFor(h, streak, all, mine.length, lang);
+      if (c) toast(c.emoji, c.text);
+      if (all) chime();
+    };
+    const rares = RARE.filter((r) => (r === "journal" ? settings.showNotes : r === "photos" || r === "workout" || r === "craving" ? day === today : true));
 
     body = (
       <>
@@ -186,7 +213,7 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
               {due.map((h) => {
                 const done = isDone(h.id);
                 return (
-                  <button key={h.id} className="l-tick" role="checkbox" aria-checked={done} onClick={() => { vibrate(done ? "tick" : "done"); void toggleHabit(h.id, day); }}>
+                  <button key={h.id} className="l-tick" role="checkbox" aria-checked={done} onClick={() => { vibrate(done ? "tick" : "done"); void tick(h); }}>
                     <span className="u-grow">{displayName(h.name, lang)}</span>
                     <span className="u-tick" data-on={done} data-role={myRole}>{done && <Icon name="check" className="size-5" />}</span>
                   </button>
@@ -198,26 +225,27 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
 
         <section className="l-group">
           <h2 className="u-h2">{w("log.more")}</h2>
-          {settings.showWaist && (
-            <Num id="log-waist" wide lit={lit("waist")} icon="ruler" title={w("log.waist")} value={cm % 1 ? cm.toFixed(1) : String(cm)} unit={w("cm")} tone="u-mist" carried={!cmToday} onKeep={() => { vibrate("done"); putCm(cm); }}
-              onMinus={() => putCm(step(cm, 0.5, -1, 40, 200))} onPlus={() => putCm(step(cm, 0.5, 1, 40, 200))} />
-          )}
+          <div className="l-pair">
+            {settings.showWaist && (
+              <Num id="log-waist" wide lit={lit("waist")} icon="ruler" title={w("log.waist")} value={cm % 1 ? cm.toFixed(1) : String(cm)} unit={w("cm")} tone="u-mist" carried={!cmToday} onKeep={() => { vibrate("done"); putCm(cm); }}
+                onMinus={() => putCm(step(cm, 0.5, -1, 40, 200))} onPlus={() => putCm(step(cm, 0.5, 1, 40, 200))} />
+            )}
+            <Num id="log-energy" lit={lit("energy")} icon="flame" title={w("log.energy")} value={String(power)} unit="/ 5" tone="u-mist" carried={!energy} onKeep={() => { vibrate("done"); putEnergy(power); }}
+              onMinus={power > 1 ? () => putEnergy(power - 1) : null} onPlus={power < 5 ? () => putEnergy(power + 1) : null} />
+            {settings.showStands && <Num id="log-stand" lit={lit("stand")} icon="stand" title={w("log.stand")} value={String(up)} unit={`/ ${settings.standGoal || 8}`} tone="u-mist" onMinus={up ? () => putStand(-1) : null} onPlus={() => putStand(1)} />}
+          </div>
           <div className="l-more">
             {rares.map((r) => (
               <button key={r} onClick={() => { vibrate("tap"); setRare(r); }}><Icon name={RARE_ICON[r]} className="size-6" /><span className="u-grow">{w(r === "drinks2" ? "log.other" : `log.${r}`)}</span></button>
             ))}
           </div>
         </section>
-        <MoreSheet which={rare} close={() => setRare(null)} day={day} standing={stand?.count ?? 0} addStanding={(by) => {
-          const was = stand?.count ?? 0;
-          undoable(`stand ${day}`, async () => addStand(day, was - ((await db.stands.get(day))?.count ?? 0)));
-          void addStand(day, by);
-        }} />
       </>
     );
   }
 
   return (
+    <>
     <Over
       onClose={closeLog}
       title=""
@@ -229,11 +257,15 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
             <h1 className="u-h">{name}</h1>
             <button className="u-round" disabled={day === today} onClick={() => move(1)} aria-label={w("log.after")} style={day === today ? { opacity: 0.25 } : undefined}><Icon name="chevronRight" className="size-6" /></button>
           </div>
-          {undo ? <button className="u-round l-undo" aria-label={w("log.undo")} onClick={() => { vibrate("tap"); last.current = null; void runUndo(); }}><Icon name="undo" className="size-6" /></button> : <span />}
+          {undo ? <button className="u-round l-undo" aria-label={w("log.undo")} onClick={() => { vibrate("tap"); last = null; void runUndo(); }}><Icon name="undo" className="size-6" /></button> : <span />}
         </header>
       }
     >
+      {us.s.phase === "paired" && us.me && <AskShare us={us} />}
       <div className="l" aria-busy={!ready}>{body}</div>
     </Over>
+    {/* The older cards bring their own look, so they open beside the log and not inside its styles. */}
+    <MoreSheet which={rare} close={() => setRare(null)} day={day} />
+    </>
   );
 }

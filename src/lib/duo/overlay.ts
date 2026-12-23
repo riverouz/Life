@@ -3,7 +3,6 @@ import type { MealSlot } from "./types";
 
 /** The full-screen moments that open over any tab. One at a time. */
 export type Over =
-  | { k: "camera" }
   | { k: "plate"; day: string; slot: MealSlot; file?: Blob }
   | { k: "question"; day: string }
   | { k: "duel" }

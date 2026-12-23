@@ -16,7 +16,7 @@ export function Pan({ onClose, title, children }: { onClose: () => void; title?:
   useBackClose(true, onClose);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    box.current?.focus();
+    box.current?.focus({ preventScroll: true });
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", esc);
     return () => {

@@ -5,6 +5,8 @@ import { DIRTY_EVENT, updateSettings } from "@/lib/actions";
 import { show } from "@/lib/duo/overlay";
 import { shareNow } from "@/lib/duo/share";
 import { rpc } from "@/lib/duo/client";
+import { closeLog, openLog } from "@/lib/log";
+import { onPlatesOpen, sendPlates } from "@/lib/plates";
 import { photoData, refresh } from "@/lib/duo/store";
 import { nativePush } from "@/lib/duo/usePush";
 import { useSettings } from "@/lib/hooks";
@@ -37,6 +39,26 @@ export function DuoSync() {
       document.removeEventListener("visibilitychange", soon);
     };
   }, [paired, shared, duel]);
+
+  // Meal photos taken with no signal go under the lid as soon as there is one. When that fills the pair, both lids go up.
+  const today = us.today;
+  useEffect(() => {
+    if (!paired) return;
+    onPlatesOpen((o) => {
+      closeLog();
+      show({ k: "plate", ...o });
+    });
+    const send = () => document.visibilityState === "visible" && void sendPlates(today);
+    const id = setTimeout(send, 3000);
+    window.addEventListener("online", send);
+    document.addEventListener("visibilitychange", send);
+    return () => {
+      onPlatesOpen(null);
+      clearTimeout(id);
+      window.removeEventListener("online", send);
+      document.removeEventListener("visibilitychange", send);
+    };
+  }, [paired, today]);
 
   // One wedding date for both. Whoever changed it last wins, and a new pair starts from the first phone's.
   const local = useSettings()?.weddingDate;
@@ -96,7 +118,7 @@ export function DuoSync() {
       show(null);
       if (q.get("go") === "chat") router.push("/chat");
       else if (q.get("go") === "game") router.push(g ? `/play?g=${encodeURIComponent(g)}` : "/play");
-      else if (q.get("go") === "camera") show({ k: "camera" });
+      else if (q.get("go") === "camera") openLog("food");
       else if (r) show(r.kind === "meal" ? { k: "plate", day: r.day, slot: r.slot as "lunch" } : { k: "question", day: r.day });
       else router.push("/");
     }, 0);

@@ -1,13 +1,16 @@
 "use client";
 
 import { runUndo, useUndo } from "@/lib/undo";
+import { useLog } from "@/lib/log";
 import { useI18n } from "@/lib/useI18n";
 
 /** Sits under the toast. One tap puts the last log back. */
 export function UndoBar() {
   const { t } = useI18n();
   const item = useUndo();
-  if (!item) return null;
+  const log = useLog();
+  // The log has its own arrow for this, out of the way of the buttons.
+  if (!item || log) return null;
   return (
     <div className="pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center px-4 pt-safe">
       <div className="pointer-events-auto flex min-h-12 max-w-md items-center gap-3 rounded-2xl border border-line bg-card float-solid px-4 text-ink shadow-none">

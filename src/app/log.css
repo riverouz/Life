@@ -45,6 +45,7 @@ html[data-theme="dark"] .l-tile > .l-fill { background: #2f56a8; }
 /* Food: four plates in a row, the meal of the hour biggest. */
 .u .l-food { padding-bottom: 0.75rem; }
 .l-food > .l-name { justify-content: space-between; margin-bottom: -1.5rem; z-index: 1; pointer-events: none; } .l-food > .l-name button { pointer-events: auto; }
+.l-food:not(:has([data-now], .l-now)) > .l-name { margin-bottom: 0; }
 .l-plates { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.375rem; }
 .u .l-plate { display: grid; justify-items: center; gap: 0.375rem; flex: 1 1 0; min-width: 0; font-weight: 700; font-size: calc(0.9375rem * var(--zt)); line-height: 1.1; text-align: center; transition: transform 0.36s var(--u-spring); }
 .u .l-plate:active { transform: scale(0.94); transition-duration: 0.05s; }
@@ -68,7 +69,8 @@ html[dir="rtl"] .u .l-tick { padding: 0.375rem 1.125rem 0.375rem 0.625rem; }
 .l-tick .u-tick { background: var(--u-paper); }
 .l-tick .u-tick[data-on="true"] { background: var(--u-blue); } .l-tick .u-tick[data-on="true"][data-role="bride"] { background: var(--u-sun); }
 .u .l-tick[aria-checked="true"] > .u-grow { opacity: 0.5; }
-.l-group > .l-tile { margin-bottom: 0.5rem; }
+.l-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; margin-bottom: 0.75rem; }
+.l-pair > :is([data-wide], :only-child) { grid-column: 1 / -1; }
 .l-more { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem; }
 .u .l-more button { display: flex; align-items: center; gap: 0.625rem; min-height: 4rem; padding: 0.5rem 1rem; border-radius: 1.75rem; background: var(--u-mist); font-weight: 700; font-size: calc(1rem * var(--zb)); line-height: 1.15; text-align: start; transition: transform 0.36s var(--u-spring); }
 .u .l-more button:active { transform: scale(0.96); transition-duration: 0.05s; }

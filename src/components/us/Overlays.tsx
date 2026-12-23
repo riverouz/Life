@@ -4,18 +4,18 @@ import { addDays, formatDay } from "@/lib/dates";
 import { rpc } from "@/lib/duo/client";
 import { show, useOver } from "@/lib/duo/overlay";
 import { questionFor, questionText } from "@/lib/duo/questions";
-import { amount, duelScore, goalSum, partOf, revealState, slotAt } from "@/lib/duo/rules";
-import { peekDuo, post, refresh, upload } from "@/lib/duo/store";
-import { SHARE_KEYS, type MealSlot, type Metric, type Reveal, type ShareKey } from "@/lib/duo/types";
+import { amount, duelScore, goalSum, partOf, revealState } from "@/lib/duo/rules";
+import { refresh } from "@/lib/duo/store";
+import { keepMeal, seal as underLid } from "@/lib/plates";
+import type { MealSlot, Metric } from "@/lib/duo/types";
 import { vibrate } from "../ui";
 import { Icon } from "../Icon";
 import { Bean, Cloche } from "./Bean";
 import { Count, Over, Pan, Photo, PickPhoto } from "./parts";
 import { isStill } from "./pea/stage";
 import { GOALS, goalText } from "./goals";
-import { useHour, useUs, type Us } from "./useUs";
-
-const SLOTS: MealSlot[] = ["breakfast", "lunch", "dinner", "snack"];
+import { ShareList } from "./log/AskShare";
+import { useUs, type Us } from "./useUs";
 
 export function Overlays() {
   const over = useOver();
@@ -24,38 +24,12 @@ export function Overlays() {
   if (us.s.phase !== "paired") return null;
   const close = () => show(null);
   switch (over.k) {
-    case "camera": return <CameraPan us={us} close={close} />;
     case "plate": return <Plate key={over.day + over.slot} us={us} day={over.day} slot={over.slot} first={over.file} close={close} />;
     case "question": return <Ask us={us} day={over.day} close={close} />;
     case "duel": return <DuelOver us={us} close={close} />;
     case "goal": return <Goals us={us} close={close} />;
     case "share": return <Pan title={us.wt("me.sees")} onClose={close}><ShareList us={us} /></Pan>;
   }
-}
-
-/** The camera button: hide a plate, or send a photo straight away. */
-function CameraPan({ us, close }: { us: Us; close: () => void }) {
-  const { w, s, today } = us;
-  const hour = useHour();
-  const [picked, setPicked] = useState<MealSlot | null>(null);
-  const slot = picked ?? slotAt(hour ?? 12);
-  const opened = revealState(s.reveals.find((r) => r.kind === "meal" && r.day === today && r.slot === slot), s.me) === "open";
-  return (
-    <Pan title={w("plate.hide")} onClose={close}>
-      <div className="u-stack">
-        <div className="u-chips">
-          {SLOTS.map((x) => <button key={x} className="u-chip" aria-pressed={x === slot} onClick={() => setPicked(x)}>{w(`slot.${x}`)}</button>)}
-        </div>
-        <p className="u-quiet">{opened ? w("plate.open") : w("plate.empty")}</p>
-        {opened ? (
-          <button className="u-btn u-btn-sun" onClick={() => show({ k: "plate", day: today, slot })}>{w("q.open")}</button>
-        ) : (
-          <PickPhoto camera className="u-btn u-btn-sun" onPick={(file) => show({ k: "plate", day: today, slot, file })}><Icon name="camera" className="size-6" />{w("plate.shoot")}</PickPhoto>
-        )}
-        <PickPhoto className="u-btn u-btn-soft" onPick={(photo) => { void post({ kind: "photo", photo }); close(); }}><Icon name="send" className="size-6" />{w("chat.camera")}</PickPhoto>
-      </div>
-    </Pan>
-  );
 }
 
 /** Two halves: theirs on top under its lid, mine below. Both lids go up together. */
@@ -82,10 +56,10 @@ function Plate({ us, day, slot, first, close }: { us: Us; day: string; slot: Mea
     if (!file) return;
     setBusy(true);
     const ok = await tryIt(async () => {
-      const photo = await upload(file);
-      const now = await rpc<Reveal>("reveal_put", { p_kind: "meal", p_day: day, p_slot: slot, p_photo: photo });
+      const now = await underLid(day, slot, file);
+      // The same photo is the day's meal in the log.
+      await keepMeal(day, slot, file, false);
       if (now.opened_at) vibrate(24);
-      refresh(["reveals", "parts", "posts"], 0);
     });
     setBusy(false);
     if (ok) setFile(null);
@@ -389,34 +363,5 @@ function Goals({ us, close }: { us: Us; close: () => void }) {
         {done.map((g) => <div key={g.id} className="u-row"><Icon name="check" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{goalText(us, g.title)}</span><span className="u-quiet">{w("goal.done")}</span></div>)}
       </div>
     </Over>
-  );
-}
-
-/** One switch per number. Off is the start, and turning one off takes back the days already shown. */
-export function ShareList({ us }: { us: Us }) {
-  const { w, tryIt, me } = us;
-  const [mine, setMine] = useState<Partial<Record<ShareKey, true>>>(me?.share ?? {});
-  const flip = (k: ShareKey) => {
-    const next = { ...mine };
-    if (next[k]) delete next[k];
-    else next[k] = true;
-    setMine(next);
-    void tryIt(async () => {
-      await rpc("me_set", { p: { share: next } });
-      refresh(["members", "days"], 0);
-      const { shareNow } = await import("@/lib/duo/share");
-      await shareNow(true, next);
-    }).then((ok) => !ok && setMine(peekDuo().members.find((m) => m.user_id === me?.user_id)?.share ?? {}));
-  };
-  return (
-    <div>
-      <p className="u-quiet" style={{ marginBottom: 8 }}>{w("me.private")}</p>
-      {SHARE_KEYS.map((k) => (
-        <button key={k} role="switch" aria-checked={!!mine[k]} className="u-row" onClick={() => flip(k)}>
-          <span className="u-grow" style={{ fontWeight: 700, textTransform: "capitalize" }}>{w(`m.${k}`)}</span>
-          <span className="u-switch" data-on={!!mine[k]} />
-        </button>
-      ))}
-    </div>
   );
 }

@@ -7,7 +7,7 @@ import { liveQuery } from "dexie";
 import { listSets } from "./actions";
 import { readImported, watchDays, watchFat } from "./healthImport";
 import { DEFAULT_PREFS, normalizePrefs, type Prefs } from "./prefs";
-import { db, type Entry, type Habit, type MealQuality, type MealSlot, type Settings } from "./db";
+import { db, MEAL_SLOTS, type Entry, type Habit, type MealQuality, type MealSlot, type Settings } from "./db";
 import { DEFAULT_TZ, todayIn, type Day } from "./dates";
 
 function subscribeClock(cb: () => void) {
@@ -127,6 +127,18 @@ export function useCheckins() {
   }, []);
 }
 
+/** The meals of a day that are noted down: a photo is enough, and so is a mark. */
+export function useMealsLogged(day: Day | null): ReadonlySet<MealSlot> {
+  return (
+    useLiveQuery(async () => {
+      if (!day) return NO_MEALS;
+      const [marks, photos] = await Promise.all([db.meals.where("day").equals(day).toArray(), db.photos.where("day").equals(day).toArray()]);
+      return new Set(MEAL_SLOTS.filter((s) => marks.some((m) => m.slot === s && m.quality != null) || photos.some((p) => p.kind === "meal" && p.tag === s)));
+    }, [day]) ?? NO_MEALS
+  );
+}
+const NO_MEALS: ReadonlySet<MealSlot> = new Set();
+
 /** One day's check-ins, for the Today cards. */
 export function useDayCheckin(day: Day | null) {
   return useLiveQuery(async () => {
@@ -153,7 +165,7 @@ export function useDayFacts(days: Day[] | null) {
   return useLiveQuery(async () => {
     if (!key) return undefined;
     const list = key.split(",") as Day[];
-    const [water, stands, moods, sleep, notes, weights, meals, pages, skips] = await Promise.all([
+    const [water, stands, moods, sleep, notes, weights, meals, pages, skips, plates] = await Promise.all([
       db.water.bulkGet(list),
       db.stands.bulkGet(list),
       db.moods.bulkGet(list),
@@ -163,6 +175,7 @@ export function useDayFacts(days: Day[] | null) {
       db.meals.where("day").anyOf(list).toArray(),
       db.entries.bulkGet(list.map((d) => `journal|${d}`)),
       db.entries.bulkGet(list.map((d) => `meal-skip|${d}`)),
+      db.photos.where("day").anyOf(list).toArray(),
     ]);
     return new Map<Day, DayFacts>(
       list.map((d, i) => [
@@ -174,7 +187,7 @@ export function useDayFacts(days: Day[] | null) {
           sleep: sleep[i]?.hours != null,
           note: Boolean(notes[i]?.body) || Boolean(pages[i] && !pages[i]!.deleted && String(pages[i]!.data.text ?? "").trim()),
           weight: Boolean(weights[i] && !weights[i]!.deleted),
-          meals: meals.filter((m) => m.day === d && m.quality != null).length,
+          meals: MEAL_SLOTS.filter((x) => meals.some((m) => m.day === d && m.slot === x && m.quality != null) || plates.some((p) => p.day === d && p.kind === "meal" && p.tag === x)).length,
           mealsSkipped: skips[i] && !skips[i]!.deleted && Array.isArray(skips[i]!.data.slots) ? (skips[i]!.data.slots as unknown[]).length : 0,
         },
       ]),

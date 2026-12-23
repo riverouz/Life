@@ -29,7 +29,7 @@ export const useLog = (): LogOpen | null =>
 /** Names used by the widget, the reminders and older links. */
 const FROM_LINK: Record<string, LogAt | null> = { weight: "weight", mood: "mood", sleep: "sleep", meals: "food", note: "journal", water: "water", checkin: null, log: null };
 export function logFromLink(q: string): { at: LogAt | null } | null {
-  return q in FROM_LINK ? { at: FROM_LINK[q] } : null;
+  return Object.hasOwn(FROM_LINK, q) ? { at: FROM_LINK[q] } : null;
 }
 
 const round = (x: number, by: number) => Math.round(Math.round(x / by) * by * 100) / 100;

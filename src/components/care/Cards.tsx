@@ -4,10 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { addWater } from "@/lib/actions";
 import {
   caffeineMg,
-  DRINK_EMOJI,
-  DRINKS,
   nowMinIn,
-  pastCutoff,
   sleepScore,
   sleepWeek,
   STRETCHES,
@@ -218,41 +215,6 @@ export function DrinksCard({ today }: { today: Day }) {
   );
 }
 
-/** The tea and coffee buttons, for logging a cup. Lives in the meals sheet on Today. */
-export function DrinkButtons({ today }: { today: Day }) {
-  const { t } = useI18n();
-  const prefs = usePrefs();
-  const settings = useSettings();
-  const all = useEntries("drink");
-  const mine = (all ?? []).filter((e) => e.day === today);
-  const types = mine.map((e) => e.data.type as Drink);
-  const late = pastCutoff(prefs.caffeineCutoff, nowMinIn(settings?.timezone || DEFAULT_TZ));
-  const mg = caffeineMg(types);
-  const add = (type: Drink) => {
-    vibrate("tap");
-    void putEntry({ kind: "drink", day: today, data: { type } });
-  };
-  return (
-    <div>
-      <div className="grid grid-cols-4 gap-2">
-        {DRINKS.map((d) => (
-          <button key={d} onClick={() => add(d)} className="press flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl bg-warm-soft text-[0.8125rem] font-semibold text-warm">
-            <span className="text-2xl" aria-hidden>{DRINK_EMOJI[d]}</span>
-            {t(`drink.${d}` as Key)}
-          </button>
-        ))}
-      </div>
-      <p className="mt-2 text-sm text-ink-2">{types.length ? t("drink.count", { n: types.length, mg }) : t("drink.none")}</p>
-      {late && types.length > 0 && <p className="mt-1 text-sm font-semibold text-warm">{t("drink.late", { time: prefs.caffeineCutoff })}</p>}
-      {mine.length > 0 && (
-        <button onClick={() => void removeEntry(mine[0].id)} className="press mt-2 min-h-11 rounded-xl bg-sunken px-4 text-sm font-semibold text-ink-2">
-          {t("drink.undo")}
-        </button>
-      )}
-    </div>
-  );
-}
-
 // --- Stretch break -------------------------------------------------------------
 
 export function StretchCard({ today }: { today: Day }) {
@@ -362,37 +324,6 @@ export function MindCard({ today }: { today: Day }) {
         </div>
       )}
     </Card>
-  );
-}
-
-/** Today's energy, one tap. Lives in the mood sheet on Today. */
-export function EnergyPicker({ today }: { today: Day }) {
-  const { t } = useI18n();
-  const energy = useEntries("energy");
-  const level = (energy ?? []).find((e) => e.day === today)?.data.level;
-  return (
-    <div>
-      <p className="mb-2 text-[0.8125rem] font-semibold text-ink-3">{t("energy.title")}</p>
-      <div className="grid grid-cols-5 gap-1.5">
-        {ENERGY.map(({ v, e }) => {
-          const on = level === v;
-          return (
-            <button
-              key={v}
-              onClick={() => {
-                vibrate("tap");
-                void putEntry({ id: `energy-${today}`, kind: "energy", day: today, data: { level: v } });
-              }}
-              aria-pressed={on}
-              className={`press flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl text-[0.75rem] font-semibold ${on ? "bg-mind text-white on-fill" : "bg-mind-soft text-mind"}`}
-            >
-              <span className="text-2xl" aria-hidden>{e}</span>
-              {t(`energy.${v}` as Key)}
-            </button>
-          );
-        })}
-      </div>
-    </div>
   );
 }
 

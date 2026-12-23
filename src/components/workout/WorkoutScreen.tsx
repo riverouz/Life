@@ -19,8 +19,8 @@ import { SetSheet } from "./SetSheet";
 
 const DAY_LETTERS = { en: ["S", "S", "M", "T", "W", "T", "F"], ar: ["س", "ح", "ن", "ث", "ر", "خ", "ج"] }; // Sat-first
 
-/** The gym: this week, your machines and today's sets. On Plan it shows without its own header. */
-export function WorkoutScreen({ embedded = false }: { embedded?: boolean } = {}) {
+/** The gym. In the log it takes today's sets; on Plan it holds the week, the machines and past sessions, and enters nothing. */
+export function WorkoutScreen({ embedded = false, logging = false }: { embedded?: boolean; logging?: boolean } = {}) {
   const { lang, t } = useI18n();
   const today = useToday();
   const settings = useSettings();
@@ -69,9 +69,9 @@ export function WorkoutScreen({ embedded = false }: { embedded?: boolean } = {})
         chapterNo={3}
       />}
 
-      {settings && <PhaseCard left={daysBetween(today, settings.weddingDate)} ramadan={prefs.ramadan} />}
+      {!logging && settings && <PhaseCard left={daysBetween(today, settings.weddingDate)} ramadan={prefs.ramadan} />}
 
-      <Card>
+      {!logging && <Card>
         <CardTitle icon="🔥" tone="move">{t("work.week")}</CardTitle>
         <p className="text-[0.9375rem] text-ink-2">
           {plan.done === 0 ? t("work.zero") : plan.done >= plan.goal ? t("work.met") : t("work.left", { n: plan.goal - plan.done })}
@@ -119,9 +119,9 @@ export function WorkoutScreen({ embedded = false }: { embedded?: boolean } = {})
           </button>
         </div>
         )}
-      </Card>
+      </Card>}
 
-      {todaySets.length === 0 && previous && previousSets.length > 0 && (
+      {logging && todaySets.length === 0 && previous && previousSets.length > 0 && (
         <Card>
           <CardTitle icon="🔁" tone="move">{t("work.same")}</CardTitle>
           <p className="mb-3 text-[0.9375rem] text-ink-2">
@@ -186,7 +186,7 @@ export function WorkoutScreen({ embedded = false }: { embedded?: boolean } = {})
         ) : (
           <ul className="grid grid-cols-2 gap-2">
             {active.map((m) => (
-              <MachineTile key={m.id} machine={m} sets={sets} today={today} onOpen={() => setOpenId(m.id)} />
+              <MachineTile key={m.id} machine={m} sets={sets} today={today} onOpen={() => (logging ? setOpenId(m.id) : setMachineSheet({ mode: "edit", machine: m }))} />
             ))}
             <li>
               <button
@@ -200,7 +200,7 @@ export function WorkoutScreen({ embedded = false }: { embedded?: boolean } = {})
         )}
       </Card>
 
-      {recentDays.length > 0 && (
+      {!logging && recentDays.length > 0 && (
         <Card>
           <CardTitle icon="🗓️" tone="move">{t("work.recent")}</CardTitle>
           <ul className="session-list">

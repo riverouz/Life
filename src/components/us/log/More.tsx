@@ -10,35 +10,33 @@ import type { Key } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { vibrate } from "@/lib/haptics";
 import { Craving } from "../../care/Craving";
-import { EnergyPicker } from "../../care/Cards";
 import { FeastCard } from "../../care/Food";
-import { JournalSheet } from "../../today/TodaySheets";
+import { JournalSheet } from "../../care/JournalSheet";
 import { ProgressPhotos } from "../../weight/Photos";
 import { WorkoutScreen } from "../../workout/WorkoutScreen";
-import { Over, Pan } from "../parts";
+import { Sheet } from "../../ui";
+import { Pan } from "../parts";
 import { useUs } from "../useUs";
 import { Num } from "./Stepper";
 
 /** What is noted down now and then. Each opens from the foot of the log and nowhere else. */
-export type Rare = Extract<LogAt, "measures" | "workout" | "stand" | "energy" | "journal" | "craving" | "feast" | "photos"> | "drinks2";
+export type Rare = Extract<LogAt, "measures" | "workout" | "journal" | "craving" | "feast" | "photos"> | "drinks2";
 
-export function MoreSheet({ which, close, day, standing, addStanding }: { which: Rare | null; close: () => void; day: Day; standing: number; addStanding: (by: number) => void }) {
+export function MoreSheet({ which, close, day }: { which: Rare | null; close: () => void; day: Day }) {
   const { w } = useUs();
   const checkin = useDayCheckin(day);
   const note = useNotes()?.get(day) ?? "";
   if (!which) return null;
   if (which === "journal") return <JournalSheet open onClose={close} day={day} mood={checkin?.mood ?? null} note={note} />;
-  if (which === "workout") return <Over title={w("log.workout")} onClose={close}><div style={{ padding: "0.5rem 1rem 3rem" }}><WorkoutScreen embedded /></div></Over>;
+  const title = w(which === "drinks2" ? "log.other" : `log.${which}`);
+  if (which === "measures" || which === "drinks2") return <Pan title={title} onClose={close}>{which === "measures" ? <Tape day={day} /> : <OtherDrinks day={day} />}</Pan>;
   return (
-    <Pan title={w(which === "drinks2" ? "log.other" : `log.${which}`)} onClose={close}>
-      {which === "stand" && <Num icon="stand" title={w("log.stand")} value={String(standing)} tone="u-mist" wide onMinus={standing ? () => addStanding(-1) : null} onPlus={() => addStanding(1)} />}
-      {which === "energy" && <EnergyPicker today={day} />}
-      {which === "measures" && <Tape day={day} />}
-      {which === "drinks2" && <OtherDrinks day={day} />}
+    <Sheet open onClose={close} title={title}>
+      {which === "workout" && <WorkoutScreen embedded logging />}
       {which === "craving" && <Craving today={day} />}
       {which === "feast" && <FeastCard today={day} />}
       {which === "photos" && <ProgressPhotos today={day} mode="log" />}
-    </Pan>
+    </Sheet>
   );
 }
 

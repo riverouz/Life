@@ -246,7 +246,7 @@ export function TaskList({
     const isDone = item.done || item.flash;
     const tap = (el: HTMLElement) => {
       vibrate(item.done ? "tap" : "tick");
-      if (!item.done && !item.counter && (item.kind === "habit" || item.kind === "supp")) {
+      if (!item.done && item.kind === "task") {
         setHold((s) => new Set(s).add(item.key));
         timers.current.push(
           window.setTimeout(

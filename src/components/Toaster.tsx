@@ -21,7 +21,7 @@ export function Toaster() {
 
   // A film lower third: a dark bar with a gold edge slides in above the tabs.
   return (
-    <div aria-live="polite" className="above-dock pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4">
+    <div aria-live="polite" className="above-dock pointer-events-none fixed inset-x-0 z-[80] flex justify-center px-4">
       {shown && (
         <button key={shown.id} onClick={dismissToast} className={`lower-third pointer-events-auto text-start font-semibold ${leaving ? "lt-out" : "lt-in"}`}>
           <span className="lt-emoji text-2xl" aria-hidden>

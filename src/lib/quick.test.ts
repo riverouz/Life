@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cleanQuick, isQuickSheet, mergeQuick } from "./quick";
+import { logFromLink } from "./log";
+import { cleanQuick, mergeQuick } from "./quick";
 
 describe("quick logs from outside the app", () => {
   it("keeps only well-formed logs", () => {
@@ -31,8 +32,12 @@ describe("quick logs from outside the app", () => {
       { kind: "habit", day: "2026-12-19", habitId: "h1" },
     ]);
   });
-  it("knows which sheets can be opened from outside", () => {
-    expect(isQuickSheet("checkin")).toBe(true);
-    expect(isQuickSheet("settings")).toBe(false);
+  it("sends the widget, reminders and older links to their place in the log", () => {
+    expect(logFromLink("weight")).toEqual({ at: "weight" });
+    expect(logFromLink("meals")).toEqual({ at: "food" });
+    expect(logFromLink("note")).toEqual({ at: "journal" });
+    expect(logFromLink("checkin")).toEqual({ at: null });
+    expect(logFromLink("settings")).toBe(null);
+    expect(logFromLink("constructor")).toBe(null);
   });
 });

@@ -9,9 +9,10 @@ import type { DayData, ShareKey } from "./types";
 
 /** One day's numbers as this phone knows them. */
 export async function dayOf(day: string): Promise<DayData> {
-  const [watch, sleep, water, mood, weight, sets, habits, logs] = await Promise.all([
+  const [watch, sleep, water, mood, weight, sets, habits, logs, waist, stand, entries, settings] = await Promise.all([
     readImported(day).catch(() => null), db.sleep.get(day), db.water.get(day), db.moods.get(day), db.weights.get(day),
     db.sets.where("day").equals(day).count(), db.habits.toArray(), db.habitLogs.where("day").equals(day).toArray(),
+    db.waists.get(day), db.stands.get(day), db.entries.where("day").equals(day).toArray(), db.settings.get("me"),
   ]);
   const out: DayData = {};
   if (watch?.steps) out.steps = Math.round(watch.steps);
@@ -19,11 +20,29 @@ export async function dayOf(day: string): Promise<DayData> {
   if (water?.count) out.water = water.count;
   if (mood?.mood) out.mood = mood.mood;
   if (weight && !weight.deleted) out.weight = weight.weightKg;
+  if (waist && !waist.deleted) out.waist = waist.cm;
+  if (stand?.count) out.stand = stand.count;
+  const live = entries.filter((e) => !e.deleted);
+  const cups = live.filter((e) => e.kind === "drink").length;
+  if (cups) out.drinks = cups;
+  const energy = Number(live.find((e) => e.kind === "energy")?.data.level);
+  if (energy) out.energy = energy;
   if (sets) out.workout = true;
-  const due = habits.filter((h) => !h.archived && h.kind === "habit" && h.startDay <= day && isDue(scheduleOf(h), day));
+  const due = habits.filter((h) => !h.archived && (h.kind === "habit" || settings?.supplementsEnabled) && h.startDay <= day && isDue(scheduleOf(h), day));
   const done = new Set(logs.filter((l) => l.done).map((l) => l.habitId));
   if (due.length && done.size) out.habits = Math.round((100 * due.filter((h) => done.has(h.id)).length) / due.length);
   return out;
+}
+
+/** Sharing starts with the day this phone first had something to share. What came before stays here. */
+const SINCE = "life-share-since";
+function since(today: string): string {
+  try {
+    const from = localStorage.getItem(SINCE);
+    if (from) return from;
+    localStorage.setItem(SINCE, today);
+  } catch {}
+  return today;
 }
 
 const sent = new Map<string, string>();
@@ -37,11 +56,12 @@ export async function shareNow(force = false, share?: Partial<Record<ShareKey, t
   const today = todayIn(tz);
   if (!Object.keys(on).length && !duel) return;
   const from = duel && duel.starts > addDays(today, -8) ? duel.starts : addDays(today, -1);
+  const start = since(today);
   let changed = false;
   for (const day of dayRange(from > today ? today : from, today)) {
     const all = await dayOf(day);
     // The phone leaves out what isn't shared too, not only the server.
-    const data = Object.fromEntries(Object.entries(all).filter(([k]) => on[k as ShareKey] || duel?.metric === k));
+    const data = Object.fromEntries(Object.entries(all).filter(([k]) => (on[k as ShareKey] && day >= start) || duel?.metric === k));
     const key = JSON.stringify(data);
     if (!force && sent.get(day) === key) continue;
     await rpc("day_put", { p_day: day, p_data: data });

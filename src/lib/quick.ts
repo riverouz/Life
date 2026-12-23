@@ -5,23 +5,6 @@ import type { Day } from "./dates";
  * They wait in a small queue (the phone's own storage, or a tiny IndexedDB the service
  * worker can write to) and the app applies them the next time it's open.
  */
-export const OPEN_SHEET_KEY = "life-open-sheet";
-export const OPEN_SHEET_EVENT = "life:open-sheet";
-export type QuickSheet = "weight" | "mood" | "checkin" | "note" | "meals" | "sleep";
-const SHEETS: readonly string[] = ["weight", "mood", "checkin", "note", "meals", "sleep"];
-
-export function isQuickSheet(v: unknown): v is QuickSheet {
-  return typeof v === "string" && SHEETS.includes(v);
-}
-
-/** Ask Today to open a sheet: now if it's on screen, or as soon as it is. */
-export function openTodaySheet(which: QuickSheet) {
-  try {
-    sessionStorage.setItem(OPEN_SHEET_KEY, which);
-  } catch {}
-  window.dispatchEvent(new CustomEvent(OPEN_SHEET_EVENT, { detail: which }));
-}
-
 export type QuickLog = { kind: "water"; day: Day; n: number } | { kind: "habit"; day: Day; habitId: string };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
