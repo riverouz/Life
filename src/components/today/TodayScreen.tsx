@@ -592,7 +592,6 @@ export function TodayScreen() {
           today={today}
           left={daysBetween(today, settings.weddingDate)}
           wedding={settings.weddingDate}
-          falconName={prefs.falconName}
           line={needs.length ? needsLine : undefined}
         />
       </Safe>

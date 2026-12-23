@@ -21,7 +21,7 @@ import { CountUp } from "../../cinema/CountUp";
 import type { TodoItem } from "../TodoList";
 
 /** Avatar, greeting, date and the two round buttons. */
-export function TodayTop({ greeting, today, left, wedding, falconName, line }: { greeting: string; today: Day; left: number; wedding: Day; falconName?: string; line?: string }) {
+export function TodayTop({ greeting, today, left, wedding, line }: { greeting: string; today: Day; left: number; wedding: Day; line?: string }) {
   const { t, lang } = useI18n();
   const hijri = hijriShort(today, lang);
   return (
@@ -45,7 +45,7 @@ export function TodayTop({ greeting, today, left, wedding, falconName, line }: {
           onClick={async () => {
             vibrate("tap");
             const date = formatDay(wedding, { day: "numeric", month: "long", year: "numeric" });
-            const r = await shareCountdown(shareCardText(left, date, lang, falconName ?? ""));
+            const r = await shareCountdown(shareCardText(left, date, lang));
             if (r === "saved") toast("🖼️", t("share.saved"));
             else if (r === "failed") toast("⚠️", t("share.failed"));
           }}

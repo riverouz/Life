@@ -10,7 +10,7 @@ const NETWORK_TIMEOUT_MS = 3500;
 
 async function precache() {
   const cache = await caches.open(CACHE);
-  await cache.addAll(["/manifest.webmanifest", "/icons/icon-192.png", "/w.html"]);
+  await cache.addAll(["/manifest.webmanifest", "/icons/icon-192.png", "/icons/two.svg", "/w.html"]);
   await Promise.all(
     PAGES.map(async (path) => {
       const res = await fetch(path, { cache: "no-store" });

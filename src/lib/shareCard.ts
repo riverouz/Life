@@ -1,29 +1,26 @@
-// A countdown picture to send to family or post as a status: night sky, gold number,
-// the falcon. Drawn on a canvas so it works offline and needs no server.
+// A countdown picture to send to family or post as a status: the two of them on their hill
+// under the number. Drawn on a canvas so it works offline and needs no server.
 
 export interface ShareCardText {
   big: string;
   label: string;
   date: string;
-  line: string;
   rtl: boolean;
 }
 
 /** The words on the card, kept apart from the drawing so they can be tested. */
-export function shareCardText(left: number, date: string, lang: "en" | "ar", falcon: string): ShareCardText {
+export function shareCardText(left: number, date: string, lang: "en" | "ar"): ShareCardText {
   const ar = lang === "ar";
-  const name = falcon.trim() || (ar ? "بسبس" : "Bisbis");
   if (left > 1)
     return {
       big: String(left),
       label: ar ? (left >= 3 && left <= 10 ? "أيام حتى الزفاف" : "يومًا حتى الزفاف") : "days to the wedding",
       date,
-      line: ar ? `${name} يعدّ الأيام معي 🐱` : `${name} is counting with me 🐱`,
       rtl: ar,
     };
-  if (left === 1) return { big: ar ? "غدًا" : "Tomorrow", label: ar ? "الزفاف غدًا" : "is the wedding", date, line: "💍", rtl: ar };
-  if (left === 0) return { big: ar ? "اليوم" : "Today", label: ar ? "يوم الزفاف" : "is the wedding day", date, line: "💍", rtl: ar };
-  return { big: "💍", label: ar ? "متزوجان" : "Married", date, line: "", rtl: ar };
+  if (left === 1) return { big: ar ? "غدًا" : "Tomorrow", label: ar ? "الزفاف غدًا" : "is the wedding", date, rtl: ar };
+  if (left === 0) return { big: ar ? "اليوم" : "Today", label: ar ? "يوم الزفاف" : "is the wedding day", date, rtl: ar };
+  return { big: ar ? "متزوجان" : "Married", label: "", date, rtl: ar };
 }
 
 const W = 1080;
@@ -36,42 +33,24 @@ export async function drawShareCard(text: ShareCardText): Promise<Blob | null> {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   await document.fonts?.ready;
-  const family = fontFor(text.rtl);
-  paintSky(ctx, W, H);
+  const family = fontFor();
+  paintSky(ctx, 1130);
+  const two = await theTwo();
+  if (two) ctx.drawImage(two, W / 2 - 385, 725, 770, 525);
   ctx.textAlign = "center";
   ctx.direction = text.rtl ? "rtl" : "ltr";
-  ctx.font = `120px ${family}`;
-  ctx.fillText("🐱", W / 2, 260);
+  ctx.fillStyle = INK;
 
-  // The number, in gold.
   const isNum = /^\d+$/.test(text.big);
-  const size = isNum ? (text.big.length > 2 ? 330 : 400) : 170;
-  ctx.font = `800 ${size}px ${family}`;
-  const gold = ctx.createLinearGradient(0, H * 0.3, 0, H * 0.58);
-  gold.addColorStop(0, "#fff1c4");
-  gold.addColorStop(0.5, "#f3c25a");
-  gold.addColorStop(1, "#c98a1e");
-  ctx.fillStyle = gold;
-  ctx.shadowColor = "rgba(243,194,90,0.55)";
-  ctx.shadowBlur = 60;
-  ctx.fillText(text.big, W / 2, isNum ? H * 0.56 : H * 0.5);
-  ctx.shadowBlur = 0;
+  let size = isNum ? 380 : 190;
+  do ctx.font = `800 ${size}px ${family}`;
+  while (ctx.measureText(text.big).width > W - 160 && (size -= 8) > 60);
+  ctx.fillText(text.big, W / 2, isNum ? 440 : 380);
+  ctx.font = `800 68px ${family}`;
+  ctx.fillText(text.label, W / 2, 540);
+  ctx.font = `600 46px ${family}`;
+  ctx.fillText(text.date, W / 2, 620);
 
-  ctx.fillStyle = "#f8f4ea";
-  ctx.font = `700 64px ${family}`;
-  ctx.fillText(text.label, W / 2, H * 0.66);
-
-  ctx.fillStyle = "rgba(255,233,184,0.85)";
-  ctx.font = `500 44px ${family}`;
-  ctx.fillText(text.date, W / 2, H * 0.73);
-
-  if (text.line) {
-    ctx.fillStyle = "rgba(248,244,234,0.75)";
-    ctx.font = `600 42px ${family}`;
-    ctx.fillText(text.line, W / 2, H * 0.86);
-  }
-
-  frame(ctx, W, H);
   return new Promise((done) => canvas.toBlob((b) => done(b), "image/png"));
 }
 
@@ -117,45 +96,34 @@ export async function shareBlob(blob: Blob, name: string): Promise<ShareResult> 
   return "saved";
 }
 
-function fontFor(rtl: boolean): string {
-  return rtl ? '"Readex Pro Variable", "Plus Jakarta Sans Variable", sans-serif' : '"Plus Jakarta Sans Variable", "Readex Pro Variable", sans-serif';
+function fontFor(): string {
+  return '"Baloo Bhaijaan 2 Variable", sans-serif';
 }
 
-/** Night sky with a gold glow and stars, the same on every card. */
-function paintSky(ctx: CanvasRenderingContext2D, W: number, H: number) {
-  const sky = ctx.createLinearGradient(0, 0, W, H);
-  sky.addColorStop(0, "#2a1f63");
-  sky.addColorStop(0.55, "#0b0a1f");
-  sky.addColorStop(1, "#0e4f5c");
-  ctx.fillStyle = sky;
+const INK = "#1b2445";
+
+/** Daytime sky and two hills, as on the home screen. `ground` is where the front hill starts. */
+function paintSky(ctx: CanvasRenderingContext2D, ground: number) {
+  ctx.fillStyle = "#d8ecfb";
   ctx.fillRect(0, 0, W, H);
-
-  // A soft gold glow behind the number.
-  const glow = ctx.createRadialGradient(W / 2, H * 0.44, 20, W / 2, H * 0.44, 520);
-  glow.addColorStop(0, "rgba(243,194,90,0.28)");
-  glow.addColorStop(1, "rgba(243,194,90,0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, W, H);
-
-  // Stars, placed the same way every time.
-  let seed = 7;
-  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 90; i++) {
-    ctx.globalAlpha = 0.25 + rand() * 0.6;
-    ctx.fillStyle = "#fff8e6";
-    ctx.beginPath();
-    ctx.arc(rand() * W, rand() * H * 0.8, 1 + rand() * 2.4, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-}
-
-function frame(ctx: CanvasRenderingContext2D, W: number, H: number) {
-  ctx.strokeStyle = "rgba(255,227,155,0.35)";
-  ctx.lineWidth = 3;
+  ctx.fillStyle = "#ffe9a8";
   ctx.beginPath();
-  ctx.roundRect?.(40, 40, W - 80, H - 80, 48);
-  ctx.stroke();
+  ctx.arc(W - 190, 190, 84, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#bfe3c3";
+  ctx.fill(new Path2D(`M0 ${ground - 60}Q${W * 0.28} ${ground - 260} ${W * 0.56} ${ground - 130}T${W} ${ground - 200}V${H}H0Z`));
+  ctx.fillStyle = "#8fd0a0";
+  ctx.fill(new Path2D(`M0 ${ground + 40}Q${W * 0.32} ${ground - 70} ${W * 0.58} ${ground - 10}T${W} ${ground - 40}V${H}H0Z`));
+}
+
+/** The two of them, or nothing if the picture can't be read right now. */
+function theTwo(): Promise<HTMLImageElement | null> {
+  return new Promise((done) => {
+    const i = new Image();
+    i.onload = () => done(i);
+    i.onerror = () => done(null);
+    i.src = "/icons/two.svg";
+  });
 }
 
 export interface ReportCard {
@@ -174,44 +142,40 @@ export async function drawReportCard(r: ReportCard): Promise<Blob | null> {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   await document.fonts?.ready;
-  const family = fontFor(r.rtl);
-  paintSky(ctx, W, H);
+  const family = fontFor();
+  paintSky(ctx, 1240);
+  const two = await theTwo();
+  if (two) ctx.drawImage(two, W / 2 - 205, 52, 410, 280);
   ctx.direction = r.rtl ? "rtl" : "ltr";
   ctx.textAlign = "center";
-  ctx.font = `96px ${family}`;
-  ctx.fillText("🐱", W / 2, 210);
-  ctx.fillStyle = "#f3c25a";
-  ctx.font = `800 72px ${family}`;
-  ctx.fillText(r.title, W / 2, 320);
-  ctx.fillStyle = "rgba(255,233,184,0.85)";
-  ctx.font = `500 40px ${family}`;
-  ctx.fillText(r.sub, W / 2, 385);
+  ctx.fillStyle = INK;
+  ctx.font = `800 76px ${family}`;
+  ctx.fillText(r.title, W / 2, 415);
+  ctx.font = `600 40px ${family}`;
+  ctx.fillText(r.sub, W / 2, 475);
 
-  const top = 470;
-  const rowH = 118;
-  const left = 110;
-  const right = W - 110;
-  r.rows.forEach(([emoji, label, value], i) => {
+  const top = 572;
+  const rowH = Math.min(118, 620 / Math.max(1, r.rows.length));
+  r.rows.forEach(([, label, value], i) => {
     const y = top + i * rowH;
-    ctx.fillStyle = "rgba(255,255,255,0.06)";
+    ctx.fillStyle = "#ffffff";
     ctx.beginPath();
-    ctx.roundRect?.(80, y - 62, W - 160, 96, 28);
+    ctx.roundRect?.(80, y - 62, W - 160, rowH - 14, 40);
     ctx.fill();
+    const mid = y - 62 + (rowH - 14) / 2 + 15;
     ctx.textAlign = r.rtl ? "right" : "left";
-    ctx.fillStyle = "#f8f4ea";
+    ctx.fillStyle = INK;
     ctx.font = `600 42px ${family}`;
-    ctx.fillText(`${emoji}  ${label}`, r.rtl ? right : left, y);
+    ctx.fillText(label, r.rtl ? W - 124 : 124, mid);
     ctx.textAlign = r.rtl ? "left" : "right";
-    ctx.fillStyle = "#ffe39b";
-    ctx.font = `800 44px ${family}`;
-    ctx.fillText(value, r.rtl ? left : right, y);
+    ctx.font = `800 46px ${family}`;
+    ctx.fillText(value, r.rtl ? 124 : W - 124, mid);
   });
 
   ctx.textAlign = "center";
-  ctx.fillStyle = "rgba(248,244,234,0.75)";
-  ctx.font = `600 40px ${family}`;
-  ctx.fillText(r.line, W / 2, H - 120);
-  frame(ctx, W, H);
+  ctx.fillStyle = INK;
+  ctx.font = `700 42px ${family}`;
+  ctx.fillText(r.line, W / 2, H - 56);
   return new Promise((done) => canvas.toBlob((b) => done(b), "image/png"));
 }
 
