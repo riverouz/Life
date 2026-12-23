@@ -3,6 +3,8 @@ import { shuffled, sideOf, userOf, type MoveRow, type Setup, type Side } from ".
 /** Draw and guess: they take turns drawing, three pictures each. Found words score for both, because you win it together. */
 export const DRAW_ROUNDS = 6;
 export type Stroke = { c: number; w: number; p: number[] };
+/** The pens, by the number a stroke carries. */
+export const COLORS = ["#1b2445", "#ff5d4d", "#ffc531", "#3fae62", "#3f7bf6", "#c98b4b"];
 export type Draw = {
   round: number;
   drawer: Side;

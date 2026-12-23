@@ -6,7 +6,7 @@ import { COLS, dropRow, playFour, ROWS } from "@/lib/duo/games/four";
 import { playPairs } from "@/lib/duo/games/pairs";
 import { playTug, rope, TUG_MAX, TUG_SECONDS } from "@/lib/duo/games/tug";
 import { userOf, type MoveRow, type Setup, type Side } from "@/lib/duo/games/types";
-import { playDraw, playMeld, wordChoices, type Stroke } from "@/lib/duo/games/words";
+import { COLORS, playDraw, playMeld, wordChoices, type Stroke } from "@/lib/duo/games/words";
 import { rpc } from "@/lib/duo/client";
 import { onLive, refresh, sendLive } from "@/lib/duo/store";
 import type { Game, Role } from "@/lib/duo/types";
@@ -155,7 +155,6 @@ export function PairsBoard({ us, setup, moves, myTurn, play }: BoardProps) {
   );
 }
 
-const COLORS = ["#1b2445", "#ff5d4d", "#ffc531", "#3fae62", "#3f7bf6", "#c98b4b"];
 export function Strokes({ list }: { list: Stroke[] }) {
   return (
     <>

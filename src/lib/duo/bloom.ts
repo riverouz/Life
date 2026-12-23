@@ -2,7 +2,9 @@ import { addDays, DEFAULT_TZ, todayIn, type Day } from "../dates";
 import { db } from "../db";
 import { BEDTIME_HABIT, readImported, WAKE_HABIT, WALK_HABIT } from "../healthImport";
 import { rpc } from "./client";
+import { mealNameId } from "../meals";
 import { peekDuo, refresh } from "./store";
+import type { MealSlot } from "./types";
 
 const BY_HAND = new Set(["drink", "energy", "mealName", "mealSkip", "measure", "craving", "feast", "journal"]);
 /** Whether this person logged something that day. What the watch filled in by itself doesn't count. */
@@ -58,4 +60,35 @@ export async function tellBlooms(): Promise<void> {
   } finally {
     busy = false;
   }
+}
+
+const DISH = "life-duo-dish";
+/** The name I gave a meal goes with the plate I put in, as long as they may see my meals. They read it when they can see the photo. */
+export async function tellDishes(): Promise<void> {
+  const s = peekDuo();
+  if (s.phase !== "paired" || !s.members.find((m) => m.user_id === s.me)?.share.food) return;
+  const since = addDays(todayIn((await db.settings.get("me"))?.timezone ?? DEFAULT_TZ), -3);
+  let sent: Record<string, string> = {};
+  try {
+    sent = JSON.parse(localStorage.getItem(DISH) ?? "{}") as Record<string, string>;
+  } catch {}
+  let moved = false;
+  for (const r of s.reveals) {
+    if (r.kind !== "meal" || r.slot === "snack" || r.day < since) continue;
+    const part = s.parts.find((p) => p.reveal_id === r.id && p.user_id === s.me);
+    if (!part) continue;
+    const row = await db.entries.get(mealNameId(r.day, r.slot as Exclude<MealSlot, "snack">));
+    const name = row && !row.deleted ? String(row.data.name ?? "").trim().slice(0, 60) : "";
+    if (name === (sent[r.id] ?? part.body ?? "")) continue;
+    try {
+      await rpc("dish", { p_reveal: r.id, p_name: name || null });
+      sent = { ...Object.fromEntries(Object.entries(sent).slice(-20)), [r.id]: name };
+      moved = true;
+    } catch {
+      break; // No signal: the next entry says it.
+    }
+  }
+  if (!moved) return;
+  localStorage.setItem(DISH, JSON.stringify(sent));
+  refresh(["parts", "blooms"], 0);
 }

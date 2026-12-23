@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { addDays, dayRange } from "../dates";
-import { albumDays, drawingsFrom } from "./album";
-import { gardenOf, hillAt, recapWeek, spotFor, spots } from "./garden";
+import { albumDays, bestDays, drawingsFrom } from "./album";
+import { flowerAt, gardenOf as garden, hillAt, lookOf, recapWeek, spotFor, spots } from "./garden";
 import type { Part, Reveal } from "./types";
+
+const gardenOf = (days: readonly string[], wedding: string | null) => garden(days.map((day) => ({ day })), wedding);
 
 describe("the garden", () => {
   const first = "2026-12-24", wedding = "2027-04-01";
@@ -39,6 +41,19 @@ describe("the garden", () => {
   it("holds a short and a very long wait", () => {
     expect(gardenOf([first, addDays(first, 1)], addDays(first, 1))).toHaveLength(2);
     expect(spots(900)).toHaveLength(200);
+  });
+});
+
+describe("a flower's kind", () => {
+  it("shows what the day held, and an ordinary day keeps the flower it has always had", () => {
+    expect(lookOf("2026-12-30", "kebab").kind).toBe("kebab");
+    expect(lookOf("2026-12-30", "plain")).toEqual(lookOf("2026-12-30"));
+    expect(lookOf("2026-12-30", "something newer")).toEqual(lookOf("2026-12-30"));
+  });
+  it("is found by a tap on its head, and nothing is found between them", () => {
+    const list = garden([{ day: "2026-12-24" }, { day: "2027-01-20", kind: "game" }], "2027-04-01");
+    for (const f of list) expect(flowerAt(list, f.x + 3, f.y - 14)?.day).toBe(f.day);
+    expect(flowerAt(list, 195, 60)).toBeNull();
   });
 });
 
@@ -80,5 +95,16 @@ describe("the album", () => {
     ];
     const seals = [{ game_id: "g", round: 0, user_id: "a", body: "cat|قطة" }];
     expect(drawingsFrom(ink, seals).map((d) => [d.id, d.by])).toEqual([["g|0", "a"]]);
+  });
+  it("holds lines and chat photos under their own day, and keeps the best days on top", () => {
+    const chat = [{ id: "p", at: "2026-12-24T21:30:00Z", by: "a", path: "p.jpg" }];
+    const marks = [
+      { day: "2026-12-23", seat: 0 as const, line: "x", heart: true }, { day: "2026-12-23", seat: 1 as const, line: null, heart: true },
+      { day: "2026-12-26", seat: 1 as const, line: null, heart: true }, { day: "2026-12-27", seat: 1 as const, line: "y", heart: false },
+    ];
+    const days = albumDays([], [], [], "Asia/Baghdad", { chat, marks });
+    expect(days.map((d) => d.day)).toEqual(["2026-12-27", "2026-12-26", "2026-12-25", "2026-12-23"]);
+    expect(days[2].photos).toHaveLength(1); // half past midnight in Baghdad
+    expect(bestDays(days).map((d) => [d.day, d.hearts])).toEqual([["2026-12-23", 2], ["2026-12-26", 1]]);
   });
 });

@@ -53,9 +53,14 @@
 
 ## The album and the garden (Dec 23)
 - Garden: `lib/duo/garden.ts` works out one spot per day from the first flower to the wedding, so both phones draw the same one; `components/us/Garden.tsx` draws it in the scene, behind the characters. A flower is a day in `duo_blooms`, which either phone can read only once both have said "I logged" (`lib/duo/bloom.ts`, never what; what the watch filled in doesn't count).
-- Album: `lib/duo/album.ts` gathers opened plates, opened answers and drawings whose word is out, straight from what both may read. Nothing sealed, no journal, no body photos, no chat photos. Overlays `album` and `week` in `components/us/Album.tsx`, styles in `app/album.css`.
+- Album: `lib/duo/album.ts` gathers opened plates, opened answers and drawings whose word is out, straight from what both may read. Nothing sealed, no journal, no body photos. Chat photos only while both have said yes. Overlays `album` and `week` in `components/us/Album.tsx`, styles in `app/album.css`.
 - On Friday and Saturday the album's tile on home turns into the week for two. The one-person `WeekStory` then no longer opens by itself, it stays in Progress.
 - `store.ts` reads `duo_blooms`, so migration `20261223000030` has to be in place before this goes live.
+- A flower opens its day (`components/us/Day.tsx`, overlay `day`): a tap on the scene finds the nearest head (`flowerAt`), and one of the two characters always gets the tap first. A day without a flower shows a sprout and never says who didn't log.
+- Kinds of flowers come from the server (`duo_garden()`): kebab, same answer, a finished game, plates, in that order, and only from what is already open to both. Kebab goes by the dish's name; `tellDishes()` sends my name for my plate along with it, only while my meals are shared.
+- Lines and hearts are `duo_marks`, one row per seat and day. Chat photos are `duo_album` (who said yes) and `duo_album_out` (taken out; they stay in the chat).
+- The wedding book: `lib/duo/book.ts` lays out and draws A5 pages on a canvas, `lib/pdf.ts` writes the file by hand, `lib/saveFile.ts` hands it over. The Android app needs `LifeWidget.shareFile({name, mime, data, first, last})`, base64 in pieces; without it the book can be read in the app but not saved.
+- All of this needs migration `20261223000031` in place first: a missing table stops every refresh.
 
 ## Moving around, messages, updates (Dec 23)
 - Back: `lib/back.ts`. `useBackClose` registers every open screen; back closes the newest, then a main tab leads home, any other page to the one before it, and only home leaves Life. From build 16 the shell asks `window.__lifeBack()` (`MainActivity.java`) and the site tells it through the `LifeBack` plugin whether there's anything to do; the page history then holds pages only. A new overlay must use `Over`, `Pan`, `Sheet` or `useBackClose`; stages inside one pass `step`.
