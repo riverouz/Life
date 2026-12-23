@@ -51,6 +51,12 @@
 - Sharing: `SHARE_KEYS` and `dayOf` in `lib/duo/share.ts`, numbers only, from the day this phone first shared (`life-share-since`). `share.asked` means the person has answered `AskShare`. Journal text, body photos and earlier days never leave.
 - The database accepts only the switches named in `duo.me_set` (last changed in `20261223000010_duo_share_more.sql`), so a new one needs a migration too.
 
+## The album and the garden (Dec 23)
+- Garden: `lib/duo/garden.ts` works out one spot per day from the first flower to the wedding, so both phones draw the same one; `components/us/Garden.tsx` draws it in the scene, behind the characters. A flower is a day in `duo_blooms`, which either phone can read only once both have said "I logged" (`lib/duo/bloom.ts`, never what; what the watch filled in doesn't count).
+- Album: `lib/duo/album.ts` gathers opened plates, opened answers and drawings whose word is out, straight from what both may read. Nothing sealed, no journal, no body photos, no chat photos. Overlays `album` and `week` in `components/us/Album.tsx`, styles in `app/album.css`.
+- On Friday and Saturday the album's tile on home turns into the week for two. The one-person `WeekStory` then no longer opens by itself, it stays in Progress.
+- `store.ts` reads `duo_blooms`, so migration `20261223000030` has to be in place before this goes live.
+
 ## Left for later
 - Wedding prep checklist (user said later), prayer-time anchors (skipped on purpose).
 

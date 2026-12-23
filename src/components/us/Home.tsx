@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { daysBetween } from "@/lib/dates";
+import { countForm } from "@/lib/duo/copy";
 import { show } from "@/lib/duo/overlay";
 import { homeOrder, partOf24 } from "@/lib/duo/now";
 import { questionFor } from "@/lib/duo/questions";
@@ -11,8 +12,10 @@ import { useDayCheckin, useSettings } from "@/lib/hooks";
 import { toast } from "@/lib/toast";
 import { Icon } from "../Icon";
 import { AppUpdateCard } from "../today/AppUpdateCard";
+import { AlbumTile } from "./Album";
 import { Bean, Duo, isFace, type Face } from "./Bean";
 import { Both } from "./Both";
+import { ArchArt, Blooms, useGarden } from "./Garden";
 import { goalText } from "./goals";
 import { unread } from "./news";
 import { GameTile, PlateLead, PlateTile, QuestionLead, QuestionTile, SleepLead } from "./Now";
@@ -60,8 +63,9 @@ export function Home() {
         ) : null}
 
         {lead === "sleep" ? <SleepLead us={us} /> : lead === "question" && q ? <QuestionLead us={us} q={q} r={ask} /> : <PlateLead us={us} slot={slot} r={plate} />}
-        <div className="u-tiles n-rest">
+        <div className="u-tiles n-rest" data-odd={rest.length % 2 || undefined}>
           {rest.map((c) => c === "plate" ? <PlateTile key={c} us={us} slot={slot} r={plate} /> : c === "question" && q ? <QuestionTile key={c} us={us} q={q} r={ask} /> : c === "game" ? <GameTile key={c} us={us} /> : null)}
+          <AlbumTile us={us} />
         </div>
         {push.can && !push.on && (
           <button className="u-btn u-btn-soft" style={{ marginTop: 12 }} onClick={() => void push.ask().then((r) => r !== "settings" && toast("", w(r === "on" ? "me.pushOn" : "me.pushNo")))}><Icon name="bell" className="size-6" />{w("me.push")}</button>
@@ -110,7 +114,7 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
   const { s, w, theirRole, myRole, today, wedding, dir } = us;
   const left = wedding ? daysBetween(today, wedding) : null;
   const count = left === null ? null : Math.abs(left);
-  const label = left === null ? "" : left === 0 ? w("days.today") : left < 0 ? w("days.married") : left === 1 ? w("days.one") : left <= 10 ? w("days.few") : w("days.many");
+  const label = left === null ? "" : left === 0 ? w("days.today") : w(`${left < 0 ? "wed" : "days"}.${us.lang === "en" ? (count === 1 ? "one" : "many") : countForm(count ?? 0)}`);
   const part = partOf24(hour ?? 12);
   const late = hour !== null && (hour >= 22 || hour < 5);
   const last = [...s.posts].reverse().find((p) => p.author !== s.me && !p.gone_at && ["text", "photo", "sticker"].includes(p.kind));
@@ -123,6 +127,7 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
   const theirFace: Face = pull === null ? (fresh ? "happy" : s.here.on || !late ? "calm" : "sleep") : pull < -0.08 ? "laugh" : pull > 0.08 ? "grit" : "calm";
   const myFace: Face = pull === null ? "happy" : pull > 0.08 ? "laugh" : pull < -0.08 ? "grit" : "calm";
   const lastAt = s.posts.at(-1)?.created_at, today0 = new Date().toISOString().slice(0, 10);
+  const garden = useGarden(us);
   const quiet = hour !== null && !!lastAt && lastAt.slice(0, 10) !== today0;
 
   return (
@@ -131,11 +136,10 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
         <svg viewBox={VIEW} aria-hidden>
           <circle cx={X(ORB[part][0])} cy={ORB[part][1]} r={ORB[part][2]} fill="var(--u-orb)" />
           <path d="M0 330Q100 262 210 306T390 284V452H0Z" fill="var(--u-grass-2)" />
-          <g transform="translate(195 322)">
-            <path d="M-34 0V-44a34 34 0 0 1 68 0V0" fill="none" stroke="var(--u-cloud)" strokeWidth={9} />
-            <circle cx={-32} cy={-58} r={8} fill="#ff8a6b" /><circle cx={-16} cy={-75} r={9} fill="#ffd1c2" /><circle cx={6} cy={-79} r={9} fill="#ff8a6b" /><circle cx={26} cy={-66} r={8} fill="#ffd1c2" />
-          </g>
+          <ArchArt />
+          <Blooms part="arch" wedding={wedding} {...garden} />
           <path d="M0 380Q120 340 220 362T390 352V452H0Z" fill="var(--u-grass)" />
+          <Blooms part="grass" wedding={wedding} {...garden} />
         </svg>
         {/* What moves in the sky is its own layer, so the phone slides it and never redraws the hills. */}
         {[0, 1].map((k) => <svg key={k} viewBox={VIEW} aria-hidden className="u-sky-layer u-stars">{[[26, 128], [104, 206], [46, 218], [362, 150], [300, 236], [196, 196]].filter((_, i) => i % 2 === k).map(([x, y]) => <circle key={x} cx={x} cy={y} r={2.5} fill="var(--u-orb)" />)}</svg>)}

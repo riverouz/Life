@@ -1,0 +1,256 @@
+"use client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
+import { albumDays, olderAlbum, openAlbum, useMore, type AlbumDay, type Answer, type Drawing, type Meal } from "@/lib/duo/album";
+import { countForm } from "@/lib/duo/copy";
+import { recapWeek } from "@/lib/duo/garden";
+import { show } from "@/lib/duo/overlay";
+import { questionFor, questionText } from "@/lib/duo/questions";
+import type { Part, Role } from "@/lib/duo/types";
+import { useSettings } from "@/lib/hooks";
+import { Icon } from "../Icon";
+import { Bean } from "./Bean";
+import { DayFlower, Meadow } from "./Garden";
+import { Strokes } from "./games/boards";
+import { Count, Over, Photo } from "./parts";
+import type { Us } from "./useUs";
+
+/** Everything the two have opened so far, newest day first. */
+export function useAlbum(us: Us): AlbumDay[] {
+  const { s } = us;
+  const more = useMore();
+  const tz = useSettings()?.timezone ?? DEFAULT_TZ;
+  const couple = s.couple?.id;
+  const moved = s.seals.length + s.games.length;
+  useEffect(() => {
+    if (couple) void openAlbum();
+  }, [couple, moved]);
+  return useMemo(() => albumDays([...s.reveals, ...more.reveals], [...s.parts, ...more.parts], more.drawings, tz), [s.reveals, s.parts, more, tz]);
+}
+
+const theirsFirst = (us: Us, parts: Part[]) => [parts.find((p) => p.user_id !== us.s.me), parts.find((p) => p.user_id === us.s.me)] as const;
+const roleOf = (us: Us, user: string | undefined): Role => us.s.members.find((m) => m.user_id === user)?.role ?? us.theirRole;
+const wordOf = (us: Us, d: Drawing) => d.word.split("|")[us.lang === "ar" ? 1 : 0] ?? d.word;
+
+/** English only tells one from many. */
+const enForm = (n: number, lang: string) => (lang === "en" ? (n === 1 ? "one" : "many") : countForm(n));
+
+type Look = { k: "meal"; it: Meal } | { k: "draw"; it: Drawing };
+
+/** By day, like pages: the day's flower and date, then what the two made of it. */
+export function Album({ us, close }: { us: Us; close: () => void }) {
+  const { w, lang, today, s } = us;
+  const days = useAlbum(us);
+  const more = useMore();
+  const [look, setLook] = useState<Look | null>(null);
+  const foot = useRef<HTMLDivElement>(null);
+  const end = more.end && more.inkEnd;
+  useEffect(() => {
+    const el = foot.current;
+    if (!el || end || !more.ready) return;
+    const eye = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && void olderAlbum(), { rootMargin: "600px" });
+    eye.observe(el);
+    return () => eye.disconnect();
+  }, [end, more.ready, days.length]);
+  const n = s.blooms.length;
+  return (
+    <>
+      <Over title={w("album")} tone="u-skybg a-over" onClose={close}>
+        <div className="a-top">
+          {n > 0 && <p><Count className="u-big u-num" n={n} /><b className="u-h2">{w(`flower.${enForm(n, lang)}`)}</b></p>}
+          <span>{w("garden.rule")}</span>
+        </div>
+        <Meadow us={us} />
+        <div className="a-days">
+          {days.map((d) => (
+            <section key={d.day} className="a-day">
+              <h2>
+                {s.blooms.some((b) => b.day === d.day) ? <DayFlower day={d.day} size={38} /> : null}
+                <b className="u-h2">{d.day === today ? w("me.today") : formatDay(d.day, { weekday: "long" })}</b>
+                <span className="u-quiet">{formatDay(d.day, { day: "numeric", month: "long" })}</span>
+              </h2>
+              <Spread us={us} d={d} open={setLook} />
+            </section>
+          ))}
+          {!end && <div ref={foot} style={{ height: 1 }} />}
+        </div>
+      </Over>
+      {look && <Closer us={us} look={look} close={() => setLook(null)} />}
+    </>
+  );
+}
+
+function Spread({ us, d, open }: { us: Us; d: AlbumDay; open: (l: Look) => void }) {
+  const { w } = us;
+  const small = d.meals.length > 1 && d.meals.length % 2 === 0 ? d.meals.length : d.meals.length - 1;
+  return (
+    <div className="a-spread">
+      {d.meals.map((m, i) => (
+        <button key={m.id} className="a-plates" data-wide={i < d.meals.length - small || undefined} onClick={() => open({ k: "meal", it: m })} aria-label={w("post.reveal.meal", { slot: w(`slot.${m.slot}`) })}>
+          {theirsFirst(us, m.parts).map((p, k) => <Photo key={k} path={p?.photo} />)}
+          <em>{w(m.slot === "snack" ? "log.snack" : `slot.${m.slot}`)}</em>
+        </button>
+      ))}
+      {d.answer && <Said us={us} a={d.answer} />}
+      {d.drawings.map((x, i) => (
+        <button key={x.id} className="a-draw" data-wide={(d.drawings.length % 2 === 1 && i === 0) || undefined} onClick={() => open({ k: "draw", it: x })}>
+          <svg viewBox="0 0 1000 1000" aria-hidden><Strokes list={x.strokes} /></svg>
+          <span><Bean role={roleOf(us, x.by)} face="happy" size={40} bust className="a-by" /><b>{wordOf(us, x)}</b></span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** What each of them said, with the question over it. */
+function Said({ us, a, big }: { us: Us; a: Answer; big?: boolean }) {
+  const { s, lang, w } = us;
+  const q = questionFor(s.couple?.id ?? "", a.day);
+  const [theirs, mine] = theirsFirst(us, a.parts);
+  const seated = (seat: string | null | undefined) => s.members.find((m) => String(m.seat) === seat);
+  const same = q.kind === "who" && !!mine?.body && mine.body === theirs?.body;
+  return (
+    <div className="a-said u-coral" data-big={big || undefined}>
+      <p className="u-h2">{questionText(q, lang)}</p>
+      <div data-who={q.kind === "who" || undefined}>
+        {[theirs, mine].map((p, i) => {
+          if (!p) return null;
+          const role = roleOf(us, p.user_id);
+          const picked = q.kind === "who" ? seated(p.body) : undefined;
+          return (
+            <span key={i} className={`a-bub a-${role}`} data-me={i === 1 || undefined}>
+              {picked ? <><Bean role={picked.role} face={same ? "laugh" : "calm"} size={46} bust /><b>{picked.name}</b></> : p.body}
+            </span>
+          );
+        })}
+      </div>
+      {same && big && <b className="a-same">{w("q.same")}</b>}
+    </div>
+  );
+}
+
+/** One thing from the album over the whole screen. */
+function Closer({ us, look, close }: { us: Us; look: Look; close: () => void }) {
+  const { w, theirRole, myRole } = us;
+  if (look.k === "draw") {
+    const by = roleOf(us, look.it.by);
+    return (
+      <Over title={wordOf(us, look.it)} tone={by === "bride" ? "u-sun" : "u-blue"} onClose={close}>
+        <div className="a-one">
+          <Bean role={by} face="laugh" size={120} bust touch />
+          <svg viewBox="0 0 1000 1000" className="u-canvas" role="img" aria-label={wordOf(us, look.it)}><Strokes list={look.it.strokes} /></svg>
+        </div>
+      </Over>
+    );
+  }
+  const two = theirsFirst(us, look.it.parts);
+  return (
+    <Over title={w(`slot.${look.it.slot}`)} tone={theirRole === "bride" ? "u-sun" : "u-blue"} onClose={close}>
+      {([theirRole, myRole] as const).map((role, i) => (
+        <div key={role} className={`u-half ${role === "bride" ? "u-sun" : "u-blue"}`}>
+          <div className="u-peek"><Bean role={role} face={i ? "love" : "laugh"} size={84} bust touch /><div className="u-frame"><Photo path={two[i]?.photo} alt={i ? w("you") : us.name} /></div></div>
+        </div>
+      ))}
+    </Over>
+  );
+}
+
+// ------------------------------------------------------------------ the week for two
+type Page = "photos" | "said" | "draw" | "garden";
+/** What the week holds, and the pages that have something on them. */
+export function weekOf(us: Us, days: AlbumDay[]): { list: Day[]; photos: string[]; said: Answer | null; same: number; asked: number; drawing: Drawing | null; blooms: Day[]; pages: Page[] } | null {
+  const list = recapWeek(us.today);
+  if (!list) return null;
+  const mine = days.filter((d) => d.day >= list[0] && d.day <= list[6]);
+  // One from each day before a second from any, so the page shows the whole week.
+  const pairs = mine.map((d) => d.meals.map((m) => theirsFirst(us, m.parts).flatMap((p) => (p?.photo ? [p.photo] : []))));
+  const photos: string[] = [];
+  for (let round = 0; round < 4; round++) for (const d of pairs) photos.push(...(d[round] ?? []));
+  const answers = mine.flatMap((d) => (d.answer ? [d.answer] : []));
+  const isSame = (a: Answer) => a.parts.length === 2 && a.parts[0].body?.trim() === a.parts[1].body?.trim();
+  const own = answers.filter((a) => questionFor(us.s.couple?.id ?? "", a.day).kind === "say");
+  const said = own.sort((a, b) => len(b) - len(a))[0] ?? answers.find(isSame) ?? answers[0] ?? null;
+  const drawing = mine.flatMap((d) => d.drawings).sort((a, b) => ink(b) - ink(a))[0] ?? null;
+  const blooms = us.s.blooms.map((b) => b.day).filter((d) => d >= list[0] && d <= list[6]);
+  const pages: Page[] = [...(photos.length ? ["photos" as const] : []), ...(said ? ["said" as const] : []), ...(drawing ? ["draw" as const] : []), ...(blooms.length ? ["garden" as const] : [])];
+  if (pages.length < 2) return null;
+  return { list, photos, said, same: answers.filter(isSame).length, asked: answers.length, drawing, blooms, pages };
+}
+const len = (a: Answer) => a.parts.reduce((n, p) => n + (p.body?.length ?? 0), 0);
+const ink = (d: Drawing) => d.strokes.reduce((n, s) => n + s.p.length, 0);
+
+export function Week({ us, close }: { us: Us; close: () => void }) {
+  const { w, lang, theirRole, myRole } = us;
+  const days = useAlbum(us);
+  const week = weekOf(us, days);
+  const [at, setAt] = useState(0);
+  const top = useRef<HTMLDivElement>(null);
+  if (!week) return null;
+  const page = week.pages[Math.min(at, week.pages.length - 1)];
+  const last = at >= week.pages.length - 1;
+  const go = (n: number) => {
+    setAt(n);
+    top.current?.closest(".u-over")?.scrollTo(0, 0);
+  };
+  const tone = { photos: "u-sun", said: "u-coral", draw: "u-blue", garden: "u-skybg" }[page];
+  const range = `${formatDay(week.list[0], { day: "numeric", month: week.list[0].slice(5, 7) === week.list[6].slice(5, 7) ? undefined : "long" })} ${lang === "ar" ? "إلى" : "to"} ${formatDay(week.list[6], { day: "numeric", month: "long" })}`;
+  return (
+    <Over title={w("week")} tone={`${tone} a-weekover`} onClose={() => (at ? go(at - 1) : close())}>
+      <div ref={top} className="a-dots" aria-label={`${at + 1} / ${week.pages.length}`}>{week.pages.map((p, i) => <i key={p} data-on={i <= at || undefined} />)}</div>
+      <div key={page} className="a-page">
+        {page === "photos" && (
+          <>
+            <div className="a-fan" data-n={Math.min(6, week.photos.length)}>{week.photos.slice(0, 6).map((p) => <span key={p}><Photo path={p} /></span>)}</div>
+            <div className="a-say"><h2 className="u-big">{week.photos.length} <small>{w(`dish.${enForm(week.photos.length, lang)}`)}</small></h2><p>{range}</p></div>
+          </>
+        )}
+        {page === "said" && week.said && (
+          <>
+            <Said us={us} a={week.said} big />
+            {week.asked > 1 && week.same > 0 && <p className="a-score">{w("week.same", { n: week.same, of: week.asked })}</p>}
+          </>
+        )}
+        {page === "draw" && week.drawing && (
+          <div className="a-one">
+            <Bean role={roleOf(us, week.drawing.by)} face="cool" size={120} bust touch />
+            <svg viewBox="0 0 1000 1000" className="u-canvas" role="img" aria-label={wordOf(us, week.drawing)}><Strokes list={week.drawing.strokes} /></svg>
+            <h2 className="u-h">{wordOf(us, week.drawing)}</h2>
+          </div>
+        )}
+        {page === "garden" && (
+          <div className="a-row">
+            <div style={{ display: "flex", justifyContent: "center", gap: 6 }}><Bean role={theirRole} face="love" look={3} size={128} touch /><Bean role={myRole} face="love" look={-3} size={128} touch /></div>
+            <h2 className="u-big">{week.blooms.length} <small>{w(`flower.${enForm(week.blooms.length, lang)}`)}</small></h2>
+            <ol>
+              {week.list.map((d) => (
+                <li key={d} data-on={week.blooms.includes(d) || undefined}><span>{week.blooms.includes(d) && <DayFlower day={d} size={38} />}</span>{formatDay(d, { weekday: "narrow" })}</li>
+              ))}
+            </ol>
+          </div>
+        )}
+      </div>
+      <div className="u-foot">
+        <button className="u-btn" onClick={() => (last ? show({ k: "album" }) : go(at + 1))}>{last ? w("album") : w("pair.next")}</button>
+      </div>
+    </Over>
+  );
+}
+
+// ------------------------------------------------------------------ the way in, on home
+/** One wide tile under the others: the album, and on Friday and Saturday the week for two in its place. */
+export function AlbumTile({ us }: { us: Us }) {
+  const { w } = us;
+  const days = useAlbum(us);
+  const week = weekOf(us, days);
+  const pics = days.flatMap((d) => d.meals.flatMap((m) => theirsFirst(us, m.parts).flatMap((p) => (p?.photo ? [p.photo] : [])))).slice(0, 3);
+  const pic = days.flatMap((d) => d.drawings)[0];
+  if (!days.length && !us.s.blooms.length) return null;
+  return (
+    <button className={`u-tile a-tile ${week ? "u-sun" : "u-mist"}`} onClick={() => show({ k: week ? "week" : "album" })}>
+      <span className="u-grow"><h2 className="u-h2">{w(week ? "week" : "album")}</h2></span>
+      <span className="a-stack" aria-hidden>
+        {pics.length ? pics.map((p) => <span key={p}><Photo path={p} /></span>) : pic ? <span><svg viewBox="0 0 1000 1000"><Strokes list={pic.strokes} /></svg></span> : <Icon name="heart" className="size-8" />}
+      </span>
+    </button>
+  );
+}

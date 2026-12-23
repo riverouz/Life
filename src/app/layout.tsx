@@ -24,6 +24,7 @@ import "./clean.css";
 import "@fontsource-variable/baloo-bhaijaan-2";
 import "./us.css";
 import "./log.css";
+import "./album.css";
 import "./screens.css";
 import "./motion.css";
 

@@ -29,6 +29,8 @@ export type Duel = { id: string; starts: string; metric: Metric; stake: string; 
 export type DuelDay = { duel_id: string; user_id: string; day: string; value: number };
 export type Goal = { id: string; title: string; unit: string | null; target: number; created_by: string | null; created_at: string; done_at: string | null; gone_at: string | null };
 export type GoalAdd = { id: string; goal_id: string; user_id: string; amount: number; at: string };
+/** A day on which both logged something. It says that, and nothing about what. */
+export type Bloom = { day: string };
 export type DayRow = { user_id: string; day: string; data: DayData; updated_at: string };
 export type GameKind = "four" | "dots" | "pairs" | "draw" | "meld" | "tug";
 export type Game = { id: string; kind: GameKind; seed: number; first: string; moves: number; over_at: string | null; winner: string | null; created_at: string; moved_at: string };
@@ -47,8 +49,9 @@ export type Tables = {
   goals: Goal[];
   adds: GoalAdd[];
   days: DayRow[];
+  blooms: Bloom[];
   games: Game[];
   moves: Move[];
   seals: Seal[];
 };
-export const EMPTY: Tables = { couple: null, members: [], posts: [], reacts: [], reveals: [], parts: [], duels: [], duelDays: [], goals: [], adds: [], days: [], games: [], moves: [], seals: [] };
+export const EMPTY: Tables = { couple: null, members: [], posts: [], reacts: [], reveals: [], parts: [], duels: [], duelDays: [], goals: [], adds: [], days: [], blooms: [], games: [], moves: [], seals: [] };

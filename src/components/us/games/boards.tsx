@@ -156,7 +156,7 @@ export function PairsBoard({ us, setup, moves, myTurn, play }: BoardProps) {
 }
 
 const COLORS = ["#1b2445", "#ff5d4d", "#ffc531", "#3fae62", "#3f7bf6", "#c98b4b"];
-function Strokes({ list }: { list: Stroke[] }) {
+export function Strokes({ list }: { list: Stroke[] }) {
   return (
     <>
       {list.map((s, i) => {

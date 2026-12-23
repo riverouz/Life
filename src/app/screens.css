@@ -67,7 +67,8 @@ html[data-theme="light"] .u-scene[data-part="night"] .u-stars { opacity: 1; }
 .n-tile > small { font-size: calc(1rem * var(--zt)); }
 .n-tile[data-news] > small { font-weight: 800; }
 .n-tile > .n-q { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; margin-bottom: auto; padding-block: 0.125rem; }
-.n-rest > .n-tile:nth-child(odd):last-child { grid-column: 1 / -1; min-height: 6rem; }
+html[lang="ar"] .n-tile > .n-q { line-height: 1.42; }
+.n-rest[data-odd] > .n-tile:nth-child(odd):not(:has(~ .n-tile)) { grid-column: 1 / -1; min-height: 6rem; }
 .n-duo { display: flex; }
 .n-duo > * { width: 3.75rem; height: 3.75rem; object-fit: cover; border-radius: 50%; border: 4px solid var(--u-sun-soft); background: var(--u-mist); }
 .n-duo > * + * { margin-inline-start: -1rem; }
