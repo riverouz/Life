@@ -9,6 +9,7 @@ import { db, logKey } from "@/lib/db";
 import { vibrate } from "@/lib/haptics";
 import { logFromLink, openLog } from "@/lib/log";
 import { cleanQuick, mergeQuick, takeSwQueue, type QuickLog } from "@/lib/quick";
+import { listen } from "@/lib/shell";
 import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
 import { setSegment } from "./Segments";
@@ -116,11 +117,10 @@ export function QuickLaunch() {
     navigator.serviceWorker?.addEventListener("message", onSw);
     let sub: { remove(): void } | undefined;
     if (p) {
-      void p
-        .addListener("quick", () => {
-          void take();
-          void drain();
-        })
+      void listen(p, "quick", () => {
+        void take();
+        void drain();
+      })
         .then((s) => {
           if (gone) s.remove();
           else sub = s;

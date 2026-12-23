@@ -94,6 +94,10 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Build 16: voice messages. Android asks the first time one is recorded, not before. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <!-- Build 15: messages from Google's push service. -->
     <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE" />
     <!-- Build 12: reminders that come with Life closed, and set again after a restart. -->

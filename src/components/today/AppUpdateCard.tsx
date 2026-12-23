@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { APK_INFO_PATH, APK_PATH, installedAndroid, servedVersion, UPDATER_FROM, updateReady } from "@/lib/appUpdate";
 import { vibrate } from "@/lib/haptics";
+import { listen } from "@/lib/shell";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle } from "../ui";
 
@@ -51,7 +52,7 @@ export function AppUpdateCard() {
     vibrate("tap");
     setPhase("loading");
     setPct(0);
-    const sub = await u.addListener("progress", (p) => setPct(p.pct)).catch(() => null);
+    const sub = await listen<{ pct: number }>(u, "progress", (p) => setPct(p.pct)).catch(() => null);
     try {
       const r = await u.install({ url: new URL(APK_PATH, window.location.origin).href });
       setPhase(r.state === "permission" ? "permission" : r.state === "not_newer" ? "notYet" : "installer");

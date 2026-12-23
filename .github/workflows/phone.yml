@@ -53,9 +53,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: "35", part: "back en,back:,place" }
+          - { api: "35", part: "back en,back:,place,shell,mic" }
           - { api: "35", part: "back ar,open" }
           - { api: "35", part: "ask,push,offline,update" }
+          - { api: "36", part: "back ar,back:,mic" }
     env:
       API: ${{ matrix.api }}
       ONLY: ${{ matrix.part }}
