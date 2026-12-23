@@ -125,10 +125,14 @@ final class UsPicture {
 
     /** Whether there's more room across than down by enough to put things side by side. */
     private boolean wide() { return w > h * 1.45f; }
+    private boolean small() { return w < 220 * u; }
 
     private void together() {
-        float size = Math.min(h * (wide() ? 0.74f : 0.46f), w * 0.3f * 1.6f) / 150f;
-        float mid = wide() ? x(w * 0.7f) : w / 2;
+        // They stand clear of the camera button: beside it on a wide widget, before it on a small square one.
+        float from = wide() ? w * 0.43f : 8 * u;
+        float to = w - (s.camera && (wide() || small()) ? 58 : 8) * u;
+        float size = Math.min(h * (wide() ? 0.74f : 0.46f) / 150f, (to - from) / 200f);
+        float mid = x((from + to) / 2);
         float ground = h - Math.max(6 * u, h * 0.05f);
         float gap = 50 * size;
         Bean.draw(c, s.partnerBride, s.night ? "calm" : "happy", mid - (s.rtl ? -gap : gap), ground, size, s.rtl, 3);
@@ -154,14 +158,15 @@ final class UsPicture {
     }
 
     private void words() {
-        float size = Math.min(h * 0.62f, w * 0.3f * 1.55f) / 150f;
+        float size = Math.min(h * (small() ? 0.4f : 0.62f), w * (wide() ? 0.22f : 0.3f) * 1.55f) / 150f;
         float bean = 100 * size;
         float ground = h - Math.max(5 * u, h * 0.045f);
         float left = 12 * u + bean * 0.5f;
         Bean.draw(c, s.partnerBride, "happy", x(left), ground, size, s.rtl, 3);
 
         // The bubble fills what's left: beside the head when there's width, above it when there isn't.
-        float top = (s.days != null ? 44 : 12) * u;
+        // A low widget keeps the days in the camera's column, a small one beside the feet, so the words get the room.
+        float top = (s.days != null && !tight() ? 44 : 10) * u;
         float start;
         float bottom;
         if (wide()) {
@@ -171,8 +176,7 @@ final class UsPicture {
             start = 12 * u;
             bottom = ground - 150 * size - 4 * u;
         }
-        if (h < 100 * u) top = 10 * u;
-        float end = 12 * u + (s.camera && wide() ? 52 * u : 0) + (h < 100 * u && s.days != null ? 0 : 0);
+        float end = 12 * u + (wide() && (s.camera || (tight() && s.days != null)) ? 50 * u : 0);
         RectF box = s.rtl ? new RectF(end, top, w - start, bottom) : new RectF(start, top, w - end, bottom);
         if (box.height() < 30 * u) box.top = Math.max(8 * u, box.bottom - 30 * u);
         int paper = s.night ? 0xFF141B36 : WHITE;
@@ -208,9 +212,11 @@ final class UsPicture {
         c.restore();
     }
 
+    private boolean tight() { return small() || (wide() && h < 190 * u); }
+
     private void sticker() {
-        float size = Math.min(h * 0.82f, w * 0.72f * 1.5f) / 156f;
-        Bean.draw(c, s.partnerBride, s.face, w / 2, h - Math.max(6 * u, h * 0.05f), size, false, 0);
+        float size = Math.min(h * (small() ? 0.76f : 0.82f), w * (small() ? 0.62f : 0.72f) * 1.5f) / 156f;
+        Bean.draw(c, s.partnerBride, s.face, small() && s.camera ? x(w * 0.41f) : w / 2, h - Math.max(6 * u, h * 0.05f), size, false, 0);
     }
 
     private void photo() {
@@ -224,8 +230,9 @@ final class UsPicture {
         // The sender looks in from the bottom edge.
         float size = Math.min(h * 0.62f, 110 * u) / 150f;
         Bean.draw(c, s.partnerBride, "happy", x(14 * u + 48 * size), h + 52 * size, size, s.rtl, 3);
-        if (!s.text.trim().isEmpty() && h > 110 * u) {
-            StaticLayout t = fit(s.text.trim(), w - 14 * u - 100 * size - (s.camera ? 66 : 14) * u - 24 * u, 40 * u, 15 * u, false, Bean.INK, 2);
+        float line = w - 14 * u - 100 * size - (s.camera ? 66 : 14) * u - 24 * u;
+        if (!s.text.trim().isEmpty() && h > 110 * u && line > 60 * u) {
+            StaticLayout t = fit(s.text.trim(), line, 40 * u, 15 * u, false, Bean.INK, 2);
             float tw = 0;
             for (int i = 0; i < t.getLineCount(); i++) tw = Math.max(tw, t.getLineWidth(i));
             tw = Math.min(tw + 24 * u, t.getWidth() + 24 * u);
@@ -247,9 +254,16 @@ final class UsPicture {
         TextPaint p = type(true, 15 * u, "photo".equals(s.kind) ? Bean.INK : ink());
         String label = TextUtils.isEmpty(s.daysLabel) ? "" : s.daysLabel;
         String t = s.days + " " + label;
-        if (p.measureText(t) + 48 * u > w) t = String.valueOf(s.days);
-        float tw = p.measureText(t) + 22 * u;
-        RectF box = s.rtl ? new RectF(10 * u, 10 * u, 10 * u + tw, 38 * u) : new RectF(w - 10 * u - tw, 10 * u, w - 10 * u, 38 * u);
+        boolean words = "text".equals(s.kind);
+        if (small() || (words && tight())) t = String.valueOf(s.days);
+        float tw = Math.max(p.measureText(t) + 22 * u, 42 * u);
+        float inset = 10 * u;
+        float top = 10 * u;
+        if (words && small()) {
+            inset = (s.camera ? 58 : 10) * u;
+            top = h - 10 * u - 35 * u;
+        }
+        RectF box = s.rtl ? new RectF(inset, top, inset + tw, top + 28 * u) : new RectF(w - inset - tw, top, w - inset, top + 28 * u);
         c.drawRoundRect(box, 14 * u, 14 * u, Bean.paint("photo".equals(s.kind) ? WHITE : s.night ? 0xFF3D4B90 : WHITE));
         StaticLayout one = StaticLayout.Builder.obtain(t, 0, t.length(), p, (int) Math.ceil(tw)).setAlignment(Layout.Alignment.ALIGN_CENTER)
             .setTextDirection(s.rtl ? TextDirectionHeuristics.RTL : TextDirectionHeuristics.LTR).setIncludePad(false).setMaxLines(1).build();
@@ -287,7 +301,7 @@ final class UsPicture {
         for (float at = size; ; at *= 0.92f) {
             boolean least = at < 12.5f * u;
             StaticLayout l = StaticLayout.Builder.obtain(t, 0, t.length(), type(heavy, at, color), room)
-                .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR).setIncludePad(false).setLineSpacing(0, 0.92f)
+                .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR).setIncludePad(false).setLineSpacing(0, 0.8f)
                 .setEllipsize(TextUtils.TruncateAt.END).setMaxLines(least ? Math.max(1, Math.min(lines, (int) (height / (at * 1.3f)))) : lines).build();
             boolean cut = l.getLineCount() > 0 && l.getEllipsisCount(l.getLineCount() - 1) > 0;
             if (least || (!cut && l.getHeight() <= height)) return l;
