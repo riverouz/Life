@@ -26,6 +26,7 @@ import "./us.css";
 import "./log.css";
 import "./album.css";
 import "./screens.css";
+import "./rooms.css";
 import "./motion.css";
 
 const FIRST_PAINT_CSS = 'html{background:#ffffff;color:#1b2445}html[data-theme="dark"]{background:#141b36;color:#f2f5ff}';

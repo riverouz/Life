@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { addHabit, HABIT_SUGGESTIONS, moveHabit, SUPP_SUGGESTIONS, updateHabit, updateSettings } from "@/lib/actions";
 import type { Habit, HabitKind } from "@/lib/db";
 import { vibrate } from "@/lib/haptics";
@@ -10,30 +10,27 @@ import type { Prefs } from "@/lib/prefs";
 import { suggestedLitres, unitsFor } from "@/lib/waterGoal";
 import { formatSchedule, scheduleOf } from "@/lib/schedule";
 import { DEFAULT_TZ } from "@/lib/dates";
-import { applyLocale, displayName, setFem } from "@/lib/i18n";
-import { onPeasMove, peasMove, setPeasMove } from "@/lib/peas";
-import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
+import { displayName } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { Icon } from "../Icon";
-import { Card, CardTitle, PageHeader, Skeleton } from "../ui";
+import { Card, CardTitle, Skeleton } from "../ui";
 import { AccountSection } from "./AccountSection";
 import { BackupSection } from "./BackupSection";
 import { WatchSection } from "./WatchSection";
 import { HabitSheet, type HabitSheetState } from "./HabitSheet";
-import { ModesCard } from "./ModesCard";
-import { ReminderRows } from "../care/RemindersCard";
-import { Segments, useSegDir, useSegment } from "../Segments";
-import { normalizeNum } from "@/lib/num";
+import { Alerts } from "./Alerts";
+import { You } from "./You";
+import { Row, Segmented, Stepper, NumberField, Toggle } from "./fields";
+import { PageTop, Tabs } from "../us/me/Page";
+import { useSegment } from "../Segments";
 
 const SET_TABS = ["you", "alerts", "data"] as const;
 
 export function SettingsScreen() {
   const { lang, t } = useI18n();
   const settings = useSettings();
-  const prefs = usePrefs();
   const lists = useHabits({ includeArchived: true });
   const [tab, setTab] = useSegment("settings", "you", SET_TABS);
-  const segDir = useSegDir(tab, SET_TABS);
 
   if (!settings || !lists) {
     return (
@@ -47,129 +44,14 @@ export function SettingsScreen() {
   const all = [...lists.habits, ...lists.supplements];
 
   return (
-    <div className="stage space-y-4">
-      <PageHeader title={t("set.title")} noGear scene="settings" chapterNo={6} />
-      <Segments
-        value={tab}
-        onChange={setTab}
-        items={[
-          { id: "you", emoji: "🪪", label: t("setTab.you") },
-          { id: "alerts", emoji: "🔔", label: t("setTab.alerts") },
-          { id: "data", emoji: "☁️", label: t("setTab.data") },
-        ]}
-      />
-      <div key={tab} className="stage seg-panel space-y-4" data-dir={segDir}>
+    <div className="stage space-y-4 p-page">
+      <PageTop title={t("set.title")} />
+      <Tabs value={tab} onChange={setTab} items={SET_TABS.map((id) => ({ id, label: t(`setTab.${id}`) }))} />
+      <div key={tab} className="stage space-y-4">
         {tab === "you" && (
-          <>
-            <ModesCard />
-          <Card>
-            <CardTitle>{t("set.goals")}</CardTitle>
-            <Row label={t("set.wedding")}>
-              <input
-                type="date"
-                value={settings.weddingDate}
-                onChange={(e) => e.target.value && updateSettings({ weddingDate: e.target.value })}
-                className="min-h-12 rounded-xl border border-line bg-sunken px-3"
-              />
-            </Row>
-            <Row label={t("set.startW")}>
-              <NumberField value={settings.startWeightKg} suffix={t("unit.kg")} min={20} max={400} step={0.1} onSave={(v) => v != null && updateSettings({ startWeightKg: v })} />
-            </Row>
-            <Row label={t("set.goalW")}>
-              <NumberField
-                value={settings.goalWeightKg}
-                suffix={t("unit.kg")}
-                min={20}
-                max={400}
-                step={0.1}
-                placeholder={t("set.optional")}
-                onSave={(v) => updateSettings({ goalWeightKg: v })}
-              />
-            </Row>
-            <Row label={t("waist.show")}>
-              <Toggle label={t("waist.show")} checked={settings.showWaist !== false} onChange={(v) => updateSettings({ showWaist: v })} />
-            </Row>
-            <Row label={t("set.height")}>
-              <NumberField value={settings.heightCm} suffix={t("unit.cm")} min={100} max={250} step={1} onSave={(v) => v != null && updateSettings({ heightCm: v })} />
-            </Row>
-          </Card>
-          <Card>
-            <CardTitle>{t("set.lang")}</CardTitle>
-            <div className="grid grid-cols-2 gap-2">
-              {(["en", "ar"] as const).map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  aria-pressed={lang === code}
-                  onClick={() => {
-                    applyLocale(code);
-                    void updateSettings({ language: code });
-                  }}
-                  className={`press min-h-14 rounded-2xl text-lg font-bold ${lang === code ? "bg-accent text-accent-ink" : "bg-sunken"}`}
-                >
-                  {code === "en" ? "English" : "العربية"}
-                </button>
-              ))}
-            </div>
-          </Card>
-          <Card>
-            <CardTitle>{t("wel.who")}</CardTitle>
-            <div className="grid grid-cols-2 gap-2">
-              {(["groom", "bride"] as const).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  aria-pressed={prefs.role === r}
-                  onClick={() => {
-                    setFem(r === "bride");
-                    void updatePrefs({ role: r });
-                  }}
-                  className={`press min-h-14 rounded-2xl text-lg font-bold ${prefs.role === r ? "bg-accent text-accent-ink" : "bg-sunken"}`}
-                >
-                  {t(r === "bride" ? "wel.bride" : "wel.groom")}
-                </button>
-              ))}
-            </div>
-          </Card>
-          <Card>
-            <CardTitle>{t("set.look")}</CardTitle>
-            <ThemePicker />
-            <PeasSwitch />
-          </Card>
-          </>
+          <You />
         )}
-        {tab === "alerts" && (
-          <>
-          <Card>
-            <CardTitle
-              right={
-                <Toggle
-                  label={t("set.reminders")}
-                  checked={settings.remindersEnabled}
-                  onChange={(v) => updateSettings({ remindersEnabled: v })}
-                />
-              }
-            >
-              {t("set.reminders")}
-            </CardTitle>
-            <p className="mb-3 text-sm text-ink-2">{t("set.remindBody")}</p>
-            {settings.remindersEnabled && <ReminderPermission />}
-            <Row label={t("set.stand")}>
-              <Segmented
-                value={String(settings.standEveryMin === 45 || settings.standEveryMin === 60 || settings.standEveryMin === 90 ? settings.standEveryMin : 0)}
-                options={[
-                  { value: "0", label: t("set.off") },
-                  { value: "45", label: "45m" },
-                  { value: "60", label: "60m" },
-                  { value: "90", label: "90m" },
-                ]}
-                onChange={(v) => updateSettings({ standEveryMin: Number(v) })}
-              />
-            </Row>
-            <ReminderRows />
-          </Card>
-          </>
-        )}
+        {tab === "alerts" && <Alerts />}
         {tab === "data" && (
           <>
           <WatchSection tz={settings.timezone || DEFAULT_TZ} />
@@ -398,22 +280,6 @@ function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
   );
 }
 
-function ReminderPermission() {
-  const { t } = useI18n();
-  const [perm, setPerm] = useState<NotificationPermission | "unsupported">(() => (typeof Notification === "undefined" ? "unsupported" : Notification.permission));
-  if (perm === "unsupported") return <p className="text-sm text-ink-2">{t("perm.none")}</p>;
-  if (perm === "granted") return <p className="text-sm text-ink-2">{t("perm.ok")}</p>;
-  if (perm === "denied") return <p className="text-sm text-ink-2">{t("perm.blocked")}</p>;
-  return (
-    <button
-      onClick={() => void Notification.requestPermission().then(setPerm)}
-      className="min-h-12 rounded-2xl bg-accent px-5 font-semibold text-accent-ink"
-    >
-      {t("perm.allow")}
-    </button>
-  );
-}
-
 /** Wake, workout and bed times: Today's timeline is laid out around them. */
 function MyDayCard() {
   const { t } = useI18n();
@@ -437,165 +303,6 @@ function MyDayCard() {
         ))}
       </div>
     </section>
-  );
-}
-
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex min-h-14 items-center justify-between gap-3 border-b border-line py-1 last:border-0">
-      <span className="font-medium">{label}</span>
-      {children}
-    </div>
-  );
-}
-
-function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onChange(!checked)}
-      className={`press relative h-8 w-14 rounded-full ${checked ? "bg-accent" : "bg-line"}`}
-    >
-      <span className={`knob absolute top-1 start-1 size-6 rounded-full bg-white shadow ${checked ? "knob-on" : ""}`} />
-    </button>
-  );
-}
-
-function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
-  return (
-    <div className="flex rounded-xl bg-sunken p-1" role="radiogroup">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          role="radio"
-          aria-checked={value === o.value}
-          onClick={() => onChange(o.value)}
-          className={`press min-h-10 rounded-lg px-3 text-sm font-semibold ${value === o.value ? "bg-card text-ink shadow-sm" : "text-ink-2"}`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Stepper({ value, min, max, onChange, suffix }: { value: number; min: number; max: number; onChange: (v: number) => void; suffix?: string }) {
-  const { t } = useI18n();
-  return (
-    <div className="flex items-center gap-2">
-      <button onClick={() => onChange(Math.max(min, value - 1))} aria-label={t("a11y.less")} className="press grid size-11 place-items-center rounded-xl bg-sunken">
-        <Icon name="minus" />
-      </button>
-      <span className="tabular min-w-6 text-center text-lg font-bold">{value}</span>
-      <button onClick={() => onChange(Math.min(max, value + 1))} aria-label={t("a11y.more")} className="press grid size-11 place-items-center rounded-xl bg-sunken">
-        <Icon name="plus" />
-      </button>
-      {suffix && <span className="tabular text-sm text-ink-2">{suffix}</span>}
-    </div>
-  );
-}
-
-/** Edits locally, saves on blur/enter. Empty saves null when a placeholder is given. */
-function NumberField(props: {
-  value: number | null;
-  suffix: string;
-  min: number;
-  max: number;
-  step: number;
-  placeholder?: string;
-  onSave: (v: number | null) => void;
-}) {
-  return <NumberInput key={String(props.value)} {...props} />;
-}
-
-function NumberInput({
-  value,
-  suffix,
-  min,
-  max,
-  step,
-  placeholder,
-  onSave,
-}: {
-  value: number | null;
-  suffix: string;
-  min: number;
-  max: number;
-  step: number;
-  placeholder?: string;
-  onSave: (v: number | null) => void;
-}) {
-  const [text, setText] = useState(value == null ? "" : String(value));
-  const commit = () => {
-    const t = normalizeNum(text);
-    if (t === "" && placeholder) return onSave(null);
-    const n = Number(t);
-    if (Number.isFinite(n) && n >= min && n <= max) onSave(Number((Math.round(n / step) * step).toFixed(2)));
-    else setText(value == null ? "" : String(value));
-  };
-  return (
-    <label className="flex items-center gap-2">
-      <input
-        inputMode="decimal"
-        value={text}
-        placeholder={placeholder}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-        className="tabular min-h-12 w-24 rounded-xl border border-line bg-sunken px-3 text-right"
-      />
-      <span className="w-6 text-sm text-ink-2">{suffix}</span>
-    </label>
-  );
-}
-
-const noop = () => () => {};
-
-/** The two characters keep moving on a phone with its animations off; this is what makes them still. */
-function PeasSwitch() {
-  const { t } = useI18n();
-  const on = useSyncExternalStore(onPeasMove, peasMove, () => true);
-  return (
-    <div className="mt-3 flex min-h-14 items-center justify-between gap-3">
-      <span className="min-w-0">
-        <span className="block font-medium">{t("set.peas")}</span>
-        <span className="block text-sm text-ink-2">{t("set.peasHint")}</span>
-      </span>
-      <span className="shrink-0"><Toggle label={t("set.peas")} checked={on} onChange={setPeasMove} /></span>
-    </div>
-  );
-}
-
-function ThemePicker() {
-  const { t } = useI18n();
-  const initial = useSyncExternalStore(noop, getThemePref, () => "system" as ThemePref);
-  const [pref, setPref] = useState<ThemePref | null>(null);
-  const value = pref ?? initial;
-  return (
-    <div className="grid gap-2">
-      {(
-        [
-          { value: "system", label: t("set.auto") },
-          { value: "light", label: t("set.light") },
-          { value: "dark", label: t("set.dark") },
-        ] as const
-      ).map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          aria-pressed={value === o.value}
-          onClick={() => {
-            setPref(o.value);
-            setThemePref(o.value);
-          }}
-          className={`press min-h-14 rounded-2xl text-[1rem] font-bold ${value === o.value ? "bg-accent text-accent-ink" : "bg-sunken"}`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
   );
 }
 

@@ -66,7 +66,7 @@ import { PlateauNote } from "./PlateauNote";
 import { eveningSteps, isEvening, windingDown, type EveningInput } from "@/lib/evening";
 import { nextUp, periodOf, timeOf, type DayClock } from "@/lib/timeline";
 import { clockNow, TaskList, TodayTop, type TimelineNote } from "./clean/TodayCards";
-import { ModeChips } from "../settings/ModesCard";
+import { ModeChips } from "../settings/ModeChips";
 import { NewYearCard } from "./NewYearCard";
 import { WeddingDayCard } from "./WeddingDay";
 import { DayDoneBurst, DayDoneWatch, SaqrWatch } from "./DayDone";

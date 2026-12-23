@@ -1,0 +1,130 @@
+"use client";
+import { useState } from "react";
+import { useDraft } from "@/lib/drafts";
+import { rpc } from "@/lib/duo/client";
+import { ROAD, walked } from "@/lib/duo/road";
+import { goalSum } from "@/lib/duo/rules";
+import { later, refresh } from "@/lib/duo/store";
+import type { Goal } from "@/lib/duo/types";
+import { vibrate } from "../ui";
+import { Icon, type IconName } from "../Icon";
+import { Bean } from "./Bean";
+import { GOALS, goalText } from "./goals";
+import { Count, Over } from "./parts";
+import type { Us } from "./useUs";
+
+const ART: Record<(typeof GOALS)[number]["title"], { icon: IconName; tone: string }> = {
+  "goal.walk": { icon: "steps", tone: "u-skybg" }, "goal.cook": { icon: "fork", tone: "u-coral" }, "goal.read": { icon: "book", tone: "u-sun" }, "goal.train": { icon: "dumbbell", tone: "u-blue" },
+};
+
+/** One goal at a time, as a road the two of them walk together, with the arch at the end of it. */
+export function Goals({ us, close }: { us: Us; close: () => void }) {
+  const { s, w } = us;
+  const all = [...s.goals.filter((g) => !g.done_at), ...s.goals.filter((g) => g.done_at)];
+  const [picked, setPicked] = useState<string | null>(null);
+  const [adding, setAdding] = useState(!all.length);
+  const g = all.find((x) => x.id === picked) ?? all[0];
+  if (adding || !g) return <NewGoal us={us} close={() => (all.length ? setAdding(false) : close())} then={() => { setPicked(null); setAdding(false); }} />;
+  return (
+    <Over title={w("goals")} tone="u-skybg" onClose={close} right={<button className="u-round u-paperchip" aria-label={w("goal.new")} onClick={() => setAdding(true)}><Icon name="plus" className="size-6" /></button>}>
+      {all.length > 1 && (
+        <div className="u p-tabs no-scrollbar g-goals" role="tablist">
+          {all.map((x) => <button key={x.id} role="tab" aria-selected={x.id === g.id} className="u-chip" onClick={(e) => { e.currentTarget.scrollIntoView({ block: "nearest", inline: "center" }); setPicked(x.id); }}>{x.done_at && <Icon name="check" className="size-5" />}<bdi>{goalText(us, x.title)}</bdi></button>)}
+        </div>
+      )}
+      <Road key={g.id} us={us} g={g} />
+    </Over>
+  );
+}
+
+function Road({ us, g }: { us: Us; g: Goal }) {
+  const { s, w, myRole, theirRole, tryIt } = us;
+  const [sure, setSure] = useState(false);
+  const sum = goalSum(g, s.adds, s.me);
+  const done = !!g.done_at || sum.share >= 1;
+  // They set off a little way up, clear of the buttons.
+  const here = walked(done ? 1 : 0.16 + 0.84 * sum.share);
+  const left = Math.max(0, g.target - sum.mine - sum.theirs);
+  const step = g.target >= 100 ? 10 : g.target >= 20 ? 5 : 1;
+  const both = Math.max(1, Math.max(0, sum.mine) + Math.max(0, sum.theirs));
+  const ink = (r: string) => (r === "bride" ? "var(--u-sun)" : "var(--u-blue-body)");
+  const add = (by: number) => {
+    const id = crypto.randomUUID();
+    vibrate(by > 0 ? "confirm" : "tick");
+    void later("goal_add", { p_id: id, p_goal: g.id, p_amount: by }, ["adds", "goals", "posts"], { adds: [{ id, goal_id: g.id, user_id: s.me ?? "", amount: by, at: new Date().toISOString() }, ...s.adds] });
+  };
+  // Walking, they stand side by side on the road; the arch is wide enough for both.
+  const x = Math.max(92, Math.min(292, here.x));
+  return (
+    <div className="r-field">
+      <div className="r-say">
+        {done ? <b className="u-big">{w("goal.done")}</b> : <b className="u-big u-num"><Count n={left} /> <small><bdi>{goalText(us, g.unit)}</bdi></small></b>}
+        <p className="u-h2"><bdi>{goalText(us, g.title)}</bdi></p>
+      </div>
+      <div className="r-land">
+        <svg viewBox="0 0 384 470" preserveAspectRatio="xMidYMax slice" aria-hidden>
+          <path d="M0 110Q90 54 200 88T384 64V470H0Z" fill="var(--u-grass-2)" />
+          <path d="M0 244Q140 184 384 230V470H0Z" fill="var(--u-grass)" />
+          <path d={ROAD} fill="none" stroke="var(--r-road)" strokeWidth={38} strokeLinecap="round" strokeLinejoin="round" />
+          {(sum.mine > 0 || sum.theirs > 0 || done) && (
+            <>
+              <path d={here.path} fill="none" stroke={ink(theirRole)} strokeWidth={24} strokeLinecap="round" strokeLinejoin="round" />
+              <path d={here.path} fill="none" stroke={ink(myRole)} strokeWidth={24 * (Math.max(0, sum.mine) / both)} strokeLinecap="round" strokeLinejoin="round" />
+            </>
+          )}
+          <g transform="translate(192 100)"><path d="M-34 0V-44a34 34 0 0 1 68 0V0" fill="none" stroke="var(--r-road)" strokeWidth={10} strokeLinecap="round" />{[[-32, -58], [-18, -74], [2, -79], [22, -71], [33, -56]].map(([a, b], i) => <circle key={a} cx={a} cy={b} r={9} fill={i % 2 ? "#ffd1c2" : "#ff8a6b"} />)}</g>
+          <foreignObject x={x - 76} y={here.y - 92} width={152} height={104} style={{ overflow: "visible" }}>
+            <div className="r-two" dir="ltr">
+              <Bean role={us.dir === "rtl" ? myRole : theirRole} face={done ? "love" : "happy"} touch act={{ key: sum.mine + sum.theirs, do: done ? "party" : "hop" }} />
+              <Bean role={us.dir === "rtl" ? theirRole : myRole} face={done ? "love" : "laugh"} touch act={{ key: sum.mine + sum.theirs, do: "hop" }} />
+            </div>
+          </foreignObject>
+        </svg>
+        <div className="r-each">
+          <span><i style={{ background: ink(theirRole) }} /><b className="u-num">{sum.theirs}</b></span>
+          <span><i style={{ background: ink(myRole) }} /><b className="u-num">{sum.mine}</b></span>
+        </div>
+      </div>
+      <div className="r-add">
+        {!done && [...new Set([1, step])].map((n) => <button key={n} className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={() => add(n)}><bdi dir="ltr">+{n}</bdi></button>)}
+        {!done && sum.mine > 0 && <button className="u-round u-paperchip" aria-label="−1" onClick={() => add(-1)}><Icon name="undo" className="size-6" /></button>}
+        <button className="u-round u-paperchip" data-sure={sure || undefined} aria-label={w("goal.drop")} onClick={() => (sure ? void tryIt(async () => { await rpc("goal_drop", { p_goal: g.id }); refresh(["goals"], 0); }) : setSure(true))}>{sure ? <b>{w("delete")}</b> : <Icon name="trash" className="size-6" />}</button>
+      </div>
+    </div>
+  );
+}
+
+function NewGoal({ us, close, then }: { us: Us; close: () => void; then: () => void }) {
+  const { w, tryIt, myRole } = us;
+  const [title, setTitle] = useDraft("goal");
+  const [target, setTarget] = useDraft("goal-target");
+  const [unit, setUnit] = useDraft("goal-unit");
+  const [ready, setReady] = useState<(typeof GOALS)[number] | "own" | null>(null);
+  const known = ready && ready !== "own" ? ready : null;
+  const name = known?.title ?? title.trim();
+  const n = Math.round(Number(target.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))));
+  const jump = known ? (known.target >= 100 ? 50 : 5) : 5;
+  return (
+    <Over title={w("goal.new")} onClose={close}>
+      <form className="r-new" onSubmit={(e) => {
+        e.preventDefault();
+        if (name && n > 0) void tryIt(async () => { await rpc("goal_new", { p_title: name, p_target: n, p_unit: known?.unit ?? unit.trim() }); refresh(["goals"], 0); setTitle(""); setTarget(""); setUnit(""); then(); });
+      }}>
+        <h2 className="u-h">{w("goal.what")}</h2>
+        <div className="r-kinds" role="radiogroup" aria-label={w("goal.what")}>
+          {GOALS.map((x) => <button key={x.title} type="button" role="radio" aria-checked={ready === x} className={ART[x.title].tone} onClick={() => { vibrate("tick"); setReady(x); setTarget(String(x.target)); }}><Icon name={ART[x.title].icon} className="size-9" /><b>{w(x.title)}</b></button>)}
+          <button type="button" role="radio" aria-checked={ready === "own"} className="u-mist r-own" onClick={() => { vibrate("tick"); setReady("own"); setTarget(""); }}><Icon name="pen" className="size-6" /><b>{w("goal.own")}</b></button>
+        </div>
+        {ready === "own" && <input className="u-field" autoFocus maxLength={60} value={title} aria-label={w("goal.what")} placeholder={w("goal.what")} onChange={(e) => setTitle(e.target.value)} />}
+        {ready && (
+          <div className="r-much">
+            {known && <button type="button" className="u-round u-mist" aria-label={`−${jump}`} onClick={() => setTarget(String(Math.max(jump, (n || 0) - jump)))}><Icon name="minus" className="size-7" /></button>}
+            <label><input className="u-big u-num" inputMode="numeric" maxLength={6} value={target} placeholder="100" aria-label={w("goal.target")} onChange={(e) => setTarget(e.target.value)} />{known ? <b>{w(known.unit)}</b> : <input className="u-field" maxLength={16} value={unit} placeholder={w("goal.unit")} aria-label={w("goal.unit")} onChange={(e) => setUnit(e.target.value)} />}</label>
+            {known && <button type="button" className="u-round u-mist" aria-label={`+${jump}`} onClick={() => setTarget(String((n || 0) + jump))}><Icon name="plus" className="size-7" /></button>}
+          </div>
+        )}
+        <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={!name || !(n > 0 && n <= 1_000_000)}>{w("goal.new")}</button>
+      </form>
+    </Over>
+  );
+}

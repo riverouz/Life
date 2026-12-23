@@ -10,8 +10,10 @@ import { DRAW_ROUNDS, playDraw } from "@/lib/duo/games/words";
 import { readMoves, refresh, setPlace } from "@/lib/duo/store";
 import type { Game, GameKind, Move } from "@/lib/duo/types";
 import { vibrate } from "../ui";
-import type { BeanProps, Face } from "./Bean";
+import { Icon } from "../Icon";
+import { Bean, type BeanProps, type Face } from "./Bean";
 import { GameArt } from "./games/art";
+import { Preview } from "./games/Preview";
 import { Table } from "./games/Table";
 import { DotsBoard, DrawBoard, FourBoard, MeldBoard, PairsBoard, TugBoard } from "./games/boards";
 import { gameView, movesOf, setupOf } from "./games/view";
@@ -26,7 +28,7 @@ export const isKind = (x: string | null): x is GameKind => KINDS.some(({ k }) =>
 
 export function Play() {
   const us = useUs();
-  const { s, w, wt } = us;
+  const { s, w, wt, myRole, theirRole } = us;
   const open = useGame();
   // A push or a tile lands straight in its game.
   useEffect(() => {
@@ -34,24 +36,40 @@ export function Play() {
     if (isKind(g)) openGame(g);
     if (g) window.history.replaceState(window.history.state, "", "/play");
   }, []);
-  const wins = (k: GameKind, me: boolean) => s.games.filter((g) => g.kind === k && g.winner && (g.winner === s.me) === me).length;
+  const live = (k: GameKind) => s.games.find((x) => x.kind === k && !x.over_at);
+  const wins = (me: boolean, k?: GameKind) => s.games.filter((g) => (!k || g.kind === k) && g.winner && (g.winner === s.me) === me).length;
+  // First the game that waits for me, then the one that waits for them, then the last one played.
+  const rank = (k: GameKind) => { const g = live(k); return g ? (gameView(s, g).mine ? 2 : 1) : 0; };
+  const last = (k: GameKind) => live(k)?.moved_at ?? s.games.find((x) => x.kind === k)?.moved_at ?? "";
+  const [lead, ...rest] = KINDS.map((x) => x.k).sort((a, b) => rank(b) - rank(a) || last(b).localeCompare(last(a)));
+  const g = live(lead);
+  const mine = rank(lead) === 2;
+  const [theirWins, myWins] = [wins(false), wins(true)];
+  const played = theirWins + myWins > 0;
+  const mood = (d: number): Face => (!played ? "happy" : d > 0 ? "laugh" : d < 0 ? "grumpy" : "wink");
   return (
     <div className="u u-pad u-top" style={{ paddingBottom: "8rem" }}>
-      <h1 className="u-big" style={{ fontSize: "calc(2.75rem * var(--zh))", marginBlock: "0.75rem 1.25rem" }}>{w("tab.play")}</h1>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-        {KINDS.map(({ k, tone }) => {
-          const g = s.games.find((x) => x.kind === k && !x.over_at);
-          const mine = g && gameView(s, g).mine;
-          const [a, b] = [wins(k, false), wins(k, true)];
+      <h1 className="sr-only">{w("tab.play")}</h1>
+      <div className="y-score">
+        <Bean role={theirRole} face={mood(theirWins - myWins)} look={3} touch />
+        {played ? <b className="u-big u-num" dir={us.dir} aria-label={`${us.name} ${theirWins}, ${w("you")} ${myWins}`}>{theirWins} : {myWins}</b> : <b className="u-h">{w("tab.play")}</b>}
+        <Bean role={myRole} face={mood(myWins - theirWins)} look={-3} touch />
+      </div>
+      <button className="y-lead" data-role={!g || mine ? myRole : theirRole} onClick={() => openGame(lead)}>
+        <Preview us={us} kind={lead} g={g} />
+        <span className="y-foot"><span className="u-h">{w(`game.${lead}`)}</span><span className="y-go">{g ? (mine ? w("play.yours") : wt("play.theirs")) : w("play.start")}</span></span>
+      </button>
+      <div className="y-six">
+        {rest.map((k) => {
+          const waits = rank(k) === 2;
           return (
-            <button key={k} data-mine={!!mine} className={`u-tile ${tone}`} style={{ minHeight: "12rem", display: "flex", flexDirection: "column", alignItems: "flex-start" }} onClick={() => openGame(k)}>
-              <GameArt kind={k} size={76} />
-              <span className="u-grow" />
-              <h2 className="u-h2">{w(`game.${k}`)}</h2>
-              <small style={mine ? { fontWeight: 800 } : undefined}>{g ? (mine ? w("play.yours") : wt("play.theirs")) : a + b > 0 ? <bdi className="u-num" dir={us.dir}>{a} : {b}</bdi> : w("play.start")}</small>
+            <button key={k} className={KINDS.find((x) => x.k === k)!.tone} onClick={() => openGame(k)}>
+              <GameArt kind={k} size={54} /><b>{w(`game.${k}`)}</b>
+              {rank(k) > 0 && <small data-role={waits ? myRole : theirRole}>{waits ? w("play.yours") : wt("play.theirs")}</small>}
             </button>
           );
         })}
+        <button className="u-mist" onClick={() => { vibrate("confirm"); const free = rest.filter((k) => !live(k)); const from = free.length ? free : rest; openGame(from[Math.floor(Math.random() * from.length)]); }}><Icon name="dice" className="size-12" /><b>{w("play.any")}</b></button>
       </div>
       {open && s.phase === "paired" && <GameScreen key={open} us={us} kind={open} close={() => openGame(null)} />}
     </div>

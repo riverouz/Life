@@ -6,11 +6,12 @@ import { formatDay, toDay } from "@/lib/dates";
 import { show } from "@/lib/duo/overlay";
 import { questionFor, questionText } from "@/lib/duo/questions";
 import { later, loadOlder, post, sendLive, setPlace } from "@/lib/duo/store";
-import type { MealSlot, Post } from "@/lib/duo/types";
+import type { Bloom, MealSlot, Post, Role } from "@/lib/duo/types";
 import { playVoice, stopVoice, useVoice, whenEnded } from "@/lib/duo/voice";
 import { vibrate } from "../ui";
 import { Icon } from "../Icon";
-import { Bean, FACES, isFace } from "./Bean";
+import { Bean, FACES, isFace, type Face } from "./Bean";
+import { DayFlower } from "./Garden";
 import { GameArt } from "./games/art";
 import { gameView } from "./games/view";
 import { markRead } from "./news";
@@ -20,6 +21,8 @@ import { lookAt } from "./pea/stage";
 import { useUs, type Us } from "./useUs";
 import { RecordBar, useRecorder, VoiceBody } from "./Voice";
 
+const KIND_NAMES = { "kind.agreed": 1, "kind.game": 1, "kind.plates": 1, "kind.kebab": 1 } as const;
+const QUICK: Face[] = ["love", "laugh", "kiss", "wink", "shock"];
 const localDay = (iso: string) => toDay(new Date(Date.parse(iso) - new Date(iso).getTimezoneOffset() * 60_000));
 
 export function Chat() {
@@ -114,6 +117,10 @@ export function Chat() {
     });
     return () => { whenEnded(null); stopVoice(); };
   }, [s.me]);
+  // The faces I send most stand ready under my thumb; the usual ones fill up the rest.
+  const sent = s.posts.filter((p) => p.kind === "sticker" && p.author === s.me && isFace(p.meta.face)).map((p) => p.meta.face as Face);
+  const often = [...new Set(sent)].sort((a, b) => sent.filter((f) => f === b).length - sent.filter((f) => f === a).length);
+  const quick = [...new Set([...often.slice(0, 3), ...QUICK])].slice(0, 5);
   const status = s.here.typing ? wt("chat.typing") : s.here.on ? w("chat.here") : us.them ? w("chat.seen", { when: when(us, us.them.seen_at) }) : "";
 
   return (
@@ -134,13 +141,20 @@ export function Chat() {
           const newDay = !before || localDay(before.created_at) !== day;
           return (
             <Line key={p.id} us={us} p={p} turn={!before || before.author !== p.author || newDay} onMenu={() => { vibrate(12); setMenu(p); }} onZoom={() => setZoom(p)}
+              bloom={(!s.posts[i + 1] || localDay(s.posts[i + 1].created_at) !== day) ? s.blooms.find((b) => b.day === day) : undefined}
               day={newDay ? (day === today ? w("me.today") : formatDay(day, { weekday: "long", day: "numeric", month: "long" })) : null} />
           );
         })}
         {s.here.typing && <div className="u-msg u-turn u-pop"><Bean role={theirRole} face="look" size={48} bust talking /></div>}
-        <div ref={end} style={{ scrollMarginBottom: "11rem" }} />
+        <div ref={end} style={{ scrollMarginBottom: typing || text ? "11rem" : "15rem" }} />
       </div>
 
+      <div className="c-foot">
+      {!typing && !text && !rec.busy && !reply && (
+        <div className="c-quick">
+          {quick.map((f) => <button key={f} aria-label={f} onClick={() => { vibrate("tap"); near.current = true; void post({ kind: "sticker", meta: { face: f } }); }}><Bean role={us.myRole} face={f} size={56} bust /></button>)}
+        </div>
+      )}
       <div className="u-compose">
         {rec.busy ? <RecordBar us={us} rec={rec} /> : (
         <div className="u-grow u-write">
@@ -162,6 +176,8 @@ export function Chat() {
         {text.trim() && !rec.busy
           ? <button className="u-round u-go" aria-label={w("send")} onPointerDown={(e) => e.preventDefault()} onClick={send}><Icon name="send" className="size-6" /></button>
           : <button className="u-round u-go v-mic" data-on={rec.phase} aria-label={w(rec.phase === "open" || rec.phase === "ready" ? "send" : "voice.rec")} style={rec.slide ? { translate: `${rec.slide * (us.dir === "rtl" ? 1 : -1)}px 0` } : undefined} {...rec.button}><Icon name={rec.phase === "open" || rec.phase === "ready" ? "send" : "mic"} className="size-7" /></button>}
+      </div>
+
       </div>
 
       {stickers && (
@@ -205,7 +221,7 @@ function gist(us: Us, p: Post): string {
   return p.body ?? (p.kind === "photo" ? us.w("chat.photo") : p.kind === "sticker" ? us.w("chat.stickers") : p.kind === "voice" ? us.w("voice") : "");
 }
 
-function Line({ us, p, turn, day, onMenu, onZoom }: { us: Us; p: Post; turn: boolean; day: string | null; onMenu: () => void; onZoom: () => void }) {
+function Line({ us, p, turn, day, bloom, onMenu, onZoom }: { us: Us; p: Post; turn: boolean; day: string | null; /** The flower this day grew, under its last message. */ bloom?: Bloom; onMenu: () => void; onZoom: () => void }) {
   const { s, w } = us;
   const mine = p.author === s.me;
   const role = s.members.find((m) => m.user_id === p.author)?.role ?? us.theirRole;
@@ -257,6 +273,7 @@ function Line({ us, p, turn, day, onMenu, onZoom }: { us: Us; p: Post; turn: boo
           {p.waiting && !s.online && <span className="u-quiet" style={{ fontSize: "calc(0.875rem * var(--zb))" }}>{w("chat.waiting")}</span>}
         </div>
       )}
+      {bloom && <button className="c-bloom" onClick={() => show({ k: "day", day: bloom.day })}><DayFlower day={bloom.day} kind={bloom.kind} size={40} />{bloom.kind && `kind.${bloom.kind}` in KIND_NAMES ? w(`kind.${bloom.kind}` as keyof typeof KIND_NAMES) : w("flower.new")}</button>}
     </>
   );
 }
@@ -272,12 +289,16 @@ function Event({ us, p }: { us: Us; p: Post }) {
     const [a, b] = [parts.find((x) => x.user_id !== s.me), parts.find((x) => x.user_id === s.me)];
     if (m.kind === "question") {
       const q = questionFor(s.couple?.id ?? "", m.day);
-      return <button className="u-event u-coral" onClick={() => show({ k: "question", day: m.day })}><span className="u-grow">{questionText(q, us.lang)}</span><Icon name="chevronRight" className="size-5" /></button>;
+      const said1 = (body: string | null | undefined, role: Role) => {
+        const who = q.kind === "who" ? s.members.find((x) => String(x.seat) === body) : undefined;
+        return body ? <span data-role={role} dir="auto">{who ? <Bean role={who.role} size={52} bust /> : body.length > 60 ? `${body.slice(0, 58).trimEnd()}…` : body}</span> : null;
+      };
+      return <button className="c-asked u-coral" onClick={() => show({ k: "question", day: m.day })}><b>{questionText(q, us.lang)}</b>{said1(a?.body, us.theirRole)}{said1(b?.body, us.myRole)}</button>;
     }
     return (
-      <button className="u-event u-sun" style={{ display: "block", padding: 10 }} onClick={() => show({ k: "plate", day: m.day, slot: m.slot as MealSlot })}>
-        <span className="u-pairpic"><Photo path={a?.photo} /><Photo path={b?.photo} /></span>
-        <span style={{ display: "block", padding: "8px 8px 0" }}>{w("post.reveal.meal", { slot: w(`slot.${m.slot as MealSlot}`) })}</span>
+      <button className="c-plates" onClick={() => show({ k: "plate", day: m.day, slot: m.slot as MealSlot })}>
+        <Photo path={a?.photo} /><Photo path={b?.photo} />
+        <b>{w(`slot.${m.slot as MealSlot}`)}</b>
       </button>
     );
   }
