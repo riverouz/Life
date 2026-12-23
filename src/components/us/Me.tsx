@@ -50,7 +50,7 @@ export function Me() {
   const week = useWeek(today);
 
   return (
-    <div className="u u-pad u-top" style={{ paddingBottom: "8rem" }}>
+    <div className="u u-pad u-top" style={{ paddingBottom: "var(--u-dock-clear)" }}>
       <header className={`p-hero ${myRole === "bride" ? "u-sun" : "u-blue"}`}>
         <h1 className="u-big u-grow">{paired ? <button onClick={() => { setDraft(me?.name ?? ""); setPan("name"); }}>{me?.name}</button> : me?.name || w("you")}</h1>
         <Bean role={myRole} face={day?.mood ? MOODS[day.mood - 1] : left === 0 && list.length ? "laugh" : "calm"} size={128} bust touch act={left === 0 && list.length ? { key: "all", do: ["party", "dance"] } : { key: `${glasses}-${left}`, do: "hop" }} />

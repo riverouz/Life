@@ -121,7 +121,7 @@ export function TodayScreen() {
   const [timeline, setTimeline] = useState(false);
   if (!today || !settings || !lists || !doneDays || !weights || !checkin || !sets) {
     return (
-      <div className="space-y-4 pt-6" aria-busy>
+      <div className="u dy-page" aria-busy>
         <Skeleton className="h-[248px]" />
         <Skeleton className="h-24" />
         <Skeleton className="h-52" />
@@ -482,7 +482,7 @@ export function TodayScreen() {
   })();
 
   return (
-    <div className="stage space-y-4" data-wind={winding ? "1" : undefined}>
+    <div className="u dy-page" data-wind={winding ? "1" : undefined}>
       {winding && <div className="wind-dim" aria-hidden />}
       <Safe name="TodayTop">
         <TodayTop
@@ -575,7 +575,7 @@ export function TodayScreen() {
               bodyClock={bodyClock(prefs, daysBetween(today, settings.weddingDate))}
               notes={dayNotes} />
           </Safe>
-          <button type="button" className="tg-timeline press w-full" onClick={() => setTimeline(false)}>
+          <button type="button" className="u-btn u-btn-soft" onClick={() => setTimeline(false)}>
             {t("tg.grid")}
           </button>
         </>
