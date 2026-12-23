@@ -170,7 +170,7 @@ function Ask({ us, day, close }: { us: Us; day: string; close: () => void }) {
   return (
     <Over title={w("q.title")} tone="u-coral" onClose={close}>
       <div className="u-ask">
-        <p className="u-big" style={{ fontSize: "clamp(2.25rem, 11vw, 3rem)", lineHeight: 1.05, letterSpacing: lang === "ar" ? 0 : undefined, textWrap: "balance" }}>{questionText(q, lang)}</p>
+        <p className="u-big" style={{ fontSize: "calc(clamp(2.25rem, 11vw, 3rem) * var(--zh))", lineHeight: 1.05, letterSpacing: lang === "ar" ? 0 : undefined, textWrap: "balance" }}>{questionText(q, lang)}</p>
         {st === "open" ? (
           <div className="u-answers">
             {answer(theirs, theirRole, false)}
@@ -179,7 +179,7 @@ function Ask({ us, day, close }: { us: Us; day: string; close: () => void }) {
           </div>
         ) : (
           <>
-            {(st === "theirs" || st === "mine") && <p style={{ fontWeight: 700, fontSize: "1.1875rem" }}>{st === "theirs" ? wt("q.theirs") : w("q.sealed")}</p>}
+            {(st === "theirs" || st === "mine") && <p style={{ fontWeight: 700, fontSize: "calc(1.1875rem * var(--zb))" }}>{st === "theirs" ? wt("q.theirs") : w("q.sealed")}</p>}
             {q.kind === "who" ? (
               <div className="u-who">
                 {[them, me].map((m) => m && (
@@ -255,7 +255,7 @@ function DuelOver({ us, close }: { us: Us; close: () => void }) {
           <>
             <div style={{ display: "grid", justifyItems: "center" }}><Bean role={duel.asked_by === s.me ? myRole : theirRole} face="strong" size={150} /></div>
             <p className="u-h" style={{ textAlign: "center" }}>{duel.asked_by === s.me ? w("duel.sent") : wt("duel.asks")}</p>
-            <p style={{ textAlign: "center", fontWeight: 700, fontSize: "1.25rem" }}>{w(`m.${duel.metric}`)} · {w("duel.stake")} {stakeText(us, duel.stake)}</p>
+            <p style={{ textAlign: "center", fontWeight: 700, fontSize: "calc(1.25rem * var(--zh))" }}>{w(`m.${duel.metric}`)} · {w("duel.stake")} {stakeText(us, duel.stake)}</p>
             {duel.asked_by !== s.me && (
               <>
                 <button className="u-btn" disabled={busy} onClick={() => void act(() => rpc("duel_answer", { p_id: duel.id, p_yes: true }))}>{w("duel.yes")}</button>
@@ -300,8 +300,8 @@ function DuelBoard({ us, id }: { us: Us; id: string }) {
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", textAlign: "center", justifyItems: "center" }}>
         <Bean role={theirRole} face={sc.pull < 0 ? "laugh" : sc.pull > 0 ? "grumpy" : "calm"} size={104} className="u-hop" />
         <Bean role={myRole} face={sc.pull > 0 ? "laugh" : sc.pull < 0 ? "grumpy" : "calm"} size={104} className="u-hop" />
-        <b className="u-big u-num" style={{ fontSize: "2.25rem", marginTop: 8 }}>{amount(d.metric, sc.theirs)}</b>
-        <b className="u-big u-num" style={{ fontSize: "2.25rem", marginTop: 8 }}>{amount(d.metric, sc.mine)}</b>
+        <b className="u-big u-num" style={{ fontSize: "calc(2.25rem * var(--zh))", marginTop: 8 }}>{amount(d.metric, sc.theirs)}</b>
+        <b className="u-big u-num" style={{ fontSize: "calc(2.25rem * var(--zh))", marginTop: 8 }}>{amount(d.metric, sc.mine)}</b>
       </div>
       <p className="u-h2" style={{ textAlign: "center" }}>{sc.ended ? w("duel.count") : sc.mine === sc.theirs ? w("duel.level") : sc.mine > sc.theirs ? w("duel.ahead") : w("duel.behind")}</p>
       <div style={{ background: "var(--u-paper)", borderRadius: 30, padding: "1.125rem 1.25rem" }}>
@@ -315,7 +315,7 @@ function DuelBoard({ us, id }: { us: Us; id: string }) {
                   <i style={{ flex: 1, height: `${Math.max(7, (100 * v(false)) / top)}%`, background: v(false) ? col(theirRole) : "var(--u-mist)", borderRadius: 7 }} />
                   <i style={{ flex: 1, height: `${Math.max(7, (100 * v(true)) / top)}%`, background: v(true) ? col(myRole) : "var(--u-mist)", borderRadius: 7 }} />
                 </div>
-                <span className="u-quiet" style={{ textAlign: "center", fontSize: "0.875rem", fontWeight: 600 }}>{formatDay(day, { weekday: "narrow" })}</span>
+                <span className="u-quiet" style={{ textAlign: "center", fontSize: "calc(0.875rem * var(--zb))", fontWeight: 600 }}>{formatDay(day, { weekday: "narrow" })}</span>
               </div>
             );
           })}

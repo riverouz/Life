@@ -12,7 +12,7 @@ import { Toaster } from "@/components/Toaster";
 import { UndoBar } from "@/components/UndoBar";
 import { Safe } from "@/components/Safe";
 import { LOCALE_SCRIPT } from "@/lib/i18n";
-import { THEME_SCRIPT } from "@/lib/theme";
+import { TEXT_SCALE_SCRIPT, THEME_SCRIPT } from "@/lib/theme";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/readex-pro";
 import "./globals.css";
@@ -55,6 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* First paint is the night colour, even before the stylesheet loads. */}
         <style dangerouslySetInnerHTML={{ __html: FIRST_PAINT_CSS }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: TEXT_SCALE_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: LOCALE_SCRIPT }} />
       </head>
       <body className="min-h-full">

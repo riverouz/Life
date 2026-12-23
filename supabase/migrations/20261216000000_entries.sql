@@ -6,7 +6,7 @@
 create table if not exists public.entries (
   user_id            uuid not null default auth.uid() references auth.users (id) on delete cascade,
   id                 text not null check (char_length(id) between 1 and 80),
-  kind               text not null check (kind ~ '^[a-z][a-z0-9_-]{0,31}$'),
+  kind               text not null check (kind ~ '^[A-Za-z][A-Za-z0-9_-]{0,31}$'),
   day                date,
   data               jsonb not null default '{}'::jsonb check (pg_column_size(data) <= 32768),
   deleted            boolean not null default false,

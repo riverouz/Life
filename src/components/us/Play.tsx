@@ -34,7 +34,7 @@ export function Play() {
   const wins = (k: GameKind, me: boolean) => s.games.filter((g) => g.kind === k && g.winner && (g.winner === s.me) === me).length;
   return (
     <div className="u u-pad u-top" style={{ paddingBottom: "8rem" }}>
-      <h1 className="u-big" style={{ fontSize: "2.75rem", marginBlock: "0.75rem 1.25rem" }}>{w("tab.play")}</h1>
+      <h1 className="u-big" style={{ fontSize: "calc(2.75rem * var(--zh))", marginBlock: "0.75rem 1.25rem" }}>{w("tab.play")}</h1>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
         {KINDS.map(({ k, tone }) => {
           const g = s.games.find((x) => x.kind === k && !x.over_at);
@@ -149,7 +149,7 @@ function GameScreen({ us, kind, close }: { us: Us; kind: GameKind; close: () => 
             <span className="u-seat" data-off={!over && !view.mine}><Bean role={myRole} face={face(true)} look={-3} /></span>
           </div>
         )}
-        {kind === "tug" && <p className="u-big u-num" style={{ textAlign: "center", fontSize: "3.5rem", paddingTop: 8 }}><span dir={us.dir}>{at(them)} : {at(s.me)}</span></p>}
+        {kind === "tug" && <p className="u-big u-num" style={{ textAlign: "center", fontSize: "calc(3.5rem * var(--zh))", paddingTop: 8 }}><span dir={us.dir}>{at(them)} : {at(s.me)}</span></p>}
         <Board {...props} />
         {over ? (
           <div className="u-foot">
