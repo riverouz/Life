@@ -11,7 +11,7 @@ import { onLive, refresh, sendLive } from "@/lib/duo/store";
 import type { Game, Role } from "@/lib/duo/types";
 import { vibrate } from "../../ui";
 import { Icon } from "../../Icon";
-import { Bean, BeanShape, type Face } from "../Bean";
+import { Bean, Duo, type Face } from "../Bean";
 import type { Us } from "../useUs";
 
 export type BoardProps = { us: Us; g: Game; setup: Setup; moves: MoveRow[]; myTurn: boolean; play: (move: Record<string, unknown>, quiet?: boolean) => void };
@@ -38,7 +38,7 @@ export function FourBoard({ us, setup, moves, myTurn, play }: BoardProps) {
   return (
     <>
       <svg viewBox="-12 -56 374 368" className="u-mid" style={{ display: "block", width: "calc(100% - 1rem)", marginInline: "auto", touchAction: "manipulation" }} role="group" aria-label={us.w("game.four")} direction="ltr">
-        {can && <Piece x={S * (aim + 0.5)} y={-28} r={21} role={us.myRole} />}
+        {can && <g className="u-aim" style={{ transform: `translateX(${S * (aim + 0.5)}px)` }}><g className="u-bob"><Piece x={0} y={-28} r={21} role={us.myRole} /></g></g>}
         <rect x={-10} y={-8} width={370} height={316} rx={34} fill="var(--u-paper)" />
         {v.cells.map((c, i) => {
           const x = S * ((i % COLS) + 0.5);
@@ -46,7 +46,7 @@ export function FourBoard({ us, setup, moves, myTurn, play }: BoardProps) {
           return (
             <g key={i}>
               <circle cx={x} cy={y} r={21} fill="var(--u-sky)" />
-              {c !== null && <g className={i === v.last ? "u-disc-in" : ""} style={{ ["--fall" as string]: `${-y - 20}px` }}><Piece x={x} y={y} r={21} role={roleOf(us, setup, c)} mood={v.line.includes(i) ? "win" : "calm"} /></g>}
+              {c !== null && <g className={i === v.last ? "u-disc-in" : v.line.includes(i) ? "u-disc-win" : ""} data-last={i === v.last ? "" : undefined} style={{ ["--fall" as string]: `${-y - 20}px` }}><Piece x={x} y={y} r={21} role={roleOf(us, setup, c)} mood={v.line.includes(i) ? "win" : "calm"} /></g>}
             </g>
           );
         })}
@@ -83,7 +83,7 @@ export function DotsBoard({ us, setup, moves, myTurn, play }: BoardProps) {
           const flat = l < FLAT;
           return (
             <g key={l}>
-              <line x1={x1 + (flat ? 11 : 0)} y1={y1 + (flat ? 0 : 11)} x2={x2 - (flat ? 11 : 0)} y2={y2 - (flat ? 0 : 11)} stroke={own === null ? "var(--u-mist)" : FILL[roleOf(us, setup, own)]} strokeWidth={own === null ? 7 : l === v.last ? 12 : 9} strokeLinecap="round" />
+              <line x1={x1 + (flat ? 11 : 0)} y1={y1 + (flat ? 0 : 11)} x2={x2 - (flat ? 11 : 0)} y2={y2 - (flat ? 0 : 11)} stroke={own === null ? "var(--u-mist)" : FILL[roleOf(us, setup, own)]} strokeWidth={own === null ? 7 : l === v.last ? 12 : 9} strokeLinecap="round" className={l === v.last ? "u-stroke" : ""} data-last={l === v.last ? "" : undefined} />
               {own === null && myTurn && (
                 <polygon points={flat ? `${x1},${y1} ${x1 + S / 2},${y1 - S / 2} ${x2},${y2} ${x1 + S / 2},${y1 + S / 2}` : `${x1},${y1} ${x1 + S / 2},${y1 + S / 2} ${x2},${y2} ${x1 - S / 2},${y1 + S / 2}`} fill="transparent" role="button" tabIndex={0} aria-label={String(l + 1)} style={{ cursor: "pointer" }} onClick={() => { vibrate("tick"); play({ l }); }} onKeyDown={(e) => e.key === "Enter" && play({ l })} />
               )}
@@ -141,8 +141,11 @@ export function PairsBoard({ us, setup, moves, myTurn, play }: BoardProps) {
           const own = v.taken[i];
           const up = own !== null || pick === i || showing?.a === i || showing?.b === i;
           return (
-            <button key={i} className="u-card" data-up={up} data-own={own !== null ? roleOf(us, setup, own) : undefined} aria-label={String(i + 1)} onClick={() => tap(i)}>
-              {up ? <svg viewBox="0 0 48 48" width="68%" className="u-pop" aria-hidden>{CARD_ART[art]}</svg> : <svg viewBox="0 0 48 48" width="46%" aria-hidden><path d="M24 40C11 30 7 25 7 18a9 9 0 0 1 17-4 9 9 0 0 1 17 4c0 7-4 12-17 22Z" fill="#fff" opacity={0.22} /></svg>}
+            <button key={i} className="u-card" data-up={up} data-last={showing?.b === i ? "" : undefined} data-own={own !== null ? roleOf(us, setup, own) : undefined} aria-label={String(i + 1)} onClick={() => tap(i)}>
+              <span className="u-flip">
+                <span><svg viewBox="0 0 48 48" width="46%" aria-hidden><path d="M24 40C11 30 7 25 7 18a9 9 0 0 1 17-4 9 9 0 0 1 17 4c0 7-4 12-17 22Z" fill="#fff" opacity={0.22} /></svg></span>
+                <span>{up && <svg viewBox="0 0 48 48" width="68%" aria-hidden>{CARD_ART[art]}</svg>}</span>
+              </span>
             </button>
           );
         })}
@@ -266,7 +269,7 @@ export function MeldBoard({ us, g, setup, moves }: BoardProps) {
   const inNow = word(v.round, true);
   const rounds = [...Array(v.round + (v.done ? 1 : 0))].map((_, i) => i).reverse();
   const pair = (r: number, big: boolean) => (
-    <div key={r} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, opacity: big ? 1 : 0.6 }} className={big ? "u-pop" : ""}>
+    <div key={r} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, opacity: big ? 1 : 0.6 }} className={big ? "u-clash" : ""}>
       <span className="u-bub u-bub-bride" style={{ textAlign: "center", fontSize: `calc(${big ? "1.625rem" : "1.125rem"} * var(--zh))`, fontWeight: 800, order: theirRole === "bride" ? 0 : 1 }} dir="auto">{word(r, myRole === "bride")}</span>
       <span className="u-bub u-bub-groom" style={{ textAlign: "center", fontSize: `calc(${big ? "1.625rem" : "1.125rem"} * var(--zh))`, fontWeight: 800 }} dir="auto">{word(r, myRole === "groom")}</span>
     </div>
@@ -288,6 +291,8 @@ export function MeldBoard({ us, g, setup, moves }: BoardProps) {
   );
 }
 
+const RING = [0, 0, 390, 230] as const;
+const PULLING = { mid: 195, ground: 202, apart: 63, rope: { at: 83, slide: 34, flag: 34, lean: 12, reach: 38 } };
 export function TugBoard({ us, setup, moves, play }: BoardProps) {
   const { s, w, wt, myRole, theirRole, dir } = us;
   const v = playTug(setup, moves);
@@ -338,22 +343,17 @@ export function TugBoard({ us, setup, moves, play }: BoardProps) {
 
   const done = v.rounds[v.rounds.length - 1];
   const shown = phase === "run" ? rope(taps, here ? theirs : 0) * (here ? 1 : 0.8) : done && !mineIn ? rope(done.taps[me], done.taps[me === 0 ? 1 : 0]) : 0;
-  const flip = dir === "rtl" ? -1 : 1;
-  const shift = shown * 34 * flip;
+  const rtl = dir === "rtl";
   const face = (mine: boolean): Face => (phase === "run" ? "grit" : v.over ? ((v.winner === me) === mine ? "laugh" : "cry") : done?.winner == null ? "calm" : (done.winner === me) === mine ? "laugh" : "sad");
-  const X = (x: number) => (dir === "rtl" ? 390 - x : x);
   return (
     <>
-      <svg viewBox="0 0 390 230" style={{ display: "block", width: "100%" }} aria-hidden>
-        <path d="M0 176Q120 150 230 170T390 160V230H0Z" fill="var(--u-grass)" />
-        <path d="M195 150V206" stroke="#fff" strokeWidth={7} strokeDasharray="10 8" />
-        <g style={{ transform: `translateX(${shift}px)`, transition: "transform 0.2s" }}>
-          <path d={`M${X(150)} 144H${X(240)}`} stroke="#fff" strokeWidth={9} /><path d={`M${X(150)} 144H${X(240)}`} stroke="#c98b4b" strokeWidth={6} strokeDasharray="10 5" />
-          <path d="M195 138l-12 34 13-7 9 12 3-36Z" fill="#ff5d4d" />
-          <g transform={`translate(${X(112)} 202) scale(${flip} 1) rotate(-12)`}><g className={phase === "run" ? "u-strain" : ""}><BeanShape role={theirRole} face={face(false)} pull /></g></g>
-          <g transform={`translate(${X(278)} 202) scale(${-flip} 1) rotate(-12)`}><g className={phase === "run" ? "u-strain" : ""}><BeanShape role={myRole} face={face(true)} pull /></g></g>
-        </g>
-      </svg>
+      <div className="u-tugfield">
+        <svg viewBox="0 0 390 230" style={{ display: "block", width: "100%" }} aria-hidden>
+          <path d="M0 176Q120 150 230 170T390 160V230H0Z" fill="var(--u-grass)" />
+          <path d="M195 150V206" stroke="#fff" strokeWidth={7} strokeDasharray="10 8" />
+        </svg>
+        <Duo box={RING} at={PULLING} left={rtl ? myRole : theirRole} right={rtl ? theirRole : myRole} faces={rtl ? [face(true), face(false)] : [face(false), face(true)]} pull={rtl ? -shown : shown} run={phase === "run"} moments={false} />
+      </div>
       {phase === "run" ? (
         <button className="u-tap" style={{ background: FILL[myRole], color: myRole === "bride" ? "#1b2445" : "#fff" }} onPointerDown={() => { count.current++; setTaps(count.current); if (count.current % 4 === 0) vibrate(6); }}>
           <span style={{ display: "grid", justifyItems: "center" }}><span className="u-num">{taps}</span><span style={{ fontSize: "calc(1.5rem * var(--zh))" }}>{w("tug.tap")} {left}</span></span>

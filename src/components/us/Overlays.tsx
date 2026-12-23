@@ -10,7 +10,8 @@ import { SHARE_KEYS, type MealSlot, type Metric, type Reveal, type ShareKey } fr
 import { vibrate } from "../ui";
 import { Icon } from "../Icon";
 import { Bean, Cloche } from "./Bean";
-import { Over, Pan, Photo, PickPhoto } from "./parts";
+import { Count, Over, Pan, Photo, PickPhoto } from "./parts";
+import { isStill } from "./pea/stage";
 import { GOALS, goalText } from "./goals";
 import { useHour, useUs, type Us } from "./useUs";
 
@@ -73,7 +74,7 @@ function Plate({ us, day, slot, first, close }: { us: Us; day: string; slot: Mea
   useEffect(() => {
     if (st !== "open" || lifted || !theirs) return;
     vibrate(20);
-    const id = setTimeout(() => setLifted(true), 250);
+    const id = setTimeout(() => setLifted(true), isStill() ? 0 : 520);
     return () => clearTimeout(id);
   }, [st, lifted, theirs]);
 
@@ -96,11 +97,11 @@ function Plate({ us, day, slot, first, close }: { us: Us; day: string; slot: Mea
   return (
     <Over title={w(`slot.${slot}`)} tone={theirRole === "bride" ? "u-sun" : "u-blue"} onClose={close}>
       {Half({ role: theirRole, children: show2 ? (
-        <div className="u-peek u-pop"><Bean role={theirRole} face="laugh" size={84} bust /><div className="u-frame"><Photo path={theirs?.photo} alt={us.name} /></div></div>
+        <div className="u-peek u-pop"><Bean role={theirRole} face="laugh" size={84} bust touch /><div className="u-frame"><Photo path={theirs?.photo} alt={us.name} /></div></div>
       ) : (
         <>
           <div style={{ position: "relative", display: "grid", justifyItems: "center" }}>
-            {them && <Bean role={theirRole} face={file ? "laugh" : "happy"} size={150} bust className="u-lidsit" />}
+            {them && <Bean role={theirRole} face={file ? "laugh" : "happy"} size={150} bust touch className={`u-lidsit ${st === "open" ? "u-tossed" : ""}`} />}
             <Cloche role={theirRole} size={248} up={st === "open"} />
           </div>
           <p style={{ fontWeight: 700 }}>{them ? wt("plate.theirs") : w("plate.wait")}</p>
@@ -110,7 +111,7 @@ function Plate({ us, day, slot, first, close }: { us: Us; day: string; slot: Mea
         <>
           {shot ? (
             <div className="u-peek">
-              <Bean role={myRole} face={show2 ? "love" : file ? "wink" : "happy"} size={84} bust />
+              <Bean role={myRole} face={show2 ? "love" : file ? "wink" : "happy"} size={84} bust touch />
               <div className="u-frame">
               {/* eslint-disable-next-line @next/next/no-img-element -- a picture still on this phone */}
               {file && url ? <img src={url} alt="" /> : <Photo path={mine?.photo} alt={w("you")} />}
@@ -160,7 +161,7 @@ function Ask({ us, day, close }: { us: Us; day: string; close: () => void }) {
     const picked = q.kind === "who" ? seated(body) : undefined;
     return (
       <div className="u-says" data-me={mineSide}>
-        <Bean role={role} face={same ? "love" : "happy"} look={mineSide ? -3 : 3} className="u-hop" />
+        <Bean role={role} face={same ? "love" : "happy"} look={mineSide ? -3 : 3} touch act={{ key: 1, do: "hop" }} />
         <div className={`u-saying u-pop u-${role === "bride" ? "sun" : "blue"}`}>
           {picked ? <><Bean role={picked.role} face="calm" size={58} bust /><b className="u-h">{picked.name}</b></> : <p>{body}</p>}
         </div>
@@ -235,7 +236,7 @@ function DuelOver({ us, close }: { us: Us; close: () => void }) {
       <div style={{ padding: "0.75rem 1.25rem 2.5rem", flex: 1 }} className="u-stack">
         {!duel ? (
           <>
-            <div style={{ display: "flex", justifyContent: "center", gap: 8 }}><Bean role={theirRole} face="grumpy" look={3} size={104} /><Bean role={myRole} face="strong" size={104} /></div>
+            <div style={{ display: "flex", justifyContent: "center", gap: 8 }}><Bean role={theirRole} face="grumpy" look={3} size={104} touch /><Bean role={myRole} face="strong" size={104} touch /></div>
             <div>
               <span className="u-label">{w("duel.metric")}</span>
               <div className="u-chips">{METRICS.map((m) => <button key={m} className="u-chip u-paperchip" aria-pressed={m === metric} onClick={() => setMetric(m)}>{w(`m.${m}`)}</button>)}</div>
@@ -253,7 +254,7 @@ function DuelOver({ us, close }: { us: Us; close: () => void }) {
           </>
         ) : !score ? (
           <>
-            <div style={{ display: "grid", justifyItems: "center" }}><Bean role={duel.asked_by === s.me ? myRole : theirRole} face="strong" size={150} /></div>
+            <div style={{ display: "grid", justifyItems: "center" }}><Bean role={duel.asked_by === s.me ? myRole : theirRole} face="strong" size={150} touch /></div>
             <p className="u-h" style={{ textAlign: "center" }}>{duel.asked_by === s.me ? w("duel.sent") : wt("duel.asks")}</p>
             <p style={{ textAlign: "center", fontWeight: 700, fontSize: "calc(1.25rem * var(--zh))" }}>{w(`m.${duel.metric}`)} · {w("duel.stake")} {stakeText(us, duel.stake)}</p>
             {duel.asked_by !== s.me && (
@@ -298,10 +299,10 @@ function DuelBoard({ us, id }: { us: Us; id: string }) {
   return (
     <>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", textAlign: "center", justifyItems: "center" }}>
-        <Bean role={theirRole} face={sc.pull < 0 ? "laugh" : sc.pull > 0 ? "grumpy" : "calm"} size={104} className="u-hop" />
-        <Bean role={myRole} face={sc.pull > 0 ? "laugh" : sc.pull < 0 ? "grumpy" : "calm"} size={104} className="u-hop" />
-        <b className="u-big u-num" style={{ fontSize: "calc(2.25rem * var(--zh))", marginTop: 8 }}>{amount(d.metric, sc.theirs)}</b>
-        <b className="u-big u-num" style={{ fontSize: "calc(2.25rem * var(--zh))", marginTop: 8 }}>{amount(d.metric, sc.mine)}</b>
+        <Bean role={theirRole} face={sc.pull < 0 ? "laugh" : sc.pull > 0 ? "grumpy" : "calm"} size={104} touch act={{ key: 1, do: "hop" }} />
+        <Bean role={myRole} face={sc.pull > 0 ? "laugh" : sc.pull < 0 ? "grumpy" : "calm"} size={104} touch act={{ key: 1, do: "hop" }} />
+        <Count className="u-big u-num" style={{ fontSize: "calc(2.25rem * var(--zh))", marginTop: 8 }} n={sc.theirs} show={(n) => amount(d.metric, n)} />
+        <Count className="u-big u-num" style={{ fontSize: "calc(2.25rem * var(--zh))", marginTop: 8 }} n={sc.mine} show={(n) => amount(d.metric, n)} />
       </div>
       <p className="u-h2" style={{ textAlign: "center" }}>{sc.ended ? w("duel.count") : sc.mine === sc.theirs ? w("duel.level") : sc.mine > sc.theirs ? w("duel.ahead") : w("duel.behind")}</p>
       <div style={{ background: "var(--u-paper)", borderRadius: 30, padding: "1.125rem 1.25rem" }}>
@@ -312,8 +313,8 @@ function DuelBoard({ us, id }: { us: Us; id: string }) {
             return (
               <div key={day} style={{ display: "grid", gap: 6 }}>
                 <div style={{ display: "flex", gap: 3, alignItems: "end", height: 98 }}>
-                  <i style={{ flex: 1, height: `${Math.max(7, (100 * v(false)) / top)}%`, background: v(false) ? col(theirRole) : "var(--u-mist)", borderRadius: 7 }} />
-                  <i style={{ flex: 1, height: `${Math.max(7, (100 * v(true)) / top)}%`, background: v(true) ? col(myRole) : "var(--u-mist)", borderRadius: 7 }} />
+                  <i style={{ flex: 1, height: `${Math.max(7, (100 * v(false)) / top)}%`, background: v(false) ? col(theirRole) : "var(--u-mist)", borderRadius: 7 }} className="u-col" />
+                  <i style={{ flex: 1, height: `${Math.max(7, (100 * v(true)) / top)}%`, background: v(true) ? col(myRole) : "var(--u-mist)", borderRadius: 7 }} className="u-col" />
                 </div>
                 <span className="u-quiet" style={{ textAlign: "center", fontSize: "calc(0.875rem * var(--zb))", fontWeight: 600 }}>{formatDay(day, { weekday: "narrow" })}</span>
               </div>

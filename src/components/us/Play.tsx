@@ -9,11 +9,12 @@ import { DRAW_ROUNDS, playDraw } from "@/lib/duo/games/words";
 import { readMoves, refresh, setPlace } from "@/lib/duo/store";
 import type { Game, GameKind, Move } from "@/lib/duo/types";
 import { vibrate } from "../ui";
-import { Bean, type Face } from "./Bean";
+import { Bean, type BeanProps, type Face } from "./Bean";
 import { GameArt } from "./games/art";
 import { DotsBoard, DrawBoard, FourBoard, MeldBoard, PairsBoard, TugBoard } from "./games/boards";
 import { gameView, movesOf, setupOf } from "./games/view";
 import { Over } from "./parts";
+import { lookAt } from "./pea/stage";
 import { useUs, type Us } from "./useUs";
 
 const KINDS: { k: GameKind; tone: string }[] = [
@@ -41,7 +42,7 @@ export function Play() {
           const mine = g && gameView(s, g).mine;
           const [a, b] = [wins(k, false), wins(k, true)];
           return (
-            <button key={k} className={`u-tile ${tone}`} style={{ minHeight: "12rem", display: "flex", flexDirection: "column", alignItems: "flex-start" }} onClick={() => setOpen(k)}>
+            <button key={k} data-mine={!!mine} className={`u-tile ${tone}`} style={{ minHeight: "12rem", display: "flex", flexDirection: "column", alignItems: "flex-start" }} onClick={() => setOpen(k)}>
               <GameArt kind={k} size={76} />
               <span className="u-grow" />
               <h2 className="u-h2">{w(`game.${k}`)}</h2>
@@ -67,6 +68,14 @@ function GameScreen({ us, kind, close }: { us: Us; kind: GameKind; close: () => 
     setPlace(kind);
     return () => setPlace(null);
   }, [kind]);
+
+  // Everyone looks at the piece that was just played.
+  const played = s.moves.filter((m) => m.game_id === g?.id).length + extra.length;
+  useEffect(() => {
+    if (!played) return;
+    const t = setTimeout(() => lookAt(document.querySelector(".u-game [data-last]"), 1.5), 120);
+    return () => clearTimeout(t);
+  }, [played]);
 
   const begin = () => void tryIt(async () => {
     const made = await rpc<Game>("game_new", { p_kind: kind });
@@ -132,6 +141,10 @@ function GameScreen({ us, kind, close }: { us: Us; kind: GameKind; close: () => 
     if (over) return together ? (view.together ? "love" : "sad") : winner === null ? "wink" : (winner === s.me) === mine ? "laugh" : "cry";
     return view.mine === mine ? "look" : "calm";
   };
+  // Each seat plays along: it thinks while it's its turn, celebrates at the end.
+  const act = (mine: boolean): BeanProps["act"] =>
+    over ? ((together ? view.together : winner !== null && (winner === s.me) === mine) ? { key: `end-${g.id}`, do: ["party", "dance"] } : undefined)
+      : view.mine === mine ? { key: `turn-${moves.length}`, do: mine ? "nod" : "think" } : moves.length ? { key: `moved-${moves.length}`, do: "hop" } : undefined;
   const props = { us: { ...us, s: state }, g, setup, moves, myTurn: view.mine && !over && !more.length, play };
   const Board = { four: FourBoard, dots: DotsBoard, pairs: PairsBoard, draw: DrawBoard, meld: MeldBoard, tug: TugBoard }[kind];
   const them = us.them?.user_id;
@@ -140,13 +153,13 @@ function GameScreen({ us, kind, close }: { us: Us; kind: GameKind; close: () => 
       <div className="u-game">
         {kind !== "tug" && (
           <div className="u-seats">
-            <span className="u-seat" data-off={!over && view.mine}><Bean role={theirRole} face={face(false)} look={3} /></span>
+            <span className="u-seat" data-off={!over && view.mine}><Bean role={theirRole} face={face(false)} look={3} touch act={act(false)} /></span>
             <span className="u-between">
               {at(them) !== null && <b className="u-big u-num" dir={us.dir}>{at(them)} : {at(s.me)}</b>}
               {!over && !together && <span>{view.mine ? w("play.yours") : wt("play.theirs")}</span>}
               {drawn && !over && <span>{w("draw.of", { n: Math.min(drawn.round + 1, DRAW_ROUNDS), of: DRAW_ROUNDS })}</span>}
             </span>
-            <span className="u-seat" data-off={!over && !view.mine}><Bean role={myRole} face={face(true)} look={-3} /></span>
+            <span className="u-seat" data-off={!over && !view.mine}><Bean role={myRole} face={face(true)} look={-3} touch act={act(true)} /></span>
           </div>
         )}
         {kind === "tug" && <p className="u-big u-num" style={{ textAlign: "center", fontSize: "calc(3.5rem * var(--zh))", paddingTop: 8 }}><span dir={us.dir}>{at(them)} : {at(s.me)}</span></p>}

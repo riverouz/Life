@@ -1,9 +1,18 @@
+"use client";
+import { useEffect, useRef, type CSSProperties, type PointerEvent, type RefObject } from "react";
 import type { Role } from "@/lib/duo/types";
+import { vibrate } from "../ui";
+import { onMoment } from "./pea/moments";
+import type { Face, MoveName, Pea } from "./pea/pea";
+import { Duet, Solo, type Place } from "./pea/shows";
+import { mount, point, wake, type Show } from "./pea/stage";
 
-/** The two of them. She is the yellow one with a sprout, he is the blue one with the curls. */
-export const FACES = ["happy", "laugh", "love", "kiss", "wink", "shock", "cry", "sad", "grumpy", "sleep", "cool", "strong"] as const;
-export type Face = (typeof FACES)[number] | "calm" | "grit" | "look";
-export const isFace = (x: unknown): x is Face => typeof x === "string" && ([...FACES, "calm", "grit", "look"] as string[]).includes(x);
+/**
+ * The two of them. She is the yellow one with a sprout, he is the blue one with the curls.
+ * The drawing below is what they look like. A canvas on top repeats it line for line and lets it
+ * breathe and move; until that has painted, and on phones that ask for no motion, the drawing shows.
+ */
+export { FACES, isFace, type Face } from "./pea/pea";
 
 const INK = "#1b2445";
 const SKIN = { bride: ["#ffc531", "#f0a500"], groom: ["#3f7bf6", "#2456c9"] } as const;
@@ -87,14 +96,146 @@ export function BeanShape({ role, face = "calm", look = 0, legs = true, pull = f
   );
 }
 
-/** One of them on their own, cropped to fit a box. */
-export function Bean({ role, face, look, size = 96, bust = false, className = "", title }: { role: Role; face?: Face; look?: number; size?: number; bust?: boolean; className?: string; title?: string }) {
-  // The bust is the head and shoulders, for round frames, stickers and list rows.
-  const box = bust ? "-62 -156 124 124" : "-66 -160 132 164";
+type Kind = "poke" | "tickle" | "dizzy" | "pet";
+/** Fingers on a body: it gives, wobbles, laughs, and comes along when it's pulled. */
+function useTouch<S extends Show>(canvas: RefObject<HTMLCanvasElement | null>, show: RefObject<S | null>, find: (s: S, x: number, y: number) => Pea | null, pet?: (p: Pea) => void) {
+  const held = useRef<{ p: Pea; x: number; y: number } | null>(null);
+  const at = (e: PointerEvent) => point(canvas.current!, e.clientX, e.clientY);
+  const drop = () => { held.current?.p.release(); held.current = null; };
+  return {
+    onPointerDown: (e: PointerEvent) => {
+      if (!show.current || !canvas.current || !("on" in canvas.current.dataset)) return;
+      const [x, y] = at(e), p = find(show.current, x, y);
+      if (!p) return;
+      held.current = { p, x, y };
+      vibrate("tap");
+    },
+    onPointerMove: (e: PointerEvent) => {
+      const h = held.current;
+      if (!h) return;
+      const [x, y] = at(e);
+      if (h.p.drag(x - h.x, y - h.y) === "pet") { vibrate("tick"); pet?.(h.p); }
+    },
+    onPointerUp: drop, onPointerCancel: drop, onPointerLeave: drop,
+  };
+}
+
+// The drawing's own frame, and the room around it for jumps, raised hands and hearts.
+type Box = Show["box"];
+const FULL: Box = [-66, -160, 132, 164], BUST: Box = [-62, -156, 124, 124];
+const roomy = ([l, t, w, h]: Box, bust: boolean): Box => { const side = bust ? 18 : 30, top = bust ? 30 : 44, foot = bust ? 28 : 10; return [l - side, t - top, w + side * 2, h + top + foot]; };
+const over = (b: Box, r: Box): CSSProperties => ({ left: `${(100 * (r[0] - b[0])) / b[2]}%`, top: `${(100 * (r[1] - b[1])) / b[3]}%`, width: `${(100 * r[2]) / b[2]}%`, height: `${(100 * r[3]) / b[3]}%` });
+
+export type BeanProps = {
+  role: Role; face?: Face; look?: number; size?: number; bust?: boolean; className?: string; title?: string;
+  /** A gesture, done once each time `key` changes. */
+  act?: { key: string | number; do: MoveName | MoveName[] };
+  /** Can be poked, pulled and stroked. */
+  touch?: boolean;
+  /** Moves its mouth. */
+  talking?: boolean;
+};
+
+/** One of them on their own, cropped to fit a box. The bust is the head and shoulders, for round frames, stickers and list rows. */
+export function Bean({ role, face = "calm", look = 0, size = 96, bust = false, className = "", title, act, touch = false, talking = false }: BeanProps) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const show = useRef<Solo | null>(null);
+  const first = useRef({ face, look });
+  const box = bust ? BUST : FULL, room = roomy(box, bust);
+  useEffect(() => {
+    if (!canvas.current) return;
+    const s = new Solo(role, first.current.face, first.current.look, bust, roomy(bust ? BUST : FULL, bust), touch);
+    show.current = s;
+    return mount(canvas.current, s);
+  }, [role, bust, touch]);
+  useEffect(() => {
+    first.current = { face, look };
+    const p = show.current?.pea;
+    if (!p) return;
+    // "Towards the other one" is the other way round when the page reads from the right.
+    p.rest(document.documentElement.dir === "rtl" ? -look : look);
+    p.setFace(face);
+    wake();
+  }, [face, look, role, bust, touch]);
+  const key = act?.key;
+  useEffect(() => {
+    if (key === undefined || !act) return;
+    show.current?.pea.do(...(Array.isArray(act.do) ? act.do : [act.do]));
+    // Once per key.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, role, bust]);
+  useEffect(() => {
+    if (!talking) return;
+    const go = () => show.current?.pea.talk(0.6);
+    go();
+    const id = setInterval(go, 400);
+    return () => clearInterval(id);
+  }, [talking]);
+  const hands = useTouch(canvas, show, (s, x, y) => (s.pea.hit(x, y) ? (s.pea.press(x, y), s.pea) : null));
   return (
-    <svg viewBox={box} width={size} height={bust ? size : (size * 164) / 132} className={`bean ${className}`} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
-      <BeanShape role={role} face={face} look={look} legs={!bust} />
-    </svg>
+    <span className={`bean ${bust ? "bean-bust" : ""} ${className}`} style={{ "--w": `${size}px`, ...(touch ? { touchAction: "pan-y" } : null) } as CSSProperties} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true} {...(touch ? hands : null)}>
+      <canvas ref={canvas} style={over(box, room)} />
+      <svg viewBox={box.join(" ")}><BeanShape role={role} face={face} look={look} legs={!bust} /></svg>
+    </span>
+  );
+}
+
+/** Both of them in one picture. `left` is the one on the left of the screen, whatever the language. */
+export function Duo({ left, right, faces, pull = null, run = false, box, at, quiet = false, close = false, moments = true, onTouch, className = "", style }: {
+  left: Role; right: Role; faces: [Face, Face];
+  /** The rope between them: -1 all the way left, 1 all the way right, null for no rope. */
+  pull?: number | null; run?: boolean;
+  /** The part of the picture this covers, and where they stand in it. Both must be constants. */
+  box: Box; at: Place;
+  quiet?: boolean; close?: boolean; moments?: boolean;
+  onTouch?: (role: Role, kind: Kind) => void; className?: string; style?: CSSProperties;
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const show = useRef<Duet | null>(null);
+  const [fl, fr] = faces;
+  const first = useRef({ faces, pull, run });
+  useEffect(() => {
+    if (!canvas.current) return;
+    const { faces: f, pull: p, run: r } = first.current;
+    const d = new Duet(left, right, box, at, f);
+    d.setRope(p === null ? null : { pull: p, run: r });
+    show.current = d;
+    const off = mount(canvas.current, d), un = moments ? onMoment((m, who) => d.moment(m, who)) : undefined;
+    return () => { off(); un?.(); };
+  }, [left, right, box, at, moments]);
+  useEffect(() => {
+    first.current = { faces: [fl, fr], pull, run };
+    const d = show.current;
+    if (!d) return;
+    d.setRope(pull === null ? null : { pull, run });
+    d.mood = { quiet, close, asleep: [fl === "sleep", fr === "sleep"] };
+    d.L.setFace(fl); d.R.setFace(fr);
+    wake();
+  }, [pull, run, quiet, close, fl, fr, left, right, box, at, moments]);
+  const hands = useTouch(canvas, show, (d, x, y) => {
+    const got = d.touch(x, y);
+    if (!got) return null;
+    onTouch?.(got.role, got.kind);
+    return d.pea(got.role);
+  }, (p) => onTouch?.(p.role, "pet"));
+  const r = at.rope, k = pull ?? 0, y = at.ground - 58;
+  const [lx, rx] = pull === null || !r ? [at.mid - at.apart, at.mid + at.apart] : [at.mid - r.at + k * r.slide, at.mid + r.at + k * r.slide];
+  const lean = pull === null || !r ? 0 : -r.lean;
+  return (
+    <div className={`duo ${className}`} style={style} aria-hidden {...hands}>
+      <canvas ref={canvas} />
+      <svg viewBox={box.join(" ")}>
+        {pull !== null && r && (
+          <>
+            <path d={`M${lx + r.reach} ${y}H${rx - r.reach}`} stroke="#fff" strokeWidth={9} strokeLinecap="round" />
+            <path d={`M${lx + r.reach} ${y}H${rx - r.reach}`} stroke="#c98b4b" strokeWidth={6} strokeDasharray="10 5" />
+            <path d={`M${at.mid + k * r.flag} ${y - 6}l-12 34 13-7 9 12 3-36Z`} fill="#ff5d4d" />
+          </>
+        )}
+        <g transform={`translate(${lx} ${at.ground}) rotate(${lean})`}><BeanShape role={left} face={fl} look={3} pull={pull !== null} /></g>
+        <g transform={`translate(${rx} ${at.ground}) scale(-1 1) rotate(${lean})`}><BeanShape role={right} face={fr} look={3} pull={pull !== null} /></g>
+      </svg>
+    </div>
   );
 }
 

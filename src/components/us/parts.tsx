@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { usePhoto } from "@/lib/duo/useDuo";
 import { Icon } from "../Icon";
 import { useBackClose } from "../ui";
@@ -90,4 +90,26 @@ export function PickPhoto({ camera, className, children, onPick, label }: { came
       />
     </>
   );
+}
+
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** A number that runs to its new value instead of jumping there. */
+export function Count({ n, show = (x) => Math.round(x).toLocaleString("en-US"), className, style }: { n: number; show?: (n: number) => string; className?: string; style?: CSSProperties }) {
+  const [at, setAt] = useState(n);
+  const from = useRef(n);
+  useEffect(() => {
+    const a = from.current;
+    if (a === n) return;
+    let id = 0;
+    const t0 = performance.now(), len = calm() ? 1 : 520;
+    const tick = (now: number) => {
+      const u = Math.min(1, (now - t0) / len), e = 1 - (1 - u) ** 3;
+      from.current = u < 1 ? a + (n - a) * e : n;
+      setAt(from.current);
+      if (u < 1) id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [n]);
+  return <b className={className} style={style}>{show(at)}</b>;
 }

@@ -1,0 +1,126 @@
+import type { P2 } from "./draw";
+
+/**
+ * One clock for every character on the page. Only what is on screen moves: full speed while
+ * something happens, half speed at rest, slower once the phone is left alone, and nothing at
+ * all in the background or when the phone asks for no motion (the still drawing stays then).
+ */
+export interface Show {
+  /** The part of the picture the canvas shows: left, top, width, height. */
+  box: readonly [number, number, number, number];
+  step(dt: number, idle: number): void;
+  draw(g: CanvasRenderingContext2D): void;
+  attend(at: P2, secs: number): void;
+  tapped?(at: P2): void;
+  readonly busy: boolean;
+}
+type Slot = { canvas: HTMLCanvasElement; g: CanvasRenderingContext2D; show: Show; on: boolean; rect: DOMRect; cw: number; ch: number; late: number; shown: boolean };
+
+const slots = new Map<HTMLCanvasElement, Slot>();
+let raf = 0, last = 0, lastTouch = 0, slow = 0, sharp = 3, moved = true, ready = false;
+let seen: IntersectionObserver | null = null, sized: ResizeObserver | null = null, quiet: MediaQueryList | null = null;
+export const isStill = () => (typeof window === "undefined" ? false : (quiet ??= window.matchMedia("(prefers-reduced-motion: reduce)")).matches);
+
+export function warm(): void {
+  if (ready || typeof window === "undefined") return;
+  ready = true;
+  lastTouch = performance.now();
+  const touch = (e: PointerEvent) => {
+    lastTouch = performance.now();
+    if (isStill() || !slots.size) return;
+    const down = e.type === "pointerdown";
+    look(e.clientX, e.clientY, down ? 1.5 : 0.9);
+    if (down) slots.forEach((s) => { const r = s.rect; if (s.on && s.show.tapped && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) s.show.tapped(toPic(s, e.clientX, e.clientY)); });
+    wake();
+  };
+  window.addEventListener("pointerdown", touch, { passive: true });
+  window.addEventListener("pointermove", touch, { passive: true });
+  window.addEventListener("scroll", () => { lastTouch = performance.now(); moved = true; }, { passive: true, capture: true });
+  document.addEventListener("visibilitychange", () => { lastTouch = performance.now(); wake(); });
+  isStill();
+  quiet?.addEventListener("change", () => { slots.forEach((s) => hide(s)); wake(); });
+}
+const hide = (s: Slot) => { s.shown = false; delete s.canvas.dataset.on; };
+
+function measure() {
+  if (!moved) return;
+  moved = false;
+  slots.forEach((s) => { if (s.on) s.rect = s.canvas.getBoundingClientRect(); });
+}
+const toPic = (s: Slot, x: number, y: number): P2 => { const [l, t, w, h] = s.show.box; return [l + ((x - s.rect.left) / (s.rect.width || 1)) * w, t + ((y - s.rect.top) / (s.rect.height || 1)) * h]; };
+export function point(canvas: HTMLCanvasElement, x: number, y: number): P2 {
+  const s = slots.get(canvas);
+  if (!s) return [0, 0];
+  s.rect = canvas.getBoundingClientRect();
+  return toPic(s, x, y);
+}
+/** Every character on the page looks at this spot on the screen: a finger, a piece that just fell. */
+export function look(x: number, y: number, secs = 1.4): void {
+  moved = true;
+  measure();
+  slots.forEach((s) => { if (s.on) s.show.attend(toPic(s, x, y), secs); });
+}
+export function lookAt(el: Element | null | undefined, secs = 1.4): void {
+  if (!el || isStill()) return;
+  const r = el.getBoundingClientRect();
+  look(r.left + r.width / 2, r.top + r.height / 2, secs);
+}
+
+export function mount(canvas: HTMLCanvasElement, show: Show): () => void {
+  warm();
+  const g = canvas.getContext("2d");
+  if (!g) return () => {};
+  slots.set(canvas, { canvas, g, show, on: false, rect: canvas.getBoundingClientRect(), cw: canvas.clientWidth, ch: canvas.clientHeight, late: 0, shown: false });
+  seen ??= new IntersectionObserver((list) => {
+    for (const e of list) { const s = slots.get(e.target as HTMLCanvasElement); if (s) { s.on = e.isIntersecting; s.rect = e.boundingClientRect as DOMRect; } }
+    wake();
+  }, { rootMargin: "40px" });
+  sized ??= new ResizeObserver((list) => {
+    for (const e of list) { const s = slots.get(e.target as HTMLCanvasElement); if (s) { s.cw = s.canvas.clientWidth; s.ch = s.canvas.clientHeight; } }
+    moved = true;
+    wake();
+  });
+  seen.observe(canvas); sized.observe(canvas);
+  moved = true;
+  wake();
+  return () => { slots.delete(canvas); seen?.unobserve(canvas); sized?.unobserve(canvas); delete canvas.dataset.on; };
+}
+
+export function wake(): void {
+  if (raf || !slots.size || isStill()) return;
+  last = 0;
+  raf = requestAnimationFrame(frame);
+}
+function frame(now: number) {
+  raf = 0;
+  if (document.visibilityState === "hidden" || isStill()) return;
+  const live = [...slots.values()].filter((s) => s.on && s.cw > 0);
+  if (!live.length) return;
+  raf = requestAnimationFrame(frame);
+  const idle = (now - lastTouch) / 1000, busy = idle < 1.2 || live.some((s) => s.show.busy);
+  const gap = busy ? 10.5 : idle > 60 ? 62 : idle > 25 ? 45 : 31, passed = last ? now - last : 16;
+  if (last && passed < gap) return;
+  // A phone that can't keep up gets fewer pixels rather than fewer frames.
+  if (busy && last && idle < 6) {
+    slow = passed > 27 ? slow + 1 : Math.max(0, slow - 0.34);
+    if (slow > 24 && sharp > 1.5) { sharp -= 0.5; slow = 0; }
+  }
+  last = now;
+  measure();
+  const dt = Math.min(0.05, passed / 1000);
+  for (const s of live) {
+    s.show.step(dt, idle);
+    // The small ones in lists take turns at rest.
+    if (!s.shown || busy || s.cw > 90 || (s.late = (s.late + 1) % 2) === 0) paint(s);
+  }
+}
+function paint(s: Slot) {
+  const { g, canvas, show } = s, px = Math.min(window.devicePixelRatio || 1, sharp), w = Math.round(s.cw * px), h = Math.round(s.ch * px);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  const [l, t, bw, bh] = show.box;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, w, h);
+  g.setTransform(w / bw, 0, 0, h / bh, (-l * w) / bw, (-t * h) / bh);
+  show.draw(g);
+  if (!s.shown) { s.shown = true; canvas.dataset.on = ""; }
+}
