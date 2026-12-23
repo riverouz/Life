@@ -57,6 +57,17 @@
 - On Friday and Saturday the album's tile on home turns into the week for two. The one-person `WeekStory` then no longer opens by itself, it stays in Progress.
 - `store.ts` reads `duo_blooms`, so migration `20261223000030` has to be in place before this goes live.
 
+## Moving around, messages, updates (Dec 23)
+- Back: `lib/back.ts`. `useBackClose` registers every open screen; back closes the newest, then a main tab leads home, any other page to the one before it, and only home leaves Life. From build 16 the shell asks `window.__lifeBack()` (`MainActivity.java`) and the site tells it through the `LifeBack` plugin whether there's anything to do; the page history then holds pages only. A new overlay must use `Over`, `Pan`, `Sheet` or `useBackClose`; stages inside one pass `step`.
+- Anything typed and not sent uses `useDraft` (`lib/drafts.ts`), so leaving never loses it.
+- `components/Nav.tsx` keeps the place (page, scroll, open screen, `lib/place.ts`) for an hour, for when Android closes Life or an update reloads it.
+- Updates: `scripts/version.mjs` stamps `sw.js` with the commit on Vercel, `lib/updates.ts` looks for a new one and moves to it when Life is hidden, between two pages, or left alone. The service worker serves pages and the pieces Next asks for from its own version first.
+- Without a signal: `later()` in `duo/store.ts` queues a server call and shows it at once; chat posts wait in the same outbox. Games still need the server for each move.
+- Pushes: `useAskOnce` brings Android's question by itself; a refusal leads the button to Android's settings (build 16). `us/News.tsx` shows a message that arrives while another screen is open. `duo-push` names the landing spot (`?go=`), `DuoSync` opens it after closing what was open.
+- The shell's `LifeWidget.shareFile` takes a PDF in base64 pieces. The microphone is allowed for Life's own site; Android asks at the first recording.
+- Plugins reached through `Capacitor.Plugins` return a handle, not a promise, from `addListener` until Capacitor's library loads: use `listen` (`lib/shell.ts`).
+- `e2e/` plays the real shell on an Android emulator in GitHub Actions ("On a phone", runs on a branch when `e2e/` changes). It uses one kept pair of test accounts, because the server allows 12 new phones a day.
+
 ## Left for later
 - Wedding prep checklist (user said later), prayer-time anchors (skipped on purpose).
 

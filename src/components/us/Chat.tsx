@@ -46,6 +46,36 @@ export function Chat() {
     window.addEventListener("scroll", fn, { passive: true });
     return () => window.removeEventListener("scroll", fn);
   }, []);
+  // Arriving from another page, the browser goes to the top once the page is in. Stay at the end until it's settled.
+  useEffect(() => {
+    const t0 = performance.now();
+    let id = requestAnimationFrame(function step() {
+      near.current = true;
+      end.current?.scrollIntoView({ block: "end", behavior: "instant" });
+      if (performance.now() - t0 < 500) id = requestAnimationFrame(step);
+    });
+    const stop = () => cancelAnimationFrame(id);
+    window.addEventListener("touchmove", stop, { passive: true, once: true });
+    window.addEventListener("wheel", stop, { passive: true, once: true });
+    return () => {
+      stop();
+      window.removeEventListener("touchmove", stop);
+      window.removeEventListener("wheel", stop);
+    };
+  }, []);
+  // The keyboard: the newest message stays above it, and once it's put away the tabs come back.
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!typing || !view) return;
+    let low = view.height;
+    const fn = () => {
+      low = Math.min(low, view.height);
+      if (view.height > low + 120) (document.activeElement as HTMLElement | null)?.blur?.();
+      else if (near.current) end.current?.scrollIntoView({ block: "end", behavior: "instant" });
+    };
+    view.addEventListener("resize", fn);
+    return () => view.removeEventListener("resize", fn);
+  }, [typing]);
   // New messages keep the end in view, unless you've scrolled up to read.
   useLayoutEffect(() => {
     if (near.current || last?.author === s.me) end.current?.scrollIntoView({ block: "end" });
