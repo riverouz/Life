@@ -19,19 +19,21 @@ export class Thieves extends Duet {
   private bites: Bite[] = [];
   private turn = Math.random() < 0.5 ? 0 : 1;
   private tries = 0;
+  private hungry = true;
 
   skit(name?: string): void {
     if (!this.open) return super.skit(name ?? ["show", "bored", "hello"][Math.floor(Math.random() * 3)]);
-    if (name || this.tries % 3 === 2) { this.tries++; return super.skit(name ?? "hello"); }
+    if (name || (!this.hungry && this.tries % 3 === 2)) { this.tries++; return super.skit(name ?? "hello"); }
     this.steal(this.turn++ % 2 ? this.L : this.R);
   }
   /** One of them goes for a bite. */
   steal(a = this.L): void {
     const b = this.other(a), k = a.size, home = this.mid - a.flip * this.apart, up = a.role !== this.down;
     const spot: P2 = [home + a.flip * 74 * k, this.ground + (up ? -12 : 12)];
-    const caught = this.tries++ > 0 && Math.random() < 0.35;
+    // The first one always gets away with it.
+    const caught = !this.hungry && Math.random() < 0.35;
     const back = () => { a.base = {}; a.go(home, 170); };
-    this.near = null;
+    this.near = null; this.hungry = false; this.tries++;
     this.play([
       [0, () => { a.see(b.top(), 0.6); b.feel("calm", 2, false); b.see([b.pose.x - b.flip * 90, this.ground - 150], 1.7); }],
       [0.45, () => { a.see(spot, 1.6); a.go(home + a.flip * 14 * k, 60); }],
@@ -66,6 +68,8 @@ export class Thieves extends Duet {
   }
   step(dt: number, idle: number): void {
     super.step(dt, idle);
+    // The first bite comes soon after the plates are open. They can't wait long.
+    if (this.open && this.hungry && !this.busy && this.next > this.t + 0.5) this.next = this.t + 0.5;
     for (const b of this.bites) b.age += dt;
     if (this.bites.length) this.bites = this.bites.filter((b) => b.age < HEALS);
   }
