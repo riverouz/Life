@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { daysBetween } from "@/lib/dates";
+import { countForm } from "@/lib/duo/copy";
 import { show } from "@/lib/duo/overlay";
 import { questionFor, questionText } from "@/lib/duo/questions";
 import { amount, duelScore, goalSum, revealState, slotAt } from "@/lib/duo/rules";
@@ -9,9 +10,11 @@ import { useAskOnce, usePush } from "@/lib/duo/usePush";
 import { toast } from "@/lib/toast";
 import { Icon } from "../Icon";
 import { AppUpdateCard } from "../today/AppUpdateCard";
+import { AlbumTile } from "./Album";
 import { Bean, Cloche, Duo, isFace, type Face } from "./Bean";
 import { Both } from "./Both";
 import { GameArt } from "./games/art";
+import { ArchArt, Blooms, useGarden } from "./Garden";
 import { goalText } from "./goals";
 import { myMoves, unread } from "./news";
 import { Count, Photo } from "./parts";
@@ -63,7 +66,7 @@ export function Home() {
           </button>
           {q && (
             <button className="u-tile u-coral" onClick={() => show({ k: "question", day: today })}>
-              <h2 className="u-h2" style={{ fontSize: "calc(1.0625rem * var(--zt))", overflowWrap: "anywhere", display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{questionText(q, lang)}</h2>
+              <h2 className="u-h2" style={{ fontSize: "calc(1.0625rem * var(--zt))", lineHeight: lang === "ar" ? 1.42 : undefined, overflowWrap: "anywhere", display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{questionText(q, lang)}</h2>
               <small>{qs === "open" ? w("q.open") : qs === "mine" ? w("q.waiting") : qs === "theirs" ? wt("q.theirs") : w("q.short")}</small>
             </button>
           )}
@@ -71,6 +74,7 @@ export function Home() {
             <GameArt kind={open?.kind ?? "four"} size={42} />
             <h2 className="u-h2" style={{ fontSize: "calc(1.125rem * var(--zt))" }}>{open ? (turn ? w("play.yours") : wt("play.theirs")) : w("tab.play")}</h2>
           </Link>
+          <AlbumTile us={us} />
         </div>
 
         <Both us={us} />
@@ -134,7 +138,7 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
   const { s, w, theirRole, myRole, today, wedding, dir } = us;
   const left = wedding ? daysBetween(today, wedding) : null;
   const count = left === null ? null : Math.abs(left);
-  const label = left === null ? "" : left === 0 ? w("days.today") : left < 0 ? w("days.married") : left === 1 ? w("days.one") : left <= 10 ? w("days.few") : w("days.many");
+  const label = left === null ? "" : left === 0 ? w("days.today") : w(`${left < 0 ? "wed" : "days"}.${us.lang === "en" ? (count === 1 ? "one" : "many") : countForm(count ?? 0)}`);
   // Day or night comes from the theme, here and in every game, so the sky never changes between two screens.
   const late = hour !== null && (hour >= 22 || hour < 5) && document.documentElement.dataset.theme === "dark";
   const last = [...s.posts].reverse().find((p) => p.author !== s.me && !p.gone_at && ["text", "photo", "sticker"].includes(p.kind));
@@ -147,6 +151,7 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
   const theirFace: Face = pull === null ? (fresh ? "happy" : s.here.on || !late ? "calm" : "sleep") : pull < -0.08 ? "laugh" : pull > 0.08 ? "grit" : "calm";
   const myFace: Face = pull === null ? "happy" : pull > 0.08 ? "laugh" : pull < -0.08 ? "grit" : "calm";
   const lastAt = s.posts.at(-1)?.created_at, today0 = new Date().toISOString().slice(0, 10);
+  const garden = useGarden(us);
   const quiet = hour !== null && !!lastAt && lastAt.slice(0, 10) !== today0;
 
   return (
@@ -155,11 +160,10 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
       <svg viewBox="0 0 390 452" aria-hidden>
         <circle cx={X(322)} cy={118} r={32} fill="var(--u-orb)" />
         <path d="M0 330Q100 262 210 306T390 284V452H0Z" fill="var(--u-grass-2)" />
-        <g transform="translate(195 322)">
-          <path d="M-34 0V-44a34 34 0 0 1 68 0V0" fill="none" stroke="var(--u-cloud)" strokeWidth={9} />
-          <circle cx={-32} cy={-58} r={8} fill="#ff8a6b" /><circle cx={-16} cy={-75} r={9} fill="#ffd1c2" /><circle cx={6} cy={-79} r={9} fill="#ff8a6b" /><circle cx={26} cy={-66} r={8} fill="#ffd1c2" />
-        </g>
+        <ArchArt />
+        <Blooms part="arch" wedding={wedding} {...garden} />
         <path d="M0 380Q120 340 220 362T390 352V452H0Z" fill="var(--u-grass)" />
+        <Blooms part="grass" wedding={wedding} {...garden} />
       </svg>
       {/* What moves in the sky is its own layer, so the phone slides it and never redraws the hills. */}
       {[0, 1].map((k) => <svg key={k} viewBox="0 0 390 452" aria-hidden className="u-sky-layer u-stars">{[[40, 90], [96, 60], [70, 190], [352, 200], [290, 60], [250, 190]].filter((_, i) => i % 2 === k).map(([x, y]) => <circle key={x} cx={x} cy={y} r={2.5} fill="var(--u-orb)" />)}</svg>)}

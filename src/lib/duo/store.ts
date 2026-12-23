@@ -32,6 +32,12 @@ class Cache extends Dexie {
 let cache: Cache | null = null;
 const disk = () => (cache ??= new Cache());
 
+/** Room beside the shared state for something else worth having with no signal. */
+export const shelf = {
+  get: async <T>(key: string) => (await disk().kv.get(`shelf:${key}`).catch(() => undefined))?.value as T | undefined,
+  put: async (key: string, value: unknown) => void (await disk().kv.put({ key: `shelf:${key}`, value }).catch(() => {})),
+};
+
 let state: State = { ...EMPTY, phase: "loading", me: null, online: true, here: { on: false, typing: false, place: null } };
 const listeners = new Set<() => void>();
 export const peekDuo = () => state;
@@ -49,7 +55,7 @@ type Key = keyof Tables;
 const TABLE_KEY: Record<string, Key[]> = {
   duo_couples: ["couple"], duo_members: ["members"], duo_posts: ["posts"], duo_reacts: ["reacts"],
   duo_reveals: ["reveals", "parts"], duo_duels: ["duels"], duo_duel_days: ["duelDays"], duo_goals: ["goals"],
-  duo_goal_adds: ["adds"], duo_days: ["days"], duo_games: ["games"], duo_moves: ["moves", "games"], duo_seals: ["seals"],
+  duo_goal_adds: ["adds"], duo_days: ["days"], duo_blooms: ["blooms"], duo_games: ["games"], duo_moves: ["moves", "games"], duo_seals: ["seals"],
 };
 const ALL = Object.keys(EMPTY) as Key[];
 const since = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
@@ -80,6 +86,7 @@ async function read(key: Key): Promise<Partial<Tables>> {
     case "goals": return { goals: await get(sb.from("duo_goals").select("*").is("gone_at", null).order("created_at", { ascending: false }).limit(60)) };
     case "adds": return { adds: await get(sb.from("duo_goal_adds").select("id,goal_id,user_id,amount,at").order("at", { ascending: false }).limit(1000)) };
     case "days": return { days: await get(sb.from("duo_days").select("user_id,day,data,updated_at").gte("day", since(35).slice(0, 10))) };
+    case "blooms": return { blooms: await get(sb.from("duo_blooms").select("day").order("day", { ascending: false }).limit(1000)) };
     case "games": return { games: await get(sb.from("duo_games").select("*").order("created_at", { ascending: false }).limit(120)) };
     case "moves": return { moves: await get(sb.from("duo_moves").select("game_id,n,user_id,move,at").gte("at", since(14)).order("at", { ascending: false }).limit(900)) };
     case "seals": return { seals: await get(sb.from("duo_seals").select("game_id,round,user_id,body,opened_at").limit(500)) };

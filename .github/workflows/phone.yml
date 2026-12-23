@@ -53,10 +53,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: "35", part: "back en,back:,place,shell,mic" }
-          - { api: "35", part: "back ar,open" }
-          - { api: "35", part: "ask,push,offline,update" }
-          - { api: "36", part: "back ar,back:,mic" }
+          - { api: "35", part: "back en,back:" }
+          - { api: "35", part: "back ar" }
+          - { api: "35", part: "open,place,shell,mic" }
+          - { api: "35", part: "ask,push" }
+          - { api: "35", part: "offline,update" }
+          - { api: "36", part: "back en,back:,mic" }
     env:
       API: ${{ matrix.api }}
       ONLY: ${{ matrix.part }}
@@ -76,11 +78,13 @@ jobs:
       - name: Start the phone
         timeout-minutes: 8
         run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc "$ANDROID_HOME/ndk" & # room for the phone; this machine is thrown away after
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           IMG="system-images;android-$API;google_apis;x86_64"
-          yes 2>/dev/null | sdkmanager --install "$IMG" emulator platform-tools > /dev/null || true
+          yes 2>/dev/null | sdkmanager --install "$IMG" emulator platform-tools > sdk.log 2>&1 || true
+          ls "$ANDROID_HOME/system-images/android-$API" || { tail -5 sdk.log; exit 1; }
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n phone -k "$IMG" -d pixel_6 --force > /dev/null
           INI="$ANDROID_AVD_HOME/phone.avd/config.ini"
@@ -104,4 +108,5 @@ jobs:
           node e2e/phone.mjs
       - name: What the phone said
         if: failure()
-        run: $ANDROID_HOME/platform-tools/adb logcat -d 2>/dev/null | grep -iE "AndroidRuntime|lifehabits|chromium|Capacitor" | tail -60 || true
+        timeout-minutes: 1
+        run: tail -5 emu.log; timeout 30 $ANDROID_HOME/platform-tools/adb logcat -d 2>/dev/null | grep -iE "AndroidRuntime|lifehabits|chromium|Capacitor" | tail -60 || true

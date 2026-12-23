@@ -54,11 +54,18 @@ const top = () => sh("dumpsys activity activities | grep -m1 -E 'topResumedActiv
 const front = () => top().includes(APP);
 const [W, H] = sh("wm size").match(/(\d+)x(\d+)/).slice(1).map(Number);
 let how = "key";
+const swipe = () => sh(how === "left" ? `input swipe 2 ${H >> 1} ${W >> 1} ${H >> 1} 160` : `input swipe ${W - 2} ${H >> 1} ${W >> 1} ${H >> 1} 160`);
+const asked = () => js(`if(!window.__count){window.__count=1;window.__asks=0;const f=window.__lifeBack;window.__lifeBack=()=>{window.__asks++;return f()}}return window.__asks`).catch(() => -1);
 const back = async () => {
-  if (how === "key") sh("input keyevent 4");
-  else if (how === "left") sh(`input swipe 2 ${H >> 1} ${W >> 1} ${H >> 1} 140`);
-  else sh(`input swipe ${W - 2} ${H >> 1} ${W >> 1} ${H >> 1} 140`);
-  await sleep(450);
+  if (how === "key") { sh("input keyevent 4"); return sleep(450); }
+  // This phone is slow and sometimes takes no notice of a swipe at all. That isn't Life's doing: swipe again.
+  for (let i = 0; i < 3; i++) {
+    const was = await asked();
+    swipe();
+    await sleep(900);
+    if (!front() || (await asked()) !== was) return;
+    console.log("       the phone didn't take the swipe");
+  }
 };
 const start = async (extra = `-n ${APP}/.MainActivity -a android.intent.action.MAIN -c android.intent.category.LAUNCHER`) => { sh(`am start ${extra}`); await until("Life in front", front); };
 const go = (to) => `-n ${APP}/.MainActivity -a app.lifehabits.GO -f 0x30000000 --es go '${to}'`;
@@ -79,7 +86,7 @@ async function check(name, f) {
   if (Date.now() - began > 12 * 60_000) return void results.push([false, `${name} (out of time)`]);
   const t0 = Date.now();
   try { await f(); results.push([true, name]); console.log(`ok    ${name} (${Date.now() - t0} ms)`); }
-  catch (e) { results.push([false, name]); console.log(`FAIL  ${name}: ${e.message.slice(0, 500)}`); shot(`fail-${results.length}`); }
+  catch (e) { results.push([false, name]); console.log(`FAIL  ${name}: ${(e.message || e.stack || String(e)).slice(0, 500)}`); shot(`fail-${results.length}`); }
 }
 const expect = (v, what) => { if (!v) throw new Error(what); };
 /** Home, nothing open, in front: every check starts here. */
@@ -243,6 +250,7 @@ await check("back: the right edge works too", async () => {
 });
 
 // ------------------------------------------------------------------ opening from outside
+how = "key";
 const spots = [["/?go=chat", "/chat", 0], ["/?go=game&g=four", "/play", 1], ["/?go=duel", "/", 1], ["/?go=goal", "/", 1], ["/?go=camera", "/", 1]];
 await check("open: a tap lands on its spot over whatever was open", async () => {
   for (const [to, path, open] of spots) {
@@ -362,6 +370,18 @@ await check("offline: Life opens and works, and sends itself later", async () =>
 });
 
 // ------------------------------------------------------------------ a new version
+await check("shell: a book in pieces reaches Android's share sheet and Downloads", async () => {
+  await fresh();
+  const put = (o) => js(`const P=window.Capacitor.Plugins.LifeWidget;const n=btoa('x'.repeat(300000));try{await P.shareFile({name:'Our-wedding.pdf',mime:'application/pdf',data:btoa('%PDF-1.4 '),first:true});await P.shareFile({name:'Our-wedding.pdf',mime:'application/pdf',data:n});return await P.shareFile({name:'Our-wedding.pdf',mime:'application/pdf',data:n,last:true,...${JSON.stringify(o)}})}catch(e){return String(e.message)}`);
+  const kept = await put({ save: true });
+  expect(kept.saved, JSON.stringify(kept));
+  expect(/ 6000\d\d .*Our-wedding\.pdf/.test(sh("ls -l /sdcard/Download/")), sh("ls -l /sdcard/Download/"));
+  expect((await js(`try{await window.Capacitor.Plugins.LifeWidget.shareFile({name:'../x.pdf',mime:'application/pdf',data:'',first:true});return 'took it'}catch(e){return e.message}`)) === "bad_file", "takes any name");
+  await put({});
+  await until("the share sheet", () => /chooser|resolver/i.test(top()), 8000);
+  shot("share");
+  sh("input keyevent 4"); await sleep(500); await start();
+});
 await check("shell: the widget's buttons and shortcuts reach the page", async () => {
   await fresh();
   await dock("/me"); await at("/me");

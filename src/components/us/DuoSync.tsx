@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { DIRTY_EVENT, updateSettings } from "@/lib/actions";
 import { closeAll, layerCount, shellBack } from "@/lib/back";
 import { openGame, show } from "@/lib/duo/overlay";
+import { tellBlooms } from "@/lib/duo/bloom";
 import { shareNow } from "@/lib/duo/share";
 import { rpc } from "@/lib/duo/client";
 import { closeLog, openLog } from "@/lib/log";
@@ -28,7 +29,10 @@ export function DuoSync() {
     let id: ReturnType<typeof setTimeout> | undefined;
     const soon = () => {
       clearTimeout(id);
-      id = setTimeout(() => void shareNow().catch(() => {}), 2500);
+      id = setTimeout(() => {
+        void shareNow().catch(() => {});
+        void tellBlooms();
+      }, 2500);
     };
     soon();
     window.addEventListener(DIRTY_EVENT, soon);
@@ -119,6 +123,9 @@ export function DuoSync() {
       setGo(null);
       // Whatever was open makes room first, so back from here leads home and not through old screens.
       closeAll();
+      closeLog();
+      show(null);
+      openGame(null);
       const land = () => {
         const to = q.get("go");
         if (to === "chat") router.push("/chat");

@@ -3,8 +3,8 @@ import type { Lang } from "./types";
 /** Words of the two-person screens: English, Arabic, and Arabic to a woman where it differs. */
 const W = {
   "tab.home": ["Home", "الرئيسية"], "tab.chat": ["Chat", "الدردشة"], "tab.photo": ["Photo", "صورة"], "tab.play": ["Play", "اللعب"], "tab.me": ["Me", "أنا"],
-  "days.many": ["days to go", "يومًا على الزفاف"], "days.few": ["days to go", "أيام على الزفاف"], "days.one": ["day to go", "يوم على الزفاف"],
-  "days.today": ["Today's the day", "اليوم هو يومكما"], "days.married": ["days married", "يومًا على زواجكما"],
+  "days.many": ["days to go", "يومًا على الزفاف"], "days.few": ["days to go", "أيام على الزفاف"], "days.two": ["days to go", "يومان على الزفاف"], "days.one": ["day to go", "يوم على الزفاف"],
+  "days.today": ["Today's the day", "اليوم هو يومكما"], "wed.many": ["days married", "يومًا على زواجكما"], "wed.few": ["days married", "أيام على زواجكما"], "wed.two": ["days married", "يومان على زواجكما"], "wed.one": ["day married", "يوم على زواجكما"],
   "you": ["You", "أنت", "أنتِ"], "back": ["Back", "رجوع"], "close": ["Close", "إغلاق"], "cancel": ["Cancel", "إلغاء"], "done": ["Done", "تم"], "send": ["Send", "إرسال"], "save": ["Save", "حفظ"], "delete": ["Delete", "حذف"],
   "offline": ["No connection. This is what your phone last saw.", "لا يوجد اتصال. هذا آخر ما وصل إلى هاتفك."],
   "err.offline": ["That didn't reach the server. Try again.", "تعذّر الوصول إلى الخادم. حاول مرة أخرى.", "تعذّر الوصول إلى الخادم. حاولي مرة أخرى."],
@@ -22,11 +22,14 @@ const W = {
   "chat.dropped": ["That one couldn't be sent.", "تعذّر إرسال الرسالة."],
   "post.reveal.meal": ["{slot}, both plates", "{slot}: الطبقان معًا"], "post.reveal.question": ["Today's question", "سؤال اليوم"], "post.duel.on": ["The duel is on", "بدأ التحدي"], "post.duel.won": ["{name} won the duel", "فاز {name} بالتحدي", "فازت {name} بالتحدي"], "post.duel.level": ["The duel ended level", "انتهى التحدي بالتعادل"], "post.goal": ["You two made it", "بلغتما الهدف معًا"], "post.game.won": ["{name} won", "فاز {name}", "فازت {name}"], "post.game.level": ["Level game", "تعادل"], "post.game.both": ["You two did it", "نجحتما معًا"], "post.workout": ["Workout done", "انتهى التمرين"], "post.todo": ["To do", "مهمة"],
 
-  "duel": ["Duel", "التحدي"], "duel.new": ["Start a duel", "ابدأ تحديًا", "ابدئي تحديًا"], "duel.metric": ["What counts", "ما الذي يُحسب"], "duel.stake": ["The loser", "الخاسر"], "duel.ask": ["Challenge {name}", "تحدَّ {name}", "تحدَّي {name}"], "duel.sent": ["{name} has to say yes", "بانتظار موافقة {name}"], "duel.asks": ["{name} wants a duel", "{name} يتحدّاك", "{name} تتحدّاكِ"], "duel.yes": ["You're on", "قبلت التحدي"], "duel.no": ["Not now", "ليس الآن"], "duel.shares": ["This shows {name} your {metric} for these seven days.", "سيرى {name} {metric} لديك خلال هذه الأيام السبعة.", "سترى {name} {metric} لديك خلال هذه الأيام السبعة."], "duel.left": ["{n} days left", "بقي {n} أيام"], "duel.last": ["Last day", "اليوم الأخير"], "duel.count": ["Counting up", "يجري الحساب"], "duel.ahead": ["You're ahead", "أنت في المقدمة", "أنتِ في المقدمة"], "duel.behind": ["{name} is ahead", "{name} في المقدمة"], "duel.level": ["Level", "تعادل"], "duel.past": ["Past duels", "التحديات السابقة"],
+  "duel": ["Duel", "التحدي"], "duel.new": ["Start a duel", "ابدأ تحديًا", "ابدئي تحديًا"], "duel.metric": ["What counts", "ما الذي يُحسب"], "duel.stake": ["The loser", "الخاسر"], "duel.ask": ["Challenge {name}", "تحدَّ {name}", "تحدَّي {name}"], "duel.sent": ["{name} has to say yes", "بانتظار موافقة {name}"], "duel.asks": ["{name} wants a duel", "{name} يتحدّاك", "{name} تتحدّاكِ"], "duel.yes": ["You're on", "قبلت التحدي"], "duel.no": ["Not now", "ليس الآن"], "duel.shares": ["This shows {name} your {metric} for these seven days.", "سيرى {name} {metric} لديك خلال هذه الأيام السبعة.", "سترى {name} {metric} لديك خلال هذه الأيام السبعة."], "duel.left": ["{n} days left", "الأيام المتبقية: {n}"], "duel.last": ["Last day", "اليوم الأخير"], "duel.count": ["Counting up", "يجري الحساب"], "duel.ahead": ["You're ahead", "أنت في المقدمة", "أنتِ في المقدمة"], "duel.behind": ["{name} is ahead", "{name} في المقدمة"], "duel.level": ["Level", "تعادل"], "duel.past": ["Past duels", "التحديات السابقة"],
   "m.steps": ["steps", "الخطوات"], "m.sleep": ["sleep", "النوم"], "m.water": ["water", "الماء"], "m.workout": ["workout", "التمرين"], "m.mood": ["mood", "المزاج"], "m.habits": ["habits", "العادات"], "m.weight": ["weight", "الوزن"],
   "stake.dinner": ["buys Friday dinner", "يدفع ثمن عشاء الجمعة"], "stake.dishes": ["does the dishes for a week", "يغسل الصحون أسبوعًا"], "stake.movie": ["lets the other pick the film", "يترك اختيار الفيلم للآخر"], "stake.dance": ["dances on demand", "يرقص عند الطلب"], "stake.own": ["Write your own", "شرط من عندك"],
   "goals": ["Goals for two", "أهدافكما"], "goal.new": ["Add a goal", "أضف هدفًا", "أضيفي هدفًا"], "goal.what": ["What will you do together?", "ماذا ستنجزان معًا؟"], "goal.target": ["How many", "العدد"], "goal.unit": ["Of what", "الوحدة"], "goal.own": ["Something else", "هدف آخر"], "goal.walk": ["Walk before the wedding", "المشي قبل الزفاف"], "goal.cook": ["Cook together", "الطبخ معًا"], "goal.read": ["Read together", "القراءة معًا"], "goal.train": ["Work out", "التمرين معًا"], "unit.km": ["km", "كم"], "unit.meal": ["dinners", "عشاء"], "unit.page": ["pages", "صفحة"], "unit.workout": ["workouts", "تمرين"], "goal.drop": ["Remove goal", "إزالة الهدف"], "goal.done": ["Reached", "تحقّق"],
   "both": ["Today, side by side", "يومكما جنبًا إلى جنب"], "both.none": ["Choose what {name} sees", "اختر ما يراه {name}", "اختاري ما يراه {name}"], "us": ["The two of you", "أنتما"],
+  "album": ["Your album", "ألبومكما"], "week": ["Your week", "أسبوعكما"], "week.same": ["Same answer {n} times out of {of}", "إجابات متطابقة: {n} من {of}"], "flower.one": ["flower", "زهرة"], "flower.two": ["flowers", "زهرتان"], "flower.few": ["flowers", "زهرات"], "flower.many": ["flowers", "زهرة"],
+  "dish.one": ["plate", "طبق"], "dish.two": ["plates", "طبقان"], "dish.few": ["plates", "أطباق"], "dish.many": ["plates", "طبقًا"],
+  "garden.rule": ["One for every day you both log", "زهرة لكل يوم تسجّلان فيه معًا"],
   "yes": ["Yes", "نعم"], "h": ["h", "س"], "kg": ["kg", "كغم"], "glasses": ["glasses", "أكواب"],
 
   "game.four": ["Four in a row", "أربعة على خط"], "game.dots": ["Dots and boxes", "النقاط والمربعات"], "game.pairs": ["Pairs", "الأزواج"], "game.draw": ["Draw and guess", "ارسم وخمّن"], "game.meld": ["Same word", "الكلمة نفسها"], "game.tug": ["Tug of war", "شدّ الحبل"],
@@ -62,3 +65,10 @@ export function say(lang: Lang, key: Word, vars: Record<string, string | number>
   return text.replace(/\{(\w+)\}/g, (all, k: string) => (k in vars ? String(vars[k]) : all));
 }
 export const WORDS = W;
+
+/** Which form of the noun a number takes in Arabic: 1 and every full hundred, 2, 3 to 10, 11 to 99, and again after each hundred. */
+export function countForm(n: number): "one" | "two" | "few" | "many" {
+  const r = Math.abs(n) % 100;
+  if (Math.abs(n) === 2) return "two";
+  return r < 3 ? "one" : r <= 10 ? "few" : "many";
+}
