@@ -19,6 +19,7 @@ import {
   type Entry,
   type WorkoutSet,
 } from "./db";
+import { EPOCH } from "./seed";
 
 // Pull, then push. Newest `updatedAt` wins. Tables are pushed in FK order.
 // v2 tables (workouts, meals, sleep, mood…) plug in by adding one entry here.
@@ -336,6 +337,14 @@ function isMissingTable(e: unknown) {
   return code === "PGRST205" || code === "42P01";
 }
 
+/** The server read the row and won't take it (a check, a type, a length): sending it again changes nothing. */
+function isRefusal(e: unknown) {
+  return /^2[23]/.test((e as { code?: string } | null)?.code ?? "");
+}
+
+/** Rows the server refused, by table and key, with their stamp. Kept on the phone and tried again after an edit or a restart. */
+const refused = new Map<string, string>();
+
 /** Tables the server doesn't have yet, from the last sync (the entries update not applied). */
 let missingNow = new Set<string>();
 
@@ -404,35 +413,71 @@ async function pull<T extends Local>(sb: SupabaseClient, spec: Spec<T>) {
 }
 
 async function push<T extends Local>(sb: SupabaseClient, spec: Spec<T>) {
-  const rows = await spec.local.where("dirty").equals(1).toArray();
-  for (let i = 0; i < rows.length; i += PAGE) {
-    const batch = rows.slice(i, i + PAGE);
+  const keyPath = spec.local.schema.primKey.keyPath as string;
+  const keyOf = (r: T) => (r as unknown as Row)[keyPath] as string;
+
+  /** Uploads a batch; one bad row is narrowed down and left behind instead of holding up the rest. */
+  const send = async (batch: T[]): Promise<void> => {
     const { error } = await sb.from(spec.remote).upsert(batch.map(spec.toRemote), { onConflict: spec.onConflict });
     if (error) {
-      if (spec.optional && isMissingTable(error)) {
-        missingNow.add(spec.remote);
+      if (!isRefusal(error)) throw error;
+      if (batch.length === 1) {
+        refused.set(`${spec.remote}|${keyOf(batch[0])}`, batch[0].updatedAt);
+        console.error(`${spec.remote}: ${error.message}`);
         return;
       }
-      throw error;
+      const half = batch.length >> 1;
+      await send(batch.slice(0, half));
+      return send(batch.slice(half));
     }
-    const keyPath = spec.local.schema.primKey.keyPath as string;
     await db.transaction("rw", spec.local, async () => {
       for (const sent of batch) {
-        const k = (sent as unknown as Row)[keyPath] as string;
-        const now = await spec.local.get(k);
+        refused.delete(`${spec.remote}|${keyOf(sent)}`);
+        const now = await spec.local.get(keyOf(sent));
         // Only clear the flag if nothing changed while we were uploading.
-        if (now && now.updatedAt === sent.updatedAt) await spec.local.update(k, { dirty: 0 } as never);
+        if (now && now.updatedAt === sent.updatedAt) await spec.local.update(keyOf(sent), { dirty: 0 } as never);
       }
     });
+  };
+
+  const rows = (await spec.local.where("dirty").equals(1).toArray()).filter((r) => refused.get(`${spec.remote}|${keyOf(r)}`) !== r.updatedAt);
+  try {
+    for (let i = 0; i < rows.length; i += PAGE) await send(rows.slice(i, i + PAGE));
+  } catch (error) {
+    if (!spec.optional || !isMissingTable(error)) throw error;
+    missingNow.add(spec.remote);
   }
 }
 
-/** One full sync. Returns the server tables that are still missing, so Settings can say what isn't backed up. */
-export async function syncOnce(sb: SupabaseClient): Promise<{ missing: string[] }> {
+/**
+ * A phone that was used before it signed in to an account that already has a book: the account's
+ * settings win (all but the language picked here), and starter habits nobody touched stay out of it.
+ */
+async function joinBook(sb: SupabaseClient) {
+  const { data, error } = await sb.from("settings").select("*").gt("server_updated_at", "1970-01-01T00:00:00Z").order("server_updated_at", { ascending: true }).limit(1);
+  if (error) throw error;
+  if (!data.length) return;
+  await db.transaction("rw", db.settings, db.habits, db.habitLogs, async () => {
+    const mine = await db.settings.get("me");
+    const theirs = settingsSpec.fromRemote(data[0]);
+    const language = mine && mine.updatedAt !== EPOCH ? mine.language : theirs.language;
+    const changed = language !== theirs.language;
+    await db.settings.put({ ...theirs, language, ...(changed ? { updatedAt: new Date().toISOString(), dirty: 1 as const } : { dirty: 0 as const }) });
+    const used = new Set((await db.habitLogs.toArray()).map((l) => l.habitId));
+    await db.habits.filter((h) => h.updatedAt === EPOCH && h.dirty === 1 && !used.has(h.id)).delete();
+  });
+}
+
+/** One full sync. Returns the server tables still missing and the rows it refused, so Settings can say what isn't backed up. */
+export async function syncOnce(sb: SupabaseClient): Promise<{ missing: string[]; refused: number }> {
   missingNow = new Set();
+  if (!(await db.meta.get(cursorKey("settings"))) && !(await db.meta.get("joined"))) {
+    await joinBook(sb);
+    await db.meta.put({ key: "joined", value: "1" });
+  }
   for (const spec of SPECS) await pull(sb, spec);
   for (const spec of SPECS) await push(sb, spec);
-  return { missing: [...missingNow] };
+  return { missing: [...missingNow], refused: refused.size };
 }
 
 /** Forget pull cursors (e.g. a different account signed in) so the next sync pulls everything. */

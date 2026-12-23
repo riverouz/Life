@@ -15,11 +15,27 @@ type PushPlugin = {
   takeOpen(): Promise<{ go?: string }>;
   addListener(ev: "open", fn: () => void): Promise<{ remove(): void }>;
 };
-/** The Android app brings its own push receiver from build 15 on; a browser uses the web's. */
+let bridge: PushPlugin | undefined;
+/**
+ * The Android app brings its own push receiver from build 15 on; a browser uses the web's.
+ * Capacitor's plugin object answers to any name, `then` included, so a promise that hands it out
+ * waits on it forever. What leaves here is a plain object with just these calls.
+ */
 export async function nativePush(): Promise<PushPlugin | null> {
   if (!isNativeApp()) return null;
   const { Capacitor, registerPlugin } = await import("@capacitor/core");
-  return Capacitor.isPluginAvailable("DuoPush") ? registerPlugin<PushPlugin>("DuoPush") : null;
+  if (!Capacitor.isPluginAvailable("DuoPush")) return null;
+  if (!bridge) {
+    const p = registerPlugin<PushPlugin>("DuoPush");
+    bridge = {
+      register: (o) => p.register(o),
+      ask: () => p.ask(),
+      widget: (v) => p.widget(v),
+      takeOpen: () => p.takeOpen(),
+      addListener: (ev, fn) => p.addListener(ev, fn),
+    };
+  }
+  return bridge;
 }
 
 const bytes = (b64: string) => Uint8Array.from(atob((b64 + "=".repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
@@ -57,7 +73,7 @@ export async function savePush(): Promise<boolean> {
 }
 
 /** Whether pushes can be turned on here, whether they are, and the one tap that does it. */
-export function usePush(): { can: boolean; on: boolean; ask: () => Promise<void> } {
+export function usePush(): { can: boolean; on: boolean; ask: () => Promise<boolean> } {
   const [st, setSt] = useState({ can: false, on: false });
   useEffect(() => {
     let live = true;
@@ -87,7 +103,10 @@ export function usePush(): { can: boolean; on: boolean; ask: () => Promise<void>
     ask: async () => {
       const native = await nativePush();
       const granted = native ? (await native.ask()).granted : (await Notification.requestPermission()) === "granted";
-      if (granted) setSt({ can: true, on: await savePush().catch(() => false) });
+      if (!granted) return false;
+      const on = await savePush().catch(() => false);
+      setSt({ can: true, on });
+      return on;
     },
   };
 }

@@ -1,3 +1,4 @@
+import { EPOCH } from "./seed";
 import {
   db,
   logKey,
@@ -16,7 +17,6 @@ import { DEFAULT_TZ, todayIn, type Day } from "./dates";
 
 // Every write: local first, mark dirty, poke the sync loop. Never awaits the network.
 
-const EPOCH = "1969-12-31T00:00:00.000Z"; // seeds lose to anything on the server, older seeds included
 const now = () => new Date().toISOString();
 
 export const DIRTY_EVENT = "life:dirty";

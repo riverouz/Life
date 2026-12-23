@@ -68,6 +68,7 @@ function SignedIn({ email, pending }: { email: string; pending: number }) {
           {sync.error}
         </p>
       )}
+      {sync.refused > 0 && <p className="text-sm text-rose">{t("sync.refused", { n: sync.refused })}</p>}
       {sync.missing.includes("entries") && <EntriesUpdate />}
       <div className="flex gap-2">
         <Button variant="soft" className="flex-1" onClick={requestSync} disabled={sync.phase === "syncing"}>
@@ -93,7 +94,7 @@ function SignedIn({ email, pending }: { email: string; pending: number }) {
   }
 }
 
-function SignIn({ pending }: { pending: number }) {
+export function SignIn({ pending }: { pending: number }) {
   const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");

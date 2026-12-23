@@ -932,6 +932,7 @@ const COPY = {
   "tag.friends": { en: "Friends", ar: "الأصدقاء" },
   "mealPhoto.yes": { en: "Replace", ar: "استبدلها" },
   "mealPhoto.keep": { en: "Keep", ar: "أبقِها" },
+  "sync.refused": { en: "Not accepted by the backup: {n}. Safe on this phone.", ar: "لم يقبلها النسخ الاحتياطي: {n}. وهي محفوظة على الهاتف." },
   "sync.errorSafe": { en: "Couldn't sync. Saved on this phone.", ar: "لم تتم المزامنة. البيانات محفوظة على الهاتف." },
   "sync.badCode": { en: "Code didn't work. Ask for a new one.", ar: "لم يعمل الرمز. اطلب رمزًا جديدًا." },
   "sync.noNet": { en: "No internet. Try again later.", ar: "لا يوجد اتصال. حاول لاحقًا." },
