@@ -4,6 +4,7 @@
 export type Lang = "en" | "ar";
 
 const COPY = {
+  "nav.back": { en: "Back", ar: "رجوع" },
   "nav.today": { en: "Today", ar: "اليوم" },
   "nav.history": { en: "Progress", ar: "التقدم" },
   "nav.workout": { en: "Workout", ar: "التمرين" },

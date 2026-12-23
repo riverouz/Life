@@ -12,7 +12,6 @@ import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
 import { CountUp } from "../../cinema/CountUp";
 import { Icon } from "../../Icon";
-import { DayRings } from "./DayRings";
 import { CountdownPoster } from "../Poster";
 import type { Day } from "@/lib/dates";
 import type { Readiness } from "@/lib/working";
@@ -139,29 +138,22 @@ export function WeddingHero({ settings, prefs, today, done, total, hello = null,
           )}
         </div>
 
-        {/* Today's ring. Sparks from a finished row land here. */}
-        <div className="hb-ring" id="saqr" data-done={complete ? "1" : undefined}>
-          <DayRings
-            size={104}
-            label={[t("clean.of", { n: done, total }), sleep != null ? t("ring.sleep", { h: sleep }) : null, water ? t("ring.water", { n: water.n, goal: water.goal }) : null].filter(Boolean).join(", ")}
-            rings={[
-              { value: score, hue: complete ? "var(--c-food)" : "var(--accent)", label: "habits" },
-              { value: sleep != null ? sleep / 8 : 0, hue: "var(--c-sleep)", label: "sleep" },
-              { value: water && water.goal ? water.n / water.goal : 0, hue: "var(--c-water)", label: "water" },
-            ]}
-          >
-            {complete ? (
-              <Icon name="check" className="size-6 text-[var(--c-food)]" draw />
-            ) : (
-              <b className="block text-center text-[1.0625rem] leading-none font-extrabold tabular" dir="ltr">
-                {done}
-                <span className="text-[0.75rem] font-semibold text-ink-3">/{total}</span>
-              </b>
-            )}
-          </DayRings>
-          <p className="ring-key" aria-hidden>
-            <span style={{ color: "var(--c-sleep)" }}><i />{sleep != null ? `${sleep}${t("ring.h")}` : "–"}</span>
-            {water && <span style={{ color: "var(--c-water)" }}><i />{water.n}/{water.goal}</span>}
+        {/* Today's progress. Sparks from a finished row land here. */}
+        <div className="hb-ring dy-score" id="saqr" data-done={complete ? "1" : undefined} role="img" aria-label={[t("clean.of", { n: done, total }), sleep != null ? t("ring.sleep", { h: sleep }) : null, water ? t("ring.water", { n: water.n, goal: water.goal }) : null].filter(Boolean).join(", ")}>
+          {complete ? (
+            <Icon name="check" className="size-6" />
+          ) : (
+            <b className="u-num" dir="ltr">
+              {done}
+              <span>/{total}</span>
+            </b>
+          )}
+          <span className="u-bar" aria-hidden>
+            <i style={{ width: `${Math.min(1, score) * 100}%`, background: "var(--u-blue-body)" }} />
+          </span>
+          <p className="dy-score-key" aria-hidden>
+            <span>{sleep != null ? `${sleep}${t("ring.h")}` : "–"}</span>
+            {water && <span>{water.n}/{water.goal}</span>}
           </p>
         </div>
       </div>

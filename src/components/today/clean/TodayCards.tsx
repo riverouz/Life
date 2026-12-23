@@ -13,34 +13,34 @@ import { dayMinute, planDay, timeOf, type DayClock, type Period } from "@/lib/ti
 import { shiftTime } from "@/lib/prefs";
 import { nowMinIn } from "@/lib/care";
 import type { Key } from "@/lib/i18n";
+import Link from "next/link";
 import { Icon, type IconName } from "../../Icon";
-import { Falcon } from "../../mascot/Falcon";
-import { GearLink } from "../../ui";
+import { BackArrow } from "../../us/parts";
 import { SegRing } from "../../SegRing";
 import { CountUp } from "../../cinema/CountUp";
 import type { TodoItem } from "../TodoList";
 
-/** Avatar, greeting, date and the two round buttons. */
+/** Back to Me, the greeting, and share. */
 export function TodayTop({ greeting, today, left, wedding, line }: { greeting: string; today: Day; left: number; wedding: Day; line?: string }) {
   const { t, lang } = useI18n();
   const hijri = hijriShort(today, lang);
   return (
-    <header className="tt-head flex items-center gap-3 pt-2">
-      <span className="tt-avatar" aria-hidden>
-        <Falcon size={46} mood="happy" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[0.8125rem] font-medium leading-snug text-ink-3">
+    <header className="dy-top">
+      <Link href="/me" className="u-round u-mist" aria-label={t("nav.back")}>
+        <BackArrow />
+      </Link>
+      <div className="u-grow">
+        <p className="dy-date">
           {formatDay(today, { weekday: "long", day: "numeric", month: "long" })}
           {hijri && <span> · {hijri}</span>}
         </p>
-        <h1 className="truncate text-[1.375rem] font-extrabold tracking-tight text-ink">{greeting}</h1>
-        {line && <p className="tt-needs">{line}</p>}
+        <h1 className="u-h">{greeting}</h1>
+        {line && <p className="dy-needs">{line}</p>}
       </div>
       {left > 0 && (
         <button
           type="button"
-          className="icon-btn press"
+          className="u-round u-mist"
           aria-label={t("share.btn")}
           onClick={async () => {
             vibrate("tap");
@@ -53,7 +53,9 @@ export function TodayTop({ greeting, today, left, wedding, line }: { greeting: s
           <Icon name="share" className="size-5" />
         </button>
       )}
-      <GearLink />
+      <Link href="/settings" className="u-round u-mist" aria-label={t("hero.settings")}>
+        <Icon name="gear" className="size-5" />
+      </Link>
     </header>
   );
 }

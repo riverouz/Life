@@ -2537,36 +2537,6 @@ button.tl-note { display: flex; width: 100%; align-items: center; gap: 6px; text
 
 .plan-sum-tile .figure { color: var(--area, var(--ink)); }
 
-/* Today's three rings: habits, sleep, water. */
-.day-rings {
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-.day-rings svg { position: absolute; inset: 0; }
-.day-ring-fill { transition: stroke-dashoffset 520ms var(--ease-out, ease-out); }
-.day-rings-mid { position: relative; text-align: center; }
-.ring-key {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 6px;
-  font-size: 0.6875rem;
-  font-weight: 650;
-  color: var(--ink-3);
-  white-space: nowrap;
-}
-.ring-key i {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-inline-end: 3px;
-  border-radius: 999px;
-  background: currentColor;
-  vertical-align: 1px;
-}
-@media (prefers-reduced-motion: reduce) { .day-ring-fill { transition: none; } }
-
 /* Compact page headers: the title, then straight to the content. */
 .ph { padding-top: 0.5rem; }
 .ph-top { min-height: 40px; }
@@ -2627,7 +2597,7 @@ html[data-role="bride"][data-theme="dark"] .seg-pill { background: #3a2030; }
 
 /* ---------- Arabic: joined letters need no tracking, a little more line height, steadier weights ---------- */
 html[lang="ar"] body { line-height: 1.6; }
-html[lang="ar"] :is(h1, h2, h3, .ph-title, .card-title, .figure, .seg-btn, .tool-row, .ring-key, .plan-sum-tile p, .hb-row, .tl-head, b, strong) {
+html[lang="ar"] :is(h1, h2, h3, .ph-title, .card-title, .figure, .seg-btn, .tool-row, .plan-sum-tile p, .hb-row, .tl-head, b, strong) {
   letter-spacing: 0 !important;
 }
 html[lang="ar"] .ph-title { font-weight: 700; line-height: 1.3; }

@@ -37,7 +37,7 @@ export function Pair() {
   };
 
   return (
-    <div className="u" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", padding: "calc(env(safe-area-inset-top) + 2.5rem) 1.25rem 7.5rem" }}>
+    <div className="u" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", padding: "calc(env(safe-area-inset-top) + 2.5rem) 1.25rem var(--u-dock-clear)" }}>
       {step === "who" && (
         <>
           <AppUpdateCard />
@@ -143,7 +143,7 @@ function Waiting() {
   };
   if (typed !== null)
     return (
-      <div className="u" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", padding: "2.5rem 1.25rem 7.5rem" }}>
+      <div className="u" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", padding: "2.5rem 1.25rem var(--u-dock-clear)" }}>
         <CodeForm us={us} code={typed} setCode={setTyped} name={me?.name ?? ""} role={myRole} back={() => setTyped(null)} />
       </div>
     );

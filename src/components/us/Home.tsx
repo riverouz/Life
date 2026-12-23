@@ -111,7 +111,7 @@ export function Home() {
 /** Where the two stand in the picture, and the part of it they move in. */
 const FIELD = [0, 144, 390, 292] as const;
 /** The sky above the count is left out, so what's useful now starts higher. */
-const TOP = 92, TALL = 452 - TOP, VIEW = `0 ${TOP} 390 ${TALL}`;
+const TOP = 110, TALL = 452 - TOP, VIEW = `0 ${TOP} 390 ${TALL}`;
 /** Where the sun or the moon stands in each part of the day. */
 const ORB = { morning: [338, 272, 34], noon: [340, 196, 30], evening: [330, 290, 40], night: [336, 194, 27] } as const;
 const SPOTS = { mid: 195, ground: 408, apart: 63, rope: { at: 107, slide: 22, flag: 62, lean: 11, reach: 36 } };
