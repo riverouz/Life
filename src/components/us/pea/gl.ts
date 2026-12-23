@@ -172,9 +172,9 @@ void main() {
   vec3 n = normalize(v_n);
   vec2 q = v_loc.xy; q.y *= 1.18;
   float bow = 1. - q.x * q.x;
-  float m = u_e1.z * (.62 * bow - .30);
   float slant = u_e1.w * q.x * u_side;
-  float top = mix(m, 1.42, u_e1.x) + slant * .55 * smoothstep(1.15, .5, u_e1.x) ;
+  float m = u_e1.z * (.62 * bow - .30) + slant * .62 * smoothstep(.4, 0., u_e1.x);
+  float top = mix(m, 1.42, u_e1.x) + slant * .55 * smoothstep(1.15, .5, u_e1.x) * smoothstep(0., .4, u_e1.x);
   float bot = mix(m, -1.42 + .1 * u_e1.z, u_e1.y);
   float aa = max(fwidth(q.y), .004);
   float ball = smoothstep(-aa, aa, top - q.y) * smoothstep(-aa, aa, q.y - bot);

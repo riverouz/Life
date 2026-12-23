@@ -67,7 +67,7 @@ export function Chat() {
   return (
     <div className={`u u-chat ${typing ? "u-kb" : ""}`}>
       <header className={`u-chat-head ${theirRole === "bride" ? "u-sun" : "u-blue"}`}>
-        <Bean role={theirRole} face={s.here.on ? "calm" : "calm"} look={1} size={72} bust touch talking={s.here.typing} act={heard ? { key: heard, do: heardFrom === s.me ? "nod" : ["hop", "wave"] } : undefined} />
+        <Bean role={theirRole} look={1} size={72} bust touch talking={s.here.typing} act={heard ? { key: heard, do: heardFrom === s.me ? "nod" : ["hop", "wave"] } : undefined} />
         <div className="u-grow"><h1 className="u-h">{name}</h1><p className="u-quiet" style={{ fontSize: "calc(0.9375rem * var(--zb))", fontWeight: 600, minHeight: "1.35em" }}>{status}</p></div>
       </header>
 

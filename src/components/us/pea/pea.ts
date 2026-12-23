@@ -25,7 +25,7 @@ export const FEEL: Record<Face, Partial<Pose>> = {
   sleep: { ...shut(-1), mw: 4, mu: 2.4, md: 2.6, mc: 1, pitch: 0.12, roll: 0.07, browY: -1, blush: 0.9, hlx: 1, hly: -29, hrx: 1, hry: -29 },
   cool: { shades: 1, mw: 10, mc: 4, mt: 0.14, mx: 1.5, pitch: -0.07, hlx: -6, hly: -26, hlz: 16, hlb: 20, hrx: -6, hry: -26, hrz: 16, hrb: 20 },
   strong: { ...shut(0.8), mw: 12, mu: 4.6, md: 4.6, mc: 2, mb: 5, teeth: 1, browA: -0.2, browY: -1, hlx: 19, hly: 24, hlz: 4, hlb: 16, hrx: 19, hry: 24, hrz: 4, hrb: 16, squash: 0.03 },
-  grit: { upL: 0.12, upR: 0.12, loL: 0.12, loR: 0.12, arcL: 0.35, arcR: 0.35, slant: 0.35, browA: -0.38, browY: -3, mw: 12.5, mu: 5, md: 5, mc: 0, mb: 6, teeth: 1, blush: 1.2 },
+  grit: { ...shut(0.25), slant: 1.05, browA: -0.38, browY: -3, mw: 12.5, mu: 5, md: 5, mc: 0, mb: 6, teeth: 1, blush: 1.2 },
 };
 
 /** How quickly each part follows, and how much it wobbles on arrival. */
