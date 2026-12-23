@@ -99,7 +99,7 @@ async function check(name, f) {
     // A hang of this machine isn't an answer about back: once it's over, the check runs again.
     try { await f(); } catch (e) { if (await unstick()) await f(); else throw e; }
     results.push([true, name]); console.log(`ok    ${name} (${Date.now() - t0} ms)`); }
-  catch (e) { results.push([false, name]); console.log(`FAIL  ${name}: ${(e.message || e.stack || String(e)).slice(0, 500)}`); shot(`fail-${results.length}`); console.log('       ', sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|OnBackInvoked|mBackGesture' | sort -u | head -8").replace(/\s+/g, ' ')); console.log('       ', sh("logcat -d -t 400 | grep -iE 'BackNav|OnBack|not responding|ANR in|LifeBack|FATAL' | tail -6").replace(/\n\s*/g, ' | ')); }
+  catch (e) { results.push([false, name]); console.log("       ", await js(`const n=window.navigation;return JSON.stringify({path:location.pathname,shows:document.querySelector('.u-dock a[aria-current=page]')?.getAttribute('href'),at:n?.currentEntry?.index,list:n?.entries().map(e=>new URL(e.url).pathname).join(' '),keys:!!document.querySelector('.u-kb'),focus:document.activeElement?.tagName,seen:document.visibilityState,asks:window.__asks})`).catch((x) => x.message)); console.log(`FAIL  ${name}: ${(e.message || e.stack || String(e)).slice(0, 500)}`); shot(`fail-${results.length}`); console.log('       ', sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|OnBackInvoked|mBackGesture' | sort -u | head -8").replace(/\s+/g, ' ')); console.log('       ', sh("logcat -d -t 400 | grep -iE 'BackNav|OnBack|not responding|ANR in|LifeBack|FATAL' | tail -14").replace(/\n\s*/g, ' | ')); }
 }
 const expect = (v, what) => { if (!v) throw new Error(what); };
 /** This machine is slow enough for Android to ask whether Life hangs. Say what Life was doing, then wait. */
@@ -251,6 +251,17 @@ for (const lang of ["en", "ar"]) {
     await back(); await at("/");
   });
 }
+await check("back: a tap right after a step back is taken", async () => {
+  await fresh();
+  for (const [i, wait] of [0, 0, 0, 100, 300, 600, 0, 100, 300, 0].entries()) {
+    const tab = i % 3 === 1 ? "/me" : "/chat";
+    await dock(tab); await at(tab); await sleep(i % 2 ? 300 : 3000);
+    const got = await js(`window.__lifeBack();const t0=performance.now();while(location.pathname!=='/'&&performance.now()-t0<4000)await new Promise(r=>setTimeout(r,1));await new Promise(r=>setTimeout(r,${wait}));document.querySelector('.u-dock a[href="${tab}"]').click();await new Promise(r=>setTimeout(r,1500));const n=window.navigation;return {path:location.pathname,shows:document.querySelector('.u-dock a[aria-current=page]')?.getAttribute('href'),at:n.currentEntry.index,list:n.entries().map(e=>new URL(e.url).pathname).join(' ')}`);
+    console.log("       ", wait, JSON.stringify(got));
+    await at(tab);
+    await dock("/"); await at("/");
+  }
+});
 await check("back: chat opens at its newest message", async () => {
   await fresh();
   await dock("/chat"); await at("/chat"); await sleep(1200);
