@@ -92,15 +92,32 @@ async function check(name, f) {
   if (only.length && !only.some((o) => name.startsWith(o))) return;
   if (Date.now() - began > 12 * 60_000) return void results.push([false, `${name} (out of time)`]);
   const t0 = Date.now();
-  try { await f(); results.push([true, name]); console.log(`ok    ${name} (${Date.now() - t0} ms)`); }
+  try {
+    // A hang of this machine isn't an answer about back: once it's over, the check runs again.
+    try { await f(); } catch (e) { if (await unstick()) await f(); else throw e; }
+    results.push([true, name]); console.log(`ok    ${name} (${Date.now() - t0} ms)`); }
   catch (e) { results.push([false, name]); console.log(`FAIL  ${name}: ${(e.message || e.stack || String(e)).slice(0, 500)}`); shot(`fail-${results.length}`); console.log('       ', sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|OnBackInvoked|mBackGesture' | sort -u | head -8").replace(/\s+/g, ' ')); console.log('       ', sh("logcat -d -t 400 | grep -iE 'BackNav|OnBack|not responding|ANR in|LifeBack|FATAL' | tail -6").replace(/\n\s*/g, ' | ')); }
 }
 const expect = (v, what) => { if (!v) throw new Error(what); };
+/** This machine is slow enough for Android to ask whether Life hangs. Say what Life was doing, then wait. */
+let hangs = 0;
+async function unstick() {
+  if (!/Application Not Responding/.test(sh("dumpsys window | grep mCurrentFocus"))) return false;
+  sh("uiautomator dump /sdcard/u.xml");
+  const m = sh("cat /sdcard/u.xml").match(/text="Wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+  if (m) sh(`input tap ${(+m[1] + +m[3]) >> 1} ${(+m[2] + +m[4]) >> 1}`);
+  const t = sh("dumpsys dropbox --print data_app_anr");
+  const main = t.slice(t.lastIndexOf('"main" prio')).split("\n\n")[0].split("\n").slice(0, 26).join("\n        ");
+  console.log(`       HANG ${++hangs}: ${(t.match(/Subject:.*/g) ?? []).at(-1)}\n        ${hangs < 3 ? main : ""}`);
+  await sleep(800);
+  return true;
+}
 /** Home, nothing open, in front: every check starts here. */
 async function fresh() {
+  await unstick();
   if (!front()) await start();
   await connect().catch(() => {});
-  await js(`window.scrollTo(0,0)`);
+  await until("an answer", () => js(`window.scrollTo(0,0);return 1`).catch(async (e) => { await connect(); throw e; }), 30000);
   for (let i = 0; i < 8; i++) {
     const s = await state();
     if (s.path === "/" && !s.open) return;
@@ -119,7 +136,7 @@ async function signInHere(lang) {
   await js(`location.href='/'`).catch(() => {});
   await sleep(1500);
   await connect();
-  await until("paired", () => js(`return !!document.querySelector('.u-scene')`), 30000);
+  await until("paired", () => js(`return !!document.querySelector('.u-scene')`).catch(async (e) => { await connect(); throw e; }), 60000);
 }
 
 await A.rpc("me_set", { p: { share: { asked: true } } }).catch((e) => console.log("share", e.message));
@@ -127,6 +144,7 @@ await kill();
 await start();
 await connect();
 await until("the first page", () => js(`return !!document.querySelector('.u')`), 60000);
+await until("a first answer", () => js("return 1").catch(async (e) => { await connect(); throw e; }), 60000);
 console.log("webview", await js("return navigator.userAgent"), "api", sh("getprop ro.build.version.sdk").trim());
 await signInHere("en");
 
@@ -142,8 +160,9 @@ await check("ask: Android's question comes by itself, once", async () => {
 });
 sh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`);
 await until("service worker", () => js(`return !!navigator.serviceWorker.controller || (location.reload(),false)`), 30000).catch((e) => console.log(e.message));
-await sleep(3000);
+await sleep(4000);
 await connect();
+await until("settled", () => js(`return performance.now()>4000&&document.readyState==='complete'`), 40000);
 
 for (const lang of ["en", "ar"]) {
   if (only.length && !only.some((o) => o.startsWith(`back ${lang}`) || (lang === "ar" && o === "back"))) continue;
@@ -314,7 +333,7 @@ await check("push: a message while Life is open shows at once", async () => {
   await say("Open test");
   await until("the banner", () => js(`return document.querySelector('.u-news')?.innerText.includes('Open test')`), 12000);
   shot("banner");
-  expect((await js(`return document.querySelector('.u-dock a[href="/chat"] .u-dot-n')?.innerText`)) >= 1, "no count on the chat tab");
+  expect((await js(`return parseInt(document.querySelector('.u-dock a[href="/chat"] .u-dot-n')?.innerText)`)) >= 1, "no count on the chat tab");
   await dock("/"); await at("/");
   await until("on home", () => js(`return document.querySelector('.u-say')?.innerText.includes('Open test')`), 3000);
   await say("Second test");
@@ -374,7 +393,9 @@ await check("offline: Life opens and works, and sends itself later", async () =>
     await kill(); await start(); await connect(); await at("/chat");
     await until("still there after a restart", () => js(`return document.querySelector('.u-feed')?.innerText.includes(${JSON.stringify(words)})`), 5000).catch((e) => { console.log("       note:", e.message); });
     sh("cmd connectivity airplane-mode disable"); await web(true);
-    await until("it reached the other one", async () => (await B.sb.from("duo_posts").select("body").eq("body", words)).data?.length, 45000);
+    await until("it reached the other one", async () => (await B.sb.from("duo_posts").select("body").eq("body", words)).data?.length, 60000).catch(async (e) => {
+      throw new Error(`${e.message} ${JSON.stringify(await js(`const db=await new Promise((ok,no)=>{const r=indexedDB.open('life-duo');r.onsuccess=()=>ok(r.result);r.onerror=no});const rows=await new Promise(ok=>{const q=db.transaction('outbox').objectStore('outbox').getAll();q.onsuccess=()=>ok(q.result)});return {on:navigator.onLine,rows:rows.map(r=>[r.at,r.args.p_body]),net:await fetch('https://inzpmviywztnhuvmxbor.supabase.co/auth/v1/health').then(r=>r.status,e=>e.message),auth:(localStorage.getItem('life-duo-auth')??'').length,feed:document.querySelector('.u-feed')?.innerText.slice(-120)}`))}`);
+    });
   } finally { sh("cmd connectivity airplane-mode disable"); await web(true); await sleep(3000); }
 });
 

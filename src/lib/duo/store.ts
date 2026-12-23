@@ -231,7 +231,18 @@ export function startDuo(): void {
   started = true;
   void (async () => {
     const saved = await disk().kv.get("state").catch(() => undefined);
-    if (saved && state.phase === "loading") set({ ...(saved.value as Partial<State>), online: state.online });
+    if (saved && state.phase === "loading") {
+      const kept = saved.value as Partial<State>;
+      // Written without a signal and not sent yet: still in the chat after Life was closed.
+      const out = (await disk().outbox.orderBy("at").toArray().catch(() => [])).filter((o) => !o.fn);
+      const known = new Set((kept.posts ?? []).map((p) => p.id));
+      const unsent = out.filter((o) => !known.has(o.id)).map((o): Post => {
+        if (o.photo) localPhotos.set(o.id, URL.createObjectURL(o.photo));
+        const a = o.args as { p_kind: PostKind; p_body: string | null; p_meta: Post["meta"]; p_reply: string | null };
+        return { id: o.id, author: kept.me ?? null, kind: a.p_kind, body: a.p_body, photo: o.photo ? `local:${o.id}` : null, meta: a.p_meta ?? {}, reply_to: a.p_reply, created_at: new Date(o.at).toISOString(), gone_at: null, waiting: true };
+      });
+      set({ ...kept, posts: [...(kept.posts ?? []), ...unsent], online: state.online });
+    }
     const session = await duoClient().then((sb) => sb.auth.getSession()).then((r) => r.data.session).catch(() => null);
     if (session) set({ me: session.user.id });
     // Without a signal an old sign-in can't be renewed. That isn't being signed out: what's on the phone stays.
