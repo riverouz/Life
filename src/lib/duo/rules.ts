@@ -24,7 +24,11 @@ export type Score = { mine: number; theirs: number; pull: number; left: number; 
 export function duelScore(d: Duel, days: DuelDay[], me: string | null, today: string): Score {
   let mine = 0;
   let theirs = 0;
-  for (const x of days) if (x.duel_id === d.id) x.user_id === me ? (mine += x.value) : (theirs += x.value);
+  for (const x of days) {
+    if (x.duel_id !== d.id) continue;
+    if (x.user_id === me) mine += x.value;
+    else theirs += x.value;
+  }
   const all = mine + theirs;
   const lead = all ? (mine - theirs) / all : 0;
   const gone = daysBetween(d.starts, today);
@@ -40,7 +44,11 @@ export function amount(metric: Metric, n: number): string {
 export function goalSum(g: Goal, adds: GoalAdd[], me: string | null): { mine: number; theirs: number; share: number } {
   let mine = 0;
   let theirs = 0;
-  for (const a of adds) if (a.goal_id === g.id) a.user_id === me ? (mine += a.amount) : (theirs += a.amount);
+  for (const a of adds) {
+    if (a.goal_id !== g.id) continue;
+    if (a.user_id === me) mine += a.amount;
+    else theirs += a.amount;
+  }
   return { mine, theirs, share: Math.max(0, Math.min(1, (mine + theirs) / g.target)) };
 }
 

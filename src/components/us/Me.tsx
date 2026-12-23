@@ -4,8 +4,9 @@ import { useState } from "react";
 import { addWater, setMood, setSleep, toggleHabit } from "@/lib/actions";
 import { CHECK_ID, CHECK_KIND, checklistRows, cleanCheckState } from "@/lib/checklist";
 import { formatDay } from "@/lib/dates";
-import { leave, newCode, post } from "@/lib/duo/store";
-import { putEntry } from "@/lib/entries";
+import { rpc } from "@/lib/duo/client";
+import { leave, newCode, post, refresh } from "@/lib/duo/store";
+import { putEntry, updatePrefs } from "@/lib/entries";
 import { useDayCheckin, useDoneDays, useEntries, useHabits, useImported, useSettings, useWater, useWeights } from "@/lib/hooks";
 import { displayName, type Key } from "@/lib/i18n";
 import { isDue, scheduleOf } from "@/lib/schedule";
@@ -36,7 +37,8 @@ export function Me() {
   const weights = useWeights();
   const saved = useEntries(CHECK_KIND);
   const push = usePush();
-  const [pan, setPan] = useState<"sleep" | "weight" | "share" | "phone" | "leave" | null>(null);
+  const [pan, setPan] = useState<"sleep" | "weight" | "share" | "phone" | "leave" | "name" | null>(null);
+  const [draft, setDraft] = useState("");
   const [code, setCode] = useState<string | null>(null);
   const paired = s.phase === "paired";
   const list = [...(habits?.habits ?? []), ...(settings?.supplementsEnabled ? (habits?.supplements ?? []) : [])].filter((h) => h.startDay <= today && isDue(scheduleOf(h), today));
@@ -55,7 +57,7 @@ export function Me() {
     <div className="u u-pad u-top" style={{ paddingBottom: "8rem" }}>
       <header style={{ display: "flex", alignItems: "flex-end", gap: 14, marginBlock: "0.5rem 1.125rem" }}>
         <Bean role={myRole} face={day?.mood ? MOODS[day.mood - 1] : left === 0 && list.length ? "laugh" : "calm"} size={78} key={day?.mood ?? 0} className="u-hop" />
-        <h1 className="u-big u-grow" style={{ fontSize: "2.5rem", paddingBottom: 8 }}>{me?.name || w("you")}</h1>
+        <h1 className="u-big u-grow" style={{ fontSize: "2.5rem", paddingBottom: 8 }}>{paired ? <button onClick={() => { setDraft(me?.name ?? ""); setPan("name"); }}>{me?.name}</button> : me?.name || w("you")}</h1>
       </header>
 
       <div className={myRole === "bride" ? "u-sun" : "u-blue"} style={{ borderRadius: 30, display: "flex", justifyContent: "space-between", padding: "10px 12px", marginBottom: 12 }} role="group" aria-label={w("me.mood")}>
@@ -118,6 +120,14 @@ export function Me() {
       {pan === "sleep" && <SleepPan start={day?.sleep ?? 7.5} close={() => setPan(null)} save={(h) => { void setSleep(today, h); setPan(null); }} text={hoursText} us={us} />}
       <WeightSheet key={kg?.weightKg ?? 0} open={pan === "weight"} onClose={() => setPan(null)} day={today} initialKg={kg?.weightKg ?? settings?.startWeightKg ?? 80} showWaist={false} />
       {pan === "share" && <Pan title={wt("me.sees")} onClose={() => setPan(null)}><ShareList us={us} /></Pan>}
+      {pan === "name" && (
+        <Pan title={w("me.rename")} onClose={() => setPan(null)}>
+          <form className="u-stack" onSubmit={(e) => { e.preventDefault(); const name = draft.trim(); if (name) void us.tryIt(async () => { await rpc("me_set", { p: { name } }); refresh(["members"], 0); void updatePrefs({ myName: name }); setPan(null); }); }}>
+            <input className="u-field" maxLength={30} value={draft} aria-label={w("me.rename")} onChange={(e) => setDraft(e.target.value)} />
+            <button className="u-btn" disabled={!draft.trim()}>{w("save")}</button>
+          </form>
+        </Pan>
+      )}
       {pan === "phone" && <Pan title={w("me.phone")} onClose={() => setPan(null)}><p className="u-big" dir="ltr" style={{ fontSize: "2.75rem", textAlign: "center", padding: "20px 0" }}>{code ?? "····-····"}</p><p className="u-quiet">{w("me.phoneSub")}</p></Pan>}
       {pan === "leave" && <Pan title={w("me.leave")} onClose={() => setPan(null)}><p style={{ marginBottom: 18 }}>{w("me.leaveAsk")}</p><div className="u-stack"><button className="u-btn" style={{ background: "#c93423", color: "#fff" }} onClick={() => void us.tryIt(leave).then(() => setPan(null))}>{w("me.leave")}</button><button className="u-btn u-btn-soft" onClick={() => setPan(null)}>{w("cancel")}</button></div></Pan>}
     </div>

@@ -233,3 +233,30 @@ html[data-theme="dark"] .u-water { background: #2f56a8; }
 .u-peek { width: min(100%, 21rem); display: grid; justify-items: end; }
 .u-peek > .bean { margin-bottom: -0.75rem; margin-inline-end: 1.25rem; }
 .u-peek > .u-frame { position: relative; width: 100%; }
+
+/* ---------- the older pages (full day, progress, plan, settings) in the same clothes:
+   flat colour, no glass, no gradients, no floating shadows, the same type. */
+html:root:not(#x) {
+  --bg: var(--u-paper); --bg-2: var(--u-mist);
+  --card: var(--u-mist); --card-2: var(--u-mist); --card-solid: var(--u-paper); --glass: var(--u-paper);
+  --sunken: color-mix(in srgb, var(--u-ink) 8%, var(--u-mist));
+  --line: color-mix(in srgb, var(--u-ink) 12%, transparent); --line-2: transparent;
+  --ink: var(--u-ink); --ink-2: var(--u-ink-2); --ink-3: var(--u-ink-2);
+  --accent: var(--u-blue); --accent-ink: #fff; --accent-soft: var(--u-blue-soft);
+  --accent-grad: linear-gradient(var(--u-blue), var(--u-blue));
+  --gold: var(--u-ink); --gold-soft: var(--u-sun-soft); --gold-hi: var(--u-sun);
+  --warm: var(--u-coral); --warm-soft: var(--u-coral-soft); --rose: var(--u-coral); --rose-soft: var(--u-coral-soft);
+  --hero-bg: var(--u-sky); --hero-ink: var(--u-ink);
+  --shadow-card: none; --shadow-pop: none;
+  --radius-card: 30px; --radius-tile: 24px;
+  --aurora-1: transparent; --aurora-2: transparent; --aurora-3: transparent;
+  --font-sans: "Baloo Bhaijaan 2 Variable", system-ui, sans-serif;
+}
+html[data-role="bride"]:root:not(#x) { --accent: #a86f00; --accent-soft: var(--u-sun-soft); --accent-grad: linear-gradient(#a86f00, #a86f00); }
+html[data-role="bride"][data-theme="dark"]:root:not(#x) { --accent: var(--u-sun); --accent-ink: #1b2445; --accent-grad: linear-gradient(var(--u-sun), var(--u-sun)); }
+html:root:not(#x) body { background: var(--u-paper); color: var(--u-ink); font-family: "Baloo Bhaijaan 2 Variable", system-ui, sans-serif; }
+html:root:not(#x) body::before, html:root:not(#x) body::after { content: none; }
+html:root:not(#x) main :is(.card, .tg-card, .glance-tile, .float-solid):not(.u *) { background: var(--u-mist); border: 0; box-shadow: none; backdrop-filter: none; }
+html:root:not(#x) main .tg-hero { background: var(--u-sky); color: var(--u-ink); }
+html:root:not(#x) main .tg-hero * { color: inherit; }
+html:root:not(#x) { --font-figure: var(--font-sans); --font-title: var(--font-sans); }

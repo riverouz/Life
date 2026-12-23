@@ -34,7 +34,6 @@ import { RamadanCard } from "./RamadanCard";
 import { BedtimeNudge } from "./BedtimeNudge";
 import { TomorrowCard } from "./TomorrowCard";
 import { HeavyDaysCard } from "./HeavyDays";
-import { WHATS_NEW_ID, WhatsNew } from "./WhatsNew";
 import { FridayStory } from "../care/WeekStory";
 import { CalmSheet, useCalm } from "../care/CalmCheck";
 import { WeddingMorningStory } from "../care/JourneyStory";
@@ -79,7 +78,6 @@ import { clockNow, TaskList, TodayTop, type TimelineNote } from "./clean/TodayCa
 import { ModeChips } from "../settings/ModesCard";
 import { NewYearCard } from "./NewYearCard";
 import { WeddingDayCard } from "./WeddingDay";
-import { useWelcomeDue, Welcome } from "./Welcome";
 import { DayDoneBurst, DayDoneWatch, SaqrWatch } from "./DayDone";
 import { Safe } from "@/components/Safe";
 import { checklist, habitPart, isLate, partOf, withModes, type ChecklistConfig, type ChecklistInput, type DayFacts, type TodoBase } from "@/lib/todo";
@@ -134,7 +132,6 @@ export function TodayScreen() {
   const [eveOpen, setEveOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [timeline, setTimeline] = useState(false);
-  const welcome = useWelcomeDue();
   // Journey's "Write the first page", a widget button, a reminder or a shortcut lands here with a sheet open.
   useEffect(() => {
     const open = (which: string | null) => {
@@ -620,30 +617,28 @@ export function TodayScreen() {
         </Safe>
       )}
 
-      {welcome && <Welcome settings={settings} prefs={prefs} today={today} />}
       {/* A milestone waits for the welcome and the what's new sheet, so two overlays never stack. */}
-      <MilestoneOverlay left={daysBetween(today, settings.weddingDate)} prefs={prefs} ready={!welcome && prefs.seen.includes(WHATS_NEW_ID)} wedding={settings.weddingDate} />
+      <MilestoneOverlay left={daysBetween(today, settings.weddingDate)} prefs={prefs} ready wedding={settings.weddingDate} />
       {daysBetween(today, settings.weddingDate) === 0 && (
         <>
           <Safe name="WeddingMorningStory">
-            <WeddingMorningStory today={today} wedding={settings.weddingDate} ready={!welcome && prefs.seen.includes(milestoneId(0))} />
+            <WeddingMorningStory today={today} wedding={settings.weddingDate} ready={prefs.seen.includes(milestoneId(0))} />
           </Safe>
           <Safe name="LettersOpen">
             <LettersOpen
               prefs={prefs}
               wedding={settings.weddingDate}
-              ready={!welcome && prefs.seen.includes(milestoneId(0)) && prefs.seen.includes(journeyStoryId(settings.weddingDate))}
+              ready={prefs.seen.includes(milestoneId(0)) && prefs.seen.includes(journeyStoryId(settings.weddingDate))}
             />
           </Safe>
         </>
       )}
-      <Safe name="FridayStory"><FridayStory today={today} ready={!welcome && prefs.seen.includes(WHATS_NEW_ID)} /></Safe>
+      <Safe name="FridayStory"><FridayStory today={today} ready /></Safe>
       <DayDoneWatch done={closed} total={todos.length} today={today} />
       <DayDoneBurst quiet={prefs.quiet || winding} />
       <SaqrWatch activeToday={activeSet.has(today)} run={activeRun(activeSet, today)} complete={todos.length > 0 && closed >= todos.length} hour={hour} />
       <WidgetSync wedding={settings.weddingDate} lang={lang} done={closed} total={todos.length} falcon={prefs.falconName || undefined} water={water?.count ?? 0} waterGoal={settings.waterGoal} />
       <ModeChips />
-      {!welcome && <Safe name="WhatsNew"><WhatsNew /></Safe>}
 
       {away(today) && settings.awayUntil && (
         <Card>

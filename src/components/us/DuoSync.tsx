@@ -1,10 +1,12 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { DIRTY_EVENT } from "@/lib/actions";
+import { DIRTY_EVENT, updateSettings } from "@/lib/actions";
 import { show } from "@/lib/duo/overlay";
 import { shareNow } from "@/lib/duo/share";
 import { rpc } from "@/lib/duo/client";
+import { refresh } from "@/lib/duo/store";
+import { useSettings } from "@/lib/hooks";
 import { useUs } from "./useUs";
 
 /** Runs behind every page: sends what's shared, keeps the wording right, and follows a tapped notification. */
@@ -34,6 +36,22 @@ export function DuoSync() {
       document.removeEventListener("visibilitychange", soon);
     };
   }, [paired, shared, duel]);
+
+  // One wedding date for both. Whoever changed it last wins, and a new pair starts from the first phone's.
+  const local = useSettings()?.weddingDate;
+  const together = s.couple?.wedding_on;
+  useEffect(() => {
+    if (!paired || !local) return;
+    const KEY = "life-duo-wedding";
+    const last = localStorage.getItem(KEY);
+    if (together && local !== together && (last === null || last === local)) {
+      localStorage.setItem(KEY, together);
+      void updateSettings({ weddingDate: together });
+    } else if (local !== together && (last !== null || !together)) {
+      localStorage.setItem(KEY, local);
+      void rpc("me_set", { p: { wedding_on: local } }).then(() => refresh(["couple"], 0)).catch(() => localStorage.setItem(KEY, last ?? ""));
+    } else if (last !== local) localStorage.setItem(KEY, local);
+  }, [paired, local, together]);
 
   // Pushes arrive in the language this phone reads.
   useEffect(() => {
