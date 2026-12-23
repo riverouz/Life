@@ -2,7 +2,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DIRTY_EVENT, updateSettings } from "@/lib/actions";
-import { show } from "@/lib/duo/overlay";
+import { closeAll, layerCount, shellBack } from "@/lib/back";
+import { openGame, show } from "@/lib/duo/overlay";
 import { tellBlooms, tellDishes } from "@/lib/duo/bloom";
 import { shareNow } from "@/lib/duo/share";
 import { rpc } from "@/lib/duo/client";
@@ -11,6 +12,7 @@ import { onPlatesOpen, sendPlates } from "@/lib/plates";
 import { photoData, refresh } from "@/lib/duo/store";
 import { nativePush } from "@/lib/duo/usePush";
 import { useSettings } from "@/lib/hooks";
+import { isKind } from "./Play";
 import { useUs } from "./useUs";
 
 /** Runs behind every page: sends what's shared, keeps the wording right, and follows a tapped notification. */
@@ -120,12 +122,25 @@ export function DuoSync() {
     if (q.get("go") === "reveal" && id && !r) return;
     const next = setTimeout(() => {
       setGo(null);
+      // Whatever was open makes room first, so back from here leads home and not through old screens.
+      closeAll();
+      closeLog();
       show(null);
-      if (q.get("go") === "chat") router.push("/chat");
-      else if (q.get("go") === "game") router.push(g ? `/play?g=${encodeURIComponent(g)}` : "/play");
-      else if (q.get("go") === "camera") openLog("food");
-      else if (r) show(r.kind === "meal" ? { k: "plate", day: r.day, slot: r.slot as "lunch" } : { k: "question", day: r.day });
-      else router.push("/");
+      openGame(null);
+      const land = () => {
+        const to = q.get("go");
+        if (to === "chat") router.push("/chat");
+        else if (to === "game") {
+          if (isKind(g)) openGame(g);
+          router.push("/play");
+        } else if (to === "camera") openLog("food");
+        else if (r) show(r.kind === "meal" ? { k: "plate", day: r.day, slot: r.slot as "lunch" } : { k: "question", day: r.day });
+        else if (to === "duel" || to === "goal") show({ k: to });
+        else router.push("/");
+      };
+      // A browser takes the closed screens off its history first.
+      if (shellBack()) land();
+      else setTimeout(land, layerCount() ? 350 : 0);
     }, 0);
     return () => clearTimeout(next);
   }, [paired, router, s.reveals, go]);

@@ -3,13 +3,16 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { addWater, getSettings, toggleHabit } from "@/lib/actions";
+import { closeAll } from "@/lib/back";
 import { DEFAULT_TZ, todayIn } from "@/lib/dates";
 import { db, logKey } from "@/lib/db";
 import { vibrate } from "@/lib/haptics";
 import { logFromLink, openLog } from "@/lib/log";
 import { cleanQuick, mergeQuick, takeSwQueue, type QuickLog } from "@/lib/quick";
+import { listen } from "@/lib/shell";
 import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
+import { setSegment } from "./Segments";
 
 // Ways into Life from outside: long-press shortcuts and the quick-log widget (Android),
 // buttons on a reminder, and links like /?open=checkin. Taps that log without opening
@@ -66,14 +69,15 @@ export function QuickLaunch() {
     const open = (q: string | null | undefined) => {
       if (!q) return;
       if (q === "breathe") {
-        try {
-          sessionStorage.setItem("seg-plan", "calm");
-        } catch {}
+        setSegment("plan", "calm");
+        closeAll();
         router.push("/plan");
         return;
       }
       const to = logFromLink(q);
-      if (to) openLog(to.at);
+      if (!to) return;
+      closeAll();
+      openLog(to.at);
     };
 
     const take = async () => {
@@ -85,6 +89,7 @@ export function QuickLaunch() {
         await addWater(todayIn(s.timezone || DEFAULT_TZ), 1);
         vibrate("done");
         toast("💧", t("quick.water"));
+        closeAll();
         openLog("water");
       } else open(q);
     };
@@ -112,11 +117,10 @@ export function QuickLaunch() {
     navigator.serviceWorker?.addEventListener("message", onSw);
     let sub: { remove(): void } | undefined;
     if (p) {
-      void p
-        .addListener("quick", () => {
-          void take();
-          void drain();
-        })
+      void listen(p, "quick", () => {
+        void take();
+        void drain();
+      })
         .then((s) => {
           if (gone) s.remove();
           else sub = s;

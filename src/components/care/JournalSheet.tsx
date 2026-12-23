@@ -1,5 +1,6 @@
 "use client";
 
+import { useDraft } from "@/lib/drafts";
 import { useState } from "react";
 import type { Day } from "@/lib/dates";
 import type { Mood } from "@/lib/db";
@@ -33,10 +34,17 @@ export function JournalSheet({ open, onClose, day, mood, note }: { open: boolean
 
 function JournalForm({ day, saved, mood, had, onDone }: { day: Day; saved: string; mood: Mood | null; had: boolean; onDone: () => void }) {
   const { t } = useI18n();
-  const [text, setText] = useState(saved);
+  // What was typed and not saved yet comes back when the page is opened again.
+  const [kept, keep] = useDraft(`journal-${day}`);
+  const [text, setInput] = useState(kept || saved);
+  const setText = (v: string) => {
+    setInput(v);
+    keep(v === saved ? "" : v);
+  };
   const [shift, setShift] = useState(0);
   const m = mood ? MOODS[mood - 1] : null;
   const save = async () => {
+    keep("");
     const v = text.trim();
     if (v === saved.trim() && (had || !v)) return;
     const id = journalId(day);

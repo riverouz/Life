@@ -1,5 +1,6 @@
 "use client";
 
+import { useDraft } from "@/lib/drafts";
 import { useState } from "react";
 import { type Day } from "@/lib/dates";
 import { putEntry, removeEntry } from "@/lib/entries";
@@ -18,7 +19,7 @@ type Worry = { text: string };
 export function WorryBox({ today }: { today: Day }) {
   const { t } = useI18n();
   const entries = useEntries("worry");
-  const [text, setText] = useState("");
+  const [text, setText] = useDraft("worry");
   const [leaving, setLeaving] = useState<string | null>(null);
   const all = entries ?? [];
   const locked = all.filter((e) => (e.day ?? today) >= today);

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { addLayer, shellBack, type Layer } from "@/lib/back";
 import { useI18n } from "@/lib/useI18n";
 import { Icon, iconFor, type IconName } from "./Icon";
 import { CountUp } from "./cinema/CountUp";
@@ -276,21 +277,32 @@ export function SheetLink({ href, onLeave, className, children }: { href: string
   );
 }
 
-/** While open, the back button closes this instead of leaving the page. */
-export function useBackClose(open: boolean, onClose: () => void) {
+/** The open layer a component sits in, so something inside a screen always closes before the screen. */
+const InLayer = createContext<Layer | null>(null);
+
+/**
+ * While open, back closes this instead of leaving the page. `step` is for a screen with stages of
+ * its own: each new one is a step back. Wrap what's inside in the returned provider value (`Within`).
+ */
+export function useBackClose(open: boolean, onClose: () => void, step: string | number = 0): Layer {
   const onCloseRef = useRef(onClose);
   const pushed = useRef<number | null>(null);
+  const within = useContext(InLayer);
+  const [layer] = useState<Layer>(() => ({ within }));
   useEffect(() => {
     onCloseRef.current = onClose;
   });
   useEffect(() => {
     if (!open) return;
+    const drop = addLayer(layer, () => onCloseRef.current());
+    // The Android app asks lib/back.ts itself, so the page history stays pages only.
+    if (shellBack()) return drop;
     const tok = ++sheetSeq;
     try {
       window.history.pushState({ ...(window.history.state ?? {}), lifeSheet: tok }, "");
       pushed.current = tok;
     } catch {
-      return;
+      return drop;
     }
     const onPop = () => {
       if (pushed.current !== tok || (window.history.state as { lifeSheet?: number } | null)?.lifeSheet === tok) return;
@@ -299,6 +311,7 @@ export function useBackClose(open: boolean, onClose: () => void) {
     };
     window.addEventListener("popstate", onPop);
     return () => {
+      drop();
       window.removeEventListener("popstate", onPop);
       if (pushed.current !== tok) return; // already closed by the back button
       pushed.current = null;
@@ -308,7 +321,11 @@ export function useBackClose(open: boolean, onClose: () => void) {
         if ((window.history.state as { lifeSheet?: number } | null)?.lifeSheet === tok) popSheetEntry();
       }, 0);
     };
-  }, [open]);
+  }, [open, step, layer]);
+  return layer;
+}
+export function Within({ layer, children }: { layer: Layer; children: ReactNode }) {
+  return <InLayer.Provider value={layer}>{children}</InLayer.Provider>;
 }
 
 export function Sheet({
@@ -329,7 +346,7 @@ export function Sheet({
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [present, setPresent] = useState(false);
-  useBackClose(open, onClose);
+  const layer = useBackClose(open, onClose);
   const [raised, setRaised] = useState(false);
   if (open && !present) setPresent(true);
   // Slides up a frame after opening, and down at once when closing.
@@ -370,7 +387,7 @@ export function Sheet({
             </button>
           </div>
         </div>
-        <div className={bare ? "px-5 pb-6" : "px-5 pt-4 pb-6"}>{present && children}</div>
+        <div className={bare ? "px-5 pb-6" : "px-5 pt-4 pb-6"}>{present && <Within layer={layer}>{children}</Within>}</div>
       </div>
     </dialog>
   );

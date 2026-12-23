@@ -48,3 +48,7 @@ android-signing/
 *.keystore
 *.apk
 android-build/
+
+# phone checks
+/e2e/.pair/
+/e2e/out/

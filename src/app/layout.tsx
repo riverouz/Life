@@ -6,6 +6,8 @@ import { LogHost } from "@/components/us/log/Log";
 import { Overlays } from "@/components/us/Overlays";
 import { Alive } from "@/components/us/pea/Alive";
 import { DuoSync } from "@/components/us/DuoSync";
+import { Nav } from "@/components/Nav";
+import { News } from "@/components/us/News";
 import { MotionCalm } from "@/components/MotionCalm";
 import { PullToRefresh } from "@/components/PullToRefresh";
 import { QuickLaunch } from "@/components/QuickLaunch";
@@ -71,6 +73,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Safe name="RoleSync">
           <RoleSync />
         </Safe>
+        <Safe name="Nav">
+          <Nav />
+        </Safe>
         <Safe name="QuickLaunch">
           <QuickLaunch />
         </Safe>
@@ -97,6 +102,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </Safe>
         <Safe name="DuoSync">
           <DuoSync />
+        </Safe>
+        <Safe name="News">
+          <News />
         </Safe>
         <Safe name="Toaster">
           <Toaster />

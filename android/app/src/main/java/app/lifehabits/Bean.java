@@ -94,6 +94,7 @@ final class Bean {
             case "sleep": left = right = "shut"; mouth = "tiny"; break;
             case "cool": left = right = "shades"; break;
             case "strong": left = right = "arc"; mouth = "grit"; break;
+            case "grit": left = right = "tight"; mouth = "grit"; break;
             default: break;
         }
         if ("shades".equals(left)) {
@@ -128,7 +129,10 @@ final class Bean {
                 break;
             default: line(c, "M-8-70q8 8 16 0", INK, 4); break;
         }
-        if ("cry".equals(face)) fill(c, "M-27-82q-7 13 0 17 8-4 0-17ZM30-82q-7 13 0 17 8-4 0-17Z", 0xFF7CC3F7);
+        if ("cry".equals(face)) {
+            fill(c, "M-27-82q-7 13 0 17 8-4 0-17ZM30-82q-7 13 0 17 8-4 0-17Z", 0xFF7CC3F7);
+            line(c, "M-27-82q-7 13 0 17 8-4 0-17ZM30-82q-7 13 0 17 8-4 0-17Z", INK, 1.5f);
+        }
         if ("sleep".equals(face)) line(c, "M30-128h13l-13 15h13M49-146h9l-9 11h9", INK, 3.5f);
         if ("strong".equals(face)) line(c, "M-42-56q-20-2-20-20 0-10 8-12M42-56q20-2 20-20 0-10-8-12", shade, 12);
     }
@@ -139,6 +143,7 @@ final class Bean {
         switch (kind) {
             case "arc": line(c, "M-8-85q8-11 16 0", INK, 4); break;
             case "shut": line(c, "M-8-90q8 9 16 0", INK, 4); break;
+            case "tight": line(c, x < 0 ? "M-6-94l12 6-12 6" : "M6-94l-12 6 12 6", INK, 4); break;
             case "heart":
                 c.translate(0, -86);
                 fill(c, HEART, 0xFFFF5D4D);

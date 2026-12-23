@@ -1,5 +1,6 @@
 "use client";
 
+import { useDraft } from "@/lib/drafts";
 import { useState } from "react";
 import { cutPlan } from "@/lib/bigDay";
 import { CHECK_ID, CHECK_KIND, checklistRows, cleanCheckState, dueIn, progress, type CheckState, type Row } from "@/lib/checklist";
@@ -20,7 +21,7 @@ export function ChecklistCard({ today, wedding }: { today: Day; wedding: Day }) 
   const saved = useEntries(CHECK_KIND);
   const suit = useEntries("suit");
   const [showDone, setShowDone] = useState(false);
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useDraft("checklist");
   const [day, setDay] = useState<Day>(() => addDays(today, 7));
   if (!saved || !suit) return null;
   const state = cleanCheckState(saved.find((e) => e.id === CHECK_ID)?.data);

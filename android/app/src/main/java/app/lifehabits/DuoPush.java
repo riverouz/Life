@@ -5,7 +5,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
+import android.provider.Settings;
 import android.util.Base64;
+import androidx.core.app.NotificationManagerCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
@@ -55,7 +57,8 @@ public class DuoPush extends Plugin {
     }
 
     private boolean granted() {
-        return Build.VERSION.SDK_INT < 33 || getPermissionState("show") == PermissionState.GRANTED;
+        // Allowed once doesn't mean still allowed: it can be switched off in Android's settings.
+        return NotificationManagerCompat.from(getContext()).areNotificationsEnabled() && (Build.VERSION.SDK_INT < 33 || getPermissionState("show") == PermissionState.GRANTED);
     }
 
     /** on (with the address), waiting (Google hasn't answered yet) or off (this phone can't). */
@@ -107,11 +110,19 @@ public class DuoPush extends Plugin {
 
     @PluginMethod
     public void ask(PluginCall call) {
-        if (granted()) {
+        if (granted() || Build.VERSION.SDK_INT < 33) {
             answer(call);
             return;
         }
         requestPermissionForAlias("show", call, "answer");
+    }
+
+    /** Android's own page for Life's notifications, for when its question can't be asked again. */
+    @PluginMethod
+    public void settings(PluginCall call) {
+        Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+        getActivity().startActivity(i);
+        call.resolve();
     }
 
     @PermissionCallback

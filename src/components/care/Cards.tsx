@@ -1,5 +1,6 @@
 "use client";
 
+import { useDraft } from "@/lib/drafts";
 import { useEffect, useRef, useState } from "react";
 import { addWater } from "@/lib/actions";
 import {
@@ -335,14 +336,15 @@ export function GratitudeField({ today }: { today: Day }) {
   const gratitude = useEntries("gratitude");
   const gid = `gratitude-${today}`;
   const saved = (gratitude ?? []).find((e) => e.id === gid);
-  const [text, setText] = useState<string | null>(null);
-  const shown = text ?? String(saved?.data.text ?? "");
+  const [text, setText] = useDraft(gid);
+  const [typed, setTyped] = useState(false);
+  const shown = text || (typed ? "" : String(saved?.data.text ?? ""));
   return (
     <div>
       <p className="mb-2 text-[0.8125rem] font-semibold text-ink-3">{t("grat.title")}</p>
       <textarea dir="auto"
         value={shown}
-        onChange={(e) => setText(e.target.value.slice(0, 200))}
+        onChange={(e) => { setTyped(true); setText(e.target.value.slice(0, 200)); }}
         placeholder={t("grat.ph")}
         rows={2}
         className="w-full resize-none rounded-2xl border border-line bg-sunken p-3 text-[1rem] outline-none focus:border-mind"
@@ -355,7 +357,8 @@ export function GratitudeField({ today }: { today: Day }) {
           vibrate("confirm");
           falconReact("log");
           void putEntry({ id: gid, kind: "gratitude", day: today, data: { text: shown.trim() } });
-          setText(null);
+          setText("");
+          setTyped(false);
         }}
       >
         {saved && shown.trim() === String(saved.data.text) ? t("grat.saved") : t("grat.save")}

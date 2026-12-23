@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { rpc } from "@/lib/duo/client";
+import { openGame, useGame } from "@/lib/duo/overlay";
 import { userOf } from "@/lib/duo/games/types";
 import { playDots } from "@/lib/duo/games/dots";
 import { playPairs } from "@/lib/duo/games/pairs";
@@ -20,16 +21,16 @@ import { useUs, type Us } from "./useUs";
 const KINDS: { k: GameKind; tone: string }[] = [
   { k: "draw", tone: "u-coral" }, { k: "four", tone: "u-blue" }, { k: "tug", tone: "u-skybg" }, { k: "meld", tone: "u-sun" }, { k: "dots", tone: "u-mist" }, { k: "pairs", tone: "u-blue" },
 ];
-const isKind = (x: string | null): x is GameKind => KINDS.some(({ k }) => k === x);
+export const isKind = (x: string | null): x is GameKind => KINDS.some(({ k }) => k === x);
 
 export function Play() {
   const us = useUs();
   const { s, w, wt } = us;
-  const [open, setOpen] = useState<GameKind | null>(null);
+  const open = useGame();
   // A push or a tile lands straight in its game.
   useEffect(() => {
     const g = new URLSearchParams(window.location.search).get("g");
-    if (isKind(g)) setTimeout(() => setOpen(g), 0);
+    if (isKind(g)) openGame(g);
     if (g) window.history.replaceState(window.history.state, "", "/play");
   }, []);
   const wins = (k: GameKind, me: boolean) => s.games.filter((g) => g.kind === k && g.winner && (g.winner === s.me) === me).length;
@@ -42,7 +43,7 @@ export function Play() {
           const mine = g && gameView(s, g).mine;
           const [a, b] = [wins(k, false), wins(k, true)];
           return (
-            <button key={k} data-mine={!!mine} className={`u-tile ${tone}`} style={{ minHeight: "12rem", display: "flex", flexDirection: "column", alignItems: "flex-start" }} onClick={() => setOpen(k)}>
+            <button key={k} data-mine={!!mine} className={`u-tile ${tone}`} style={{ minHeight: "12rem", display: "flex", flexDirection: "column", alignItems: "flex-start" }} onClick={() => openGame(k)}>
               <GameArt kind={k} size={76} />
               <span className="u-grow" />
               <h2 className="u-h2">{w(`game.${k}`)}</h2>
@@ -51,7 +52,7 @@ export function Play() {
           );
         })}
       </div>
-      {open && s.phase === "paired" && <GameScreen key={open} us={us} kind={open} close={() => setOpen(null)} />}
+      {open && s.phase === "paired" && <GameScreen key={open} us={us} kind={open} close={() => openGame(null)} />}
     </div>
   );
 }

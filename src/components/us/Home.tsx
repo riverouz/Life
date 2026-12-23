@@ -8,7 +8,7 @@ import { flowerAt, gardenOf } from "@/lib/duo/garden";
 import { questionFor, questionText } from "@/lib/duo/questions";
 import { amount, duelScore, goalSum, revealState, slotAt } from "@/lib/duo/rules";
 import type { Post } from "@/lib/duo/types";
-import { usePush } from "@/lib/duo/usePush";
+import { useAskOnce, usePush } from "@/lib/duo/usePush";
 import { toast } from "@/lib/toast";
 import { Icon } from "../Icon";
 import { AppUpdateCard } from "../today/AppUpdateCard";
@@ -28,6 +28,7 @@ export function Home() {
   const { s, w, wt, today, theirRole, myRole, lang } = us;
   const hour = useHour();
   const push = usePush();
+  useAskOnce(push);
   const duel = s.duels.find((d) => !d.closed_at);
   const on = duel?.accepted_at ? duel : undefined;
   const score = on && duelScore(on, s.duelDays, s.me, today);
@@ -57,7 +58,7 @@ export function Home() {
         ) : null}
 
         {push.can && !push.on && (
-          <button className="u-btn u-btn-soft" style={{ marginBottom: 16 }} onClick={() => void push.ask().then((on) => toast("", w(on ? "me.pushOn" : "me.pushNo")))}><Icon name="bell" className="size-6" />{w("me.push")}</button>
+          <button className="u-btn u-btn-soft" style={{ marginBottom: 16 }} onClick={() => void push.ask().then((r) => r !== "settings" && toast("", w(r === "on" ? "me.pushOn" : "me.pushNo")))}><Icon name="bell" className="size-6" />{w("me.push")}</button>
         )}
         <div className="u-tiles">
           <button className="u-tile u-tile-tall u-sun" onClick={() => show({ k: "plate", day: today, slot })}>
@@ -143,7 +144,8 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
   // Day or night comes from the theme, here and in every game, so the sky never changes between two screens.
   const late = hour !== null && (hour >= 22 || hour < 5) && document.documentElement.dataset.theme === "dark";
   const last = [...s.posts].reverse().find((p) => p.author !== s.me && !p.gone_at && ["text", "photo", "sticker"].includes(p.kind));
-  const fresh = unread(us) > 0 ? last : undefined;
+  const waiting = unread(us);
+  const fresh = waiting > 0 ? last : undefined;
 
   // The partner stands where Arabic or English reading starts, me on the other side.
   const rtl = dir === "rtl";
@@ -185,7 +187,7 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
       />
       <div className="u-count">{count !== null && (<>{left !== 0 && <Count className="u-big u-num" n={count} show={(n) => String(Math.round(n))} />}<span>{label}</span></>)}</div>
       {fresh && (
-        <Link href="/chat" className="u-say u-pop" key={fresh.id} style={{ insetInlineStart: "7%", bottom: "51%", ["--tail" as string]: rtl ? "calc(100% - 48px)" : "30px" }}><Preview post={fresh} us={us} /></Link>
+        <Link href="/chat" className="u-say u-pop" key={fresh.id} style={{ insetInlineStart: "7%", bottom: "51%", ["--tail" as string]: rtl ? "calc(100% - 48px)" : "30px" }}><Preview post={fresh} us={us} />{waiting > 1 && <b className="u-more u-num">{waiting > 9 ? "9+" : waiting}</b>}</Link>
       )}
     </header>
   );

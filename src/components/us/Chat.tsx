@@ -1,10 +1,11 @@
 "use client";
+import Link from "next/link";
+import { useDraft } from "@/lib/drafts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { formatDay, toDay } from "@/lib/dates";
-import { rpc } from "@/lib/duo/client";
 import { show } from "@/lib/duo/overlay";
 import { questionFor, questionText } from "@/lib/duo/questions";
-import { loadOlder, post, refresh, sendLive, setPlace } from "@/lib/duo/store";
+import { later, loadOlder, post, sendLive, setPlace } from "@/lib/duo/store";
 import type { MealSlot, Post } from "@/lib/duo/types";
 import { vibrate } from "../ui";
 import { Icon } from "../Icon";
@@ -22,8 +23,10 @@ const localDay = (iso: string) => toDay(new Date(Date.parse(iso) - new Date(iso)
 export function Chat() {
   const us = useUs();
   const { s, w, wt, theirRole, name, today } = us;
-  const [text, setText] = useState("");
-  const [reply, setReply] = useState<Post | null>(null);
+  const [text, setText] = useDraft("chat");
+  const [replyTo, setReplyTo] = useDraft("chat-reply");
+  const reply = s.posts.find((p) => p.id === replyTo) ?? null;
+  const setReply = (p: Post | null) => setReplyTo(p?.id ?? "");
   const [menu, setMenu] = useState<Post | null>(null);
   const [stickers, setStickers] = useState(false);
   const [zoom, setZoom] = useState<Post | null>(null);
@@ -43,6 +46,36 @@ export function Chat() {
     window.addEventListener("scroll", fn, { passive: true });
     return () => window.removeEventListener("scroll", fn);
   }, []);
+  // Arriving from another page, the browser goes to the top once the page is in. Stay at the end until it's settled.
+  useEffect(() => {
+    const t0 = performance.now();
+    let id = requestAnimationFrame(function step() {
+      near.current = true;
+      end.current?.scrollIntoView({ block: "end", behavior: "instant" });
+      if (performance.now() - t0 < 500) id = requestAnimationFrame(step);
+    });
+    const stop = () => cancelAnimationFrame(id);
+    window.addEventListener("touchmove", stop, { passive: true, once: true });
+    window.addEventListener("wheel", stop, { passive: true, once: true });
+    return () => {
+      stop();
+      window.removeEventListener("touchmove", stop);
+      window.removeEventListener("wheel", stop);
+    };
+  }, []);
+  // The keyboard: the newest message stays above it, and once it's put away the tabs come back.
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!typing || !view) return;
+    let low = view.height;
+    const fn = () => {
+      low = Math.min(low, view.height);
+      if (view.height > low + 120) (document.activeElement as HTMLElement | null)?.blur?.();
+      else if (near.current) end.current?.scrollIntoView({ block: "end", behavior: "instant" });
+    };
+    view.addEventListener("resize", fn);
+    return () => view.removeEventListener("resize", fn);
+  }, [typing]);
   // New messages keep the end in view, unless you've scrolled up to read.
   useLayoutEffect(() => {
     if (near.current || last?.author === s.me) end.current?.scrollIntoView({ block: "end" });
@@ -122,14 +155,15 @@ export function Chat() {
             {FACES.slice(0, 8).map((f) => (
               <button key={f} aria-label={f} onClick={() => {
                 const now = s.reacts.find((r) => r.post_id === menu.id && r.user_id === s.me)?.face;
-                void us.tryIt(async () => { await rpc("react", { p_post: menu.id, p_face: now === f ? null : f }); refresh(["reacts"], 0); });
+                const mine = s.reacts.filter((r) => !(r.post_id === menu.id && r.user_id === s.me));
+                void later("react", { p_post: menu.id, p_face: now === f ? null : f }, ["reacts"], { reacts: now === f ? mine : [{ post_id: menu.id, user_id: s.me ?? "", face: f }, ...mine] });
                 setMenu(null);
               }}><Bean role={us.myRole} face={f} size={64} bust /></button>
             ))}
           </div>
           <div className="u-stack" style={{ gap: 10 }}>
             <button className="u-btn u-btn-soft" onClick={() => { setReply(menu); setMenu(null); }}>{w("chat.reply")}</button>
-            {menu.author === s.me && <button className="u-btn u-btn-soft" style={{ color: "var(--u-coral)" }} onClick={() => { void us.tryIt(async () => { await rpc("unsend", { p_id: menu.id }); refresh(["posts"], 0); }); setMenu(null); }}>{w("chat.unsend")}</button>}
+            {menu.author === s.me && <button className="u-btn u-btn-soft" style={{ color: "var(--u-coral)" }} onClick={() => { void later("unsend", { p_id: menu.id }, ["posts"], { posts: s.posts.map((p) => (p.id === menu.id ? { ...p, gone_at: new Date().toISOString() } : p)) }); setMenu(null); }}>{w("chat.unsend")}</button>}
           </div>
         </Pan>
       )}
@@ -232,5 +266,5 @@ function Event({ us, p }: { us: Us; p: Post }) {
   const win = winner(g?.winner);
   const kind = g?.kind ?? "four";
   const both = g && (kind === "draw" || kind === "meld") && gameView(s, g).together;
-  return <a className="u-event u-blue" href={`/play?g=${kind}`} style={{ color: "inherit", textDecoration: "none" }}><GameArt kind={kind} size={44} /><span className="u-grow">{w(`game.${kind}`)}<span className="u-quiet" style={{ display: "block", fontWeight: 600 }}>{win ? said(win.user_id, "post.game.won") : both ? w("post.game.both") : w("post.game.level")}</span></span></a>;
+  return <Link className="u-event u-blue" href={`/play?g=${kind}`} style={{ color: "inherit", textDecoration: "none" }}><GameArt kind={kind} size={44} /><span className="u-grow">{w(`game.${kind}`)}<span className="u-quiet" style={{ display: "block", fontWeight: 600 }}>{win ? said(win.user_id, "post.game.won") : both ? w("post.game.both") : w("post.game.level")}</span></span></Link>;
 }

@@ -7,7 +7,7 @@ import { loadSupabase } from "@/lib/supabase";
 import { pendingCount } from "@/lib/sync";
 import { requestSync, syncSettled, useSyncState } from "@/lib/syncStatus";
 import { useI18n } from "@/lib/useI18n";
-import { Button, Card, CardTitle } from "../ui";
+import { Button, Card, CardTitle, useBackClose } from "../ui";
 import { normalizeNum } from "@/lib/num";
 import { ENTRIES_SQL } from "@/lib/entriesSql";
 
@@ -103,6 +103,7 @@ export function SignIn({ pending }: { pending: number }) {
   const [showLink, setShowLink] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useBackClose(step === "code", () => setStep("email"));
 
   // Supabase answers in English; say it in the app's language. The raw message goes to the console.
   const authError = (message: string) => {

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { usePhoto } from "@/lib/duo/useDuo";
 import { Icon } from "../Icon";
-import { useBackClose } from "../ui";
+import { useBackClose, Within } from "../ui";
 import { useUs } from "./useUs";
 
 export function BackArrow() {
@@ -13,7 +13,7 @@ export function BackArrow() {
 export function Pan({ onClose, title, children }: { onClose: () => void; title?: ReactNode; children: ReactNode }) {
   const { w } = useUs();
   const box = useRef<HTMLDivElement>(null);
-  useBackClose(true, onClose);
+  const layer = useBackClose(true, onClose);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     box.current?.focus({ preventScroll: true });
@@ -35,7 +35,7 @@ export function Pan({ onClose, title, children }: { onClose: () => void; title?:
             <button className="u-round u-mist" onClick={onClose} aria-label={w("close")}><Icon name="close" className="size-5" /></button>
           </div>
         )}
-        {children}
+        <Within layer={layer}>{children}</Within>
       </div>
     </div>
   );
@@ -44,7 +44,7 @@ export function Pan({ onClose, title, children }: { onClose: () => void; title?:
 /** A full screen over the tabs, with its own way back. */
 export function Over({ onClose, title, right, head, tone = "", children }: { onClose: () => void; title: ReactNode; right?: ReactNode; head?: ReactNode; tone?: string; children: ReactNode }) {
   const { w } = useUs();
-  useBackClose(true, onClose);
+  const layer = useBackClose(true, onClose);
   useEffect(() => {
     document.documentElement.style.overflow = "hidden";
     return () => {
@@ -61,7 +61,7 @@ export function Over({ onClose, title, right, head, tone = "", children }: { onC
             <span>{right}</span>
           </header>
         )}
-        {children}
+        <Within layer={layer}>{children}</Within>
       </div>
     </div>
   );

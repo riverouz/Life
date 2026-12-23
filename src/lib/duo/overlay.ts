@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { MealSlot } from "./types";
+import type { GameKind, MealSlot } from "./types";
 
 /** The full-screen moments that open over any tab. One at a time. */
 export type Over =
@@ -19,3 +19,14 @@ export function show(next: Over | null): void {
 }
 export const useOver = (): Over | null =>
   useSyncExternalStore((f) => (subs.add(f), () => void subs.delete(f)), () => over, () => null);
+export const peekOver = (): Over | null => over;
+
+/** The game open on the Play tab. */
+let game: GameKind | null = null;
+export function openGame(next: GameKind | null): void {
+  game = next;
+  subs.forEach((f) => f());
+}
+export const peekGame = (): GameKind | null => game;
+export const useGame = (): GameKind | null =>
+  useSyncExternalStore((f) => (subs.add(f), () => void subs.delete(f)), () => game, () => null);

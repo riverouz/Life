@@ -1,11 +1,12 @@
 "use client";
+import { unsentPhotos, useDraft } from "@/lib/drafts";
 import { useEffect, useMemo, useState } from "react";
 import { addDays, formatDay } from "@/lib/dates";
 import { rpc } from "@/lib/duo/client";
 import { show, useOver } from "@/lib/duo/overlay";
 import { questionFor, questionText } from "@/lib/duo/questions";
 import { amount, duelScore, goalSum, partOf, revealState } from "@/lib/duo/rules";
-import { refresh } from "@/lib/duo/store";
+import { later, refresh } from "@/lib/duo/store";
 import { keepMeal, seal as underLid } from "@/lib/plates";
 import type { MealSlot, Metric } from "@/lib/duo/types";
 import { vibrate } from "../ui";
@@ -40,7 +41,14 @@ export function Overlays() {
 /** Two halves: theirs on top under its lid, mine below. Both lids go up together. */
 function Plate({ us, day, slot, first, close }: { us: Us; day: string; slot: MealSlot; first?: Blob; close: () => void }) {
   const { s, w, wt, myRole, theirRole, tryIt, today } = us;
-  const [file, setFile] = useState<Blob | null>(first ?? null);
+  const spot = `${day}-${slot}`;
+  const [file, setShot] = useState<Blob | null>(() => first ?? unsentPhotos.get(spot) ?? null);
+  // A photo that isn't under its lid yet is still here after going back.
+  const setFile = (b: Blob | null) => {
+    if (b) unsentPhotos.set(spot, b);
+    else unsentPhotos.delete(spot);
+    setShot(b);
+  };
   const [busy, setBusy] = useState(false);
   const url = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
@@ -116,21 +124,24 @@ function Plate({ us, day, slot, first, close }: { us: Us; day: string; slot: Mea
 }
 
 function Ask({ us, day, close }: { us: Us; day: string; close: () => void }) {
-  const { s, w, wt, myRole, theirRole, me, them, tryIt, lang } = us;
+  const { s, w, wt, myRole, theirRole, me, them, lang } = us;
   const q = questionFor(s.couple?.id ?? "", day);
   const r = s.reveals.find((x) => x.kind === "question" && x.day === day);
   const st = revealState(r, s.me);
-  const [text, setText] = useState("");
+  const [text, setText] = useDraft(`question-${day}`);
   const [busy, setBusy] = useState(false);
   const mine = partOf(s.parts, r, s.me)?.body;
   const theirs = partOf(s.parts, r, them?.user_id)?.body;
   const put = async (body: string) => {
     setBusy(true);
-    await tryIt(async () => {
-      await rpc("reveal_put", { p_kind: "question", p_day: day, p_slot: "q", p_body: body });
-      vibrate(14);
-      refresh(["reveals", "parts", "posts"], 0);
+    const id = r?.id ?? `local:${day}`;
+    const now = new Date().toISOString();
+    // Mine goes under its lid at once. Whether theirs is there too, only the server says.
+    await later("reveal_put", { p_kind: "question", p_day: day, p_slot: "q", p_body: body }, ["reveals", "parts", "posts"], {
+      reveals: r ? s.reveals.map((x) => (x.id === r.id && s.me && !x.done.includes(s.me) ? { ...x, done: [...x.done, s.me] } : x)) : [{ id, kind: "question", day, slot: "q", done: s.me ? [s.me] : [], opened_at: null, created_at: now }, ...s.reveals],
+      parts: [...s.parts.filter((x) => !(x.reveal_id === id && x.user_id === s.me)), { reveal_id: id, user_id: s.me ?? "", photo: null, body, at: now }],
     });
+    vibrate(14);
     setBusy(false);
   };
   const seated = (seat: string | null | undefined) => s.members.find((m) => String(m.seat) === seat);
@@ -308,20 +319,20 @@ function DuelBoard({ us, id }: { us: Us; id: string }) {
 
 function Goals({ us, close }: { us: Us; close: () => void }) {
   const { s, w, tryIt } = us;
-  const [title, setTitle] = useState("");
-  const [target, setTarget] = useState("");
-  const [unit, setUnit] = useState("");
+  const [title, setTitle] = useDraft("goal");
+  const [target, setTarget] = useDraft("goal-target");
+  const [unit, setUnit] = useDraft("goal-unit");
   const [ready, setReady] = useState<(typeof GOALS)[number] | null>(null);
   const name = ready?.title ?? title.trim();
   const [adding, setAdding] = useState(!s.goals.length);
   const [sure, setSure] = useState<string | null>(null);
   const n = Math.round(Number(target.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))));
   const add = (goal: string, by: number) =>
-    void tryIt(async () => {
-      await rpc("goal_add", { p_id: crypto.randomUUID(), p_goal: goal, p_amount: by });
+    {
+      const id = crypto.randomUUID();
       vibrate(10);
-      refresh(["adds", "goals", "posts"], 0);
-    });
+      void later("goal_add", { p_id: id, p_goal: goal, p_amount: by }, ["adds", "goals", "posts"], { adds: [{ id, goal_id: goal, user_id: s.me ?? "", amount: by, at: new Date().toISOString() }, ...s.adds] });
+    };
   const open = s.goals.filter((g) => !g.done_at);
   const done = s.goals.filter((g) => g.done_at);
   return (

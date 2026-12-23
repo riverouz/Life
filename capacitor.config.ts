@@ -12,7 +12,9 @@ const config: CapacitorConfig = {
   // Only the offline fallback lives in the APK; the app itself comes from server.url.
   webDir: "native/www",
   server: {
-    url: "https://life-habits.vercel.app",
+    // LIFE_SITE is only for the emulator check (.github/workflows/phone.yml).
+    url: process.env.LIFE_SITE || "https://life-habits.vercel.app",
+    cleartext: !!process.env.LIFE_SITE,
     // First launch with no signal (before the service worker has cached anything).
     errorPath: "offline.html",
   },

@@ -23,6 +23,7 @@ export function closeLog(): void {
   open = null;
   tell();
 }
+export const peekLog = (): LogOpen | null => open;
 export const useLog = (): LogOpen | null =>
   useSyncExternalStore((f) => (subs.add(f), () => void subs.delete(f)), () => open, () => null);
 

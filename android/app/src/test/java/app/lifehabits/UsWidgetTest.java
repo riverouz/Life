@@ -149,4 +149,13 @@ public class UsWidgetTest {
         assertTrue(s.rtl);
         assertEquals("أيام على الزفاف", CountdownWidget.scene(context, LocalDate.parse("2027-03-20")).daysLabel);
     }
+
+    @Test
+    public void countsDaysInArabic() {
+        assertEquals("يوم", CountdownWidget.dayWord(1));
+        assertEquals("يومان", CountdownWidget.dayWord(2));
+        for (int n : new int[] { 3, 7, 10, 103, 110 }) assertEquals("أيام", CountdownWidget.dayWord(n));
+        for (int n : new int[] { 11, 20, 94, 99, 111 }) assertEquals("يومًا", CountdownWidget.dayWord(n));
+        for (int n : new int[] { 100, 101, 102, 200 }) assertEquals("يوم", CountdownWidget.dayWord(n));
+    }
 }
