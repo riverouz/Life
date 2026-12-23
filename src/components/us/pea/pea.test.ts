@@ -73,7 +73,7 @@ describe("the two of them", () => {
     d.set("open");
     for (let i = 0; i < 200; i++) d.step(0.016);
     expect(sound(d.pea)).toBe(true);
-    expect(d.busy).toBe(false);
+    expect(d.pea.pose.y).toBeLessThan(60);
   });
 });
 
