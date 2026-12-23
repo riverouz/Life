@@ -8,7 +8,7 @@ import { rpc } from "@/lib/duo/client";
 import { leave, newCode, post, refresh } from "@/lib/duo/store";
 import { putEntry, updatePrefs } from "@/lib/entries";
 import { useDayCheckin, useDoneDays, useEntries, useHabits, useImported, useSettings, useWater, useWeights } from "@/lib/hooks";
-import { displayName, type Key } from "@/lib/i18n";
+import { displayName, MOOD_KEYS, type Key } from "@/lib/i18n";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
@@ -62,7 +62,7 @@ export function Me() {
 
       <div className={myRole === "bride" ? "u-sun" : "u-blue"} style={{ borderRadius: 30, display: "flex", justifyContent: "space-between", padding: "10px 12px", marginBottom: 12 }} role="group" aria-label={w("me.mood")}>
         {MOODS.map((f, i) => (
-          <button key={f} aria-label={t(`mood.${i + 1}` as Key)} aria-pressed={day?.mood === i + 1} style={{ opacity: day?.mood && day.mood !== i + 1 ? 0.35 : 1, minWidth: 48, minHeight: 48 }} onClick={() => { vibrate("tap"); void setMood(today, day?.mood === i + 1 ? null : ((i + 1) as 1)); }}><Bean role={myRole} face={f} size={52} bust /></button>
+          <button key={f} aria-label={t(MOOD_KEYS[i])} aria-pressed={day?.mood === i + 1} style={{ opacity: day?.mood && day.mood !== i + 1 ? 0.35 : 1, minWidth: 48, minHeight: 48 }} onClick={() => { vibrate("tap"); void setMood(today, day?.mood === i + 1 ? null : ((i + 1) as 1)); }}><Bean role={myRole} face={f} size={52} bust /></button>
         ))}
       </div>
 

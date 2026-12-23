@@ -64,6 +64,16 @@ describe("local actions", () => {
     await expect(logWeight(T, 1050)).rejects.toThrow();
   });
 
+  it("starts a new phone with nobody's numbers, and the journey at the first weigh-in", async () => {
+    await ensureSeed(T);
+    expect((await db.habits.get(SEED_IDS.walk))).toMatchObject({ name: "5-minute walk", remindAt: null });
+    await logWeight(T, 61.2);
+    await logWeight(T, 60.9);
+    const s = (await db.settings.get("me"))!;
+    expect(s.startWeightKg).toBe(61.2);
+    expect(s.updatedAt < "1970-01-01T00:00:00.000Z").toBe(true); // backed-up settings still win
+  });
+
   it("adds habits at the end and reorders them", async () => {
     await ensureSeed(T);
     const h = await addHabit({ name: "  Workout ", emoji: "🏋️", kind: "habit" }, T);

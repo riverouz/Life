@@ -2162,6 +2162,7 @@ export function countWords(text: string, lang: Lang): string {
 const KNOWN: Record<string, string> = {
   "Finished my water bottle": "إنهاء زجاجة الماء",
   "5-min walk after my 12 PM pill": "مشي 5 دقائق بعد حبة الظهيرة",
+  "5-minute walk": "مشي 5 دقائق",
   "Whey protein": "واي بروتين",
   Creatine: "كرياتين",
   "Healthy meal": "وجبة صحية",

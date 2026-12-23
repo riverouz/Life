@@ -120,7 +120,7 @@ export async function applyHealth(batch: HealthBatch, ctx: { tz: string; today: 
     if (added) result.workouts++;
   }
 
-  // The seeded "5-min walk after my 12 PM pill" habit, if you still have it.
+  // The seeded walk habit, if you still have it.
   const walk = await db.habits.get(SEED_IDS.walk);
   if (walk && !walk.archived) {
     for (const day of walkDays(batch.workouts, batch.hourlySteps, ctx.tz, walk.remindAt || "12:00")) {

@@ -16,7 +16,7 @@ import { DEFAULT_TZ, todayIn, type Day } from "./dates";
 
 // Every write: local first, mark dirty, poke the sync loop. Never awaits the network.
 
-const EPOCH = "1970-01-01T00:00:00.000Z"; // seeds lose to anything real on sync
+const EPOCH = "1969-12-31T00:00:00.000Z"; // seeds lose to anything on the server, older seeds included
 const now = () => new Date().toISOString();
 
 export const DIRTY_EVENT = "life:dirty";
@@ -34,8 +34,8 @@ export const SEED_IDS = {
 export const DEFAULT_SETTINGS: Omit<Settings, "journeyStart" | "updatedAt" | "dirty"> = {
   id: "me",
   weddingDate: "2027-03-27",
-  heightCm: 177,
-  startWeightKg: 105,
+  heightCm: 170,
+  startWeightKg: 70,
   goalWeightKg: null,
   waterGoal: 8,
   waterUnit: "glass",
@@ -90,7 +90,7 @@ export async function ensureSeed(today: Day = todayIn()) {
       });
       await db.habits.bulkPut([
         seed(SEED_IDS.water, "Finished my water bottle", "💧", "habit", 0),
-        seed(SEED_IDS.walk, "5-min walk after my 12 PM pill", "🚶", "habit", 1, "12:00"),
+        seed(SEED_IDS.walk, "5-minute walk", "🚶", "habit", 1),
         seed(SEED_IDS.whey, "Whey protein", "🥤", "supplement", 0),
         seed(SEED_IDS.creatine, "Creatine", "💪", "supplement", 1),
       ]);
@@ -239,6 +239,10 @@ export async function addWater(day: Day, delta: number) {
 export async function logWeight(day: Day, weightKg: number) {
   const kg = Math.round(weightKg * 100) / 100;
   if (!(kg >= 20 && kg <= 400)) throw new Error("That weight doesn't look right");
+  // The first weigh-in is where the journey starts, unless a start was set by hand.
+  // It keeps the seed's old stamp, so settings already backed up still win.
+  const s = await getSettings();
+  if (s.updatedAt === EPOCH && (await db.weights.count()) === 0) await db.settings.put({ ...s, startWeightKg: kg });
   await db.weights.put({ day, weightKg: kg, deleted: false, updatedAt: now(), dirty: 1 });
   poke();
 }
