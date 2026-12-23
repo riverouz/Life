@@ -78,12 +78,15 @@ async function page(request) {
 /** What Next asks for when moving between pages. The same address means the same answer within a version. */
 async function step(request) {
   const cache = await caches.open(CACHE);
+  const kept = await cache.match(request.url, { ignoreVary: true });
+  if (kept) return kept;
   try {
     const res = await Promise.race([fetch(request), timeout(NETWORK_TIMEOUT_MS)]);
     if (res.ok) cache.put(request.url, res.clone());
     return res;
   } catch {
-    return (await cache.match(request.url, { ignoreVary: true })) || Response.error();
+    // Next then opens the page whole, which is kept here.
+    return Response.error();
   }
 }
 

@@ -16,31 +16,37 @@ public class MainActivity extends BridgeActivity {
 
     /** Asks the page what back should do. True: it did something. Null: the page isn't up yet. */
     static final String ASK = "(function(){try{return window.__lifeBack?window.__lifeBack():null}catch(e){return null}})()";
-    private static final long PATIENCE = 2500;
-    /** When back was asked and got no real answer. A second one soon after always leaves. */
-    private long unanswered = 0;
+    private static final long PATIENCE = 3000;
+    /** Since when the page owes an answer. A page that stays silent this long doesn't hold anyone in. */
+    private long askedAt = 0;
+    /** When back came before the page was up. A second one soon after leaves. */
+    private long early = 0;
 
     private final OnBackPressedCallback back = new OnBackPressedCallback(Build.VERSION.SDK_INT < 33) {
         @Override
         public void handleOnBackPressed() {
             long now = SystemClock.elapsedRealtime();
             WebView web = getBridge() == null ? null : getBridge().getWebView();
-            if (web == null || (unanswered != 0 && now - unanswered < PATIENCE)) {
+            if (web == null || (askedAt != 0 && now - askedAt > PATIENCE)) {
                 leave();
                 return;
             }
-            unanswered = now;
+            if (askedAt == 0) askedAt = now;
             web.evaluateJavascript(ASK, (answer) -> {
-                if ("null".equals(answer)) return;
-                unanswered = 0;
-                if (!"true".equals(answer)) leave();
+                askedAt = 0;
+                if ("null".equals(answer)) {
+                    long at = SystemClock.elapsedRealtime();
+                    if (early != 0 && at - early < PATIENCE) leave();
+                    else early = at;
+                } else if (!"true".equals(answer)) leave();
             });
         }
     };
 
     /** Out of the way, still running, so coming back finds everything as it was. */
     private void leave() {
-        unanswered = 0;
+        askedAt = 0;
+        early = 0;
         moveTaskToBack(true);
     }
 

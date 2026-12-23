@@ -36,7 +36,7 @@ async function connect() {
 }
 const cdp = (method, params = {}) => new Promise((ok, no) => {
   const id = ++n;
-  const t = setTimeout(() => { waiting.delete(id); no(new Error(`${method}: no answer`)); }, 8000);
+  const t = setTimeout(() => { waiting.delete(id); no(new Error(`${method}: no answer`)); }, 5000);
   waiting.set(id, (d) => { clearTimeout(t); d.error ? no(new Error(d.error.message)) : ok(d.result); });
   ws.send(JSON.stringify({ id, method, params }));
 });
@@ -45,7 +45,14 @@ const js = async (expression) => {
   if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
   return r.result.value;
 };
-const state = () => js(`return {path:location.pathname,open:[...document.querySelectorAll('.u-over,.u-shade,dialog[open],.story,.lo,.poster,.milestone')].length,y:Math.round(scrollY),lang:document.documentElement.lang,ready:document.readyState==='complete'&&!!document.querySelector('.u-dock')}`);
+let born = 0;
+const state = async () => {
+  const s = await js(STATE).catch(async (e) => { await connect(); throw e; });
+  if (born && s.born !== born) console.log(`       the page loaded anew at ${s.path}`);
+  born = s.born;
+  return s;
+};
+const STATE = `return {born:Math.round(performance.timeOrigin),path:location.pathname,open:[...document.querySelectorAll('.u-over,.u-shade,dialog[open],.story,.lo,.poster,.milestone')].length,y:Math.round(scrollY),lang:document.documentElement.lang,ready:document.readyState==='complete'&&!!document.querySelector('.u-dock')}`;
 const at = (path, open = 0) => until(`at ${path} with ${open} open`, async () => { const s = await state(); return s.path === path && s.open === open && s.ready ? s : ((at.last = s), null); }).catch((e) => { throw new Error(`${e.message} was ${JSON.stringify(at.last)}`); });
 const tap = (sel, i = 0) => until(`something to tap: ${sel}`, () => js(`const e=[...document.querySelectorAll(${JSON.stringify(sel)})][${i}];if(!e)return false;e.click();return true`));
 const type = (words, blur = true) => until("somewhere to write", () => js(`const t=document.querySelector('.u-compose textarea');if(!t)return false;t.focus();Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(t,${JSON.stringify(words)});t.dispatchEvent(new Event('input',{bubbles:true}));${blur ? "t.blur();" : ""}return true`));
@@ -213,6 +220,7 @@ for (const lang of ["en", "ar"]) {
     await dock("/chat"); await at("/chat");
     await until("the words", () => js(`return document.querySelector('.u-compose textarea')?.value === "half a thought"`), 4000);
     await type("");
+    await sleep(700); // the keyboard goes first, as it should
     await tap(".u-compose > button:last-of-type"); await at("/chat", 1);
     await back(); await at("/chat", 0);
     await back(); await at("/");
@@ -225,11 +233,12 @@ await check("back: the keyboard closes first", async () => {
   await dock("/chat"); await at("/chat"); await sleep(400);
   const r = await js(`const b=document.querySelector('.u-compose textarea').getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2,devicePixelRatio]`);
   sh(`input tap ${Math.round(r[0] * r[2])} ${Math.round(r[1] * r[2])}`);
-  const up = () => /mInputShown=true|mIsInputViewShown=true/.test(sh("dumpsys input_method"));
+  const up = () => /mHasSurface=true[\s\S]*isOnScreen=true/.test(sh("dumpsys window InputMethod")) && /mInputShown=true|mIsInputViewShown=true/.test(sh("dumpsys input_method"));
   await until("a keyboard", up, 6000);
+  await sleep(1200); shot("keyboard");
   await back();
-  await until("no keyboard", () => !up(), 4000);
   await at("/chat");
+  await until("no keyboard", () => !up(), 4000);
   await back(); await at("/");
 });
 await check("mic: Android asks when a recording starts, and the page gets it", async () => {
@@ -405,7 +414,9 @@ await check("update: arrives by itself and keeps the place", async () => {
   await back(); await at("/me"); await back(); await at("/");
 });
 
-for (const s of shots) console.log(`SHOT ${s} ${readFileSync(`e2e/out/${s}.jpg`).toString("base64")}`);
 const bad = results.filter(([ok]) => !ok).length;
 console.log(`${results.length - bad} of ${results.length} passed`);
-process.exit(bad ? 1 : 0);
+for (const s of shots) await new Promise((r) => process.stdout.write(`SHOT ${s} ${readFileSync(`e2e/out/${s}.jpg`).toString("base64")}\n`, r));
+process.exitCode = bad ? 1 : 0;
+ws?.close?.();
+setTimeout(() => process.exit(), 1500).unref();
