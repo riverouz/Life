@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WORDS, say } from "./copy";
+import { WORDS, countForm, say } from "./copy";
 import { QUESTIONS, questionFor } from "./questions";
 import { amount, duelScore, revealState, slotAt, streak } from "./rules";
 import type { Duel, Reveal } from "./types";
@@ -18,6 +18,13 @@ describe("words", () => {
   });
   it("has no dashes in the English", () => {
     for (const w of Object.values(WORDS)) expect(w[0]).not.toMatch(/[–—]/);
+  });
+  it("counts the way Arabic does", () => {
+    const at = (n: number) => say("ar", `days.${countForm(n)}`);
+    expect([1, 2, 3, 10, 11, 99, 100, 101, 102, 103, 111, 200].map((n) => at(n).split(" ")[0])).toEqual(
+      ["يوم", "يومان", "أيام", "أيام", "يومًا", "يومًا", "يوم", "يوم", "يوم", "أيام", "يومًا", "يوم"]);
+    expect([1, 2, 5, 38, 100].map((n) => say("ar", `flower.${countForm(n)}`))).toEqual(["زهرة", "زهرتان", "زهرات", "زهرة", "زهرة"]);
+    expect([1, 2, 6, 20].map((n) => say("ar", `dish.${countForm(n)}`))).toEqual(["طبق", "طبقان", "أطباق", "طبقًا"]);
   });
   it("speaks to a woman where Arabic does", () => {
     expect(say("ar", "plate.shoot", {}, true)).toBe("التقطي الصورة");

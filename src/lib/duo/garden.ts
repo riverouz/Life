@@ -140,10 +140,3 @@ export function recapWeek(today: Day): Day[] | null {
   const end = wd === 5 ? today : addDays(today, -1);
   return dayRange(addDays(end, -6), end);
 }
-
-/** A flower count in words. */
-export function flowersText(n: number, lang: "en" | "ar"): string {
-  if (lang === "en") return n === 1 ? "flower" : "flowers";
-  const r = n % 100;
-  return n === 1 || r === 0 || r > 10 ? "زهرة" : r === 2 && n === 2 ? "زهرتان" : r >= 3 ? "زهرات" : "زهرة";
-}

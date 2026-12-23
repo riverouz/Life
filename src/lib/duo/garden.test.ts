@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays, dayRange } from "../dates";
 import { albumDays, drawingsFrom } from "./album";
-import { flowersText, gardenOf, hillAt, recapWeek, spotFor, spots } from "./garden";
+import { gardenOf, hillAt, recapWeek, spotFor, spots } from "./garden";
 import type { Part, Reveal } from "./types";
 
 describe("the garden", () => {
@@ -39,10 +39,6 @@ describe("the garden", () => {
   it("holds a short and a very long wait", () => {
     expect(gardenOf([first, addDays(first, 1)], addDays(first, 1))).toHaveLength(2);
     expect(spots(900)).toHaveLength(200);
-  });
-  it("counts in both languages", () => {
-    expect([1, 2, 3, 10, 11, 100, 103].map((n) => flowersText(n, "ar"))).toEqual(["زهرة", "زهرتان", "زهرات", "زهرات", "زهرة", "زهرة", "زهرات"]);
-    expect(flowersText(1, "en")).toBe("flower");
   });
 });
 

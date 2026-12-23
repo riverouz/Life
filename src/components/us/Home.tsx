@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { daysBetween } from "@/lib/dates";
+import { countForm } from "@/lib/duo/copy";
 import { show } from "@/lib/duo/overlay";
 import { questionFor, questionText } from "@/lib/duo/questions";
 import { amount, duelScore, goalSum, revealState, slotAt } from "@/lib/duo/rules";
@@ -64,7 +65,7 @@ export function Home() {
           </button>
           {q && (
             <button className="u-tile u-coral" onClick={() => show({ k: "question", day: today })}>
-              <h2 className="u-h2" style={{ fontSize: "calc(1.0625rem * var(--zt))", overflowWrap: "anywhere", display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{questionText(q, lang)}</h2>
+              <h2 className="u-h2" style={{ fontSize: "calc(1.0625rem * var(--zt))", lineHeight: lang === "ar" ? 1.42 : undefined, overflowWrap: "anywhere", display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{questionText(q, lang)}</h2>
               <small>{qs === "open" ? w("q.open") : qs === "mine" ? w("q.waiting") : qs === "theirs" ? wt("q.theirs") : w("q.short")}</small>
             </button>
           )}
@@ -136,7 +137,7 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
   const { s, w, theirRole, myRole, today, wedding, dir } = us;
   const left = wedding ? daysBetween(today, wedding) : null;
   const count = left === null ? null : Math.abs(left);
-  const label = left === null ? "" : left === 0 ? w("days.today") : left < 0 ? w("days.married") : left === 1 ? w("days.one") : left <= 10 ? w("days.few") : w("days.many");
+  const label = left === null ? "" : left === 0 ? w("days.today") : w(`${left < 0 ? "wed" : "days"}.${us.lang === "en" ? (count === 1 ? "one" : "many") : countForm(count ?? 0)}`);
   // Day or night comes from the theme, here and in every game, so the sky never changes between two screens.
   const late = hour !== null && (hour >= 22 || hour < 5) && document.documentElement.dataset.theme === "dark";
   const last = [...s.posts].reverse().find((p) => p.author !== s.me && !p.gone_at && ["text", "photo", "sticker"].includes(p.kind));

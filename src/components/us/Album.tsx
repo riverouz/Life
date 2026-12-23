@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
 import { albumDays, olderAlbum, openAlbum, useMore, type AlbumDay, type Answer, type Drawing, type Meal } from "@/lib/duo/album";
-import { flowersText, recapWeek } from "@/lib/duo/garden";
+import { countForm } from "@/lib/duo/copy";
+import { recapWeek } from "@/lib/duo/garden";
 import { show } from "@/lib/duo/overlay";
 import { questionFor, questionText } from "@/lib/duo/questions";
 import type { Part, Role } from "@/lib/duo/types";
@@ -31,6 +32,9 @@ const theirsFirst = (us: Us, parts: Part[]) => [parts.find((p) => p.user_id !== 
 const roleOf = (us: Us, user: string | undefined): Role => us.s.members.find((m) => m.user_id === user)?.role ?? us.theirRole;
 const wordOf = (us: Us, d: Drawing) => d.word.split("|")[us.lang === "ar" ? 1 : 0] ?? d.word;
 
+/** English only tells one from many. */
+const enForm = (n: number, lang: string) => (lang === "en" ? (n === 1 ? "one" : "many") : countForm(n));
+
 type Look = { k: "meal"; it: Meal } | { k: "draw"; it: Drawing };
 
 /** By day, like pages: the day's flower and date, then what the two made of it. */
@@ -53,7 +57,7 @@ export function Album({ us, close }: { us: Us; close: () => void }) {
     <>
       <Over title={w("album")} tone="u-skybg a-over" onClose={close}>
         <div className="a-top">
-          {n > 0 && <p><Count className="u-big u-num" n={n} /><b className="u-h2">{flowersText(n, lang)}</b></p>}
+          {n > 0 && <p><Count className="u-big u-num" n={n} /><b className="u-h2">{w(`flower.${enForm(n, lang)}`)}</b></p>}
           <span>{w("garden.rule")}</span>
         </div>
         <Meadow us={us} />
@@ -197,7 +201,7 @@ export function Week({ us, close }: { us: Us; close: () => void }) {
         {page === "photos" && (
           <>
             <div className="a-fan" data-n={Math.min(6, week.photos.length)}>{week.photos.slice(0, 6).map((p) => <span key={p}><Photo path={p} /></span>)}</div>
-            <div className="a-say"><h2 className="u-big">{week.photos.length} <small>{lang === "ar" ? (week.photos.length === 2 ? "طبقان" : week.photos.length % 100 > 10 || week.photos.length % 100 === 0 ? "طبقًا" : "أطباق") : "plates"}</small></h2><p>{range}</p></div>
+            <div className="a-say"><h2 className="u-big">{week.photos.length} <small>{w(`dish.${enForm(week.photos.length, lang)}`)}</small></h2><p>{range}</p></div>
           </>
         )}
         {page === "said" && week.said && (
@@ -216,7 +220,7 @@ export function Week({ us, close }: { us: Us; close: () => void }) {
         {page === "garden" && (
           <div className="a-row">
             <div style={{ display: "flex", justifyContent: "center", gap: 6 }}><Bean role={theirRole} face="love" look={3} size={128} touch /><Bean role={myRole} face="love" look={-3} size={128} touch /></div>
-            <h2 className="u-big">{week.blooms.length} <small>{flowersText(week.blooms.length, lang)}</small></h2>
+            <h2 className="u-big">{week.blooms.length} <small>{w(`flower.${enForm(week.blooms.length, lang)}`)}</small></h2>
             <ol>
               {week.list.map((d) => (
                 <li key={d} data-on={week.blooms.includes(d) || undefined}><span>{week.blooms.includes(d) && <DayFlower day={d} size={38} />}</span>{formatDay(d, { weekday: "narrow" })}</li>
