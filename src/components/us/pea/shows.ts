@@ -49,6 +49,8 @@ export class Duet implements Show {
     this.R = new Pea(right, { look: 3, air: this.air, x: mid + apart, y: ground, flip: -1, face: faces[1], moody: true, size: at.size });
   }
   pea(role: Role) { return this.L.role === role ? this.L : this.R; }
+  /** Where each of them stands when nothing is going on. */
+  protected homeOf(p: Pea) { return this.mid - p.flip * this.apart; }
   other(p: Pea) { return p === this.L ? this.R : this.L; }
   get busy() { return this.L.busy || this.R.busy || !!this.script || (!!this.rope && (this.rope.run || Math.abs(this.heave.k) > 0.3)) || this.air.some((b) => b.kind === "paper"); }
   attend(at: P2, secs: number) { this.lift(); for (const p of [this.L, this.R]) if (p.now !== "sleep" && !this.near) p.see(at, secs); }
@@ -71,8 +73,8 @@ export class Duet implements Show {
 
   // ------------------------------------------------------- what they do together
   protected pair(): [Pea, Pea] { return Math.random() < 0.5 ? [this.L, this.R] : [this.R, this.L]; }
-  protected come(x: number, pace = 150) { const d = x === this.apart ? x : x * this.L.size; this.L.go(this.mid - d, pace); this.R.go(this.mid + d, pace); }
-  protected part() { this.near = null; for (const p of [this.L, this.R]) p.base = {}; if (!this.rope) this.come(this.apart); }
+  protected come(x: number, pace = 150) { const d = x * this.L.size; this.L.go(this.mid - d, pace); this.R.go(this.mid + d, pace); }
+  protected part() { this.near = null; for (const p of [this.L, this.R]) { p.base = {}; if (!this.rope) p.go(this.homeOf(p), 150); } }
   private skits: Record<string, () => void> = {
     glance: () => { const [a, b] = this.pair(); this.play([[0, () => a.see(b.top(), 2.2)], [0.45, () => b.see(a.top(), 1.6)], [0.9, () => { a.feel("happy", 1.4, false); b.do("shy"); }], [2.6, () => {}]]); },
     hands: () => this.play([[0, () => { this.come(52); }], [0.3, () => { this.near = "hands"; }], [0.7, () => { this.L.feel("happy", 1.6, false); this.R.feel("happy", 1.6, false); }], [3, () => this.part()], [3.4, () => {}]]),
@@ -139,14 +141,14 @@ export class Duet implements Show {
 
     if (this.rope) this.tug(dt, this.rope);
     else {
-      for (const p of [L, R]) { const home = this.mid - p.flip * this.apart; if (!this.script && Math.abs(p.pose.x - home) > 2 && !p.walking) p.go(home, 130); }
+      for (const p of [L, R]) { const home = this.homeOf(p); if (!this.script && Math.abs(p.pose.x - home) > 2 && !p.walking) p.go(home, 130); }
       if (this.near === "hands") {
         const sw = Math.sin(this.t * 4.4), at: P2 = [this.mid + sw * 1.5, this.ground - 40 - Math.abs(sw) * 5];
         for (const p of [L, R]) p.base = { bout: 1, bx: (at[0] - p.pose.x) * p.flip, by: at[1] - p.pose.y, roll: Math.sin(this.t * 2.2) * 0.05 * p.flip };
       }
     }
     L.step(dt); R.step(dt);
-    if (!this.rope) { const gap = R.pose.x - L.pose.x, least = 88 * L.size; if (gap < least) { L.pose.x -= (least - gap) / 2; R.pose.x += (least - gap) / 2; } }
+    if (!this.rope) { const gap = R.pose.x - L.pose.x, least = 44 * (L.size + R.size); if (gap < least) { L.pose.x -= (least - gap) / 2; R.pose.x += (least - gap) / 2; } }
     drift(this.air, dt);
   }
 

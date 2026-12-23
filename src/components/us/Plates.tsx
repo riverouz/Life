@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { unsentPhotos } from "@/lib/drafts";
+import { markOpen, sawOpen } from "@/lib/duo/lifted";
 import { partOf, revealState } from "@/lib/duo/rules";
 import type { MealSlot, Role } from "@/lib/duo/types";
 import { keepMeal, seal as underLid } from "@/lib/plates";
@@ -11,10 +12,6 @@ import { BackArrow, Over, Photo, PickPhoto } from "./parts";
 import { isStill } from "./pea/stage";
 import { Thieves } from "./pea/thieves";
 import type { Us } from "./useUs";
-
-const LIFTED = "life-duo-lifted";
-const lifted = (): string[] => { try { return JSON.parse(localStorage.getItem(LIFTED) ?? "[]") as string[]; } catch { return []; } };
-const markLifted = (id: string) => { try { localStorage.setItem(LIFTED, JSON.stringify([id, ...lifted().filter((x) => x !== id)].slice(0, 60))); } catch {} };
 
 /** Where the two of them stand: on the edge between the plates, one in each corner, so both dishes stay in view. */
 const EDGE = [0, -90, 390, 316] as const;
@@ -99,7 +96,7 @@ export function Plate({ us, day, slot, first, close }: { us: Us; day: string; sl
   const them = st === "theirs" || st === "open";
 
   // The first time this phone sees both photos in, the lids come off in front of it, whoever was second.
-  const [lid, setLid] = useState<"shut" | "up" | null>(() => (st === "open" && r && !lifted().includes(r.id) && day === today ? "shut" : null));
+  const [lid, setLid] = useState<"shut" | "up" | null>(() => (st === "open" && r && !sawOpen(r.id) && day === today ? "shut" : null));
   const [was, setWas] = useState(st);
   if (st !== was) {
     setWas(st);
@@ -108,7 +105,7 @@ export function Plate({ us, day, slot, first, close }: { us: Us; day: string; sl
   const ready = st === "open" && !!theirs && lid === "shut";
   useEffect(() => {
     if (!ready || !r) return;
-    markLifted(r.id);
+    markOpen(r.id);
     if (isStill()) {
       const id = setTimeout(() => setLid(null), 0);
       return () => clearTimeout(id);

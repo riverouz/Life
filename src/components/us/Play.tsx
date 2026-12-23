@@ -6,13 +6,14 @@ import { userOf } from "@/lib/duo/games/types";
 import { playDots } from "@/lib/duo/games/dots";
 import { playPairs } from "@/lib/duo/games/pairs";
 import { playTug } from "@/lib/duo/games/tug";
-import { DRAW_ROUNDS, playDraw } from "@/lib/duo/games/words";
-import { readMoves, refresh, setPlace } from "@/lib/duo/store";
+import { DRAW_ROUNDS, playDraw, playMeld } from "@/lib/duo/games/words";
+import { peekDuo, readMoves, refresh, setPlace, showAtOnce } from "@/lib/duo/store";
 import type { Game, GameKind, Move } from "@/lib/duo/types";
 import { vibrate } from "../ui";
 import { Icon } from "../Icon";
 import { Bean, type BeanProps, type Face } from "./Bean";
 import { GameArt } from "./games/art";
+import { End, useEnded } from "./games/End";
 import { Preview } from "./games/Preview";
 import { Table } from "./games/Table";
 import { DotsBoard, DrawBoard, FourBoard, MeldBoard, PairsBoard, TugBoard } from "./games/boards";
@@ -98,12 +99,17 @@ function GameScreen({ us, kind, close }: { us: Us; kind: GameKind; close: () => 
     return () => clearTimeout(t);
   }, [played]);
 
+  const [look, setLook] = useState(false); // back at the board after the end
   const begin = () => void tryIt(async () => {
     const made = await rpc<Game>("game_new", { p_kind: kind });
+    // On the screen at once, without a gap between the two games.
+    if (!peekDuo().games.some((x) => x.id === made.id)) showAtOnce({ games: [made, ...peekDuo().games] });
     refresh(["games", "moves"], 0);
     setId(made.id);
     setExtra([]);
+    setLook(false);
   });
+  const ended = useEnded(g ? (g.over_at || gameView(extra.length ? { ...s, moves: [...s.moves, ...extra.filter((e) => !s.moves.some((m) => m.game_id === e.game_id && m.n === e.n))] } : s, g).over ? g.id : null) : null);
   if (!g) {
     return (
       <Over title={w(`game.${kind}`)} tone="u-skybg" onClose={close}>
@@ -170,7 +176,19 @@ function GameScreen({ us, kind, close }: { us: Us; kind: GameKind; close: () => 
   const props = { us: { ...us, s: state }, g, setup, moves, myTurn: view.mine && !over && !more.length, play, slot, over, bean };
   const Board = { four: FourBoard, dots: DotsBoard, pairs: PairsBoard, draw: DrawBoard, meld: MeldBoard, tug: TugBoard }[kind];
   const them = us.them?.user_id;
-  const again = <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={() => { if (!g.over_at) return void tryIt(async () => { await rpc("game_over", { p_game: g.id, p_winner: winner }); begin(); }); begin(); }}>{w("play.again")}</button>;
+  const rematch = () => { if (!g.over_at) return void tryIt(async () => { await rpc("game_over", { p_game: g.id, p_winner: winner }); begin(); }); begin(); };
+  // Coming back from the end to look at the board leaves the rematch within reach.
+  const again = look ? <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={rematch}>{w("play.again")}</button> : <div style={{ minHeight: "3.75rem" }} />;
+  if (over && ended && !look) {
+    const winRole = winner === null ? null : winner === s.me ? myRole : theirRole;
+    const title = together ? (kind === "meld" ? w("meld.won", { n: playMeld(setup, moves).round + 1 }) : view.together ? w("post.game.both") : score) : winner === null ? w("play.level") : winner === s.me ? w("play.won") : wt("play.lost");
+    return (
+      <Over title={w(`game.${kind}`)} tone={`f-over ${winRole ? `f-${winRole}` : ""}`} onClose={close}>
+        <End us={us} g={g} won={winRole} winner={winner} both={together ? view.together : null} title={title} sub={kind === "draw" && view.together ? score : null}
+          asked={!!live && live.id !== g.id} onAgain={rematch} onBoard={() => setLook(true)} />
+      </Over>
+    );
+  }
   if (kind === "four" || kind === "dots" || kind === "pairs") {
     // At the end the winner's half stays lit; a level game lights both.
     const on = (mine: boolean) => (over ? winner === null || (winner === s.me) === mine : view.mine === mine);
@@ -188,7 +206,7 @@ function GameScreen({ us, kind, close }: { us: Us; kind: GameKind; close: () => 
     <Over title={w(`game.${kind}`)} tone="u-skybg" onClose={close}>
       <div className="u-game">
         <Board {...props} />
-        {over && (
+        {over && look && (
           <div className="u-foot g-end">
             {kind !== "meld" && <p className="u-h" style={{ textAlign: "center" }}>{kind === "draw" ? score : winner === null ? w("play.level") : winner === s.me ? w("play.won") : wt("play.lost")}</p>}
             {again}
