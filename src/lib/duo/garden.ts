@@ -97,40 +97,59 @@ export function spots(n: number): Spot[] {
 }
 
 export type Flower = Spot & { day: Day; look: Look };
-export type Look = { kind: 0 | 1 | 2 | 3; petals: string; heart: string };
+export type Special = "agreed" | "game" | "plates" | "kebab";
+export type Look = { kind: "round" | "tulip" | "button" | "daisy" | Special; petals: string; heart: string };
+export type Bloom = { day: Day; kind?: string };
 const PAINT: readonly (readonly [petals: string, heart: string])[] = [
   ["#ffffff", "#ffc531"], ["#ffc531", "#f0a500"], ["#ff8a6b", "#fff0c4"], ["#ffd1c2", "#ff8a6b"], ["#ffffff", "#ff8a6b"], ["#ffc531", "#ffffff"], ["#3f7bf6", "#ffe9a8"], ["#ff8a6b", "#ffc531"],
 ];
-/** Every day has a flower of its own, wherever it's shown. */
-export function lookOf(day: Day): Look {
+const EVERYDAY = ["round", "tulip", "button", "daisy"] as const;
+const SPECIAL: readonly string[] = ["agreed", "game", "plates", "kebab"];
+export const isSpecial = (kind: string | undefined): kind is Special => !!kind && SPECIAL.includes(kind);
+/** Every day has a flower of its own, wherever it's shown, and the kind says what the day held. */
+export function lookOf(day: Day, kind?: string): Look {
   const n = daysBetween("2026-01-01", day);
   const r = seeded(n * 7919 + 13);
   const [petals, heart] = PAINT[Math.floor(r() * PAINT.length)];
-  return { kind: Math.floor(r() * 4) as Look["kind"], petals, heart };
+  const plain = EVERYDAY[Math.floor(r() * 4)];
+  return { kind: isSpecial(kind) ? kind : plain, petals, heart };
 }
 
 /** All flowers so far. After the wedding the garden stays as it was on the day. */
-export function gardenOf(blooms: readonly Day[], wedding: Day | null): Flower[] {
+export function gardenOf(blooms: readonly Bloom[], wedding: Day | null): Flower[] {
   if (!blooms.length) return [];
-  const days = [...blooms].sort();
-  const first = days[0];
+  const list = [...blooms].sort((a, b) => a.day.localeCompare(b.day));
+  const first = list[0].day;
   const last = wedding && wedding > first ? wedding : addDays(first, 99);
   const span = daysBetween(first, last) + 1;
   const place = spots(span);
   const out: Flower[] = [];
   const taken = new Set<number>();
-  for (const day of days) {
+  for (const { day, kind } of list) {
     if (day > last) break;
     const i = Math.min(place.length - 1, Math.floor((daysBetween(first, day) * place.length) / span));
     if (taken.has(i)) continue; // more days than spots: two share one
     taken.add(i);
-    out.push({ ...place[i], day, look: lookOf(day) });
+    out.push({ ...place[i], day, look: lookOf(day, kind) });
   }
   return out;
 }
 /** Where a day's flower will stand. */
-export function spotFor(day: Day, blooms: readonly Day[], wedding: Day | null): Spot | null {
-  return gardenOf([...blooms.filter((d) => d !== day), day], wedding).find((f) => f.day === day) ?? null;
+export function spotFor(day: Day, blooms: readonly Bloom[], wedding: Day | null): Spot | null {
+  return gardenOf([...blooms.filter((b) => b.day !== day), { day }], wedding).find((f) => f.day === day) ?? null;
+}
+/** The flower under a finger, in the scene's grid. The head is what people aim at. */
+export function flowerAt(list: readonly Flower[], x: number, y: number, reach = 24): Flower | null {
+  let best: Flower | null = null;
+  let near = reach;
+  for (const f of list) {
+    const d = Math.hypot(f.x - x, (f.arch ? f.y : f.y - 15 * f.size) - y);
+    if (d < near) {
+      near = d;
+      best = f;
+    }
+  }
+  return best;
 }
 
 /** The week that is told on Friday and still on Saturday, Saturday to Friday. Null on other days. */

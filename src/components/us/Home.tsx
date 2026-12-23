@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
+import { useRef, type MouseEvent } from "react";
 import { daysBetween } from "@/lib/dates";
 import { countForm } from "@/lib/duo/copy";
 import { show } from "@/lib/duo/overlay";
 import { homeOrder, partOf24 } from "@/lib/duo/now";
+import { flowerAt, gardenOf } from "@/lib/duo/garden";
 import { questionFor } from "@/lib/duo/questions";
 import { amount, duelScore, goalSum, revealState, slotAt } from "@/lib/duo/rules";
 import type { Post } from "@/lib/duo/types";
@@ -15,7 +17,7 @@ import { AppUpdateCard } from "../today/AppUpdateCard";
 import { AlbumTile } from "./Album";
 import { Bean, Duo, isFace, type Face } from "./Bean";
 import { Both } from "./Both";
-import { ArchArt, Blooms, useGarden } from "./Garden";
+import { ArchArt, Blooms, gridPoint, unpack, useGarden } from "./Garden";
 import { goalText } from "./goals";
 import { unread } from "./news";
 import { GameTile, PlateLead, PlateTile, QuestionLead, QuestionTile, SleepLead } from "./Now";
@@ -130,8 +132,17 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
   const garden = useGarden(us);
   const quiet = hour !== null && !!lastAt && lastAt.slice(0, 10) !== today0;
 
+  // A tap on a flower opens its day. One of the two in front of it gets the tap first.
+  const poked = useRef(0);
+  const pick = (e: MouseEvent<HTMLElement>) => {
+    const svg = e.currentTarget.querySelector("svg");
+    if (!svg || (e.target as Element).closest("a") || e.timeStamp - poked.current < 600) return;
+    const f = flowerAt(gardenOf(unpack(garden.days), wedding), ...gridPoint(svg, e.clientX, e.clientY));
+    if (f) show({ k: "day", day: f.day });
+  };
+
   return (
-    <header className="u-scene" data-part={part}>
+    <header className="u-scene" data-part={part} onClick={pick}>
       <div className="n-field">
         <svg viewBox={VIEW} aria-hidden>
           <circle cx={X(ORB[part][0])} cy={ORB[part][1]} r={ORB[part][2]} fill="var(--u-orb)" />
@@ -148,7 +159,7 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
           className="u-pair" style={{ top: `${(100 * (FIELD[1] - TOP)) / TALL}%`, height: `${(100 * FIELD[3]) / TALL}%` }} box={FIELD} at={SPOTS}
           left={rtl ? myRole : theirRole} right={rtl ? theirRole : myRole} faces={rtl ? [myFace, theirFace] : [theirFace, myFace]}
           pull={pull === null ? null : rtl ? -pull : pull} quiet={quiet} close={left !== null && left >= 0 && left <= 14}
-          onTouch={(role, kind) => { if (role === theirRole) sendPoke(kind); }}
+          onTouch={(role, kind) => { poked.current = performance.now(); if (role === theirRole) sendPoke(kind); }}
         />
         <div className="u-count">{count !== null && (<>{left !== 0 && <Count className="u-big u-num" n={count} show={(n) => String(Math.round(n))} />}<span>{label}</span></>)}</div>
         {fresh && (
