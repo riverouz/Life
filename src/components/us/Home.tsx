@@ -5,6 +5,7 @@ import { show } from "@/lib/duo/overlay";
 import { questionFor, questionText } from "@/lib/duo/questions";
 import { amount, duelScore, goalSum, revealState, slotAt } from "@/lib/duo/rules";
 import type { Post } from "@/lib/duo/types";
+import { clockOf, readMeta } from "@/lib/duo/voice";
 import { useAskOnce, usePush } from "@/lib/duo/usePush";
 import { toast } from "@/lib/toast";
 import { Icon } from "../Icon";
@@ -13,6 +14,7 @@ import { Bean, Cloche, Duo, isFace, type Face } from "./Bean";
 import { Both } from "./Both";
 import { GameArt } from "./games/art";
 import { goalText } from "./goals";
+import { NextJob } from "./Jobs";
 import { myMoves, unread } from "./news";
 import { Count, Photo } from "./parts";
 import { sendPoke } from "./pea/moments";
@@ -72,6 +74,8 @@ export function Home() {
             <h2 className="u-h2" style={{ fontSize: "calc(1.125rem * var(--zt))" }}>{open ? (turn ? w("play.yours") : wt("play.theirs")) : w("tab.play")}</h2>
           </Link>
         </div>
+
+        <NextJob us={us} />
 
         <Both us={us} />
 
@@ -137,7 +141,7 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
   const label = left === null ? "" : left === 0 ? w("days.today") : left < 0 ? w("days.married") : left === 1 ? w("days.one") : left <= 10 ? w("days.few") : w("days.many");
   // Day or night comes from the theme, here and in every game, so the sky never changes between two screens.
   const late = hour !== null && (hour >= 22 || hour < 5) && document.documentElement.dataset.theme === "dark";
-  const last = [...s.posts].reverse().find((p) => p.author !== s.me && !p.gone_at && ["text", "photo", "sticker"].includes(p.kind));
+  const last = [...s.posts].reverse().find((p) => p.author !== s.me && !p.gone_at && ["text", "photo", "sticker", "voice"].includes(p.kind));
   const waiting = unread(us);
   const fresh = waiting > 0 ? last : undefined;
 
@@ -181,6 +185,7 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
 function Preview({ post, us }: { post: Post; us: Us }) {
   if (post.kind === "photo") return <Photo path={post.photo} alt={us.w("chat.photo")} />;
   const face = post.meta.face;
+  if (post.kind === "voice") return <b className="v-said"><Icon name="mic" className="size-6" /><span className="u-num" dir="ltr">{clockOf(readMeta(post.meta).secs)}</span></b>;
   if (post.kind === "sticker" && isFace(face)) return <Bean role={us.theirRole} face={face} size={56} bust />;
   return <span>{post.body}</span>;
 }

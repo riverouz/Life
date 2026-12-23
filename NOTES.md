@@ -51,8 +51,16 @@
 - Sharing: `SHARE_KEYS` and `dayOf` in `lib/duo/share.ts`, numbers only, from the day this phone first shared (`life-share-since`). `share.asked` means the person has answered `AskShare`. Journal text, body photos and earlier days never leave.
 - The database accepts only the switches named in `duo.me_set` (last changed in `20261223000010_duo_share_more.sql`), so a new one needs a migration too.
 
+## The wedding list and voice messages (Dec 23)
+- One list for both. The sixteen ready-made jobs stay in `lib/checklist.ts`; table `duo_jobs` holds only what the two changed about them, and jobs of their own (id `j-...`). `lib/jobs.ts` turns either that or one phone's own list into the same `Job[]`, and every screen reads it through `useJobs()`. `putJob` writes (it waits for a signal like the chat does). Job names are nouns, so they fit whoever the job belongs to.
+- `who` is a seat (0, 1) or both, never an account, so moving to a new phone changes nothing.
+- Each phone's own list comes in once per pair (`bringJobs`, marked in the entry as `brought`); the same words on both phones make one job for both. `keepJobs` puts it back on unpairing. Haircuts, beard and fittings never leave the phone.
+- A voice message is a post of kind `voice` with its file path in `photo`, in the same private bucket, so the read rule, unsending and the daily tidy cover it. `lib/duo/voice.ts` records and plays, `us/Voice.tsx` is the button, the bar and the bubble. Android build 16 is the first that may ask for the microphone.
+- Tabs stay in memory when you leave them: an effect's cleanup must also put its state back.
+- `20261223000020_duo_jobs.sql` has to be in the database BEFORE a site that reads `duo_jobs` goes live, or every phone looks offline.
+
 ## Left for later
-- Wedding prep checklist (user said later), prayer-time anchors (skipped on purpose).
+- Prayer-time anchors (skipped on purpose).
 
 ## Plan
 Everything in the overnight list is done (see above). Only the two items under "Left for later" remain.

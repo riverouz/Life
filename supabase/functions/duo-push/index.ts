@@ -33,7 +33,7 @@ Deno.serve(async (req: Request) => {
   const message = JSON.stringify({
     title, body, photo, kind: ping.kind, ref: ping.ref, at: ping.at,
     role: ping.role, face: ping.info?.face, text: ping.body ?? undefined, lang: ping.lang,
-    tag: ["text", "photo", "sticker", "todo", "workout"].includes(ping.kind) ? "duo-chat" : `duo-${ping.kind}-${ping.ref ?? ""}`,
+    tag: ["text", "photo", "sticker", "voice", "todo", "workout"].includes(ping.kind) ? "duo-chat" : `duo-${ping.kind}-${ping.ref ?? ""}`,
     url: place(ping.kind, ping.ref, ping.info?.game),
   });
   webpush.setVapidDetails(url, keys.vapid_public, keys.vapid_private);

@@ -6,7 +6,7 @@ export type DayData = Partial<Record<ShareKey, number | boolean>>;
 
 export type Couple = { id: string; wedding_on: string | null };
 export type Member = { user_id: string; seat: 0 | 1; name: string; role: Role; lang: Lang; share: Partial<Record<ShareKey | "asked", true>>; seen_at: string };
-export type PostKind = "text" | "photo" | "sticker" | "todo" | "workout" | "reveal" | "duel" | "goal" | "game";
+export type PostKind = "text" | "photo" | "sticker" | "todo" | "workout" | "reveal" | "duel" | "goal" | "game" | "voice";
 export type Post = {
   id: string;
   author: string | null;
@@ -35,6 +35,9 @@ export type Game = { id: string; kind: GameKind; seed: number; first: string; mo
 export type Move = { game_id: string; n: number; user_id: string | null; move: Record<string, unknown>; at: string };
 export type Seal = { game_id: string; round: number; user_id: string; body: string; opened_at: string | null };
 
+/** What the two changed about a job on the wedding list, or a job of their own (see lib/jobs.ts). */
+export type JobRow = { id: string; title: string | null; who: "0" | "1" | "both" | null; day: string | null; done_at: string | null; done_by: 0 | 1 | null; gone_at: string | null };
+
 export type Tables = {
   couple: Couple | null;
   members: Member[];
@@ -50,5 +53,6 @@ export type Tables = {
   games: Game[];
   moves: Move[];
   seals: Seal[];
+  jobs: JobRow[];
 };
-export const EMPTY: Tables = { couple: null, members: [], posts: [], reacts: [], reveals: [], parts: [], duels: [], duelDays: [], goals: [], adds: [], days: [], games: [], moves: [], seals: [] };
+export const EMPTY: Tables = { couple: null, members: [], posts: [], reacts: [], reveals: [], parts: [], duels: [], duelDays: [], goals: [], adds: [], days: [], games: [], moves: [], seals: [], jobs: [] };

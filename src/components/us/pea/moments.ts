@@ -40,7 +40,7 @@ export function newsBetween(a: State, b: State, now = Date.now()): [Moment, stri
   }
   if (a.posts !== b.posts && a.posts.length) {
     const seen = new Set(a.posts.map((p) => p.id));
-    const p = [...b.posts].reverse().find((x) => !seen.has(x.id) && fresh(x.created_at) && ["text", "photo", "sticker", "todo", "workout"].includes(x.kind));
+    const p = [...b.posts].reverse().find((x) => !seen.has(x.id) && fresh(x.created_at) && ["text", "photo", "sticker", "voice", "todo", "workout"].includes(x.kind));
     if (p) return [p.kind === "photo" ? "photo" : "message", p.author];
   }
   if (a.adds !== b.adds && a.adds.length) {

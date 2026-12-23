@@ -7,6 +7,7 @@ import { show } from "@/lib/duo/overlay";
 import { questionFor, questionText } from "@/lib/duo/questions";
 import { later, loadOlder, post, sendLive, setPlace } from "@/lib/duo/store";
 import type { MealSlot, Post } from "@/lib/duo/types";
+import { playVoice, stopVoice, useVoice, whenEnded } from "@/lib/duo/voice";
 import { vibrate } from "../ui";
 import { Icon } from "../Icon";
 import { Bean, FACES, isFace } from "./Bean";
@@ -17,6 +18,7 @@ import { Over, Pan, Photo, PickPhoto } from "./parts";
 import { goalText } from "./goals";
 import { lookAt } from "./pea/stage";
 import { useUs, type Us } from "./useUs";
+import { RecordBar, useRecorder, VoiceBody } from "./Voice";
 
 const localDay = (iso: string) => toDay(new Date(Date.parse(iso) - new Date(iso).getTimezoneOffset() * 60_000));
 
@@ -65,12 +67,29 @@ export function Chat() {
     setReply(null);
     near.current = true;
   };
+  const rec = useRecorder(us, (t) => {
+    near.current = true;
+    void post({ kind: "voice", photo: t.blob, meta: { secs: t.secs, bars: t.bars }, reply: reply?.id });
+    setReply(null);
+  });
+  const playing = useVoice();
+  const speaks = playing.on && s.posts.some((p) => p.id === playing.id && p.author !== s.me);
+  // One after another when they were sent one after another.
+  const posts = useRef(s.posts);
+  useEffect(() => { posts.current = s.posts; }, [s.posts]);
+  useEffect(() => {
+    whenEnded((id) => {
+      const i = posts.current.findIndex((p) => p.id === id), a = posts.current[i], b = posts.current[i + 1];
+      if (b?.kind === "voice" && !b.gone_at && b.author === a.author && b.author !== s.me) void playVoice(b.id, b.photo);
+    });
+    return () => { whenEnded(null); stopVoice(); };
+  }, [s.me]);
   const status = s.here.typing ? wt("chat.typing") : s.here.on ? w("chat.here") : us.them ? w("chat.seen", { when: when(us, us.them.seen_at) }) : "";
 
   return (
     <div className={`u u-chat ${typing ? "u-kb" : ""}`}>
       <header className={`u-chat-head ${theirRole === "bride" ? "u-sun" : "u-blue"}`}>
-        <Bean role={theirRole} face={s.here.typing ? "look" : s.here.on ? "happy" : "calm"} size={64} bust touch talking={s.here.typing} act={heard ? { key: heard, do: heardFrom === s.me ? "nod" : "hop" } : undefined} />
+        <Bean role={theirRole} face={s.here.typing ? "look" : s.here.on ? "happy" : "calm"} size={64} bust touch talking={s.here.typing || speaks} act={heard ? { key: heard, do: heardFrom === s.me ? "nod" : "hop" } : undefined} />
         <div className="u-grow"><h1 className="u-h">{name}</h1><p className="u-quiet" style={{ fontSize: "calc(0.9375rem * var(--zb))", fontWeight: 600, minHeight: "1.35em" }}>{status}</p></div>
       </header>
 
@@ -89,27 +108,30 @@ export function Chat() {
           );
         })}
         {s.here.typing && <div className="u-msg u-turn u-pop"><Bean role={theirRole} face="look" size={48} bust talking /></div>}
-        <div ref={end} style={{ scrollMarginBottom: 220 }} />
+        <div ref={end} style={{ scrollMarginBottom: "11rem" }} />
       </div>
 
       <div className="u-compose">
-        <PickPhoto className="u-round u-mist" label={w("chat.camera")} onPick={(photo) => { near.current = true; void post({ kind: "photo", photo, reply: reply?.id }); setReply(null); }}><Icon name="camera" className="size-6" /></PickPhoto>
-        <div className="u-grow">
+        {rec.busy ? <RecordBar us={us} rec={rec} /> : (
+        <div className="u-grow u-write">
           {reply && (
             <div className="u-note u-mist" style={{ marginBottom: 6 }}><span className="u-grow" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{gist(us, reply)}</span><button aria-label={w("cancel")} onClick={() => setReply(null)}><Icon name="close" className="size-5" /></button></div>
           )}
           <textarea
-            className="u-field" rows={1} maxLength={2000} value={text} placeholder={w("chat.write")} aria-label={w("chat.write")} dir="auto"
+            className="u-field" rows={1} maxLength={2000} value={text} placeholder={w("chat.write")} aria-label={w("chat.write")} dir={text ? "auto" : undefined}
             onFocus={() => setTyping(true)} onBlur={() => setTyping(false)}
             onChange={(e) => {
               setText(e.target.value);
               if (Date.now() - typed.current > 2000) { typed.current = Date.now(); sendLive("typing"); }
             }}
           />
+          {!text && <PickPhoto className="u-in u-in-2" label={w("chat.camera")} onPick={(photo) => { near.current = true; void post({ kind: "photo", photo, reply: reply?.id }); setReply(null); }}><Icon name="camera" className="size-6" /></PickPhoto>}
+          {!text && <button className="u-in" aria-label={w("chat.stickers")} onClick={() => setStickers(true)}><Icon name="smile" className="size-6" /></button>}
         </div>
-        {text.trim()
-          ? <button className="u-round u-btn-sun" style={{ width: 52, height: 52, background: "var(--u-sun)", color: "#1b2445" }} aria-label={w("send")} onPointerDown={(e) => e.preventDefault()} onClick={send}><Icon name="send" className="size-6" /></button>
-          : <button className="u-round" style={{ width: 52, height: 52, background: "var(--u-sun)", color: "#1b2445" }} aria-label={w("chat.stickers")} onClick={() => setStickers(true)}><Icon name="smile" className="size-7" /></button>}
+        )}
+        {text.trim() && !rec.busy
+          ? <button className="u-round u-go" aria-label={w("send")} onPointerDown={(e) => e.preventDefault()} onClick={send}><Icon name="send" className="size-6" /></button>
+          : <button className="u-round u-go v-mic" data-on={rec.phase} aria-label={w(rec.phase === "open" || rec.phase === "ready" ? "send" : "voice.rec")} style={rec.slide ? { translate: `${rec.slide * (us.dir === "rtl" ? 1 : -1)}px 0` } : undefined} {...rec.button}><Icon name={rec.phase === "open" || rec.phase === "ready" ? "send" : "mic"} className="size-7" /></button>}
       </div>
 
       {stickers && (
@@ -150,7 +172,7 @@ function when(us: Us, iso: string): string {
 
 function gist(us: Us, p: Post): string {
   if (p.gone_at) return us.w("chat.gone");
-  return p.body ?? (p.kind === "photo" ? us.w("chat.photo") : p.kind === "sticker" ? us.w("chat.stickers") : "");
+  return p.body ?? (p.kind === "photo" ? us.w("chat.photo") : p.kind === "sticker" ? us.w("chat.stickers") : p.kind === "voice" ? us.w("voice") : "");
 }
 
 function Line({ us, p, turn, day, onMenu, onZoom }: { us: Us; p: Post; turn: boolean; day: string | null; onMenu: () => void; onZoom: () => void }) {
@@ -176,6 +198,12 @@ function Line({ us, p, turn, day, onMenu, onZoom }: { us: Us; p: Post; turn: boo
   const body = () => {
     if (p.gone_at) return <div className="u-bub u-bub-gone">{w("chat.gone")}</div>;
     if (p.kind === "photo") return <button className="u-pic" {...press} onClick={() => !held.current && onZoom()} aria-label={w("chat.photo")}><Photo path={p.photo} /></button>;
+    if (p.kind === "voice") return (
+      <div className={`u-bub u-bub-${role}`} {...press}>
+        {quoted && <span className="u-quote" dir="auto">{gist(us, quoted)}</span>}
+        <VoiceBody us={us} p={p} held={() => held.current} />
+      </div>
+    );
     if (p.kind === "sticker" && isFace(p.meta.face)) return <button {...press} onClick={() => !held.current && onMenu()} aria-label={String(p.meta.face)}><Bean role={role} face={p.meta.face} size={112} bust className={born ? "" : "u-pop"} /></button>;
     return (
       <button className={`u-bub u-bub-${role}`} dir="auto" {...press} onClick={() => !held.current && onMenu()}>

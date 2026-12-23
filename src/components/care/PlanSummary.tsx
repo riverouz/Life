@@ -1,12 +1,12 @@
 "use client";
 
 import { addDays, daysBetween, formatDay, type Day } from "@/lib/dates";
-import { CHECK_ID, CHECK_KIND, checklistRows, cleanCheckState, progress } from "@/lib/checklist";
 import { useEntries, useHabits, usePrefs, useSets, useSettings } from "@/lib/hooks";
 import { weekStartOf } from "@/lib/insights";
 import { fittingsOf } from "@/lib/suit";
 import { useI18n } from "@/lib/useI18n";
 import { workoutDays } from "@/lib/workouts";
+import { useJobs } from "../us/useJobs";
 
 type Tile = { label: string; value: string; tail?: string };
 
@@ -20,7 +20,7 @@ export function PlanSummary({ tab, today }: { tab: "habits" | "gym" | "food" | "
   const settings = useSettings();
   const lists = useHabits();
   const sets = useSets();
-  const checks = useEntries(CHECK_KIND);
+  const jobs = useJobs();
   const suit = useEntries("suit");
   if (!settings || !lists) return null;
 
@@ -49,15 +49,13 @@ export function PlanSummary({ tab, today }: { tab: "habits" | "gym" | "food" | "
       { label: t("plsum.wind"), value: prefs.windDownMode ? t("plsum.on") : t("plsum.off") },
     ];
   } else {
-    const state = cleanCheckState(checks?.find((e) => e.id === CHECK_ID)?.data);
     const fits = fittingsOf(suit ?? []);
     const next = fits.find((f) => f.day >= today);
-    const rows = checklistRows(settings.weddingDate, prefs.role, state, []);
-    const p = progress(rows);
+    const all = jobs?.all ?? [];
     const left = daysBetween(today, settings.weddingDate);
     tiles = [
       { label: t("plsum.daysLeft"), value: String(Math.max(0, left)) },
-      { label: t("ck.title"), value: String(p.done), tail: `/${p.total}` },
+      { label: t("ck.title"), value: String(all.filter((j) => j.done).length), tail: `/${all.length}` },
       { label: t(prefs.role === "bride" ? "plsum.nextFitDress" : "plsum.nextFit"), value: next ? formatDay(next.day, { day: "numeric", month: "short" }) : "–" },
     ];
   }
