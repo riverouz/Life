@@ -1,7 +1,6 @@
 "use client";
 
 import { useDraft } from "@/lib/drafts";
-import { useState } from "react";
 import { daysBetween, type Day } from "@/lib/dates";
 import { putEntry } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";

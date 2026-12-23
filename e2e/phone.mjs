@@ -131,7 +131,13 @@ await connect();
 
 for (const lang of ["en", "ar"]) {
   if (only.length && !only.some((o) => o.startsWith(`back ${lang}`) || (lang === "ar" && o === "back"))) continue;
-  if (lang === "ar") { await fresh(); await js(`localStorage.setItem('life-lang','ar');location.reload()`).catch(() => {}); await sleep(2500); await connect(); expect((await state()).lang === "ar", "not Arabic"); }
+  if (lang === "ar") {
+    await fresh();
+    await dock("/me"); await tap('a[href="/settings"]'); await at("/settings");
+    await until("the Arabic button", () => js(`const f=()=>[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='العربية');for(const t of [null,...document.querySelectorAll('[role=tab]')]){t?.click();await new Promise(r=>setTimeout(r,300));if(f()){f().click();return true}}return false`));
+    await until("Arabic", async () => (await state()).lang === "ar");
+    await sleep(500);
+  }
   how = lang === "en" ? "key" : "left";
   const T = `back ${lang} ${how}`;
   await check(`${T}: from home it leaves, and Life stays running`, async () => {
@@ -198,7 +204,7 @@ for (const lang of ["en", "ar"]) {
     await dock("/chat"); await at("/chat");
     expect((await js(`return document.querySelector('.u-compose textarea').value`)) === "half a thought", "the words are gone");
     await js(`const t=document.querySelector('.u-compose textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(t,'');t.dispatchEvent(new Event('input',{bubbles:true}))`);
-    await tap(".u-compose > button"); await at("/chat", 1);
+    await tap(".u-compose > button:last-of-type"); await at("/chat", 1);
     await back(); await at("/chat", 0);
     await back(); await at("/");
   });
@@ -206,15 +212,29 @@ for (const lang of ["en", "ar"]) {
 await check("back: the keyboard closes first", async () => {
   how = "key";
   await fresh();
-  await dock("/chat"); await at("/chat");
+  sh("settings put secure show_ime_with_hard_keyboard 1");
+  await dock("/chat"); await at("/chat"); await sleep(400);
   const r = await js(`const b=document.querySelector('.u-compose textarea').getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2,devicePixelRatio]`);
   sh(`input tap ${Math.round(r[0] * r[2])} ${Math.round(r[1] * r[2])}`);
-  const up = () => /mInputShown=true/.test(sh("dumpsys input_method"));
+  const up = () => /mInputShown=true|mIsInputViewShown=true/.test(sh("dumpsys input_method"));
   await until("a keyboard", up, 6000);
   await back();
   await until("no keyboard", () => !up(), 4000);
   await at("/chat");
   await back(); await at("/");
+});
+await check("mic: Android asks when a recording starts, and the page gets it", async () => {
+  await fresh();
+  await js(`window.__mic=null;navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{window.__mic='ok '+s.getAudioTracks().length;s.getTracks().forEach(t=>t.stop())},e=>window.__mic=e.name)`);
+  await until("the question", () => /permission/i.test(top()), 8000);
+  shot("mic");
+  sh("uiautomator dump /sdcard/u.xml");
+  const m = sh("cat /sdcard/u.xml").match(/text="While using the app"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+  expect(m, "no such button");
+  sh(`input tap ${(+m[1] + +m[3]) >> 1} ${(+m[2] + +m[4]) >> 1}`);
+  const got = await until("an answer", () => js(`return window.__mic`), 8000);
+  console.log("       ", got);
+  expect(got !== "NotAllowedError", got);
 });
 await check("back: the right edge works too", async () => {
   how = "right"; await fresh(); await dock("/me"); await at("/me"); await back(); await at("/"); how = "key";
@@ -288,7 +308,9 @@ const pushCheck = (name, before, body) => check(`push: ${name}`, async () => {
   await fresh();
   await before();
   await say(body);
+  const t0 = Date.now();
   await until("the notification", () => notes().includes(body), 40000);
+  console.log("       arrived after", Date.now() - t0, "ms;", (notes().match(/mId='life_us'[^}]*/)?.[0] ?? "").slice(0, 400));
   const mine = notes().split("NotificationRecord").find((x) => x.includes(APP) && x.includes(body)) ?? "";
   console.log("      ", (mine.match(/importance=\d|mImportance=\w+|sound=\S+|vibrate=\S+/g) ?? []).slice(0, 6).join(" "));
   sh("cmd statusbar expand-notifications"); await sleep(1500);
@@ -300,7 +322,7 @@ const pushCheck = (name, before, body) => check(`push: ${name}`, async () => {
   else { sh("cmd statusbar collapse"); throw new Error("not in the shade"); }
   await until("Life in front", front); await connect();
   await at("/chat");
-  expect(await js(`return document.body.innerText.includes(${JSON.stringify(body)})`), "the message isn't there");
+  await until("the message itself", () => js(`return document.body.innerText.includes(${JSON.stringify(body)})`), 12000);
   await until("gone from the shade", () => !notes().includes(`text=String (${body}`), 3000).catch(() => {});
   await back(); await at("/");
 });
@@ -324,7 +346,7 @@ await check("offline: Life opens and works, and sends itself later", async () =>
     await dock("/chat"); await at("/chat");
     const words = `Written offline ${Date.now()}`;
     await js(`const t=document.querySelector('.u-compose textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(t,${JSON.stringify(words)});t.dispatchEvent(new Event('input',{bubbles:true}))`);
-    await tap(".u-compose > button"); await sleep(600);
+    await tap(".u-compose > button:last-of-type"); await sleep(600);
     expect(await js(`return document.querySelector('.u-feed').innerText.includes(${JSON.stringify(words)})`), "not shown");
     shot("offline-chat");
     await tap(".u-shot"); await at("/chat", 1);
@@ -338,6 +360,13 @@ await check("offline: Life opens and works, and sends itself later", async () =>
 });
 
 // ------------------------------------------------------------------ a new version
+await check("shell: the widget's buttons and shortcuts reach the page", async () => {
+  await fresh();
+  await dock("/me"); await at("/me");
+  sh("input keyevent 3"); await sleep(600);
+  await start(`-n ${APP}/.MainActivity -a app.lifehabits.QUICK_CHECKIN -f 0x30000000`);
+  await at("/me", 1); await back(); await at("/me", 0);
+});
 await check("update: arrives by itself and keeps the place", async () => {
   await fresh();
   await dock("/me"); await at("/me"); await tap('a[href="/settings"]'); await at("/settings");
