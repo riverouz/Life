@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { vibrate } from "@/lib/haptics";
 import { Icon, type IconName } from "../../Icon";
 import { useUs } from "../useUs";
@@ -54,8 +54,10 @@ export type NumProps = {
   onKeep?: () => void;
   onMinus: (() => void) | null;
   onPlus: (() => void) | null;
-  /** 0 to 1: how full the tile is. */
-  full?: number;
+  /** A picture that shows the number, in place of the icon. */
+  art?: ReactNode;
+  /** The one number that's tapped most: its plus stands out. */
+  main?: boolean;
   fromWatch?: boolean;
   wide?: boolean;
   lit?: boolean;
@@ -73,9 +75,9 @@ export function Num(p: NumProps) {
     </>
   );
   return (
-    <section id={p.id} className={`l-tile ${p.tone}`} data-wide={p.wide || undefined} data-lit={p.lit || undefined} aria-label={p.title}>
-      {p.full !== undefined && <span className="l-fill" aria-hidden style={{ "--v": Math.min(1, p.full) } as CSSProperties} />}
-      <h2 className="l-name"><Icon name={p.icon} className="size-6" /><span>{p.title}</span>{p.fromWatch && <span className="l-watch" role="img" aria-label={w("log.watch")}><Icon name="watch" className="size-5" /></span>}</h2>
+    <section id={p.id} className={`l-tile ${p.tone}`} data-wide={p.wide || undefined} data-main={p.main || undefined} data-art={p.art ? "" : undefined} data-lit={p.lit || undefined} aria-label={p.title}>
+      {p.art && <span className="l-art">{p.art}</span>}
+      <h2 className="l-name">{!p.art && <Icon name={p.icon} className="size-6" />}<span>{p.title}</span>{p.fromWatch && <span className="l-watch" role="img" aria-label={w("log.watch")}><Icon name="watch" className="size-5" /></span>}</h2>
       {p.onKeep && <button className="l-keep" data-on={!p.carried} tabIndex={-1} aria-hidden onClick={p.carried ? p.onKeep : undefined}><Icon name="check" className="size-5" /></button>}
       {p.carried ? (
         <button className="l-value" data-carried onClick={p.onKeep} aria-label={`${w("log.keep")}: ${p.value}`}>{number}</button>
@@ -87,5 +89,18 @@ export function Num(p: NumProps) {
         <button className="l-btn l-plus" aria-label={`${w("log.plus")}: ${p.title}`} {...plus}><Icon name="plus" className="size-8" /></button>
       </div>
     </section>
+  );
+}
+
+/** Something already noted today: small, with its number and a tick. A tap opens it again. */
+export function Mini({ id, icon, art, title, value, unit, wide, onOpen }: { id: string; icon?: IconName; art?: ReactNode; title: string; value?: string; unit?: ReactNode; wide?: boolean; onOpen: () => void }) {
+  const { myRole } = useUs();
+  return (
+    <button id={id} className="l-mini u-mist" data-wide={wide || undefined} aria-label={value ? `${title}: ${value}` : title} onClick={() => { vibrate("tap"); onOpen(); }}>
+      {art ?? (icon && <Icon name={icon} className="size-6" />)}
+      {wide && <span>{title}</span>}
+      <span className="u-grow">{value && <b className="u-num" dir="ltr">{value}</b>}{unit != null && <small> {unit}</small>}</span>
+      <span className="u-tick" data-on data-role={myRole}><Icon name="check" className="size-5" /></span>
+    </button>
   );
 }

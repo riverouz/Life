@@ -13,6 +13,7 @@ import { vibrate } from "@/lib/haptics";
 import { useDayCheckin, useDoneDays, useEntries, useHabits, useImported, usePrefs, useSettings, useStand, useToday, useWaists, useWater, useWeights } from "@/lib/hooks";
 import { displayName, MOOD_KEYS } from "@/lib/i18n";
 import { clock, closeLog, step, useLog, type LogAt, type LogOpen } from "@/lib/log";
+import { byUse, keptOpen, notedOn, REST, spans, usedLately, type Rest, type Used } from "@/lib/logUse";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { dayIsAway, habitStats } from "@/lib/streaks";
 import { toast } from "@/lib/toast";
@@ -23,13 +24,14 @@ import { Bean, type Face } from "../Bean";
 import { Over } from "../parts";
 import { useHour, useUs } from "../useUs";
 import { AskShare } from "./AskShare";
+import { Coffee, Glass, Tea } from "./art";
 import { Food } from "./Food";
 import { MoreSheet, type Rare } from "./More";
-import { Num } from "./Stepper";
+import { Mini, Num } from "./Stepper";
 
 const MOODS: Face[] = ["cry", "sad", "calm", "happy", "love"];
 const RARE: Rare[] = ["measures", "workout", "journal", "drinks2", "craving", "feast", "photos"];
-const RARE_ICON: Record<Rare, IconName> = { measures: "ruler", workout: "dumbbell", journal: "book", drinks2: "box", craving: "cookie", feast: "fork", photos: "camera" };
+const REST_ICON: Record<Rest, IconName> = { waist: "ruler", energy: "flame", stand: "stand", measures: "tape", workout: "dumbbell", journal: "book", drinks2: "box", craving: "cookie", feast: "fork", photos: "camera" };
 
 export function LogHost() {
   const open = useLog();
@@ -67,7 +69,21 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
   const lists = useHabits();
   const doneDays = useDoneDays();
   const undo = useUndo();
-  const ready = !!settings && water !== undefined && !!checkin && !!weights && !!waists && !!lists && !!doneDays && !!drinks;
+  // What was noted before this day was opened starts out small. It's read once, so nothing shrinks or moves under a finger.
+  const [noted, setNoted] = useState<{ day: Day; ids: ReadonlySet<string> } | null>(null);
+  const [used, setUsed] = useState<Used | null>(null);
+  const [grown, setGrown] = useState<ReadonlySet<string>>(() => new Set(open.at ? [open.at] : []));
+  const grow = (id: string) => setGrown((g) => new Set(g).add(id));
+  useEffect(() => {
+    let on = true;
+    void notedOn(day).then((ids) => on && setNoted({ day, ids }));
+    return () => {
+      on = false;
+    };
+  }, [day]);
+  useEffect(() => void usedLately(today).then(setUsed), [today]);
+  const small = (id: string) => !!noted?.ids.has(id) && !grown.has(id);
+  const ready = noted?.day === day && !!used && !!settings && water !== undefined && !!checkin && !!weights && !!waists && !!lists && !!doneDays && !!drinks;
 
   // Opened from a number, a reminder or the widget: go to that item and light it for a moment.
   const at = open.at === "drinks" ? "tea" : open.at;
@@ -122,7 +138,7 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
     };
     const drink = (type: "tea" | "coffee", icon: IconName) => {
       const n = cups(type).length;
-      return <Num key={type} id={`log-${type}`} lit={lit(type as "tea")} icon={icon} title={w(`log.${type}`)} value={String(n)} tone="u-coral" onMinus={n ? () => void cup(type, -1)() : null} onPlus={() => void cup(type, 1)()} />;
+      return <Num key={type} id={`log-${type}`} lit={lit(type as "tea")} icon={icon} art={type === "tea" ? <Tea on={n > 0} /> : <Coffee on={n > 0} />} title={w(`log.${type}`)} value={String(n)} tone="u-mist" onMinus={n ? () => void cup(type, -1)() : null} onPlus={() => void cup(type, 1)()} />;
     };
     const late = day === today && cups("tea").length + cups("coffee").length > 0 && pastCutoff(prefs.caffeineCutoff, nowMinIn(settings.timezone || DEFAULT_TZ));
 
@@ -174,20 +190,55 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
       if (c) toast(c.emoji, c.text);
       if (all) chime();
     };
-    const rares = RARE.filter((r) => (r === "journal" ? settings.showNotes : r === "photos" || r === "workout" || r === "craving" ? day === today : true));
+    const tickRow = (h: Habit) => {
+      const done = isDone(h.id);
+      return (
+        <button key={h.id} className="l-tick" role="checkbox" aria-checked={done} onClick={() => { vibrate(done ? "tick" : "done"); void tick(h); }}>
+          <span className="u-grow">{displayName(h.name, lang)}</span>
+          <span className="u-tick" data-on={done} data-role={myRole}>{done && <Icon name="check" className="size-5" />}</span>
+        </button>
+      );
+    };
+    const early = due.filter((h) => small(h.id) && isDone(h.id)), still = due.filter((h) => !early.includes(h));
+
+    // Mood, sleep and weight in their usual order, each small once it's noted.
+    const once: { id: "mood" | "sleep" | "weight"; mini: boolean }[] = [
+      ...(settings.showMood ? [{ id: "mood" as const, mini: small("mood") && !!checkin.mood }] : []),
+      ...(settings.showSleep ? [{ id: "sleep" as const, mini: small("sleep") && slept != null }] : []),
+      { id: "weight" as const, mini: small("weight") && !!kgToday },
+    ];
+    const faces = !once[0].mini && once[0].id === "mood";
+    const sized = faces ? once.slice(1) : once;
+    const size = spans(sized.map((x) => x.mini));
+
+    const rest = byUse(REST.filter((r) => (r === "waist" ? settings.showWaist : r === "stand" ? settings.showStands : r === "journal" ? settings.showNotes : r === "photos" || r === "workout" || r === "craving" ? day === today : true)), used);
+    const nums = rest.filter((r) => (keptOpen(r, used) || grown.has(r)) && (r === "waist" || r === "energy" || r === "stand"));
+    const restNum = (r: Rest) => r === "waist" ? (
+      <Num key={r} id="log-waist" wide lit={lit("waist")} icon="ruler" title={w("log.waist")} value={cm % 1 ? cm.toFixed(1) : String(cm)} unit={w("cm")} tone="u-mist" carried={!cmToday} onKeep={() => { vibrate("done"); putCm(cm); }}
+        onMinus={() => putCm(step(cm, 0.5, -1, 40, 200))} onPlus={() => putCm(step(cm, 0.5, 1, 40, 200))} />
+    ) : r === "energy" ? (
+      <Num key={r} id="log-energy" wide lit={lit("energy")} icon="flame" title={w("log.energy")} value={String(power)} unit="/ 5" tone="u-mist" carried={!energy} onKeep={() => { vibrate("done"); putEnergy(power); }}
+        onMinus={power > 1 ? () => putEnergy(power - 1) : null} onPlus={power < 5 ? () => putEnergy(power + 1) : null} />
+    ) : (
+      <Num key={r} id="log-stand" wide lit={lit("stand")} icon="stand" title={w("log.stand")} value={String(up)} unit={`/ ${settings.standGoal || 8}`} tone="u-mist" onMinus={up ? () => putStand(-1) : null} onPlus={() => putStand(1)} />
+    );
 
     body = (
       <>
         {settings.showMeals && <Food us={us} day={day} today={today} now={day === today ? slotAt(hour ?? 12) : null} lit={lit("food")} />}
 
-        <Num id="log-water" wide lit={lit("water")} icon="drop" title={w("log.water")} value={String(glasses)} unit={`/ ${goal}`} tone="u-skybg" full={glasses / goal} onMinus={glasses ? glass(-1) : null} onPlus={glass(1)} />
+        {small("water") && glasses >= goal ? (
+          <Mini id="log-water" wide art={<Glass full={1} width={30} />} title={w("log.water")} value={`${glasses} / ${goal}`} onOpen={() => grow("water")} />
+        ) : (
+          <Num id="log-water" wide main lit={lit("water")} icon="drop" art={<Glass full={glasses / goal} />} title={w("log.water")} value={String(glasses)} unit={`/ ${goal}`} tone="u-skybg" onMinus={glasses ? glass(-1) : null} onPlus={glass(1)} />
+        )}
 
         {drink("tea", "leaf")}
         {drink("coffee", "coffee")}
         {late && <p className="u-quiet" style={{ fontWeight: 600 }}>{t("drink.late", { time: prefs.caffeineCutoff })}</p>}
 
-        {settings.showMood && (
-          <div id="log-mood" className={`l-moods ${myRole === "bride" ? "u-sun" : "u-blue"}`} role="group" aria-label={w("log.mood")} data-set={checkin.mood || undefined} data-lit={lit("mood") || undefined}>
+        {faces && (
+          <div id="log-mood" className="l-moods u-mist" role="group" aria-label={w("log.mood")} data-set={checkin.mood || undefined} data-lit={lit("mood") || undefined}>
             {MOODS.map((f, i) => (
               <button key={f} aria-label={t(MOOD_KEYS[i])} aria-pressed={checkin.mood === i + 1} onClick={() => {
                 vibrate("tap");
@@ -198,45 +249,35 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
             ))}
           </div>
         )}
-
-        {settings.showSleep && (
-          <Num id="log-sleep" lit={lit("sleep")} icon="moon" title={w("log.sleep")} value={clock(hours)} tone="u-mist" carried={slept == null} onKeep={() => { vibrate("done"); putSleep(hours); }} fromWatch={slept != null && watch?.sleep === slept}
-            onMinus={() => putSleep(step(hours, 0.25, -1, 0.5, 16))} onPlus={() => putSleep(step(hours, 0.25, 1, 0.5, 16))} />
-        )}
-        <Num id="log-weight" lit={lit("weight")} icon="scale" title={w("log.weight")} value={kg.toFixed(1)} unit={w("kg")} tone="u-mist" carried={!kgToday} onKeep={() => { vibrate("done"); putKg(kg); }}
-          onMinus={() => putKg(step(kg, 0.1, -1, 20, 400))} onPlus={() => putKg(step(kg, 0.1, 1, 20, 400))} />
+        {sized.map(({ id, mini }, i) => {
+          const wide = size[i] === "wide";
+          if (id === "mood") return <Mini key={id} id="log-mood" wide={wide} art={<Bean role={myRole} face={MOODS[(checkin.mood ?? 3) - 1]} size={44} bust />} title={w("log.mood")} onOpen={() => grow("mood")} />;
+          if (id === "sleep") return mini ? <Mini key={id} id="log-sleep" wide={wide} icon="moon" title={w("log.sleep")} value={clock(hours)} onOpen={() => grow("sleep")} /> : (
+            <Num key={id} id="log-sleep" wide={wide} lit={lit("sleep")} icon="moon" title={w("log.sleep")} value={clock(hours)} tone="u-mist" carried={slept == null} onKeep={() => { vibrate("done"); putSleep(hours); }} fromWatch={slept != null && watch?.sleep === slept}
+              onMinus={() => putSleep(step(hours, 0.25, -1, 0.5, 16))} onPlus={() => putSleep(step(hours, 0.25, 1, 0.5, 16))} />
+          );
+          return mini ? <Mini key={id} id="log-weight" wide={wide} icon="scale" title={w("log.weight")} value={kg.toFixed(1)} unit={wide ? w("kg") : undefined} onOpen={() => grow("weight")} /> : (
+            <Num key={id} id="log-weight" wide={wide} lit={lit("weight")} icon="scale" title={w("log.weight")} value={kg.toFixed(1)} unit={w("kg")} tone="u-mist" carried={!kgToday} onKeep={() => { vibrate("done"); putKg(kg); }}
+              onMinus={() => putKg(step(kg, 0.1, -1, 20, 400))} onPlus={() => putKg(step(kg, 0.1, 1, 20, 400))} />
+          );
+        })}
 
         {due.length > 0 && (
-          <section id="log-habits" className="l-group" data-lit={undefined}>
+          <section id="log-habits" className="l-group">
             <h2 className="u-h2">{w("log.ticks")}</h2>
             <div className="l-ticks">
-              {due.map((h) => {
-                const done = isDone(h.id);
-                return (
-                  <button key={h.id} className="l-tick" role="checkbox" aria-checked={done} onClick={() => { vibrate(done ? "tick" : "done"); void tick(h); }}>
-                    <span className="u-grow">{displayName(h.name, lang)}</span>
-                    <span className="u-tick" data-on={done} data-role={myRole}>{done && <Icon name="check" className="size-5" />}</span>
-                  </button>
-                );
-              })}
+              {still.map(tickRow)}
+              {early.length > 0 && <div className="l-early">{early.map(tickRow)}</div>}
             </div>
           </section>
         )}
 
         <section className="l-group">
           <h2 className="u-h2">{w("log.more")}</h2>
-          <div className="l-pair">
-            {settings.showWaist && (
-              <Num id="log-waist" wide lit={lit("waist")} icon="ruler" title={w("log.waist")} value={cm % 1 ? cm.toFixed(1) : String(cm)} unit={w("cm")} tone="u-mist" carried={!cmToday} onKeep={() => { vibrate("done"); putCm(cm); }}
-                onMinus={() => putCm(step(cm, 0.5, -1, 40, 200))} onPlus={() => putCm(step(cm, 0.5, 1, 40, 200))} />
-            )}
-            <Num id="log-energy" lit={lit("energy")} icon="flame" title={w("log.energy")} value={String(power)} unit="/ 5" tone="u-mist" carried={!energy} onKeep={() => { vibrate("done"); putEnergy(power); }}
-              onMinus={power > 1 ? () => putEnergy(power - 1) : null} onPlus={power < 5 ? () => putEnergy(power + 1) : null} />
-            {settings.showStands && <Num id="log-stand" lit={lit("stand")} icon="stand" title={w("log.stand")} value={String(up)} unit={`/ ${settings.standGoal || 8}`} tone="u-mist" onMinus={up ? () => putStand(-1) : null} onPlus={() => putStand(1)} />}
-          </div>
+          {nums.length > 0 && <div className="l-pair">{nums.map(restNum)}</div>}
           <div className="l-more">
-            {rares.map((r) => (
-              <button key={r} onClick={() => { vibrate("tap"); setRare(r); }}><Icon name={RARE_ICON[r]} className="size-6" /><span className="u-grow">{w(r === "drinks2" ? "log.other" : `log.${r}`)}</span></button>
+            {rest.filter((r) => !nums.includes(r)).map((r) => (
+              <button key={r} onClick={() => { vibrate("tap"); if (r === "waist" || r === "energy" || r === "stand") grow(r); else setRare(r); }}><i><Icon name={REST_ICON[r]} className="size-7" /></i>{w(r === "drinks2" ? "log.other" : `log.${r}`)}</button>
             ))}
           </div>
         </section>

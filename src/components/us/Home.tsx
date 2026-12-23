@@ -2,25 +2,27 @@
 import Link from "next/link";
 import { daysBetween } from "@/lib/dates";
 import { show } from "@/lib/duo/overlay";
-import { questionFor, questionText } from "@/lib/duo/questions";
+import { homeOrder, partOf24 } from "@/lib/duo/now";
+import { questionFor } from "@/lib/duo/questions";
 import { amount, duelScore, goalSum, revealState, slotAt } from "@/lib/duo/rules";
 import type { Post } from "@/lib/duo/types";
 import { useAskOnce, usePush } from "@/lib/duo/usePush";
+import { useDayCheckin, useSettings } from "@/lib/hooks";
 import { toast } from "@/lib/toast";
 import { Icon } from "../Icon";
 import { AppUpdateCard } from "../today/AppUpdateCard";
-import { Bean, Cloche, Duo, isFace, type Face } from "./Bean";
+import { Bean, Duo, isFace, type Face } from "./Bean";
 import { Both } from "./Both";
-import { GameArt } from "./games/art";
 import { goalText } from "./goals";
-import { myMoves, unread } from "./news";
+import { unread } from "./news";
+import { GameTile, PlateLead, PlateTile, QuestionLead, QuestionTile, SleepLead } from "./Now";
 import { Count, Photo } from "./parts";
 import { sendPoke } from "./pea/moments";
 import { useHour, useUs, type Us } from "./useUs";
 
 export function Home() {
   const us = useUs();
-  const { s, w, wt, today, theirRole, myRole, lang } = us;
+  const { s, w, wt, today, theirRole, myRole } = us;
   const hour = useHour();
   const push = usePush();
   useAskOnce(push);
@@ -29,12 +31,17 @@ export function Home() {
   const score = on && duelScore(on, s.duelDays, s.me, today);
   const slot = slotAt(hour ?? 12);
   const plate = s.reveals.find((r) => r.kind === "meal" && r.day === today && r.slot === slot);
-  const st = revealState(plate, s.me);
   const ask = s.reveals.find((r) => r.kind === "question" && r.day === today);
-  const qs = revealState(ask, s.me);
   const q = s.couple ? questionFor(s.couple.id, today) : null;
-  const turn = myMoves(us)[0];
-  const open = turn ?? s.games.find((g) => !g.over_at);
+  // What comes first follows the hour, and what's already done makes room for the next thing.
+  const checkin = useDayCheckin(today);
+  const keepsSleep = useSettings()?.showSleep;
+  const [lead, ...rest] = homeOrder({
+    part: partOf24(hour ?? 12),
+    slept: keepsSleep && checkin ? checkin.sleep != null : null,
+    plate: revealState(plate, s.me),
+    question: q ? revealState(ask, s.me) : null,
+  });
   const goals = s.goals.filter((g) => !g.done_at).slice(0, 3);
 
   return (
@@ -52,26 +59,13 @@ export function Home() {
           <button className="u-btn u-btn-sun" style={{ marginBottom: 16 }} onClick={() => show({ k: "duel" })}>{wt("duel.asks")}</button>
         ) : null}
 
-        {push.can && !push.on && (
-          <button className="u-btn u-btn-soft" style={{ marginBottom: 16 }} onClick={() => void push.ask().then((r) => r !== "settings" && toast("", w(r === "on" ? "me.pushOn" : "me.pushNo")))}><Icon name="bell" className="size-6" />{w("me.push")}</button>
-        )}
-        <div className="u-tiles">
-          <button className="u-tile u-tile-tall u-sun" onClick={() => show({ k: "plate", day: today, slot })}>
-            <h2 className="u-h2">{w(`slot.${slot}`)}</h2>
-            <small>{st === "open" ? w("plate.open") : st === "mine" ? w("plate.wait") : st === "theirs" ? wt("plate.theirs") : w("plate.hide")}</small>
-            <PlateArt us={us} state={st} plate={plate} />
-          </button>
-          {q && (
-            <button className="u-tile u-coral" onClick={() => show({ k: "question", day: today })}>
-              <h2 className="u-h2" style={{ fontSize: "calc(1.0625rem * var(--zt))", overflowWrap: "anywhere", display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{questionText(q, lang)}</h2>
-              <small>{qs === "open" ? w("q.open") : qs === "mine" ? w("q.waiting") : qs === "theirs" ? wt("q.theirs") : w("q.short")}</small>
-            </button>
-          )}
-          <Link href={open ? `/play?g=${open.kind}` : "/play"} data-mine={!!turn} className="u-tile u-blue" style={{ justifyContent: "space-between" }}>
-            <GameArt kind={open?.kind ?? "four"} size={42} />
-            <h2 className="u-h2" style={{ fontSize: "calc(1.125rem * var(--zt))" }}>{open ? (turn ? w("play.yours") : wt("play.theirs")) : w("tab.play")}</h2>
-          </Link>
+        {lead === "sleep" ? <SleepLead us={us} /> : lead === "question" && q ? <QuestionLead us={us} q={q} r={ask} /> : <PlateLead us={us} slot={slot} r={plate} />}
+        <div className="u-tiles n-rest">
+          {rest.map((c) => c === "plate" ? <PlateTile key={c} us={us} slot={slot} r={plate} /> : c === "question" && q ? <QuestionTile key={c} us={us} q={q} r={ask} /> : c === "game" ? <GameTile key={c} us={us} /> : null)}
         </div>
+        {push.can && !push.on && (
+          <button className="u-btn u-btn-soft" style={{ marginTop: 12 }} onClick={() => void push.ask().then((r) => r !== "settings" && toast("", w(r === "on" ? "me.pushOn" : "me.pushNo")))}><Icon name="bell" className="size-6" />{w("me.push")}</button>
+        )}
 
         <Both us={us} />
 
@@ -104,30 +98,12 @@ export function Home() {
   );
 }
 
-function PlateArt({ us, state, plate }: { us: Us; state: string; plate?: { id: string } }) {
-  const { s, theirRole, myRole } = us;
-  if (state === "open" && plate) {
-    const two = s.parts.filter((p) => p.reveal_id === plate.id);
-    const [a, b] = [two.find((p) => p.user_id !== s.me), two.find((p) => p.user_id === s.me)];
-    return (
-      <div className="u-art" style={{ padding: 10 }}>
-        <div className="u-pairpic"><Photo path={a?.photo} /><Photo path={b?.photo} /></div>
-      </div>
-    );
-  }
-  const whose = state === "mine" ? myRole : theirRole;
-  return (
-    <div className="u-art" style={{ paddingBottom: 14 }}>
-      <div style={{ position: "relative" }}>
-        {state !== "empty" && <Bean role={whose} face={state === "theirs" ? "calm" : "happy"} look={3} size={74} bust className="u-over-lid" />}
-        <Cloche role={whose} size={state === "empty" ? 140 : 158} up={state === "empty"} />
-      </div>
-    </div>
-  );
-}
-
 /** Where the two stand in the picture, and the part of it they move in. */
 const FIELD = [0, 144, 390, 292] as const;
+/** The sky above the count is left out, so what's useful now starts higher. */
+const TOP = 92, TALL = 452 - TOP, VIEW = `0 ${TOP} 390 ${TALL}`;
+/** Where the sun or the moon stands in each part of the day. */
+const ORB = { morning: [338, 272, 34], noon: [340, 196, 30], evening: [330, 290, 40], night: [336, 194, 27] } as const;
 const SPOTS = { mid: 195, ground: 408, apart: 63, rope: { at: 107, slide: 22, flag: 62, lean: 11, reach: 36 } };
 /** The two of them outside: pulling the rope while a duel is on, standing together when it isn't. */
 export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: number | null }) {
@@ -135,8 +111,8 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
   const left = wedding ? daysBetween(today, wedding) : null;
   const count = left === null ? null : Math.abs(left);
   const label = left === null ? "" : left === 0 ? w("days.today") : left < 0 ? w("days.married") : left === 1 ? w("days.one") : left <= 10 ? w("days.few") : w("days.many");
-  // Day or night comes from the theme, here and in every game, so the sky never changes between two screens.
-  const late = hour !== null && (hour >= 22 || hour < 5) && document.documentElement.dataset.theme === "dark";
+  const part = partOf24(hour ?? 12);
+  const late = hour !== null && (hour >= 22 || hour < 5);
   const last = [...s.posts].reverse().find((p) => p.author !== s.me && !p.gone_at && ["text", "photo", "sticker"].includes(p.kind));
   const waiting = unread(us);
   const fresh = waiting > 0 ? last : undefined;
@@ -150,30 +126,31 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
   const quiet = hour !== null && !!lastAt && lastAt.slice(0, 10) !== today0;
 
   return (
-    <header className="u-scene">
-      {/* Taller on top than the drawing needs, so the number clears a phone's status bar. */}
-      <svg viewBox="0 0 390 452" aria-hidden>
-        <circle cx={X(322)} cy={118} r={32} fill="var(--u-orb)" />
-        <path d="M0 330Q100 262 210 306T390 284V452H0Z" fill="var(--u-grass-2)" />
-        <g transform="translate(195 322)">
-          <path d="M-34 0V-44a34 34 0 0 1 68 0V0" fill="none" stroke="var(--u-cloud)" strokeWidth={9} />
-          <circle cx={-32} cy={-58} r={8} fill="#ff8a6b" /><circle cx={-16} cy={-75} r={9} fill="#ffd1c2" /><circle cx={6} cy={-79} r={9} fill="#ff8a6b" /><circle cx={26} cy={-66} r={8} fill="#ffd1c2" />
-        </g>
-        <path d="M0 380Q120 340 220 362T390 352V452H0Z" fill="var(--u-grass)" />
-      </svg>
-      {/* What moves in the sky is its own layer, so the phone slides it and never redraws the hills. */}
-      {[0, 1].map((k) => <svg key={k} viewBox="0 0 390 452" aria-hidden className="u-sky-layer u-stars">{[[40, 90], [96, 60], [70, 190], [352, 200], [290, 60], [250, 190]].filter((_, i) => i % 2 === k).map(([x, y]) => <circle key={x} cx={x} cy={y} r={2.5} fill="var(--u-orb)" />)}</svg>)}
-      <svg viewBox="0 0 390 452" aria-hidden className="u-sky-layer u-cloud"><path d={`M${X(66) - 46} 146h70a14 14 0 0 0 0-28 22 22 0 0 0-42-6 17 17 0 0 0-28 34Z`} fill="var(--u-cloud)" /></svg>
-      <Duo
-        className="u-pair" style={{ top: `${(100 * FIELD[1]) / 452}%`, height: `${(100 * FIELD[3]) / 452}%` }} box={FIELD} at={SPOTS}
-        left={rtl ? myRole : theirRole} right={rtl ? theirRole : myRole} faces={rtl ? [myFace, theirFace] : [theirFace, myFace]}
-        pull={pull === null ? null : rtl ? -pull : pull} quiet={quiet} close={left !== null && left >= 0 && left <= 14}
-        onTouch={(role, kind) => { if (role === theirRole) sendPoke(kind); }}
-      />
-      <div className="u-count">{count !== null && (<>{left !== 0 && <Count className="u-big u-num" n={count} show={(n) => String(Math.round(n))} />}<span>{label}</span></>)}</div>
-      {fresh && (
-        <Link href="/chat" className="u-say u-pop" key={fresh.id} style={{ insetInlineStart: "7%", bottom: "51%", ["--tail" as string]: rtl ? "calc(100% - 48px)" : "30px" }}><Preview post={fresh} us={us} />{waiting > 1 && <b className="u-more u-num">{waiting > 9 ? "9+" : waiting}</b>}</Link>
-      )}
+    <header className="u-scene" data-part={part}>
+      <div className="n-field">
+        <svg viewBox={VIEW} aria-hidden>
+          <circle cx={X(ORB[part][0])} cy={ORB[part][1]} r={ORB[part][2]} fill="var(--u-orb)" />
+          <path d="M0 330Q100 262 210 306T390 284V452H0Z" fill="var(--u-grass-2)" />
+          <g transform="translate(195 322)">
+            <path d="M-34 0V-44a34 34 0 0 1 68 0V0" fill="none" stroke="var(--u-cloud)" strokeWidth={9} />
+            <circle cx={-32} cy={-58} r={8} fill="#ff8a6b" /><circle cx={-16} cy={-75} r={9} fill="#ffd1c2" /><circle cx={6} cy={-79} r={9} fill="#ff8a6b" /><circle cx={26} cy={-66} r={8} fill="#ffd1c2" />
+          </g>
+          <path d="M0 380Q120 340 220 362T390 352V452H0Z" fill="var(--u-grass)" />
+        </svg>
+        {/* What moves in the sky is its own layer, so the phone slides it and never redraws the hills. */}
+        {[0, 1].map((k) => <svg key={k} viewBox={VIEW} aria-hidden className="u-sky-layer u-stars">{[[26, 128], [104, 206], [46, 218], [362, 150], [300, 236], [196, 196]].filter((_, i) => i % 2 === k).map(([x, y]) => <circle key={x} cx={x} cy={y} r={2.5} fill="var(--u-orb)" />)}</svg>)}
+        {!fresh && <svg viewBox={VIEW} aria-hidden className="u-sky-layer u-cloud"><path d={`M${X(62) - 40} 240h62a12 12 0 0 0 0-24 19 19 0 0 0-37-5 15 15 0 0 0-25 29Z`} fill="var(--u-cloud)" /></svg>}
+        <Duo
+          className="u-pair" style={{ top: `${(100 * (FIELD[1] - TOP)) / TALL}%`, height: `${(100 * FIELD[3]) / TALL}%` }} box={FIELD} at={SPOTS}
+          left={rtl ? myRole : theirRole} right={rtl ? theirRole : myRole} faces={rtl ? [myFace, theirFace] : [theirFace, myFace]}
+          pull={pull === null ? null : rtl ? -pull : pull} quiet={quiet} close={left !== null && left >= 0 && left <= 14}
+          onTouch={(role, kind) => { if (role === theirRole) sendPoke(kind); }}
+        />
+        <div className="u-count">{count !== null && (<>{left !== 0 && <Count className="u-big u-num" n={count} show={(n) => String(Math.round(n))} />}<span>{label}</span></>)}</div>
+        {fresh && (
+          <Link href="/chat" className="u-say u-pop" key={fresh.id} style={{ insetInlineStart: "7%", bottom: "63.5%", ["--tail" as string]: rtl ? "calc(100% - 48px)" : "30px" }}><Preview post={fresh} us={us} />{waiting > 1 && <b className="u-more u-num">{waiting > 9 ? "9+" : waiting}</b>}</Link>
+        )}
+      </div>
     </header>
   );
 }

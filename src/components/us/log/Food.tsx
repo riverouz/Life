@@ -39,7 +39,7 @@ export function Food({ us, day, today, now, lit }: { us: Us; day: Day; today: Da
     <>
     <section id="log-food" className="l-tile l-food u-sun" data-lit={lit || undefined} aria-label={w("log.food")}>
       <h2 className="l-name">
-        <span>{w("log.food")}</span>
+        <span className="n-hidden">{w("log.food")}</span>
         <button className="u-round" aria-label={w("log.details")} onClick={() => setOpen(now ?? "breakfast")}><Icon name="pen" className="size-6" /></button>
       </h2>
       <div className="l-plates">
