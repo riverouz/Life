@@ -169,4 +169,92 @@ public class WidgetPlugin extends Plugin {
             call.reject("Could not share", e);
         }
     }
+
+    private static final long BOOK_MAX = 25L * 1024 * 1024;
+
+    /**
+     * A file made on the phone, like the wedding book, handed over in pieces: `first` starts it, each
+     * call adds its piece, and `last` opens Android's share sheet, or with `save` keeps it in Downloads.
+     */
+    @PluginMethod
+    public void shareFile(PluginCall call) {
+        String name = call.getString("name", "");
+        String data = call.getString("data", "");
+        if (!"application/pdf".equals(call.getString("mime")) || name == null || !name.matches("[A-Za-z0-9][A-Za-z0-9-]*(\\.[A-Za-z0-9-]+)*\\.pdf") || name.length() > 80) {
+            call.reject("bad_file");
+            return;
+        }
+        boolean save = Boolean.TRUE.equals(call.getBoolean("save", false));
+        if (save && Build.VERSION.SDK_INT < 29) {
+            call.reject("cant_save");
+            return;
+        }
+        try {
+            File dir = new File(getContext().getCacheDir(), "share");
+            if (!dir.exists() && !dir.mkdirs()) throw new Exception("No cache folder");
+            File file = new File(dir, name);
+            boolean first = Boolean.TRUE.equals(call.getBoolean("first", false));
+            if (first) {
+                // The last one was shared long ago; two books don't need to sit here.
+                File[] old = dir.listFiles((d, n) -> n.endsWith(".pdf"));
+                if (old != null) for (File f : old) if (!f.delete()) f.deleteOnExit();
+            } else if (!file.exists()) {
+                call.reject("not_started");
+                return;
+            }
+            byte[] bytes = Base64.decode(data == null ? "" : data, Base64.DEFAULT);
+            if (file.length() + bytes.length > BOOK_MAX) {
+                if (!file.delete()) file.deleteOnExit();
+                call.reject("too_big");
+                return;
+            }
+            try (FileOutputStream out = new FileOutputStream(file, true)) {
+                out.write(bytes);
+            }
+            JSObject done = new JSObject();
+            if (!Boolean.TRUE.equals(call.getBoolean("last", false))) {
+                done.put("size", file.length());
+                call.resolve(done);
+                return;
+            }
+            if (save) {
+                keep(file, name);
+                done.put("saved", true);
+                call.resolve(done);
+                return;
+            }
+            Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
+            Intent send = new Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, uri);
+            send.setClipData(android.content.ClipData.newRawUri(name, uri));
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent chooser = Intent.createChooser(send, null);
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(chooser);
+            done.put("shared", true);
+            call.resolve(done);
+        } catch (Exception e) {
+            call.reject("Could not share", e);
+        }
+    }
+
+    @androidx.annotation.RequiresApi(29)
+    private void keep(File file, String name) throws Exception {
+        android.content.ContentResolver files = getContext().getContentResolver();
+        android.content.ContentValues v = new android.content.ContentValues();
+        v.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, name);
+        v.put(android.provider.MediaStore.Downloads.MIME_TYPE, "application/pdf");
+        v.put(android.provider.MediaStore.Downloads.IS_PENDING, 1);
+        Uri to = files.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+        if (to == null) throw new Exception("No Downloads folder");
+        try (java.io.OutputStream out = files.openOutputStream(to)) {
+            if (out == null) throw new Exception("Can't write");
+            java.nio.file.Files.copy(file.toPath(), out);
+        } catch (Exception e) {
+            files.delete(to, null, null);
+            throw e;
+        }
+        v.clear();
+        v.put(android.provider.MediaStore.Downloads.IS_PENDING, 0);
+        files.update(to, v, null, null);
+    }
 }

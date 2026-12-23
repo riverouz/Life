@@ -12,7 +12,19 @@ export function duoClient(): Promise<SupabaseClient> {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "life-duo-auth" },
       realtime: { params: { eventsPerSecond: 20 } },
     }),
-  ));
+  ).catch((e) => {
+    client = undefined; // no signal while loading it: the next one asks again
+    throw e;
+  }));
+}
+
+/** This phone has signed in before, even if it can't reach the server to renew that right now. */
+export function signedInBefore(): boolean {
+  try {
+    return !!localStorage.getItem("life-duo-auth");
+  } catch {
+    return false;
+  }
 }
 
 export class DuoError extends Error {

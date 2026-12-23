@@ -42,6 +42,15 @@ public class CountdownWidget extends AppWidgetProvider {
         }
     }
 
+    /** The day after a number in Arabic: 1 يوم, 2 يومان, 3 to 10 أيام, 11 to 99 يومًا, and by the last two digits after that. */
+    static String dayWord(int n) {
+        int end = n % 100;
+        if (n == 2) return "يومان";
+        if (end >= 3 && end <= 10) return "أيام";
+        if (end >= 11) return "يومًا";
+        return "يوم";
+    }
+
     static UsPicture.Scene scene(Context context, LocalDate today) {
         SharedPreferences p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         SharedPreferences us = UsStore.prefs(context);
@@ -65,10 +74,8 @@ public class CountdownWidget extends AppWidgetProvider {
                 long left = ChronoUnit.DAYS.between(today, LocalDate.parse(wedding));
                 s.days = (int) Math.abs(left);
                 if (left == 0) s.daysLabel = ar ? "اليوم" : "today";
-                else if (left < 0) s.daysLabel = ar ? "يومًا معًا" : "days married";
-                else if (left == 1) s.daysLabel = ar ? "يوم واحد" : "day to go";
-                else if (left <= 10) s.daysLabel = ar ? "أيام على الزفاف" : "days to go";
-                else s.daysLabel = ar ? "يومًا على الزفاف" : "days to go";
+                else if (left < 0) s.daysLabel = ar ? dayWord(s.days) + " معًا" : s.days == 1 ? "day married" : "days married";
+                else s.daysLabel = ar ? dayWord(s.days) + " على الزفاف" : left == 1 ? "day to go" : "days to go";
             } catch (DateTimeParseException ignored) {
                 // An unreadable date counts as none.
             }

@@ -16,37 +16,64 @@ public class MainActivity extends BridgeActivity {
 
     /** Asks the page what back should do. True: it did something. Null: the page isn't up yet. */
     static final String ASK = "(function(){try{return window.__lifeBack?window.__lifeBack():null}catch(e){return null}})()";
-    private static final long PATIENCE = 2500;
-    /** When back was asked and got no real answer. A second one soon after always leaves. */
-    private long unanswered = 0;
+    private static final long PATIENCE = 3000;
+    /** Since when the page owes an answer. A page that stays silent this long doesn't hold anyone in. */
+    private long askedAt = 0;
+    /** When back came before the page was up. A second one soon after leaves. */
+    private long early = 0;
 
-    private final OnBackPressedCallback back = new OnBackPressedCallback(Build.VERSION.SDK_INT < 33) {
+    private final OnBackPressedCallback back = new OnBackPressedCallback(true) {
         @Override
         public void handleOnBackPressed() {
             long now = SystemClock.elapsedRealtime();
             WebView web = getBridge() == null ? null : getBridge().getWebView();
-            if (web == null || (unanswered != 0 && now - unanswered < PATIENCE)) {
+            if (web == null || (askedAt != 0 && now - askedAt > PATIENCE)) {
                 leave();
                 return;
             }
-            unanswered = now;
+            if (askedAt == 0) askedAt = now;
             web.evaluateJavascript(ASK, (answer) -> {
-                if ("null".equals(answer)) return;
-                unanswered = 0;
-                if (!"true".equals(answer)) leave();
+                askedAt = 0;
+                if ("null".equals(answer)) {
+                    long at = SystemClock.elapsedRealtime();
+                    if (early != 0 && at - early < PATIENCE) leave();
+                    else early = at;
+                } else if (!"true".equals(answer)) leave();
             });
         }
     };
 
     /** Out of the way, still running, so coming back finds everything as it was. */
     private void leave() {
-        unanswered = 0;
+        askedAt = 0;
+        early = 0;
         moveTaskToBack(true);
     }
 
-    /** Whether back belongs to Life right now. Before Android 13 it always asks, since the phone would close Life for good. */
+    /** Whether there's a step to take inside Life. The page says so; until it has, back asks it. */
+    private boolean inside = true;
+    /** Android 16 has a way out that shows the home screen under the finger and keeps Life running. */
+    private boolean smoothExit = false;
+
     void backInside(boolean on) {
-        back.setEnabled(on || Build.VERSION.SDK_INT < 33);
+        inside = on;
+        back.setEnabled(on || !smoothExit);
+    }
+
+    /**
+     * Left to itself, Android sometimes finishes the activity on back, for one when a notification opened
+     * it, and the next open then loads everything again. So the way out is always one that keeps it.
+     */
+    private void keepRunning() {
+        if (Build.VERSION.SDK_INT < 36) return;
+        try {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                android.window.SystemOnBackInvokedCallbacks.moveTaskToBackCallback(this));
+            smoothExit = true;
+            backInside(inside);
+        } catch (RuntimeException e) {
+            smoothExit = false;
+        }
     }
 
     @Override
@@ -58,6 +85,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BackPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        keepRunning();
         getOnBackPressedDispatcher().addCallback(this, back);
         WidgetPlugin.offerLaunch(getIntent());
         // Coming back from the recent apps list repeats the old intent: that isn't a new tap.

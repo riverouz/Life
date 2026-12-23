@@ -1,7 +1,7 @@
 import Dexie, { type Table } from "dexie";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { clearDrafts } from "../drafts";
-import { DuoError, duoClient, phoneAccount, rpc } from "./client";
+import { DuoError, duoClient, phoneAccount, rpc, signedInBefore } from "./client";
 import { EMPTY, type Lang, type Member, type Post, type PostKind, type Role, type Tables } from "./types";
 
 /**
@@ -125,6 +125,9 @@ async function pull(): Promise<void> {
     keys.forEach((k) => wanted.delete(k));
     if (!keys.length) return;
     try {
+      const { data } = await (await duoClient()).auth.getSession();
+      if (!data.session) throw new DuoError("offline");
+      if (state.me !== data.session.user.id) set({ me: data.session.user.id });
       const parts = await Promise.all(keys.map(read));
       const next = Object.assign({}, ...parts) as Partial<Tables>;
       if (next.posts) void forget(state.posts, next.posts);
@@ -230,11 +233,22 @@ export function startDuo(): void {
   started = true;
   void (async () => {
     const saved = await disk().kv.get("state").catch(() => undefined);
-    if (saved && state.phase === "loading") set({ ...(saved.value as Partial<State>), online: state.online });
-    const sb = await duoClient();
-    const { data } = await sb.auth.getSession();
-    if (!data.session) return set({ ...EMPTY, me: null, phase: "none" });
-    set({ me: data.session.user.id });
+    if (saved && state.phase === "loading") {
+      const kept = saved.value as Partial<State>;
+      // Written without a signal and not sent yet: still in the chat after Life was closed.
+      const out = (await disk().outbox.orderBy("at").toArray().catch(() => [])).filter((o) => !o.fn);
+      const known = new Set((kept.posts ?? []).map((p) => p.id));
+      const unsent = out.filter((o) => !known.has(o.id)).map((o): Post => {
+        if (o.photo) localPhotos.set(o.id, URL.createObjectURL(o.photo));
+        const a = o.args as { p_kind: PostKind; p_body: string | null; p_meta: Post["meta"]; p_reply: string | null };
+        return { id: o.id, author: kept.me ?? null, kind: a.p_kind, body: a.p_body, photo: o.photo ? `local:${o.id}` : null, meta: a.p_meta ?? {}, reply_to: a.p_reply, created_at: new Date(o.at).toISOString(), gone_at: null, waiting: true };
+      });
+      set({ ...kept, posts: [...(kept.posts ?? []), ...unsent], online: state.online });
+    }
+    const session = await duoClient().then((sb) => sb.auth.getSession()).then((r) => r.data.session).catch(() => null);
+    if (session) set({ me: session.user.id });
+    // Without a signal an old sign-in can't be renewed. That isn't being signed out: what's on the phone stays.
+    else if (!signedInBefore()) return set({ ...EMPTY, me: null, phase: "none" });
     await wake();
   })();
   const back = () => document.visibilityState === "visible" && state.me && void wake();
@@ -246,7 +260,7 @@ export function startDuo(): void {
 async function wake(): Promise<void> {
   ALL.forEach((k) => wanted.add(k));
   await pull();
-  await listen();
+  if (state.online) await listen().catch(() => {});
   if (state.online && state.couple) void rpc("seen").catch(() => {});
   void flush();
 }
