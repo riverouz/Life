@@ -127,3 +127,10 @@ export function grow(screen: HTMLElement): Grown | null {
     drop: () => { gone = true; stop(); },
   };
 }
+/** One screen's way in and out. */
+export class Way {
+  private grown: Grown | null = null;
+  open(screen: HTMLElement): void { this.grown = grow(screen); }
+  leave(done: () => void): void { if (this.grown) this.grown.close(done); else done(); }
+  drop(): void { this.grown?.drop(); this.grown = null; }
+}

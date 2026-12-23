@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { usePhoto } from "@/lib/duo/useDuo";
-import { grow, type Grown } from "@/lib/grow";
+import { Way } from "@/lib/grow";
 import { Icon } from "../Icon";
 import { useBackClose, Within } from "../ui";
 import { useUs } from "./useUs";
@@ -49,14 +49,13 @@ export function Over({ onClose, title, right, head, tone = "", children }: { onC
   head?: ReactNode | ((leave: () => void) => ReactNode); tone?: string; children: ReactNode }) {
   const { w } = useUs();
   const box = useRef<HTMLDivElement>(null);
-  const grown = useRef<Grown | null>(null);
   // Out of the card that was tapped, and back into it.
+  const [way] = useState(() => new Way());
   useLayoutEffect(() => {
-    if (!box.current) return;
-    const g = (grown.current = grow(box.current));
-    return () => g?.drop();
-  }, []);
-  const leave = () => (grown.current ? grown.current.close(onClose) : onClose());
+    if (box.current) way.open(box.current);
+    return () => way.drop();
+  }, [way]);
+  const leave = () => way.leave(onClose);
   const layer = useBackClose(true, leave);
   useEffect(() => {
     document.documentElement.style.overflow = "hidden";
