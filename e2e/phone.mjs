@@ -70,7 +70,7 @@ const back = async () => {
   for (let i = 0; i < 5; i++) {
     const was = await asked();
     swipe();
-    for (let k = 0; k < 12; k++) {
+    for (let k = 0; k < 20; k++) {
       await sleep(300);
       if (!front() || (await asked()) !== was) return sleep(300);
     }
@@ -240,6 +240,7 @@ for (const lang of ["en", "ar"]) {
     await fresh();
     await dock("/chat"); await at("/chat");
     await type("half a thought");
+    await sleep(1200); // a keyboard that was on its way takes the first back for itself
     await back(); await at("/");
     await dock("/chat"); await at("/chat");
     await until("the words", () => js(`return document.querySelector('.u-compose textarea')?.value === "half a thought"`), 4000);
@@ -250,13 +251,22 @@ for (const lang of ["en", "ar"]) {
     await back(); await at("/");
   });
 }
+await check("back: chat opens at its newest message", async () => {
+  await fresh();
+  await dock("/chat"); await at("/chat"); await sleep(1200);
+  const left = await js(`return Math.round(document.documentElement.scrollHeight-innerHeight-scrollY)+' of '+(document.documentElement.scrollHeight-innerHeight)`);
+  shot("chat-end");
+  expect(parseInt(left) < 120, `${left} left to scroll`);
+});
 await check("back: the keyboard closes first", async () => {
   how = "key";
   await fresh();
   sh("settings put secure show_ime_with_hard_keyboard 1");
   await dock("/chat"); await at("/chat"); await sleep(400);
-  const r = await js(`const b=document.querySelector('.u-compose textarea').getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2,devicePixelRatio]`);
-  sh(`input tap ${Math.round(r[0] * r[2])} ${Math.round(r[1] * r[2])}`);
+  sh("uiautomator dump /sdcard/u.xml");
+  const m = sh("cat /sdcard/u.xml").match(/class="android\.widget\.EditText"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+  expect(m, "no box to write in");
+  sh(`input tap ${(+m[1] + +m[3]) >> 1} ${(+m[2] + +m[4]) >> 1}`);
   const up = () => /mHasSurface=true[\s\S]*isOnScreen=true/.test(sh("dumpsys window InputMethod")) && /mInputShown=true|mIsInputViewShown=true/.test(sh("dumpsys input_method"));
   await until("a keyboard", up, 6000);
   await sleep(1200); shot("keyboard");

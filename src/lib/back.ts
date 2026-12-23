@@ -86,7 +86,8 @@ export function goBack(): boolean {
   const to = whereBack(list.map((e) => (e.url ? new URL(e.url).pathname : "")), at);
   if (typeof to === "number") {
     const r = nav.traverseTo(list[to].key);
-    r.committed.catch(() => home());
+    // Overtaken by a tap on something else: that tap wins.
+    r.committed.catch(() => window.location.pathname === path && home());
     r.finished.catch(() => {});
   } else home();
   return true;
