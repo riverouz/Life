@@ -62,7 +62,7 @@ export function Chat() {
     <div className={`u u-chat ${typing ? "u-kb" : ""}`}>
       <header className={`u-chat-head ${theirRole === "bride" ? "u-sun" : "u-blue"}`}>
         <Bean role={theirRole} face={s.here.typing ? "look" : s.here.on ? "happy" : "calm"} size={64} bust />
-        <div className="u-grow"><h1 className="u-h">{name}</h1><p className="u-quiet" style={{ fontSize: "0.9375rem", fontWeight: 600, minHeight: "1.35em" }}>{status}</p></div>
+        <div className="u-grow"><h1 className="u-h">{name}</h1><p className="u-quiet" style={{ fontSize: "calc(0.9375rem * var(--zb))", fontWeight: 600, minHeight: "1.35em" }}>{status}</p></div>
       </header>
 
       <div className="u-feed" aria-live="polite">
@@ -182,7 +182,7 @@ function Line({ us, p, turn, day, onMenu, onZoom }: { us: Us; p: Post; turn: boo
               {react.map((r) => isFace(r.face) && <span key={r.user_id} className="u-react u-pop"><Bean role={s.members.find((m) => m.user_id === r.user_id)?.role ?? role} face={r.face} size={34} bust /></span>)}
             </span>
           )}
-          {p.waiting && !s.online && <span className="u-quiet" style={{ fontSize: "0.875rem" }}>{w("chat.waiting")}</span>}
+          {p.waiting && !s.online && <span className="u-quiet" style={{ fontSize: "calc(0.875rem * var(--zb))" }}>{w("chat.waiting")}</span>}
         </div>
       )}
     </>

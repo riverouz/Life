@@ -57,7 +57,7 @@ export function Me() {
     <div className="u u-pad u-top" style={{ paddingBottom: "8rem" }}>
       <header style={{ display: "flex", alignItems: "flex-end", gap: 14, marginBlock: "0.5rem 1.125rem" }}>
         <Bean role={myRole} face={day?.mood ? MOODS[day.mood - 1] : left === 0 && list.length ? "laugh" : "calm"} size={78} key={day?.mood ?? 0} className="u-hop" />
-        <h1 className="u-big u-grow" style={{ fontSize: "2.5rem", paddingBottom: 8 }}>{paired ? <button onClick={() => { setDraft(me?.name ?? ""); setPan("name"); }}>{me?.name}</button> : me?.name || w("you")}</h1>
+        <h1 className="u-big u-grow" style={{ fontSize: "calc(2.5rem * var(--zh))", paddingBottom: 8 }}>{paired ? <button onClick={() => { setDraft(me?.name ?? ""); setPan("name"); }}>{me?.name}</button> : me?.name || w("you")}</h1>
       </header>
 
       <div className={myRole === "bride" ? "u-sun" : "u-blue"} style={{ borderRadius: 30, display: "flex", justifyContent: "space-between", padding: "10px 12px", marginBottom: 12 }} role="group" aria-label={w("me.mood")}>
@@ -70,15 +70,15 @@ export function Me() {
         <div className="u-tile u-skybg" style={{ minHeight: 148 }}>
           <span className="u-water" style={{ height: `${Math.min(100, (100 * glasses) / goal)}%` }} aria-hidden />
           <h2 className="u-h2">{w("me.water")}</h2>
-          <p className="u-num" style={{ position: "relative", fontWeight: 800, fontSize: "2.25rem", lineHeight: 1.1 }}>{glasses}<span className="u-quiet" style={{ fontSize: "1.125rem", fontWeight: 600 }}> / {goal}</span></p>
+          <p className="u-num" style={{ position: "relative", fontWeight: 800, fontSize: "calc(2.25rem * var(--zh))", lineHeight: 1.1 }}>{glasses}<span className="u-quiet" style={{ fontSize: "calc(1.125rem * var(--zb))", fontWeight: 600 }}> / {goal}</span></p>
           <div style={{ position: "absolute", bottom: 12, insetInlineEnd: 12, display: "flex", gap: 8 }}>
             {glasses > 0 && <button className="u-round u-paperchip" aria-label="−1" onClick={() => { vibrate("tick"); void addWater(today, -1); }}><Icon name="minus" className="size-5" /></button>}
             <button className="u-round" style={{ background: "var(--u-blue)", color: "#fff" }} aria-label="+1" onClick={() => { vibrate("tap"); void addWater(today, 1); }}><Icon name="plus" className="size-6" /></button>
           </div>
         </div>
-        <button className="u-tile u-mist" onClick={() => setPan("sleep")}><h2 className="u-h2">{w("me.sleep")}</h2><p className="u-num" style={{ fontWeight: 800, fontSize: "2.25rem", lineHeight: 1.1 }}>{day?.sleep ? hoursText(day.sleep) : "+"}</p></button>
-        <button className="u-tile u-mist" onClick={() => setPan("weight")}><h2 className="u-h2">{w("me.weight")}</h2><p className="u-num" style={{ fontWeight: 800, fontSize: "2.25rem", lineHeight: 1.1 }}>{kg ? kg.weightKg.toFixed(1) : "+"}<span className="u-quiet" style={{ fontSize: "1.125rem", fontWeight: 600 }}> {kg ? w("kg") : ""}</span></p></button>
-        <Link href="/journey" className="u-tile u-mist"><h2 className="u-h2">{w("me.steps")}</h2><p className="u-num" style={{ fontWeight: 800, fontSize: "2.25rem", lineHeight: 1.1 }}>{watch?.steps ? Math.round(watch.steps).toLocaleString("en-US") : "·"}</p></Link>
+        <button className="u-tile u-mist" onClick={() => setPan("sleep")}><h2 className="u-h2">{w("me.sleep")}</h2><p className="u-num" style={{ fontWeight: 800, fontSize: "calc(2.25rem * var(--zh))", lineHeight: 1.1 }}>{day?.sleep ? hoursText(day.sleep) : "+"}</p></button>
+        <button className="u-tile u-mist" onClick={() => setPan("weight")}><h2 className="u-h2">{w("me.weight")}</h2><p className="u-num" style={{ fontWeight: 800, fontSize: "calc(2.25rem * var(--zh))", lineHeight: 1.1 }}>{kg ? kg.weightKg.toFixed(1) : "+"}<span className="u-quiet" style={{ fontSize: "calc(1.125rem * var(--zb))", fontWeight: 600 }}> {kg ? w("kg") : ""}</span></p></button>
+        <Link href="/journey" className="u-tile u-mist"><h2 className="u-h2">{w("me.steps")}</h2><p className="u-num" style={{ fontWeight: 800, fontSize: "calc(2.25rem * var(--zh))", lineHeight: 1.1 }}>{watch?.steps ? Math.round(watch.steps).toLocaleString("en-US") : "·"}</p></Link>
       </div>
 
       <section className="u-section">
@@ -99,7 +99,7 @@ export function Me() {
         <section className="u-section">
           <h2 className="u-h2">{w("me.next")}</h2>
           <div className="u-coral" style={{ borderRadius: 30, padding: "1rem 1.125rem" }}>
-            <p style={{ fontWeight: 800, fontSize: "1.25rem" }}>{nextTitle}</p>
+            <p style={{ fontWeight: 800, fontSize: "calc(1.25rem * var(--zh))" }}>{nextTitle}</p>
             <p className="u-quiet" style={{ marginBottom: 14 }}>{formatDay(next.day, { weekday: "long", day: "numeric", month: "long" })}</p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               <button className="u-btn u-btn-sm" onClick={() => { vibrate("done"); void putEntry({ id: CHECK_ID, kind: CHECK_KIND, day: null, data: { ...check, done: [...check.done, next.id] } }); }}>{w("done")}</button>
@@ -128,7 +128,7 @@ export function Me() {
           </form>
         </Pan>
       )}
-      {pan === "phone" && <Pan title={w("me.phone")} onClose={() => setPan(null)}><p className="u-big" dir="ltr" style={{ fontSize: "2.75rem", textAlign: "center", padding: "20px 0" }}>{code ?? "····-····"}</p><p className="u-quiet">{w("me.phoneSub")}</p></Pan>}
+      {pan === "phone" && <Pan title={w("me.phone")} onClose={() => setPan(null)}><p className="u-big" dir="ltr" style={{ fontSize: "calc(2.75rem * var(--zh))", textAlign: "center", padding: "20px 0" }}>{code ?? "····-····"}</p><p className="u-quiet">{w("me.phoneSub")}</p></Pan>}
       {pan === "leave" && <Pan title={w("me.leave")} onClose={() => setPan(null)}><p style={{ marginBottom: 18 }}>{w("me.leaveAsk")}</p><div className="u-stack"><button className="u-btn" style={{ background: "#c93423", color: "#fff" }} onClick={() => void us.tryIt(leave).then(() => setPan(null))}>{w("me.leave")}</button><button className="u-btn u-btn-soft" onClick={() => setPan(null)}>{w("cancel")}</button></div></Pan>}
     </div>
   );
@@ -141,7 +141,7 @@ function SleepPan({ start, close, save, text, us }: { start: number; close: () =
     <Pan title={us.w("me.sleep")} onClose={close}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBlock: 12 }}>
         <button className="u-round u-mist" style={{ width: 64, height: 64 }} aria-label="−" onClick={() => step(-0.25)}><Icon name="minus" className="size-7" /></button>
-        <div style={{ display: "grid", justifyItems: "center" }}><Bean role={us.myRole} face="sleep" size={84} bust /><b className="u-big u-num" style={{ fontSize: "3.5rem" }}>{text(h)}</b></div>
+        <div style={{ display: "grid", justifyItems: "center" }}><Bean role={us.myRole} face="sleep" size={84} bust /><b className="u-big u-num" style={{ fontSize: "calc(3.5rem * var(--zh))" }}>{text(h)}</b></div>
         <button className="u-round u-mist" style={{ width: 64, height: 64 }} aria-label="+" onClick={() => step(0.25)}><Icon name="plus" className="size-7" /></button>
       </div>
       <button className="u-btn" onClick={() => save(h)}>{us.w("save")}</button>

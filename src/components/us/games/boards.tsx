@@ -206,7 +206,7 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play }: BoardProps) {
   const strokes = mine ? (v.sent ? v.strokes : list) : v.sent ? v.strokes : live.round === v.round ? live.list : [];
   return (
     <div className="u-pad u-draw">
-      <p style={{ textAlign: "center", fontWeight: 800, fontSize: "1.375rem", minHeight: "1.4em" }}>
+      <p style={{ textAlign: "center", fontWeight: 800, fontSize: "calc(1.375rem * var(--zh))", minHeight: "1.4em" }}>
         {mine ? (v.sent ? wt("draw.guessing") : w("draw.your", { word: word ?? "" })) : v.sent ? w("draw.guess") : wt("draw.wait")}
       </p>
       <svg ref={box} viewBox="0 0 1000 1000" className="u-canvas" role="img" aria-label={w("game.draw")}
@@ -267,8 +267,8 @@ export function MeldBoard({ us, g, setup, moves }: BoardProps) {
   const rounds = [...Array(v.round + (v.done ? 1 : 0))].map((_, i) => i).reverse();
   const pair = (r: number, big: boolean) => (
     <div key={r} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, opacity: big ? 1 : 0.6 }} className={big ? "u-pop" : ""}>
-      <span className="u-bub u-bub-bride" style={{ textAlign: "center", fontSize: big ? "1.625rem" : "1.125rem", fontWeight: 800, order: theirRole === "bride" ? 0 : 1 }} dir="auto">{word(r, myRole === "bride")}</span>
-      <span className="u-bub u-bub-groom" style={{ textAlign: "center", fontSize: big ? "1.625rem" : "1.125rem", fontWeight: 800 }} dir="auto">{word(r, myRole === "groom")}</span>
+      <span className="u-bub u-bub-bride" style={{ textAlign: "center", fontSize: `calc(${big ? "1.625rem" : "1.125rem"} * var(--zh))`, fontWeight: 800, order: theirRole === "bride" ? 0 : 1 }} dir="auto">{word(r, myRole === "bride")}</span>
+      <span className="u-bub u-bub-groom" style={{ textAlign: "center", fontSize: `calc(${big ? "1.625rem" : "1.125rem"} * var(--zh))`, fontWeight: 800 }} dir="auto">{word(r, myRole === "groom")}</span>
     </div>
   );
   return (
@@ -279,7 +279,7 @@ export function MeldBoard({ us, g, setup, moves }: BoardProps) {
         <p style={{ textAlign: "center", fontWeight: 700, padding: "18px 0" }}><span className={`u-bub u-bub-${myRole}`} style={{ display: "inline-block" }}>{inNow}</span><br /><span className="u-quiet">{w("meld.in")}</span></p>
       ) : (
         <form className="u-stack" style={{ gap: 10 }} onSubmit={(e) => { e.preventDefault(); const t = text.trim(); if (t) void tryIt(async () => { await rpc("seal", { p_game: g.id, p_round: v.round, p_body: t }); setText(""); vibrate("tap"); refresh(["seals", "moves", "games", "posts"], 0); }); }}>
-          <input className="u-field" style={{ background: "var(--u-paper)", textAlign: "center", fontSize: "1.5rem", fontWeight: 800, minHeight: 68, borderRadius: 34 }} maxLength={40} autoComplete="off" value={text} placeholder={w("meld.write")} aria-label={w("meld.write")} onChange={(e) => setText(e.target.value)} />
+          <input className="u-field" style={{ background: "var(--u-paper)", textAlign: "center", fontSize: "calc(1.5rem * var(--zh))", fontWeight: 800, minHeight: 68, borderRadius: 34 }} maxLength={40} autoComplete="off" value={text} placeholder={w("meld.write")} aria-label={w("meld.write")} onChange={(e) => setText(e.target.value)} />
           <button className="u-btn" disabled={!text.trim()}>{w("send")}</button>
         </form>
       ))}
@@ -356,10 +356,10 @@ export function TugBoard({ us, setup, moves, play }: BoardProps) {
       </svg>
       {phase === "run" ? (
         <button className="u-tap" style={{ background: FILL[myRole], color: myRole === "bride" ? "#1b2445" : "#fff" }} onPointerDown={() => { count.current++; setTaps(count.current); if (count.current % 4 === 0) vibrate(6); }}>
-          <span style={{ display: "grid", justifyItems: "center" }}><span className="u-num">{taps}</span><span style={{ fontSize: "1.5rem" }}>{w("tug.tap")} {left}</span></span>
+          <span style={{ display: "grid", justifyItems: "center" }}><span className="u-num">{taps}</span><span style={{ fontSize: "calc(1.5rem * var(--zh))" }}>{w("tug.tap")} {left}</span></span>
         </button>
       ) : phase !== "idle" ? (
-        <div style={{ flex: 1, display: "grid", placeItems: "center" }}><b key={phase} className="u-big u-pop" style={{ fontSize: "9rem" }}>{phase}</b></div>
+        <div style={{ flex: 1, display: "grid", placeItems: "center" }}><b key={phase} className="u-big u-pop" style={{ fontSize: "calc(9rem * var(--zh))" }}>{phase}</b></div>
       ) : !v.over ? (
         <div className="u-pad u-stack" style={{ marginBlock: "auto", textAlign: "center", paddingBottom: 24 }}>
           <h2 className="u-h">{w("tug.round", { n: round + 1 })}</h2>
@@ -367,7 +367,7 @@ export function TugBoard({ us, setup, moves, play }: BoardProps) {
           {mineIn ? <p style={{ fontWeight: 700 }}>{w("tug.in", { n: v.taps[me] ?? 0 })}</p> : (
             <>
               <p className="u-quiet">{here ? w("tug.both") : w("tug.rule")}</p>
-              <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} style={{ minHeight: 84, borderRadius: 42, fontSize: "1.75rem" }} onClick={() => { sendLive("tug-go", { round }); start(); }}>{w("tug.go")}</button>
+              <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} style={{ minHeight: 84, borderRadius: 42, fontSize: "calc(1.75rem * var(--zh))" }} onClick={() => { sendLive("tug-go", { round }); start(); }}>{w("tug.go")}</button>
             </>
           )}
         </div>

@@ -60,13 +60,13 @@ export function Home() {
           </button>
           {q && (
             <button className="u-tile u-coral" onClick={() => show({ k: "question", day: today })}>
-              <h2 className="u-h2" style={{ fontSize: "1.0625rem", display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{questionText(q, lang)}</h2>
+              <h2 className="u-h2" style={{ fontSize: "calc(1.0625rem * var(--zb))", display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{questionText(q, lang)}</h2>
               <small>{qs === "open" ? w("q.open") : qs === "mine" ? w("q.waiting") : qs === "theirs" ? wt("q.theirs") : w("q.short")}</small>
             </button>
           )}
           <Link href={open ? `/play?g=${open.kind}` : "/play"} className="u-tile u-blue" style={{ justifyContent: "space-between" }}>
             <GameArt kind={open?.kind ?? "four"} size={42} />
-            <h2 className="u-h2" style={{ fontSize: "1.125rem" }}>{open ? (turn ? w("play.yours") : wt("play.theirs")) : w("tab.play")}</h2>
+            <h2 className="u-h2" style={{ fontSize: "calc(1.125rem * var(--zb))" }}>{open ? (turn ? w("play.yours") : wt("play.theirs")) : w("tab.play")}</h2>
           </Link>
         </div>
 
