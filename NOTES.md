@@ -92,6 +92,15 @@
 - Plugins reached through `Capacitor.Plugins` return a handle, not a promise, from `addListener` until Capacitor's library loads: use `listen` (`lib/shell.ts`).
 - `e2e/` plays the real shell on an Android emulator in GitHub Actions ("On a phone", runs on a branch when `e2e/` changes). It uses one kept pair of test accounts, because the server allows 12 new phones a day.
 
+## The big moments (Dec 23)
+Styles in `src/app/moments.css` (prefixes: h- hill, t- plates, e- envelopes and the pile, f- game end).
+- The hill: `lib/duo/build.ts` says what stands on the hill by days left (from 100 days: poles, wire, a bulb every second day, chairs, cake, gifts, guests). `us/Wedding.tsx` draws it, `pea/crowd.ts` moves the guests. The guests' canvas sits in its own div, because `canvas[data-on] + svg` hides the drawing after it.
+- Opening from a tap: `lib/grow.ts`. `Alive` remembers the last press, `Over` (in `us/parts.tsx`) opens from its card (`[data-card]`, else the pressed element) with `clip-path`, and the two characters travel from the card to the screen (`[data-pea]`). It follows Life's own switch for the characters, not the phone's setting. A screen opened by anything but a press keeps the CSS way in.
+- Plates: `us/Plates.tsx`, `pea/thieves.ts`. Lids come off once per plate and phone (`lib/duo/lifted.ts`).
+- The question: `us/Question.tsx` (envelopes, the pile of old answers).
+- Game end: `us/games/End.tsx`, `pea/ending.ts`. It shows 1.25 s after the last move; the round button goes back to the board.
+- Shows for the pair extend `Duet`: pass one to `Duo` with `as`, tell it things with `tune` and `cue`.
+
 ## Left for later
 - Prayer-time anchors (skipped on purpose).
 

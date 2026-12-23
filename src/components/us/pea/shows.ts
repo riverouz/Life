@@ -73,7 +73,8 @@ export class Duet implements Show {
 
   // ------------------------------------------------------- what they do together
   protected pair(): [Pea, Pea] { return Math.random() < 0.5 ? [this.L, this.R] : [this.R, this.L]; }
-  protected come(x: number, pace = 150) { const d = x * this.L.size; this.L.go(this.mid - d, pace); this.R.go(this.mid + d, pace); }
+  /** Both walk to the middle. From far apart they hurry, so they're there before the arms go out. */
+  protected come(x: number, pace = 150) { const d = x * this.L.size, quick = (p: Pea, to: number) => p.go(to, Math.max(pace, Math.abs(p.pose.x - to) / 0.42)); quick(this.L, this.mid - d); quick(this.R, this.mid + d); }
   protected part() { this.near = null; for (const p of [this.L, this.R]) { p.base = {}; if (!this.rope) p.go(this.homeOf(p), 150); } }
   private skits: Record<string, () => void> = {
     glance: () => { const [a, b] = this.pair(); this.play([[0, () => a.see(b.top(), 2.2)], [0.45, () => b.see(a.top(), 1.6)], [0.9, () => { a.feel("happy", 1.4, false); b.do("shy"); }], [2.6, () => {}]]); },
