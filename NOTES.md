@@ -77,6 +77,7 @@
 - Log: what is done before it opens is small, and nothing moves under a finger. `lib/logUse.ts` keeps what is used most in reach.
 - Me: `us/me/` (week of dots from `lib/weekGrid.ts`, the weight road, the nights). Plan opens on five areas (`care/PlanHub.tsx`).
 - Games: `games/Table.tsx` seats them across a table, and the half whose turn it is lights up. Draw, same word and tug have stages of their own in `boards.tsx`.
+- `rooms.css` (after `screens.css`): `y-` the games list, `d-` the duel, `r-` the goals road (`lib/duo/road.ts` measures it), `s-` settings, `c-` what the two did inside the chat.
 - Night: indigo surfaces, violet for her, blue for him. No brown or brick; yellow is for things that shine.
 - He uses large text (1.5x) and has animations off: every state must read from a still picture at 384 px.
 
