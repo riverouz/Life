@@ -123,6 +123,9 @@ export function DuoSync() {
       setGo(null);
       // Whatever was open makes room first, so back from here leads home and not through old screens.
       closeAll();
+      closeLog();
+      show(null);
+      openGame(null);
       const land = () => {
         const to = q.get("go");
         if (to === "chat") router.push("/chat");

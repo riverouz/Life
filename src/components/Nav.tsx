@@ -110,9 +110,11 @@ export function Nav() {
   useBefore(() => {
     if (here.current !== path) window.dispatchEvent(new Event("life-moved"));
     here.current = path;
+    const id = setTimeout(() => window.dispatchEvent(new Event("life-save-place")), 700);
     const to = next.current?.[path];
     next.current = null;
     if (to && path !== "/chat") settle(to, settling);
+    return () => clearTimeout(id);
   }, [path]);
   return null;
 }
