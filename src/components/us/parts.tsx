@@ -42,7 +42,7 @@ export function Pan({ onClose, title, children }: { onClose: () => void; title?:
 }
 
 /** A full screen over the tabs, with its own way back. */
-export function Over({ onClose, title, right, tone = "", children }: { onClose: () => void; title: ReactNode; right?: ReactNode; tone?: string; children: ReactNode }) {
+export function Over({ onClose, title, right, head, tone = "", children }: { onClose: () => void; title: ReactNode; right?: ReactNode; head?: ReactNode; tone?: string; children: ReactNode }) {
   const { w } = useUs();
   useBackClose(true, onClose);
   useEffect(() => {
@@ -54,11 +54,13 @@ export function Over({ onClose, title, right, tone = "", children }: { onClose: 
   return (
     <div className={`u u-over ${tone}`} role="dialog" aria-modal="true">
       <div className="u-over-in">
-        <header className="u-head">
-          <button className="u-round" onClick={onClose} aria-label={w("back")}><BackArrow /></button>
-          <h1 className="u-h">{title}</h1>
-          <span>{right}</span>
-        </header>
+        {head ?? (
+          <header className="u-head">
+            <button className="u-round" onClick={onClose} aria-label={w("back")}><BackArrow /></button>
+            <h1 className="u-h">{title}</h1>
+            <span>{right}</span>
+          </header>
+        )}
         {children}
       </div>
     </div>

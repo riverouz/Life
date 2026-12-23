@@ -201,6 +201,8 @@ export interface Photo {
   tag: string;
   blob: Blob;
   at: string;
+  /** A meal that also goes under the lid for the other one: waiting to be sent, or already there. */
+  plate?: "send" | "sent";
 }
 
 export interface Meta {

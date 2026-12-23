@@ -2,10 +2,12 @@ export type Role = "groom" | "bride";
 export type Lang = "en" | "ar";
 export const SHARE_KEYS = ["steps", "sleep", "water", "workout", "mood", "habits", "weight"] as const;
 export type ShareKey = (typeof SHARE_KEYS)[number];
+/** Shared like the numbers, but as a photo under a lid instead of a figure. */
+export type ShareAlso = "food";
 export type DayData = Partial<Record<ShareKey, number | boolean>>;
 
 export type Couple = { id: string; wedding_on: string | null };
-export type Member = { user_id: string; seat: 0 | 1; name: string; role: Role; lang: Lang; share: Partial<Record<ShareKey, true>>; seen_at: string };
+export type Member = { user_id: string; seat: 0 | 1; name: string; role: Role; lang: Lang; share: Partial<Record<ShareKey | ShareAlso, true>>; seen_at: string };
 export type PostKind = "text" | "photo" | "sticker" | "todo" | "workout" | "reveal" | "duel" | "goal" | "game";
 export type Post = {
   id: string;

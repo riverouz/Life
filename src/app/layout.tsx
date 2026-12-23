@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Boot } from "@/components/Boot";
 import { Reminders } from "@/components/Reminders";
 import { Dock } from "@/components/us/Dock";
+import { LogHost } from "@/components/us/log/Log";
 import { Overlays } from "@/components/us/Overlays";
 import { Alive } from "@/components/us/pea/Alive";
 import { DuoSync } from "@/components/us/DuoSync";
@@ -20,6 +21,7 @@ import "./globals.css";
 import "./clean.css";
 import "@fontsource-variable/baloo-bhaijaan-2";
 import "./us.css";
+import "./log.css";
 import "./motion.css";
 
 const FIRST_PAINT_CSS = 'html{background:#ffffff;color:#1b2445}html[data-theme="dark"]{background:#141b36;color:#f2f5ff}';
@@ -82,6 +84,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </main>
         <Safe name="Overlays">
           <Overlays />
+        </Safe>
+        <Safe name="Log">
+          <LogHost />
         </Safe>
         <Safe name="Dock">
           <Dock />
