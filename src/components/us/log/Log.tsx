@@ -296,9 +296,9 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
     <Over
       onClose={closeLog}
       title=""
-      head={
+      head={(leave) => (
         <header className="l-head">
-          <button className="u-round u-mist" onClick={closeLog} aria-label={w("close")}><Icon name="close" className="size-6" /></button>
+          <button className="u-round u-mist" onClick={leave} aria-label={w("close")}><Icon name="close" className="size-6" /></button>
           <div className="l-day">
             <button className="u-round" onClick={() => move(-1)} aria-label={w("log.before")}><Icon name="chevronLeft" className="size-6" /></button>
             <h1 className="u-h">{name}</h1>
@@ -306,7 +306,7 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
           </div>
           {undo ? <button className="u-round l-undo" aria-label={w("log.undo")} onClick={() => { vibrate("tap"); last = null; void runUndo(); }}><Icon name="undo" className="size-6" /></button> : <span />}
         </header>
-      }
+      )}
     >
       {us.s.phase === "paired" && us.me && <AskShare us={us} />}
       <div className="l" aria-busy={!ready}>{body}</div>

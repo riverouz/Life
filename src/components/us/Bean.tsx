@@ -173,7 +173,7 @@ export function Bean({ role, face = "calm", look = 0, size = 96, bust = false, c
   }, [talking]);
   const hands = useTouch(canvas, show, (s, x, y) => (s.pea.hit(x, y) ? (s.pea.press(x, y), s.pea) : null));
   return (
-    <span className={`bean u-live ${bust ? "bean-bust" : ""} ${className}`} style={{ "--w": `${size}px`, ...(touch ? { touchAction: "pan-y" } : null) } as CSSProperties} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true} {...(touch ? hands : null)}>
+    <span data-pea={role} className={`bean u-live ${bust ? "bean-bust" : ""} ${className}`} style={{ "--w": `${size}px`, ...(touch ? { touchAction: "pan-y" } : null) } as CSSProperties} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true} {...(touch ? hands : null)}>
       <canvas ref={canvas} style={over(box, room)} />
       <svg viewBox={box.join(" ")}><BeanShape role={role} face={face} look={look} legs={!bust} /></svg>
     </span>
@@ -239,8 +239,10 @@ export function Duo({ left, right, faces, pull = null, run = false, box, at, qui
   const r = at.rope, k = pull ?? 0, y = at.ground - 58;
   const [lx, rx] = pull === null || !r ? [at.mid - at.apart, at.mid + at.apart] : [at.mid - r.at + k * r.slide, at.mid + r.at + k * r.slide];
   const lean = pull === null || !r ? 0 : -r.lean, k1 = at.size ?? 1;
+  // Where each of them has their feet, as parts of the picture, and the size of one unit (lib/grow.ts).
+  const spot = (x: number) => `${(x - box[0]) / box[2]} ${(at.ground - box[1]) / box[3]} ${k1 / box[2]}`;
   return (
-    <div className={`duo ${className}`} style={style} aria-hidden {...hands}>
+    <div className={`duo ${className}`} style={style} aria-hidden {...{ [`data-${left}`]: spot(lx), [`data-${right}`]: spot(rx) }} {...hands}>
       <canvas ref={canvas} />
       <svg viewBox={box.join(" ")}>
         {pull !== null && r && (

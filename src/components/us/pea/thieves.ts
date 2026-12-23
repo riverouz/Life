@@ -21,8 +21,8 @@ export class Thieves extends Duet {
   private tries = 0;
 
   skit(name?: string): void {
-    if (!this.open) return super.skit(name ?? ["glance", "wait", "wait"][Math.floor(Math.random() * 3)]);
-    if (name || this.tries % 3 === 2) { this.tries++; return super.skit(name ?? (Math.random() < 0.5 ? "five" : "hello")); }
+    if (!this.open) return super.skit(name ?? ["show", "bored", "hello"][Math.floor(Math.random() * 3)]);
+    if (name || this.tries % 3 === 2) { this.tries++; return super.skit(name ?? "hello"); }
     this.steal(this.turn++ % 2 ? this.L : this.R);
   }
   /** One of them goes for a bite. */
@@ -71,15 +71,15 @@ export class Thieves extends Duet {
   }
   get busy() { return super.busy || this.bites.some((b) => b.age < 0.3 || b.age > HEALS - 0.5); }
   draw(g: CanvasRenderingContext2D): void {
-    g.fillStyle = this.paper;
     for (const b of this.bites) {
-      const grow = Math.min(1, b.age * 9, (HEALS - b.age) * 2.4), way = b.up ? -1 : 1;
-      g.beginPath();
-      for (const [dx, dy, r] of [[-21, 3, 13], [-8, 12, 14], [9, 13, 14], [22, 4, 13], [0, 0, 16]]) {
-        const X = b.x + dx * grow, Y = this.ground + way * dy * grow;
-        g.moveTo(X + r * grow, Y); g.arc(X, Y, r * grow, 0, 7);
-      }
-      g.fill();
+      const grow = Math.min(1, b.age * 9, (HEALS - b.age) * 2.4) * 1.05, way = b.up ? -1 : 1, Y = this.ground;
+      // Teeth along a round mouthful, only on the photo it was taken from.
+      g.save();
+      g.beginPath(); g.rect(b.x - 60, b.up ? Y - 60 : Y - 2, 120, 62); g.clip();
+      g.fillStyle = this.paper;
+      g.beginPath(); g.ellipse(b.x, Y, 31 * grow, 27 * grow, 0, 0, 7); g.fill();
+      for (let i = 0; i <= 5; i++) { const a = (i / 5) * Math.PI; g.beginPath(); g.arc(b.x + Math.cos(a) * 31 * grow, Y + way * Math.sin(a) * 27 * grow, 7.6 * grow, 0, 7); g.fill(); }
+      g.restore();
     }
     super.draw(g);
   }

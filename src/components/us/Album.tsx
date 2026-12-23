@@ -17,6 +17,7 @@ import { DayPage, Heart, Lines, PicsAsk, PicsRow, worthABook } from "./Day";
 import { DayFlower, Meadow } from "./Garden";
 import { Strokes } from "./games/boards";
 import { Count, Over, Photo } from "./parts";
+import { OldPlates } from "./Plates";
 import type { Us } from "./useUs";
 
 /** Everything the two have opened so far, newest day first. */
@@ -181,7 +182,7 @@ function Said({ us, a, big }: { us: Us; a: Answer; big?: boolean }) {
 
 /** One thing from the album over the whole screen. */
 export function Closer({ us, look, close }: { us: Us; look: Look; close: () => void }) {
-  const { w, theirRole, myRole } = us;
+  const { w } = us;
   if (look.k === "draw") {
     const by = roleOf(us, look.it.by);
     return (
@@ -195,16 +196,7 @@ export function Closer({ us, look, close }: { us: Us; look: Look; close: () => v
   }
   if (look.k === "pic") return <Pic us={us} p={look.it} close={close} />;
   const two = theirsFirst(us, look.it.parts);
-  return (
-    <Over title={w(`slot.${look.it.slot}`)} tone={theirRole === "bride" ? "u-sun" : "u-blue"} onClose={close}>
-      {([theirRole, myRole] as const).map((role, i) => (
-        <div key={role} className={`u-half ${role === "bride" ? "u-sun" : "u-blue"}`}>
-          <div className="u-peek"><Bean role={role} face={i ? "love" : "laugh"} size={84} bust touch /><div className="u-frame"><Photo path={two[i]?.photo} alt={i ? w("you") : us.name} /></div></div>
-          {two[i]?.body && <b className="a-dish">{two[i].body}</b>}
-        </div>
-      ))}
-    </Over>
-  );
+  return <OldPlates us={us} title={w(look.it.slot === "snack" ? "log.snack" : `slot.${look.it.slot}`)} theirs={two[0]} mine={two[1]} close={close} />;
 }
 
 /** A chat photo, with its way out of the album. It stays here until closed, so one more tap puts it back. */

@@ -26,7 +26,7 @@ export function PlateLead({ us, slot, r }: { us: Us; slot: MealSlot; r?: Reveal 
   const [theirs, mine] = [partOf(s.parts, r, us.them?.user_id), partOf(s.parts, r, s.me)];
   const theirIn = st === "theirs" || st === "open";
   return (
-    <section className="n-lead n-plates" aria-label={w(`slot.${slot}`)}>
+    <section data-card className="n-lead n-plates" aria-label={w(`slot.${slot}`)}>
       <button className={`n-half ${toneOf(theirRole)}`} onClick={go}>
         {st === "open" ? <Photo path={theirs?.photo} className="n-photo" /> : (
           <span className="n-dish">

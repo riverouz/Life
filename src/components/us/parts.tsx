@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { usePhoto } from "@/lib/duo/useDuo";
+import { grow, type Grown } from "@/lib/grow";
 import { Icon } from "../Icon";
 import { useBackClose, Within } from "../ui";
 import { useUs } from "./useUs";
@@ -43,9 +44,20 @@ export function Pan({ onClose, title, children }: { onClose: () => void; title?:
 }
 
 /** A full screen over the tabs, with its own way back. */
-export function Over({ onClose, title, right, head, tone = "", children }: { onClose: () => void; title: ReactNode; right?: ReactNode; head?: ReactNode; tone?: string; children: ReactNode }) {
+export function Over({ onClose, title, right, head, tone = "", children }: { onClose: () => void; title: ReactNode; right?: ReactNode;
+  /** A header of its own gets the way out to put on its button. */
+  head?: ReactNode | ((leave: () => void) => ReactNode); tone?: string; children: ReactNode }) {
   const { w } = useUs();
-  const layer = useBackClose(true, onClose);
+  const box = useRef<HTMLDivElement>(null);
+  const grown = useRef<Grown | null>(null);
+  // Out of the card that was tapped, and back into it.
+  useLayoutEffect(() => {
+    if (!box.current) return;
+    const g = (grown.current = grow(box.current));
+    return () => g?.drop();
+  }, []);
+  const leave = () => (grown.current ? grown.current.close(onClose) : onClose());
+  const layer = useBackClose(true, leave);
   useEffect(() => {
     document.documentElement.style.overflow = "hidden";
     return () => {
@@ -53,11 +65,11 @@ export function Over({ onClose, title, right, head, tone = "", children }: { onC
     };
   }, []);
   return (
-    <div className={`u u-over ${tone}`} role="dialog" aria-modal="true">
+    <div ref={box} className={`u u-over ${tone}`} role="dialog" aria-modal="true">
       <div className="u-over-in">
-        {head ?? (
+        {(typeof head === "function" ? head(leave) : head) ?? (
           <header className="u-head">
-            <button className="u-round" onClick={onClose} aria-label={w("back")}><BackArrow /></button>
+            <button className="u-round" onClick={leave} aria-label={w("back")}><BackArrow /></button>
             <h1 className="u-h">{title}</h1>
             <span>{right}</span>
           </header>

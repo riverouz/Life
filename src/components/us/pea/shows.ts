@@ -71,14 +71,14 @@ export class Duet implements Show {
 
   // ------------------------------------------------------- what they do together
   protected pair(): [Pea, Pea] { return Math.random() < 0.5 ? [this.L, this.R] : [this.R, this.L]; }
-  protected come(x: number, pace = 150) { this.L.go(this.mid - x, pace); this.R.go(this.mid + x, pace); }
+  protected come(x: number, pace = 150) { const d = x === this.apart ? x : x * this.L.size; this.L.go(this.mid - d, pace); this.R.go(this.mid + d, pace); }
   protected part() { this.near = null; for (const p of [this.L, this.R]) p.base = {}; if (!this.rope) this.come(this.apart); }
   private skits: Record<string, () => void> = {
     glance: () => { const [a, b] = this.pair(); this.play([[0, () => a.see(b.top(), 2.2)], [0.45, () => b.see(a.top(), 1.6)], [0.9, () => { a.feel("happy", 1.4, false); b.do("shy"); }], [2.6, () => {}]]); },
     hands: () => this.play([[0, () => { this.come(52); }], [0.3, () => { this.near = "hands"; }], [0.7, () => { this.L.feel("happy", 1.6, false); this.R.feel("happy", 1.6, false); }], [3, () => this.part()], [3.4, () => {}]]),
-    five: () => { const { L, R } = this; this.play([[0, () => { L.see(R.top(), 1); R.see(L.top(), 1); this.near = "close"; this.come(54); for (const p of [L, R]) p.base = { bout: 1, bx: 26, by: -104 }; }], [0.55, () => { for (const p of [L, R]) p.base = { bout: 1, bx: 56, by: -118 }; }], [0.7, () => { clapLines(this.air, [this.mid, this.ground - 120]); L.bump(-0.7); R.bump(-0.7); L.feel("laugh", 1.2, false); R.feel("laugh", 1.2, false); }], [0.95, () => this.part()], [1.7, () => {}]]); },
-    hug: () => { const { L, R } = this; this.play([[0, () => { L.see(R.top(), 0.8); R.see(L.top(), 0.8); this.near = "close"; this.come(46, 110); }], [0.5, () => { this.near = "hug"; L.base = R.base = { roll: 0.12, fx: 3 }; }], [0.75, () => { L.feel("happy", 1.8, false); R.feel("happy", 1.8, false); hearts(this.air, [this.mid, this.ground - 142], 4); L.bump(0.4); R.bump(0.4); }], [1.4, () => hearts(this.air, [this.mid, this.ground - 142], 3)], [2.3, () => this.part()], [2.9, () => {}]]); },
-    kiss: () => { const [a, b] = this.pair(); this.play([[0, () => { a.see(b.top(), 0.7); this.near = "close"; this.come(52); }], [0.45, () => { a.feel("kiss", 1, false); a.base = { roll: 0.3, fx: 7 }; }], [0.85, () => { hearts(this.air, [this.mid, this.ground - 104], 5); b.bump(-0.6); b.feel("shock", 0.5, false); }], [1.35, () => { this.part(); b.feel("love", 1.8, false); }], [2.4, () => a.feel("happy", 0.9, false)], [3.1, () => {}]]); },
+    five: () => { const { L, R } = this; this.play([[0, () => { L.see(R.top(), 1); R.see(L.top(), 1); this.near = "close"; this.come(54); for (const p of [L, R]) p.base = { bout: 1, bx: 26, by: -104 }; }], [0.55, () => { for (const p of [L, R]) p.base = { bout: 1, bx: 56, by: -118 }; }], [0.7, () => { clapLines(this.air, [this.mid, this.ground - 120 * L.size]); L.bump(-0.7); R.bump(-0.7); L.feel("laugh", 1.2, false); R.feel("laugh", 1.2, false); }], [0.95, () => this.part()], [1.7, () => {}]]); },
+    hug: () => { const { L, R } = this; this.play([[0, () => { L.see(R.top(), 0.8); R.see(L.top(), 0.8); this.near = "close"; this.come(46, 110); }], [0.5, () => { this.near = "hug"; L.base = R.base = { roll: 0.12, fx: 3 }; }], [0.75, () => { L.feel("happy", 1.8, false); R.feel("happy", 1.8, false); hearts(this.air, [this.mid, this.ground - 142 * L.size], 4); L.bump(0.4); R.bump(0.4); }], [1.4, () => hearts(this.air, [this.mid, this.ground - 142 * L.size], 3)], [2.3, () => this.part()], [2.9, () => {}]]); },
+    kiss: () => { const [a, b] = this.pair(); this.play([[0, () => { a.see(b.top(), 0.7); this.near = "close"; this.come(52); }], [0.45, () => { a.feel("kiss", 1, false); a.base = { roll: 0.3, fx: 7 }; }], [0.85, () => { hearts(this.air, [this.mid, this.ground - 104 * a.size], 5); b.bump(-0.6); b.feel("shock", 0.5, false); }], [1.35, () => { this.part(); b.feel("love", 1.8, false); }], [2.4, () => a.feel("happy", 0.9, false)], [3.1, () => {}]]); },
     dance: () => this.play([[0, () => { for (const p of [this.L, this.R]) { p.do("dance"); p.feel("happy", 3.1, false); } }], [3.4, () => {}]]),
     show: () => { const [a, b] = this.pair(); this.play([[0, () => a.feel("strong", 2.2)], [0.5, () => b.see(a.top(), 1.4)], [1.1, () => b.feel("laugh", 1.5)], [2.8, () => {}]]); },
     whisper: () => { const [a, b] = this.pair(); this.play([[0, () => { this.near = "close"; this.come(52); a.see(b.top(), 1.4); }], [0.4, () => { a.base = { roll: 0.2, fx: 6 }; a.talk(0.9); }], [1.35, () => { this.part(); b.feel("laugh", 1.4); }], [1.6, () => a.feel("laugh", 1.1, false)], [3, () => {}]]); },
@@ -146,7 +146,7 @@ export class Duet implements Show {
       }
     }
     L.step(dt); R.step(dt);
-    if (!this.rope) { const gap = R.pose.x - L.pose.x; if (gap < 88) { L.pose.x -= (88 - gap) / 2; R.pose.x += (88 - gap) / 2; } }
+    if (!this.rope) { const gap = R.pose.x - L.pose.x, least = 88 * L.size; if (gap < least) { L.pose.x -= (least - gap) / 2; R.pose.x += (least - gap) / 2; } }
     drift(this.air, dt);
   }
 
@@ -176,7 +176,7 @@ export class Duet implements Show {
     drawPea(g, L); drawPea(g, R);
     if (this.near === "hug") for (const p of [L, R]) {
       const o = this.other(p), a = p.spot(26, -56), b = o.spot(8, p === L ? -46 : -60);
-      g.lineCap = "round"; g.lineWidth = 12; g.strokeStyle = SKIN[p.role][1];
+      g.lineCap = "round"; g.lineWidth = 12 * p.size; g.strokeStyle = SKIN[p.role][1];
       g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo((a[0] + b[0]) / 2, Math.max(a[1], b[1]) + 7, b[0], b[1]); g.stroke();
     }
     drawBits(g, this.air);

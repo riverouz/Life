@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { watchPresses } from "@/lib/grow";
 import { watchMoments } from "./moments";
 import { warm } from "./stage";
 
@@ -7,6 +8,7 @@ import { warm } from "./stage";
 export function Alive() {
   useEffect(() => {
     watchMoments();
+    watchPresses();
     const id = setTimeout(warm, 60);
     return () => clearTimeout(id);
   }, []);

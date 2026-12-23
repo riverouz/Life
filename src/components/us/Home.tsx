@@ -10,6 +10,7 @@ import { questionFor } from "@/lib/duo/questions";
 import { amount, duelScore, goalSum, revealState, slotAt } from "@/lib/duo/rules";
 import type { Post } from "@/lib/duo/types";
 import { clockOf, readMeta } from "@/lib/duo/voice";
+import { growFrom } from "@/lib/grow";
 import { useAskOnce, usePush } from "@/lib/duo/usePush";
 import { useDayCheckin, useSettings } from "@/lib/hooks";
 import { toast } from "@/lib/toast";
@@ -144,7 +145,9 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
     const svg = e.currentTarget.querySelector("svg");
     if (!svg || (e.target as Element).closest("a") || e.timeStamp - poked.current < 600) return;
     const f = flowerAt(gardenOf(unpack(garden.days), wedding), ...gridPoint(svg, e.clientX, e.clientY));
-    if (f) show({ k: "day", day: f.day });
+    if (!f) return;
+    growFrom(e.clientX, e.clientY);
+    show({ k: "day", day: f.day });
   };
 
   return (
