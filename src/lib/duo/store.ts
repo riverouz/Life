@@ -1,7 +1,7 @@
 import Dexie, { type Table } from "dexie";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { clearDrafts } from "../drafts";
-import { DuoError, duoClient, phoneAccount, rpc } from "./client";
+import { DuoError, duoClient, phoneAccount, rpc, signedInBefore } from "./client";
 import { EMPTY, type Lang, type Member, type Post, type PostKind, type Role, type Tables } from "./types";
 
 /**
@@ -117,6 +117,9 @@ async function pull(): Promise<void> {
     keys.forEach((k) => wanted.delete(k));
     if (!keys.length) return;
     try {
+      const { data } = await (await duoClient()).auth.getSession();
+      if (!data.session) throw new DuoError("offline");
+      if (state.me !== data.session.user.id) set({ me: data.session.user.id });
       const parts = await Promise.all(keys.map(read));
       const next = Object.assign({}, ...parts) as Partial<Tables>;
       const members = next.members ?? state.members;
@@ -222,10 +225,10 @@ export function startDuo(): void {
   void (async () => {
     const saved = await disk().kv.get("state").catch(() => undefined);
     if (saved && state.phase === "loading") set({ ...(saved.value as Partial<State>), online: state.online });
-    const sb = await duoClient();
-    const { data } = await sb.auth.getSession();
-    if (!data.session) return set({ ...EMPTY, me: null, phase: "none" });
-    set({ me: data.session.user.id });
+    const session = await duoClient().then((sb) => sb.auth.getSession()).then((r) => r.data.session).catch(() => null);
+    if (session) set({ me: session.user.id });
+    // Without a signal an old sign-in can't be renewed. That isn't being signed out: what's on the phone stays.
+    else if (!signedInBefore()) return set({ ...EMPTY, me: null, phase: "none" });
     await wake();
   })();
   const back = () => document.visibilityState === "visible" && state.me && void wake();
@@ -237,7 +240,7 @@ export function startDuo(): void {
 async function wake(): Promise<void> {
   ALL.forEach((k) => wanted.add(k));
   await pull();
-  await listen();
+  if (state.online) await listen().catch(() => {});
   if (state.online && state.couple) void rpc("seen").catch(() => {});
   void flush();
 }

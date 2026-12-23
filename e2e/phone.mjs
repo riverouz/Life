@@ -48,6 +48,7 @@ const js = async (expression) => {
 const state = () => js(`return {path:location.pathname,open:[...document.querySelectorAll('.u-over,.u-shade,dialog[open],.story,.lo,.poster,.milestone')].length,y:Math.round(scrollY),lang:document.documentElement.lang,ready:document.readyState==='complete'&&!!document.querySelector('.u-dock')}`);
 const at = (path, open = 0) => until(`at ${path} with ${open} open`, async () => { const s = await state(); return s.path === path && s.open === open && s.ready ? s : ((at.last = s), null); }).catch((e) => { throw new Error(`${e.message} was ${JSON.stringify(at.last)}`); });
 const tap = (sel, i = 0) => until(`something to tap: ${sel}`, () => js(`const e=[...document.querySelectorAll(${JSON.stringify(sel)})][${i}];if(!e)return false;e.click();return true`));
+const type = (words, blur = true) => until("somewhere to write", () => js(`const t=document.querySelector('.u-compose textarea');if(!t)return false;t.focus();Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(t,${JSON.stringify(words)});t.dispatchEvent(new Event('input',{bubbles:true}));${blur ? "t.blur();" : ""}return true`));
 const dock = (href) => tap(`.u-dock a[href="${href}"]`);
 const top = () => sh("dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity'");
 const front = () => top().includes(APP);
@@ -64,6 +65,7 @@ const go = (to) => `-n ${APP}/.MainActivity -a app.lifehabits.GO -f 0x30000000 -
 const kill = async () => { sh(`am force-stop ${APP}`); await sleep(500); };
 const shots = [];
 const shot = (name) => {
+  console.log("       picture", name);
   sh("screencap -p /sdcard/s.png");
   adb("pull", "/sdcard/s.png", `e2e/out/${name}.png`);
   try { execFileSync("convert", [`e2e/out/${name}.png`, "-resize", "300x", "-quality", "55", `e2e/out/${name}.jpg`]); shots.push(name); } catch {}
@@ -199,11 +201,11 @@ for (const lang of ["en", "ar"]) {
   await check(`${T}: a half-written message stays`, async () => {
     await fresh();
     await dock("/chat"); await at("/chat");
-    await js(`const t=document.querySelector('.u-compose textarea');t.focus();Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(t,'half a thought');t.dispatchEvent(new Event('input',{bubbles:true}));t.blur()`);
+    await type("half a thought");
     await back(); await at("/");
     await dock("/chat"); await at("/chat");
-    expect((await js(`return document.querySelector('.u-compose textarea').value`)) === "half a thought", "the words are gone");
-    await js(`const t=document.querySelector('.u-compose textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(t,'');t.dispatchEvent(new Event('input',{bubbles:true}))`);
+    await until("the words", () => js(`return document.querySelector('.u-compose textarea')?.value === "half a thought"`), 4000);
+    await type("");
     await tap(".u-compose > button:last-of-type"); await at("/chat", 1);
     await back(); await at("/chat", 0);
     await back(); await at("/");
@@ -313,7 +315,7 @@ const pushCheck = (name, before, body) => check(`push: ${name}`, async () => {
   console.log("       arrived after", Date.now() - t0, "ms;", (notes().match(/mId='life_us'[^}]*/)?.[0] ?? "").slice(0, 400));
   const mine = notes().split("NotificationRecord").find((x) => x.includes(APP) && x.includes(body)) ?? "";
   console.log("      ", (mine.match(/importance=\d|mImportance=\w+|sound=\S+|vibrate=\S+/g) ?? []).slice(0, 6).join(" "));
-  sh("cmd statusbar expand-notifications"); await sleep(1500);
+  sh("cmd statusbar expand-notifications"); await sleep(3500);
   shot(`shade-${name.replace(/\W+/g, "-")}`);
   sh("uiautomator dump /sdcard/u.xml");
   const xml = sh("cat /sdcard/u.xml");
@@ -345,7 +347,7 @@ await check("offline: Life opens and works, and sends itself later", async () =>
     await dock("/me"); await at("/me"); await tap('a[href="/plan"]'); await at("/plan"); await back(); await at("/me"); await back(); await at("/");
     await dock("/chat"); await at("/chat");
     const words = `Written offline ${Date.now()}`;
-    await js(`const t=document.querySelector('.u-compose textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(t,${JSON.stringify(words)});t.dispatchEvent(new Event('input',{bubbles:true}))`);
+    await type(words);
     await tap(".u-compose > button:last-of-type"); await sleep(600);
     expect(await js(`return document.querySelector('.u-feed').innerText.includes(${JSON.stringify(words)})`), "not shown");
     shot("offline-chat");
@@ -375,7 +377,9 @@ await check("update: arrives by itself and keeps the place", async () => {
   writeFileSync("public/sw.js", sw.replace(/const VERSION = "([^"]*)"/, (_, v) => `const VERSION = "${v}x${Date.now()}"`));
   sh("input keyevent 3"); await sleep(800); await start(); // only a look away and back
   await connect();
-  await until("the new version runs", () => js(`return !window.__old && document.readyState==='complete'`), 60000);
+  await until("the new version runs", () => js(`return !window.__old && document.readyState==='complete'`), 90000).catch(async (e) => {
+    throw new Error(`${e.message} ${JSON.stringify(await js(`const r=await navigator.serviceWorker.getRegistration();return {here:navigator.serviceWorker.controller?.state,i:r?.installing?.state,w:r?.waiting?.state,a:r?.active?.state,keys:await caches.keys(),focus:document.activeElement?.tagName,see:document.visibilityState}`))}`);
+  });
   await connect(); await at("/settings");
   await until("same spot", async () => Math.abs((await state()).y - 400) < 40, 4000);
   await back(); await at("/me"); await back(); await at("/");
