@@ -6,7 +6,7 @@ import { readPair, signIn } from "./pair.mjs";
 const APP = "app.lifehabits";
 const only = (process.env.ONLY ?? "").split(",").filter(Boolean);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const adb = (...a) => execFileSync("adb", a, { encoding: "utf8", maxBuffer: 64e6, stdio: ["ignore", "pipe", "pipe"] });
+const adb = (...a) => execFileSync("adb", a, { timeout: 25000, encoding: "utf8", maxBuffer: 64e6, stdio: ["ignore", "pipe", "pipe"] });
 const sh = (c) => { try { return adb("shell", c); } catch (e) { return String(e.stdout ?? "") + String(e.stderr ?? ""); } };
 const until = async (what, f, ms = 15000) => {
   const t0 = Date.now();
