@@ -69,9 +69,7 @@ export function Bean({ role, face = "calm", look = 0, size = 96, bust = false, c
   useEffect(() => {
     const p = show.current?.pea;
     if (!p) return;
-    p.look = (look / 3) * 0.8 * (rtl() ? -1 : 1);
-    p.near = p.look > 0 ? -1 : 1;
-    p.toward = p.look < 0 ? -1 : 1;
+    p.turn((look / 3) * 0.8 * (rtl() ? -1 : 1));
     p.setFace(face);
     redraw(canvas.current);
   }, [face, look, role, bust, flat]);
@@ -97,15 +95,14 @@ export function Bean({ role, face = "calm", look = 0, size = 96, bust = false, c
   );
 }
 
-export type DuoHandle = RefObject<Duet | null>;
 /** Both of them in one place. `left` is the one on the left of the screen, whatever the language. */
-export function Duo({ left, right, pull = null, run = false, box, home, ropeAt, quiet = false, close = false, asleep = [false, false], faces, moments = true, onTouch, handle, className = "" }: {
+export function Duo({ left, right, pull = null, run = false, box, home, ropeAt, quiet = false, close = false, asleep = [false, false], faces, moments = true, onTouch, className = "" }: {
   left: Role; right: Role;
   /** The rope between them: -1 all the way left, 1 all the way right, null for no rope. */
   pull?: number | null; run?: boolean;
   box: Show["box"]; home?: number; ropeAt?: number;
   quiet?: boolean; close?: boolean; asleep?: [boolean, boolean]; faces?: [Face, Face];
-  moments?: boolean; onTouch?: (role: Role, kind: "poke" | "tickle" | "dizzy" | "pet") => void; handle?: DuoHandle; className?: string;
+  moments?: boolean; onTouch?: (role: Role, kind: "poke" | "tickle" | "dizzy" | "pet") => void; className?: string;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const show = useRef<Duet | null>(null);
@@ -115,10 +112,9 @@ export function Duo({ left, right, pull = null, run = false, box, home, ropeAt, 
     if (flat || !canvas.current) return;
     const d = new Duet(left, right, { cx, cy, w, h }, home, ropeAt);
     show.current = d;
-    if (handle) handle.current = d;
     const off = mount(canvas.current, d), un = moments ? onMoment((m, who) => d.moment(m, who)) : undefined;
-    return () => { off(); un?.(); if (handle) handle.current = null; };
-  }, [left, right, flat, cx, cy, w, h, home, ropeAt, moments, handle]);
+    return () => { off(); un?.(); };
+  }, [left, right, flat, cx, cy, w, h, home, ropeAt, moments]);
   const [sl, sr] = asleep, [fl, fr] = faces ?? [undefined, undefined];
   useEffect(() => {
     const d = show.current;
@@ -128,7 +124,7 @@ export function Duo({ left, right, pull = null, run = false, box, home, ropeAt, 
     d.L.setFace(fl ?? (sl ? "sleep" : pull === null ? "calm" : d.L.face));
     d.R.setFace(fr ?? (sr ? "sleep" : pull === null ? "calm" : d.R.face));
     redraw(canvas.current);
-  }, [pull, run, quiet, close, sl, sr, fl, fr, left, right, flat, cx, cy, w, h, home, ropeAt, moments, handle]);
+  }, [pull, run, quiet, close, sl, sr, fl, fr, left, right, flat, cx, cy, w, h, home, ropeAt, moments]);
   const kind = useRef<"poke" | "tickle" | "dizzy">("poke");
   const hands = useTouch(canvas, show, (d, x, y) => {
     const got = d.touch(x, y);
@@ -145,7 +141,7 @@ export function Duo({ left, right, pull = null, run = false, box, home, ropeAt, 
 }
 
 /** The covered dish with whoever is guarding it, or hiding under it. */
-export function DishArt({ role, sitter, state, className = "", touch = true, tall = 270 }: { role: Role; sitter: Role; state: DishState; className?: string; touch?: boolean; tall?: number }) {
+export function DishArt({ role, sitter, state, className = "", touch = true, tall = 270, air = 40 }: { role: Role; sitter: Role; state: DishState; className?: string; touch?: boolean; tall?: number; air?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const show = useRef<Dish | null>(null);
   const first = useRef(state);
@@ -153,14 +149,14 @@ export function DishArt({ role, sitter, state, className = "", touch = true, tal
   useEffect(() => { first.current = state; show.current?.set(state); redraw(canvas.current); }, [state]);
   useEffect(() => {
     if (flat || !canvas.current) return;
-    const d = new Dish(role, sitter, first.current, { cx: 0, cy: tall / 2 - 18, w: 260, h: tall }, touch);
+    const d = new Dish(role, sitter, first.current, { cx: 0, cy: (tall + air) / 2 - 18, w: 340, h: tall + air }, touch);
     show.current = d;
     return mount(canvas.current, d);
-  }, [role, sitter, flat, tall, touch]);
+  }, [role, sitter, flat, tall, touch, air]);
   const hands = useTouch(canvas, show, (d, x, y) => { if (d.hit(x, y)) d.touch(x, y); return d.pea.touched ? d.pea : null; });
   return (
     <div className={`dish ${className}`} aria-hidden style={{ aspectRatio: `260 / ${tall}`, touchAction: "pan-y" }} {...(touch ? hands : null)}>
-      {flat ? <FlatDish role={role} sitter={sitter} state={state} /> : <canvas ref={canvas} />}
+      {flat ? <FlatDish role={role} sitter={sitter} state={state} /> : <canvas ref={canvas} style={{ inset: "auto", bottom: 0, left: `${(-40 / 260) * 100}%`, width: `${(340 / 260) * 100}%`, height: `${(100 * (tall + air)) / tall}%` }} />}
     </div>
   );
 }

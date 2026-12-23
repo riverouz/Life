@@ -161,7 +161,7 @@ export function drawPea(g: Painter, view: View, a: Actor) {
   paint(g, c.brow, c.brow.map((x) => x * 0.8) as RGB, 0.05, n, al);
   for (const s of [-1, 1]) {
     const y = 105.5 + p.browY + (s < 0 ? p.browL : p.browR), x = s * 16.5;
-    at(g, [x, y, skinZ(16, Math.min(y, 122)) + 0.6], [5.9, 2.3, 2.4], [0.3, s * 0.42, s * p.browA + s * -0.1]);
+    at(g, [x, y, skinZ(16, Math.min(y, 122)) + 0.6], [5.9, 2.3, 2.4], [0.3, s * 0.42, s * -p.browA + s * -0.1]);
     g.draw("ball");
   }
   if (p.shades > 0.02) {
@@ -180,7 +180,7 @@ export function drawPea(g: Painter, view: View, a: Actor) {
     at(g, [s * EYE_AT[0], EYE_AT[1], skinZ(16.5, 88) - 2.6], [9.9 * p.eye, 12 * p.eye, 7.4], [-0.14, s * 0.36, 0]);
     g.set("u_e1", L ? p.upL : p.upR, L ? p.loL : p.loR, L ? p.arcL : p.arcR, p.slant);
     g.set("u_e2", p.gx - s * 0.1, p.gy, p.pupil, p.heart);
-    g.set("u_side", -s);
+    g.set("u_side", s);
     g.draw("ball");
   }
 

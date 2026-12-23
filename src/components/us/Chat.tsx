@@ -14,6 +14,7 @@ import { gameView } from "./games/view";
 import { markRead } from "./news";
 import { Over, Pan, Photo, PickPhoto } from "./parts";
 import { goalText } from "./goals";
+import { lookAt } from "./pea/stage";
 import { useUs, type Us } from "./useUs";
 
 const localDay = (iso: string) => toDay(new Date(Date.parse(iso) - new Date(iso).getTimezoneOffset() * 60_000));
@@ -48,6 +49,11 @@ export function Chat() {
     if (last && document.visibilityState === "visible") markRead(last.created_at);
   }, [last?.id, last?.created_at, last?.author, s.me, last, s.here.typing]);
 
+  // The one at the top answers what comes in while the chat is open.
+  const [opened] = useState(() => Date.now());
+  const heard = last && Date.parse(last.created_at) > opened - 1500 ? last.id : undefined;
+  const heardFrom = last?.author;
+
   const send = () => {
     const body = text.trim();
     if (!body) return;
@@ -61,14 +67,14 @@ export function Chat() {
   return (
     <div className={`u u-chat ${typing ? "u-kb" : ""}`}>
       <header className={`u-chat-head ${theirRole === "bride" ? "u-sun" : "u-blue"}`}>
-        <Bean role={theirRole} face={s.here.typing ? "look" : s.here.on ? "happy" : "calm"} size={64} bust />
+        <Bean role={theirRole} face={s.here.on ? "calm" : "calm"} look={1} size={72} bust touch talking={s.here.typing} act={heard ? { key: heard, do: heardFrom === s.me ? "nod" : ["hop", "wave"] } : undefined} />
         <div className="u-grow"><h1 className="u-h">{name}</h1><p className="u-quiet" style={{ fontSize: "calc(0.9375rem * var(--zb))", fontWeight: 600, minHeight: "1.35em" }}>{status}</p></div>
       </header>
 
       <div className="u-feed" aria-live="polite">
         {s.posts.length >= 80 && more && <button className="u-btn u-btn-soft u-btn-sm" style={{ alignSelf: "center" }} onClick={() => void loadOlder().then(setMore)}>{w("chat.older")}</button>}
         {!s.posts.length && (
-          <div style={{ margin: "auto", display: "grid", justifyItems: "center", gap: 14, paddingBlock: 48 }}><Bean role={theirRole} face="look" size={132} /><p className="u-h2">{w("chat.empty")}</p></div>
+          <div style={{ margin: "auto", display: "grid", justifyItems: "center", gap: 14, paddingBlock: 48 }}><Bean role={theirRole} face="look" size={132} touch act={{ key: 1, do: "wave" }} /><p className="u-h2">{w("chat.empty")}</p></div>
         )}
         {s.posts.map((p, i) => {
           const before = s.posts[i - 1];
@@ -79,7 +85,7 @@ export function Chat() {
               day={newDay ? (day === today ? w("me.today") : formatDay(day, { weekday: "long", day: "numeric", month: "long" })) : null} />
           );
         })}
-        {s.here.typing && <div className="u-msg u-turn u-pop"><Bean role={theirRole} face="look" size={48} bust /></div>}
+        {s.here.typing && <div className="u-msg u-turn u-pop u-typing"><Bean role={theirRole} size={52} bust talking /><span className={`u-bub u-bub-${theirRole}`}><i /><i /><i /></span></div>}
         <div ref={end} style={{ scrollMarginBottom: 220 }} />
       </div>
 
@@ -149,6 +155,10 @@ function Line({ us, p, turn, day, onMenu, onZoom }: { us: Us; p: Post; turn: boo
   const role = s.members.find((m) => m.user_id === p.author)?.role ?? us.theirRole;
   const react = s.reacts.filter((r) => r.post_id === p.id);
   const quoted = p.reply_to ? s.posts.find((x) => x.id === p.reply_to) : undefined;
+  // Only what arrives while you watch makes an entrance; what was already there just stands there.
+  const [born] = useState(() => Date.now() - Date.parse(p.created_at) < 5000);
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (born) lookAt(row.current, 1.6); }, [born]);
   const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const held = useRef(false);
   const event = ["reveal", "duel", "goal", "game"].includes(p.kind);
@@ -162,7 +172,7 @@ function Line({ us, p, turn, day, onMenu, onZoom }: { us: Us; p: Post; turn: boo
   const body = () => {
     if (p.gone_at) return <div className="u-bub u-bub-gone">{w("chat.gone")}</div>;
     if (p.kind === "photo") return <button className="u-pic" {...press} onClick={() => !held.current && onZoom()} aria-label={w("chat.photo")}><Photo path={p.photo} /></button>;
-    if (p.kind === "sticker" && isFace(p.meta.face)) return <button {...press} onClick={() => !held.current && onMenu()} aria-label={String(p.meta.face)}><Bean role={role} face={p.meta.face} size={112} bust className="u-pop" /></button>;
+    if (p.kind === "sticker" && isFace(p.meta.face)) return <button {...press} onClick={() => !held.current && onMenu()} aria-label={String(p.meta.face)}><Bean role={role} face={p.meta.face} size={116} /></button>;
     return (
       <button className={`u-bub u-bub-${role}`} dir="auto" {...press} onClick={() => !held.current && onMenu()}>
         {quoted && <span className="u-quote" dir="auto">{gist(us, quoted)}</span>}
@@ -175,7 +185,7 @@ function Line({ us, p, turn, day, onMenu, onZoom }: { us: Us; p: Post; turn: boo
     <>
       {day && <p className="u-day">{day}</p>}
       {event ? <Event us={us} p={p} /> : (
-        <div className={`u-msg ${mine ? "u-msg-me" : ""} ${turn ? "u-turn" : ""} ${p.waiting ? "u-wait" : ""}`}>
+        <div ref={row} className={`u-msg ${born ? "u-born" : ""} ${mine ? "u-msg-me" : ""} ${turn ? "u-turn" : ""} ${p.waiting ? "u-wait" : ""}`}>
           {body()}
           {react.length > 0 && !p.gone_at && (
             <span style={{ display: "flex", alignSelf: mine ? "flex-start" : "flex-end" }}>

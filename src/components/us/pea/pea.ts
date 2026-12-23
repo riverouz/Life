@@ -98,6 +98,7 @@ export const MOVES = {
   shake: { len: 0.9, do: (T, t) => { T.head += Math.sin(t * 17) * 0.34 * hold(t, 0.9); } },
   hop: { len: 0.6, at: [[0, (me) => me.jump(26)]], do: (T, t) => { const k = bump(t / 0.55); T.hlx += 9 * k; T.hly += 26 * k; T.hrx += 9 * k; T.hry += 26 * k; } },
   cheer: { len: 1.7, at: [[0, (me) => me.jump(44)], [0.62, (me) => me.jump(34)], [1.18, (me) => me.jump(20)]], do: (T, t) => { const k = hold(t, 1.7, 0.1, 0.25); blend(T, { hlx: 13 + Math.sin(t * 19) * 4, hly: 56, hlz: 4, hlb: 9, hrx: 13 - Math.sin(t * 19) * 4, hry: 56, hrz: 4, hrb: 9 }, k); } },
+  party: { len: 2, at: [[0, (me) => { me.jump(44); confetti(me.air, me.spot(0, 110, 10), 26); }], [0.62, (me) => me.jump(36)], [1.2, (me) => me.jump(24)]], do: (T, t) => { const k = hold(t, 2, 0.1, 0.25); blend(T, { hlx: 13 + Math.sin(t * 19) * 4, hly: 56, hlz: 4, hlb: 9, hrx: 13 - Math.sin(t * 19) * 4, hry: 56, hrz: 4, hrb: 9 }, k); } },
   clap: { len: 1.5, do: (T, t) => { const k = hold(t, 1.5), c = Math.abs(Math.sin(t * 13)); blend(T, { hlx: -34 - 5 + c * 13, hly: 2, hlz: 40, hlb: 16, hrx: -34 - 5 + c * 13, hry: 2, hrz: 40, hrb: 16 }, k); T.squash += (0.5 - c) * 0.05 * k; } },
   giggle: { len: 1.05, do: (T, t) => { const k = hold(t, 1.05, 0.06, 0.3); T.squash += Math.sin(t * 34) * 0.055 * k; T.roll += Math.sin(t * 11) * 0.06 * k; T.pitch -= 0.06 * k; } },
   think: { len: 2.6, do: (T, t) => { const k = hold(t, 2.6, 0.2, 0.3); blend(T, { hrx: -26, hry: 0, hrz: 42, hrb: 12, gx: 0.5, gy: 0.75, mx: 4, mw: 6, mc: 0.5, browL: 4, browR: -1, upR: 0.8 }, k); T.head += 0.18 * k; T.roll += 0.07 * k + Math.sin(t * 3) * 0.015; } },
@@ -217,6 +218,8 @@ export class Pea implements Actor {
   thud(k: number): void { this.v.squash -= 2.2; this.v.roll += Math.sign(k) * 0.4; if (this.legs) dust(this.air, this.pose.x, this.pose.z, 0.6); }
   go(x: number, pace = 120, done?: () => void): void { this.walk = { to: x, pace, done }; }
   get walking(): boolean { return !!this.walk; }
+  /** Rests its eyes to one side: -1 left, 1 right. */
+  turn(look: number): void { this.look = look; this.near = look > 0 ? -1 : 1; this.toward = look < 0 ? -1 : 1; }
   /** Looks at a point in the scene for a while. */
   see(at: V3, secs = 1.4): void { this.target = { at, until: this.time + secs }; }
   spot(x: number, y: number, out = 0): V3 { return onBody(this.pose, [x, y, skinZ(x, y) + out], this.pokeAt); }

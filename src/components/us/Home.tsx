@@ -8,12 +8,13 @@ import type { Post } from "@/lib/duo/types";
 import { usePush } from "@/lib/duo/usePush";
 import { Icon } from "../Icon";
 import { AppUpdateCard } from "../today/AppUpdateCard";
-import { Bean, BeanShape, Cloche, isFace, type Face } from "./Bean";
+import { Bean, DishArt, Duo, isFace } from "./Bean";
 import { Both } from "./Both";
 import { GameArt } from "./games/art";
 import { goalText } from "./goals";
 import { myMoves, unread } from "./news";
-import { Photo } from "./parts";
+import { Count, Photo, Roll } from "./parts";
+import { sendPoke } from "./pea/moments";
 import { useHour, useUs, type Us } from "./useUs";
 
 export function Home() {
@@ -41,9 +42,9 @@ export function Home() {
         <AppUpdateCard />
         {on && score ? (
           <button className="u-tugrow" onClick={() => show({ k: "duel" })}>
-            <b className="u-big u-num">{amount(on.metric, score.theirs)}</b>
+            <Count className="u-big u-num" n={score.theirs} show={(n) => amount(on.metric, n)} />
             <span className="u-quiet" style={{ fontWeight: 600 }}>{w(`m.${on.metric}`)}</span>
-            <b className="u-big u-num">{amount(on.metric, score.mine)}</b>
+            <Count className="u-big u-num" n={score.mine} show={(n) => amount(on.metric, n)} />
           </button>
         ) : duel && duel.asked_by !== s.me ? (
           <button className="u-btn u-btn-sun" style={{ marginBottom: 16 }} onClick={() => show({ k: "duel" })}>{wt("duel.asks")}</button>
@@ -61,10 +62,13 @@ export function Home() {
           {q && (
             <button className="u-tile u-coral" onClick={() => show({ k: "question", day: today })}>
               <h2 className="u-h2" style={{ fontSize: "calc(1.0625rem * var(--zt))", overflowWrap: "anywhere", display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{questionText(q, lang)}</h2>
-              <small>{qs === "open" ? w("q.open") : qs === "mine" ? w("q.waiting") : qs === "theirs" ? wt("q.theirs") : w("q.short")}</small>
+              <span className="u-tile-end">
+                <small>{qs === "open" ? w("q.open") : qs === "mine" ? w("q.waiting") : qs === "theirs" ? wt("q.theirs") : w("q.short")}</small>
+                <Bean role={qs === "theirs" ? theirRole : myRole} face={qs === "open" ? "laugh" : qs === "mine" ? "wink" : qs === "theirs" ? "happy" : "look"} look={-2} size={56} bust />
+              </span>
             </button>
           )}
-          <Link href={open ? `/play?g=${open.kind}` : "/play"} className="u-tile u-blue" style={{ justifyContent: "space-between" }}>
+          <Link href={open ? `/play?g=${open.kind}` : "/play"} data-mine={!!turn} className="u-tile u-blue" style={{ justifyContent: "space-between" }}>
             <GameArt kind={open?.kind ?? "four"} size={42} />
             <h2 className="u-h2" style={{ fontSize: "calc(1.125rem * var(--zt))" }}>{open ? (turn ? w("play.yours") : wt("play.theirs")) : w("tab.play")}</h2>
           </Link>
@@ -114,15 +118,14 @@ function PlateArt({ us, state, plate }: { us: Us; state: string; plate?: { id: s
   }
   const whose = state === "mine" ? myRole : theirRole;
   return (
-    <div className="u-art" style={{ paddingBottom: 14 }}>
-      <div style={{ position: "relative" }}>
-        {state !== "empty" && <Bean role={whose} face={state === "theirs" ? "calm" : "happy"} look={3} size={74} bust className="u-over-lid" />}
-        <Cloche role={whose} size={state === "empty" ? 140 : 158} up={state === "empty"} />
-      </div>
+    <div className="u-art">
+      <DishArt role={whose} sitter={state === "empty" ? myRole : whose} state={state === "empty" ? "peek" : "sat"} touch={false} tall={252} />
     </div>
   );
 }
 
+/** Where the two stand in the picture: a band across the lower part, feet on the grass. */
+const FIELD = { cx: 0, cy: 118, w: 390, h: 292 };
 /** The two of them outside: pulling the rope while a duel is on, standing together when it isn't. */
 export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: number | null }) {
   const { s, w, theirRole, myRole, today, wedding, dir } = us;
@@ -136,43 +139,48 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
 
   // The partner stands where Arabic or English reading starts, me on the other side.
   const rtl = dir === "rtl";
-  const themX = pull === null ? 132 : 88 - pull * -22;
-  const meX = pull === null ? 258 : 302 + pull * 22;
-  const flag = 195 + (pull ?? 0) * 62;
   const X = (x: number) => (rtl ? 390 - x : x);
-  const theirFace: Face = pull === null ? (fresh ? "happy" : s.here.on || !late ? "calm" : "sleep") : pull < -0.08 ? "laugh" : pull > 0.08 ? "grit" : "calm";
-  const myFace: Face = pull === null ? "happy" : pull > 0.08 ? "laugh" : pull < -0.08 ? "grit" : "calm";
-  const lean = pull === null ? 0 : 11;
+  const lastAt = s.posts.length ? Date.parse(s.posts[s.posts.length - 1].created_at) : 0;
+  const quiet = hour !== null && lastAt > 0 && Math.abs(hour - new Date(lastAt).getHours()) > 7 && s.posts[s.posts.length - 1].created_at.slice(0, 10) !== new Date().toISOString().slice(0, 10);
+  const nap = late && !s.here.on && !fresh;
 
   return (
     <header className="u-scene">
       {/* Taller on top than the drawing needs, so the number clears a phone's status bar. */}
-      <svg viewBox="0 0 390 452" aria-hidden>
-        <circle cx={X(322)} cy={118} r={32} fill="var(--u-orb)" />
-        <g className="u-stars">{[[40, 90], [96, 60], [70, 190], [352, 200], [290, 60], [250, 190]].map(([x, y]) => <circle key={x} cx={x} cy={y} r={2.5} fill="var(--u-orb)" />)}</g>
-        <path d={`M${X(66) - 46} 146h70a14 14 0 0 0 0-28 22 22 0 0 0-42-6 17 17 0 0 0-28 34Z`} fill="var(--u-cloud)" />
+      <div className="u-land" aria-hidden>
+        {/* What drifts is its own layer, so the phone only slides it and never redraws the hills. */}
+        <Piece x={X(322)} y={118} w={96} h={96} className="u-orb"><circle r={46} fill="var(--u-orb)" opacity={0.35} /><circle r={32} fill="var(--u-orb)" /></Piece>
+        {[0, 1].map((k) => (
+          <svg key={k} viewBox="0 0 390 230" className={`u-stars u-stars-${k}`}>{[[40, 90], [96, 60], [70, 190], [352, 200], [290, 60], [250, 190]].filter((_, i) => i % 2 === k).map(([x, y]) => <circle key={x} cx={x} cy={y} r={2.5} fill="var(--u-orb)" />)}</svg>
+        ))}
+        <Piece x={X(66)} y={122} w={110} h={64} className="u-cloud"><path d="M-46 24h70a14 14 0 0 0 0-28 22 22 0 0 0-42-6 17 17 0 0 0-28 34Z" fill="var(--u-cloud)" /></Piece>
+        <Piece x={X(250)} y={200} w={90} h={50} className="u-cloud u-cloud-2"><path d="M-30 14h48a10 10 0 0 0 0-20 16 16 0 0 0-30-4 12 12 0 0 0-18 24Z" fill="var(--u-cloud)" opacity={0.75} /></Piece>
+        <svg viewBox="0 0 390 452">
         <path d="M0 330Q100 262 210 306T390 284V452H0Z" fill="var(--u-grass-2)" />
         <g transform="translate(195 322)">
           <path d="M-34 0V-44a34 34 0 0 1 68 0V0" fill="none" stroke="var(--u-cloud)" strokeWidth={9} />
           <circle cx={-32} cy={-58} r={8} fill="#ff8a6b" /><circle cx={-16} cy={-75} r={9} fill="#ffd1c2" /><circle cx={6} cy={-79} r={9} fill="#ff8a6b" /><circle cx={26} cy={-66} r={8} fill="#ffd1c2" />
         </g>
         <path d="M0 380Q120 340 220 362T390 352V452H0Z" fill="var(--u-grass)" />
-        {pull !== null && (
-          <g>
-            <path d={`M${X(themX + 36)} 350H${X(meX - 36)}`} stroke="#fff" strokeWidth={9} strokeLinecap="round" />
-            <path d={`M${X(themX + 36)} 350H${X(meX - 36)}`} stroke="#c98b4b" strokeWidth={6} strokeDasharray="10 5" />
-            <path d={`M${X(flag)} 344l-12 34 13-7 9 12 3-36Z`} fill="#ff5d4d" />
-          </g>
-        )}
-        <g transform={`translate(${X(themX)} 408) scale(${rtl ? -1 : 1} 1) rotate(${-lean})`}><g className={pull !== null ? "u-strain" : ""}><BeanShape role={theirRole} face={theirFace} look={3} pull={pull !== null} /></g></g>
-        <g transform={`translate(${X(meX)} 408) scale(${rtl ? 1 : -1} 1) rotate(${-lean})`}><g className={pull !== null ? "u-strain" : ""}><BeanShape role={myRole} face={myFace} look={3} pull={pull !== null} /></g></g>
-      </svg>
-      <div className="u-count">{count !== null && (<>{left !== 0 && <b className="u-big u-num">{count}</b>}<span>{label}</span></>)}</div>
+        </svg>
+      </div>
+      <Duo
+        className="u-field2" box={FIELD} left={rtl ? myRole : theirRole} right={rtl ? theirRole : myRole}
+        pull={pull === null ? null : rtl ? -pull : pull} quiet={quiet} close={left !== null && left >= 0 && left <= 14}
+        asleep={rtl ? [false, nap] : [nap, false]}
+        onTouch={(role, kind) => { if (role === theirRole) sendPoke(kind); }}
+      />
+      <div className="u-count">{count !== null && (<>{left !== 0 && <Roll className="u-big u-num" n={count} />}<span>{label}</span></>)}</div>
       {fresh && (
-        <Link href="/chat" className="u-say u-pop" style={{ insetInlineStart: "7%", bottom: "51%", ["--tail" as string]: rtl ? "calc(100% - 48px)" : "30px" }}><Preview post={fresh} us={us} /></Link>
+        <Link href="/chat" className="u-say u-pop" key={fresh.id} style={{ insetInlineStart: "7%", bottom: "51%", ["--tail" as string]: rtl ? "calc(100% - 48px)" : "30px" }}><Preview post={fresh} us={us} /></Link>
       )}
     </header>
   );
+}
+
+/** One thing in the sky, centred on a point of the 390 by 452 picture. */
+function Piece({ x, y, w, h, className, children }: { x: number; y: number; w: number; h: number; className: string; children: React.ReactNode }) {
+  return <svg viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} className={`u-piece ${className}`} style={{ left: `${((x - w / 2) / 390) * 100}%`, top: `${((y - h / 2) / 452) * 100}%`, width: `${(w / 390) * 100}%` }}>{children}</svg>;
 }
 
 function Preview({ post, us }: { post: Post; us: Us }) {

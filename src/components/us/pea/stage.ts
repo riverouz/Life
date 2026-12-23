@@ -157,7 +157,7 @@ function frame(now: number) {
   raf = requestAnimationFrame(frame);
   const idle = (now - lastTouch) / 1000;
   const busy = idle < 1.2 || live.some((s) => s.show.busy);
-  const gap = busy ? 15 : idle > 60 ? 62 : idle > 25 ? 45 : 31;
+  const gap = busy ? 10.5 : idle > 60 ? 62 : idle > 25 ? 45 : 31;
   const passed = last ? now - last : 16;
   if (last && passed < gap) return;
   // A phone that can't keep up while busy gets fewer pixels rather than fewer frames.

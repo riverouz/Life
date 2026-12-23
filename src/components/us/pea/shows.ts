@@ -59,7 +59,7 @@ export class Duet implements Show {
   }
   pea(role: Role) { return this.L.role === role ? this.L : this.R; }
   other(p: Pea) { return p === this.L ? this.R : this.L; }
-  get busy() { return this.L.busy || this.R.busy || !!this.script || (!!this.rope && (this.rope.run || Math.abs(this.heave.k) > 0.05)) || this.air.some((b) => b.kind === 5); }
+  get busy() { return this.L.busy || this.R.busy || !!this.script || (!!this.rope && (this.rope.run || Math.abs(this.heave.k) > 0.35)) || this.air.some((b) => b.kind === 5); }
   attend(at: V3, secs: number) {
     this.lift();
     for (const p of [this.L, this.R]) if (p.now !== "sleep" && !this.near) p.see([at[0], at[1], 70], secs);
@@ -211,7 +211,7 @@ export class Duet implements Show {
     for (const p of [L, R]) {
       const s = p.toward, back = -s * (0.17 + (this.heave.k * -s > 0.2 ? 0.07 : 0)), win = -s * this.pullNow;
       const calm = !!this.script;
-      const f: Face = calm ? p.face : win > 0.08 ? "laugh" : win < -0.08 ? "grit" : "calm";
+      const f: Face = calm ? p.face : r.run ? "grit" : win > 0.08 ? "laugh" : win < -0.08 ? "grit" : "calm";
       if (!calm && f !== p.face) { p.face = f; }
       p.look = s * 0.62;
       p.base = { lean: back, grip: 1, frx: s < 0 ? 6 : 11, flx: s < 0 ? -11 : -6, frz: 5 * s, flz: -5 * s, squash: r.run ? -0.05 : -0.02 };
