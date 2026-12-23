@@ -70,6 +70,16 @@
 - The wedding book: `lib/duo/book.ts` lays out and draws A5 pages on a canvas, `lib/pdf.ts` writes the file by hand, `lib/saveFile.ts` hands it over. The Android app needs `LifeWidget.shareFile({name, mime, data, first, last})`, base64 in pieces; without it the book can be read in the app but not saved.
 - All of this needs migration `20261223000031` in place first: a missing table stops every refresh.
 
+## The screens (Dec 23)
+- Order of the stylesheets matters: `us.css`, `log.css`, `album.css`, `screens.css`, `motion.css`. Prefixes in `screens.css`: `n-` home, `b-` the two of them in bars, `l-` log, `p-` Me, progress and plan, `g-` games.
+- Home follows the day: `lib/duo/now.ts` picks what leads (sleep, the plate, the question); `us/Now.tsx` draws it. The sky has four parts of the day.
+- `us/Both.tsx`: her bars in yellow, his in blue, mirrored. Weight and waist are plain numbers, never a race.
+- Log: what is done before it opens is small, and nothing moves under a finger. `lib/logUse.ts` keeps what is used most in reach.
+- Me: `us/me/` (week of dots from `lib/weekGrid.ts`, the weight road, the nights). Plan opens on five areas (`care/PlanHub.tsx`).
+- Games: `games/Table.tsx` seats them across a table, and the half whose turn it is lights up. Draw, same word and tug have stages of their own in `boards.tsx`.
+- Night: indigo surfaces, violet for her, blue for him. No brown or brick; yellow is for things that shine.
+- He uses large text (1.5x) and has animations off: every state must read from a still picture at 384 px.
+
 ## Moving around, messages, updates (Dec 23)
 - Back: `lib/back.ts`. `useBackClose` registers every open screen; back closes the newest, then a main tab leads home, any other page to the one before it, and only home leaves Life. From build 16 the shell asks `window.__lifeBack()` (`MainActivity.java`) and the site tells it through the `LifeBack` plugin whether there's anything to do; the page history then holds pages only. A new overlay must use `Over`, `Pan`, `Sheet` or `useBackClose`; stages inside one pass `step`.
 - Anything typed and not sent uses `useDraft` (`lib/drafts.ts`), so leaving never loses it.

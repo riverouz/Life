@@ -11,6 +11,8 @@ import type { Role } from "./types";
  * It knows nothing about the app's state. What goes on the pages comes in as plain blocks.
  */
 export const PW = 1165, PH = 1654; // A5 at 200 dots an inch
+/** The Android app takes a file of up to 25 MB, so a long book saves its pages a little lighter. */
+const FILE_MAX = 23 * 1024 * 1024;
 const PAD = 96, WIDE = PW - PAD * 2, GAP = 22, FOOT = 130;
 export type BookBlock =
   | { k: "meal"; two: (string | null)[]; label: string; names: (string | null)[] }
@@ -270,7 +272,11 @@ export async function drawBook(inp: BookIn, step: (n: number, of: number, page?:
   const out: { jpeg: Blob; w: number; h: number }[] = [];
   for (const job of jobs) {
     await job();
-    const jpeg = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.86));
+    let jpeg: Blob | null = null;
+    for (const q of [0.86, 0.74, 0.6]) {
+      jpeg = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", q));
+      if (!jpeg || jpeg.size <= FILE_MAX / jobs.length) break;
+    }
     if (!jpeg) return null;
     out.push({ jpeg, w: PW, h: PH });
     if (!step(out.length, jobs.length, jpeg)) return null;
