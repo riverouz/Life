@@ -5,7 +5,7 @@ import { COLS, dropRow, playFour, ROWS } from "@/lib/duo/games/four";
 import { playPairs } from "@/lib/duo/games/pairs";
 import { playTug, rope, TUG_MAX, TUG_SECONDS } from "@/lib/duo/games/tug";
 import { userOf, type MoveRow, type Setup, type Side } from "@/lib/duo/games/types";
-import { DRAW_ROUNDS, playDraw, playMeld, wordChoices, type Stroke } from "@/lib/duo/games/words";
+import { playDraw, playMeld, wordChoices, type Stroke } from "@/lib/duo/games/words";
 import { rpc } from "@/lib/duo/client";
 import { onLive, refresh, sendLive } from "@/lib/duo/store";
 import type { Game, Role } from "@/lib/duo/types";
@@ -37,7 +37,7 @@ export function FourBoard({ us, setup, moves, myTurn, play }: BoardProps) {
   const S = 50;
   return (
     <>
-      <svg viewBox="-12 -56 374 368" style={{ display: "block", width: "calc(100% - 1rem)", marginInline: "auto", touchAction: "manipulation" }} role="group" aria-label={us.w("game.four")} direction="ltr">
+      <svg viewBox="-12 -56 374 368" className="u-mid" style={{ display: "block", width: "calc(100% - 1rem)", marginInline: "auto", touchAction: "manipulation" }} role="group" aria-label={us.w("game.four")} direction="ltr">
         {can && <Piece x={S * (aim + 0.5)} y={-28} r={21} role={us.myRole} />}
         <rect x={-10} y={-8} width={370} height={316} rx={34} fill="var(--u-paper)" />
         {v.cells.map((c, i) => {
@@ -69,7 +69,7 @@ export function DotsBoard({ us, setup, moves, myTurn, play }: BoardProps) {
     return [(u % (BOX + 1)) * S, Math.floor(u / (BOX + 1)) * S, (u % (BOX + 1)) * S, (Math.floor(u / (BOX + 1)) + 1) * S];
   };
   return (
-    <div className="u-board">
+    <div className="u-board u-mid">
       <svg viewBox="-20 -20 360 360" style={{ display: "block", width: "100%" }} role="group" aria-label={us.w("game.dots")} direction="ltr">
         {v.boxes.map((b, i) => b !== null && (
           <g key={i} className="u-pop" style={{ transformBox: "fill-box", transformOrigin: "center" }}>
@@ -135,7 +135,7 @@ export function PairsBoard({ us, setup, moves, myTurn, play }: BoardProps) {
     setPick(null);
   };
   return (
-    <div className="u-pad">
+    <div className="u-pad u-mid">
       <div className="u-cards">
         {v.deck.map((art, i) => {
           const own = v.taken[i];
@@ -196,16 +196,16 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play }: BoardProps) {
 
   if (mine && !word) {
     return (
-      <div className="u-pad u-stack" style={{ marginBlock: "auto" }}>
+      <div className="u-pad u-words">
         {v.round > 0 && lastWord && <p style={{ textAlign: "center", fontWeight: 700 }}>{w("draw.was", { word: lastWord })}</p>}
         <h2 className="u-h" style={{ textAlign: "center" }}>{w("draw.pick")}</h2>
-        {wordChoices(setup, v.round).map((x) => <button key={x[0]} className="u-btn u-paperchip" onClick={() => void tryIt(async () => { await rpc("seal", { p_game: g.id, p_round: v.round, p_body: x.join("|") }); refresh(["seals"], 0); })}>{x[lang === "ar" ? 1 : 0]}</button>)}
+        {wordChoices(setup, v.round).map((x) => <button key={x[0]} onClick={() => void tryIt(async () => { await rpc("seal", { p_game: g.id, p_round: v.round, p_body: x.join("|") }); refresh(["seals"], 0); })}>{x[lang === "ar" ? 1 : 0]}</button>)}
       </div>
     );
   }
   const strokes = mine ? (v.sent ? v.strokes : list) : v.sent ? v.strokes : live.round === v.round ? live.list : [];
   return (
-    <div className="u-pad u-stack" style={{ gap: 12, marginBottom: "auto" }}>
+    <div className="u-pad u-draw">
       <p style={{ textAlign: "center", fontWeight: 800, fontSize: "1.375rem", minHeight: "1.4em" }}>
         {mine ? (v.sent ? wt("draw.guessing") : w("draw.your", { word: word ?? "" })) : v.sent ? w("draw.guess") : wt("draw.wait")}
       </p>
@@ -254,7 +254,6 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play }: BoardProps) {
         </form>
       )}
       {!mine && !v.sent && last && lastWord && <p style={{ textAlign: "center", fontWeight: 700 }}>{w("draw.was", { word: lastWord })}</p>}
-      <p className="u-quiet" style={{ textAlign: "center", fontWeight: 600 }}>{w("draw.of", { n: Math.min(v.round + 1, DRAW_ROUNDS), of: DRAW_ROUNDS })}</p>
     </div>
   );
 }
@@ -273,7 +272,7 @@ export function MeldBoard({ us, g, setup, moves }: BoardProps) {
     </div>
   );
   return (
-    <div className="u-pad u-stack" style={{ marginBottom: "auto", paddingTop: 16 }}>
+    <div className="u-pad u-stack u-mid" style={{ paddingBlock: 16 }}>
       <h2 className="u-h" style={{ textAlign: "center", textWrap: "balance" }}>{v.done ? w("meld.won", { n: v.round + 1 }) : v.round ? w("meld.next") : w("meld.rule")}</h2>
       {rounds.length > 0 && pair(rounds[0], true)}
       {!v.done && (inNow ? (
@@ -340,7 +339,7 @@ export function TugBoard({ us, setup, moves, play }: BoardProps) {
   const done = v.rounds[v.rounds.length - 1];
   const shown = phase === "run" ? rope(taps, here ? theirs : 0) * (here ? 1 : 0.8) : done && !mineIn ? rope(done.taps[me], done.taps[me === 0 ? 1 : 0]) : 0;
   const flip = dir === "rtl" ? -1 : 1;
-  const shift = shown * 52 * flip;
+  const shift = shown * 34 * flip;
   const face = (mine: boolean): Face => (phase === "run" ? "grit" : v.over ? ((v.winner === me) === mine ? "laugh" : "cry") : done?.winner == null ? "calm" : (done.winner === me) === mine ? "laugh" : "sad");
   const X = (x: number) => (dir === "rtl" ? 390 - x : x);
   return (
@@ -349,10 +348,10 @@ export function TugBoard({ us, setup, moves, play }: BoardProps) {
         <path d="M0 176Q120 150 230 170T390 160V230H0Z" fill="var(--u-grass)" />
         <path d="M195 150V206" stroke="#fff" strokeWidth={7} strokeDasharray="10 8" />
         <g style={{ transform: `translateX(${shift}px)`, transition: "transform 0.2s" }}>
-          <path d={`M${X(118)} 144H${X(272)}`} stroke="#fff" strokeWidth={9} /><path d={`M${X(118)} 144H${X(272)}`} stroke="#c98b4b" strokeWidth={6} strokeDasharray="10 5" />
+          <path d={`M${X(150)} 144H${X(240)}`} stroke="#fff" strokeWidth={9} /><path d={`M${X(150)} 144H${X(240)}`} stroke="#c98b4b" strokeWidth={6} strokeDasharray="10 5" />
           <path d="M195 138l-12 34 13-7 9 12 3-36Z" fill="#ff5d4d" />
-          <g transform={`translate(${X(82)} 202) scale(${flip} 1) rotate(-12)`}><g className={phase === "run" ? "u-strain" : ""}><BeanShape role={theirRole} face={face(false)} pull /></g></g>
-          <g transform={`translate(${X(308)} 202) scale(${-flip} 1) rotate(-12)`}><g className={phase === "run" ? "u-strain" : ""}><BeanShape role={myRole} face={face(true)} pull /></g></g>
+          <g transform={`translate(${X(112)} 202) scale(${flip} 1) rotate(-12)`}><g className={phase === "run" ? "u-strain" : ""}><BeanShape role={theirRole} face={face(false)} pull /></g></g>
+          <g transform={`translate(${X(278)} 202) scale(${-flip} 1) rotate(-12)`}><g className={phase === "run" ? "u-strain" : ""}><BeanShape role={myRole} face={face(true)} pull /></g></g>
         </g>
       </svg>
       {phase === "run" ? (

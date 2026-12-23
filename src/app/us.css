@@ -31,18 +31,18 @@ html[data-theme="dark"] {
   --u-ink-2: #c3cce6;
   --u-paper: #141b36;
   --u-mist: #232c50;
-  --u-sky: #1d2858;
+  --u-sky: #25316a;
   --u-sun-soft: #7d580c;
   --u-sun-bubble: #8a620f;
   --u-blue: #3d74ea;
   --u-blue-soft: #28479c;
   --u-coral: #ff8a78;
   --u-coral-soft: #8b3a33;
-  --u-grass: #2f6650;
-  --u-grass-2: #28503f;
+  --u-grass: #3f8a6c;
+  --u-grass-2: #316e5b;
   --u-dock: #2a3563;
-  --u-cloud: #35427a;
-  --u-orb: #f4ecd0;
+  --u-cloud: #3d4b90;
+  --u-orb: #fff1c2;
 }
 
 .u { font-family: "Baloo Bhaijaan 2 Variable", system-ui, sans-serif; color: var(--u-ink); font-size: 1.0625rem; line-height: 1.35; font-weight: 500; -webkit-tap-highlight-color: transparent; }
@@ -96,6 +96,7 @@ textarea.u-field { min-height: 6.5rem; resize: none; line-height: 1.35; padding-
 
 /* ---------- home */
 .u-scene { position: relative; background: var(--u-sky); overflow: hidden; }
+.u-stars { opacity: 0; } html[data-theme="dark"] .u-stars { opacity: 1; }
 .u-scene > svg { display: block; width: 100%; height: auto; }
 .u-count { position: absolute; inset-inline: 0; top: calc(env(safe-area-inset-top) + 1.25rem); text-align: center; pointer-events: none; }
 .u-count b { display: block; font-size: clamp(5.25rem, 26vw, 7rem); }
@@ -131,6 +132,9 @@ textarea.u-field { min-height: 6.5rem; resize: none; line-height: 1.35; padding-
 
 /* ---------- dock */
 .u-dock { position: fixed; inset-inline: 0; bottom: calc(env(safe-area-inset-bottom) + 1rem); z-index: 40; pointer-events: none; }
+/* What scrolls past the bar fades out before it, so no line is ever cut in half. */
+.u-dock::before { content: ""; position: absolute; z-index: -1; inset-inline: 0; top: -2.25rem; bottom: calc(-1rem - env(safe-area-inset-bottom)); background: linear-gradient(to bottom, transparent, var(--u-paper) 2.75rem); }
+html:has(.u-chat) .u-dock::before { content: none; }
 .u-dock > div { pointer-events: auto; display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; width: min(calc(100% - 2.25rem), 25rem); height: 4.25rem; margin: 0 auto; border-radius: 2.125rem; background: var(--u-dock); padding-inline: 0.5rem; }
 .u-dock :is(a, button) { position: relative; display: grid; place-items: center; height: 100%; color: rgb(255 255 255 / 0.6); }
 .u-dock [aria-current="page"] { color: #fff; }
@@ -186,13 +190,39 @@ textarea.u-field { min-height: 6.5rem; resize: none; line-height: 1.35; padding-
 
 /* ---------- games */
 .u-game { flex: 1; display: flex; flex-direction: column; }
-.u-seats { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; padding-inline: 1.5rem; }
-.u-seats > :last-child { justify-self: end; }
-.u-seats .u-big { font-size: 3.5rem; align-self: center; direction: ltr; }
-.u-seat { transition: opacity 0.2s; margin-bottom: 1.375rem; }
+/* The two stand at the top as big as the phone allows; the board sits in what's left, thumb controls at the bottom. */
+.u-seats { display: grid; grid-template-columns: auto 1fr auto; align-items: end; padding-inline: 1.25rem; }
+.u-seat { transition: opacity 0.2s; }
+.u-seat .bean { width: clamp(4rem, 14dvh, 7.5rem); height: auto; }
 .u-seat[data-off="true"] { opacity: 0.45; }
+.u-between { align-self: center; display: grid; justify-items: center; gap: 0.375rem; text-align: center; font-weight: 800; font-size: 1.25rem; line-height: 1.15; padding-inline: 0.375rem; }
+.u-between .u-big { font-size: 3rem; white-space: nowrap; }
+.u-mid { margin-block: auto; }
+.u-words { flex: 1; display: grid; grid-template-rows: auto; grid-auto-rows: 1fr; gap: 0.75rem; padding-block: 1.25rem calc(env(safe-area-inset-bottom) + 1.5rem); }
+.u-words > :is(p, h2) { align-self: center; padding-block: 0.25rem; }
+.u .u-words button { display: grid; place-items: center; min-height: 5rem; border-radius: 2.125rem; font-weight: 800; font-size: 2.25rem; line-height: 1.1; text-align: center; background: var(--u-paper); transition: transform 0.14s; }
+.u .u-words button:nth-of-type(1) { background: var(--u-sun-bubble); } .u .u-words button:nth-of-type(2) { background: var(--u-coral-soft); } .u .u-words button:nth-of-type(3) { background: var(--u-paper); }
+.u .u-words button:active { transform: scale(0.975); }
+.u-draw { flex: 1; display: flex; flex-direction: column; gap: 0.875rem; padding-block: 1rem calc(env(safe-area-inset-bottom) + 1.25rem); }
+.u-draw > .u-canvas { margin-bottom: auto; }
+.u-ask { flex: 1; display: flex; flex-direction: column; gap: 1.25rem; padding: 1.25rem 1.25rem calc(env(safe-area-inset-bottom) + 1.25rem); }
+.u-who { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; min-height: 18rem; }
+.u .u-who button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.75rem; border-radius: 2.5rem; padding: 1.25rem 0.5rem 1.5rem; background: var(--u-blue-soft); transition: transform 0.14s; overflow: hidden; }
+.u .u-who button[data-role="bride"] { background: var(--u-sun-soft); }
+.u .u-who button:active { transform: scale(0.975); }
+.u .u-who button[aria-pressed="true"] { box-shadow: inset 0 0 0 5px var(--u-ink); }
+.u-who .bean { width: min(136%, 40dvh); max-width: none; height: auto; margin-block: auto; }
+.u :is(.u-who, .u-saying) b { max-width: 100%; min-width: 0; font-size: 1.5rem; padding-block: 0.125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.u-duoart { flex: 1; display: flex; align-items: flex-end; justify-content: center; gap: 0.5rem; min-height: 5rem; }
+.u-duoart .bean { width: min(44%, 20dvh); height: auto; }
+.u-answers { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 1rem; }
+.u-says { display: flex; align-items: flex-end; gap: 1rem; }
+.u-says[data-me="true"] { flex-direction: row-reverse; }
+.u-says > .bean { width: clamp(6rem, 17dvh, 9rem); height: auto; flex: none; }
+.u-saying { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.75rem; border-radius: 1.875rem; padding: 1.125rem 1.25rem; margin-bottom: 3.25rem; font-weight: 700; font-size: 1.3125rem; line-height: 1.25; overflow-wrap: anywhere; }
+.u-saying::after { content: ""; position: absolute; bottom: 1.125rem; inset-inline-start: -0.5rem; width: 1.375rem; height: 1.375rem; background: inherit; border-radius: 0.25rem; transform: rotate(45deg); }
+.u-says[data-me="true"] .u-saying::after { inset-inline: auto -0.5rem; }
 .u-board { background: var(--u-paper); border-radius: 2.125rem; margin-inline: 0.5rem; padding: 0.75rem; touch-action: manipulation; }
-.u-turnline { text-align: center; min-height: 4rem; display: grid; place-items: center; font-weight: 800; font-size: 1.375rem; padding: 0.5rem 1rem; }
 .u-disc-in { animation: u-drop 0.36s cubic-bezier(0.5, 0, 0.8, 1); }
 @keyframes u-drop { from { transform: translateY(var(--fall, -300px)); } }
 .u-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
@@ -228,8 +258,6 @@ textarea.u-field { min-height: 6.5rem; resize: none; line-height: 1.35; padding-
 html[data-theme="dark"] .u-water { background: #2f56a8; }
 .u-tile > *:not(.u-water):not(.u-art) { position: relative; }
 .u-tile > div[style*="absolute"] { position: absolute !important; }
-.u-scene[data-night="true"] { --u-sky: #25316a; --u-cloud: #3d4b90; --u-orb: #fff1c2; --u-grass: #3f8a6c; --u-grass-2: #316e5b; }
-.u-scene[data-night="true"] .u-count { color: #fff; }
 .u-peek { width: min(100%, 21rem); display: grid; justify-items: end; }
 .u-peek > .bean { margin-bottom: -0.75rem; margin-inline-end: 1.25rem; }
 .u-peek > .u-frame { position: relative; width: 100%; }

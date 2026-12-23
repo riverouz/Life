@@ -13,6 +13,7 @@ import { GameArt } from "./games/art";
 import { gameView } from "./games/view";
 import { markRead } from "./news";
 import { Over, Pan, Photo, PickPhoto } from "./parts";
+import { goalText } from "./goals";
 import { useUs, type Us } from "./useUs";
 
 const localDay = (iso: string) => toDay(new Date(Date.parse(iso) - new Date(iso).getTimezoneOffset() * 60_000));
@@ -215,7 +216,7 @@ function Event({ us, p }: { us: Us; p: Post }) {
   }
   if (p.kind === "goal") {
     const g = s.goals.find((x) => x.id === m.goal);
-    return <button className="u-event u-mist" onClick={() => show({ k: "goal" })}><Bean role="bride" face="love" size={44} bust /><Bean role="groom" face="love" size={44} bust /><span className="u-grow">{w("post.goal")}{g ? `: ${g.title}` : ""}</span></button>;
+    return <button className="u-event u-mist" onClick={() => show({ k: "goal" })}><Bean role="bride" face="love" size={44} bust /><Bean role="groom" face="love" size={44} bust /><span className="u-grow">{w("post.goal")}{g ? `: ${goalText(us, g.title)}` : ""}</span></button>;
   }
   const g = s.games.find((x) => x.id === m.game);
   const win = winner(g?.winner);

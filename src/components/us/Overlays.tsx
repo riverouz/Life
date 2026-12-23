@@ -11,6 +11,7 @@ import { vibrate } from "../ui";
 import { Icon } from "../Icon";
 import { Bean, Cloche } from "./Bean";
 import { Over, Pan, Photo, PickPhoto } from "./parts";
+import { GOALS, goalText } from "./goals";
 import { useHour, useUs, type Us } from "./useUs";
 
 const SLOTS: MealSlot[] = ["breakfast", "lunch", "dinner", "snack"];
@@ -152,48 +153,50 @@ function Ask({ us, day, close }: { us: Us; day: string; close: () => void }) {
     });
     setBusy(false);
   };
-  const seatRole = (seat: string | null | undefined) => s.members.find((m) => String(m.seat) === seat)?.role;
+  const seated = (seat: string | null | undefined) => s.members.find((m) => String(m.seat) === seat);
   const same = st === "open" && !!mine && (q.kind === "who" ? mine === theirs : mine.trim().toLowerCase() === theirs?.trim().toLowerCase());
-  const answer = (body: string | null | undefined, role: "groom" | "bride") => {
-    const picked = q.kind === "who" ? seatRole(body) : undefined;
+  // Each of them says their own answer out loud.
+  const answer = (body: string | null | undefined, role: "groom" | "bride", mineSide: boolean) => {
+    const picked = q.kind === "who" ? seated(body) : undefined;
     return (
-      <div className={`u-pop ${role === "bride" ? "u-sun" : "u-blue"}`} style={{ borderRadius: 30, padding: "14px 18px", display: "flex", alignItems: "center", gap: 14, minHeight: 96 }}>
-        <Bean role={role} face={same ? "love" : "happy"} size={64} bust />
-        {picked ? <span className="u-grow" style={{ display: "flex", justifyContent: "flex-end" }}><Bean role={picked} face="calm" size={72} /></span> : <p className="u-grow" style={{ fontWeight: 700, fontSize: "1.25rem" }}>{body}</p>}
+      <div className="u-says" data-me={mineSide}>
+        <Bean role={role} face={same ? "love" : "happy"} look={mineSide ? -3 : 3} className="u-hop" />
+        <div className={`u-saying u-pop u-${role === "bride" ? "sun" : "blue"}`}>
+          {picked ? <><Bean role={picked.role} face="calm" size={58} bust /><b className="u-h">{picked.name}</b></> : <p>{body}</p>}
+        </div>
       </div>
     );
   };
   return (
     <Over title={w("q.title")} tone="u-coral" onClose={close}>
-      <div style={{ padding: "1.5rem 1.5rem 2rem", flex: 1, display: "flex", flexDirection: "column", gap: 24 }}>
+      <div className="u-ask">
         <p className="u-big" style={{ fontSize: "clamp(2.25rem, 11vw, 3rem)", lineHeight: 1.05, letterSpacing: lang === "ar" ? 0 : undefined, textWrap: "balance" }}>{questionText(q, lang)}</p>
-        <div className="u-grow" style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 4, minHeight: 60 }}>
-          {st !== "open" && q.kind === "say" && (<><Bean role={theirRole} face={st === "theirs" ? "wink" : "look"} look={3} size={118} /><Bean role={myRole} face={st === "mine" ? "happy" : "look"} look={-3} size={118} /></>)}
-        </div>
         {st === "open" ? (
-          <div className="u-stack">
-            {same && <p className="u-h" style={{ textAlign: "center" }}>{w("q.same")}</p>}
-            {answer(theirs, theirRole)}
-            {answer(mine, myRole)}
+          <div className="u-answers">
+            {answer(theirs, theirRole, false)}
+            {answer(mine, myRole, true)}
+            <p className="u-h" style={{ textAlign: "center" }}>{same ? w("q.same") : q.kind === "who" ? w("q.differ") : ""}</p>
           </div>
         ) : (
           <>
-            {st === "theirs" && <p style={{ fontWeight: 700, display: "flex", alignItems: "center", gap: 10 }}><Bean role={theirRole} face="wink" size={52} bust />{wt("q.theirs")}</p>}
-            {st === "mine" && <p style={{ fontWeight: 700, display: "flex", alignItems: "center", gap: 10 }}><Bean role={myRole} face="happy" size={52} bust />{w("q.sealed")}</p>}
+            {(st === "theirs" || st === "mine") && <p style={{ fontWeight: 700, fontSize: "1.1875rem" }}>{st === "theirs" ? wt("q.theirs") : w("q.sealed")}</p>}
             {q.kind === "who" ? (
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <div className="u-who">
                 {[them, me].map((m) => m && (
-                  <button key={m.user_id} disabled={busy} className={`u-tile ${m.role === "bride" ? "u-sun" : "u-blue"}`} aria-pressed={mine === String(m.seat)} style={{ display: "grid", justifyItems: "center", gap: 8, paddingBlock: 18, boxShadow: mine === String(m.seat) ? "inset 0 0 0 5px var(--u-ink)" : undefined }} onClick={() => void put(String(m.seat))}>
-                    <Bean role={m.role} face={mine === String(m.seat) ? "laugh" : "look"} size={92} />
-                    <span style={{ fontWeight: 800, fontSize: "1.25rem" }}>{m.user_id === s.me ? w("you") : m.name}</span>
+                  <button key={m.user_id} disabled={busy} data-role={m.role} aria-pressed={mine === String(m.seat)} onClick={() => void put(String(m.seat))}>
+                    <Bean role={m.role} face={mine === String(m.seat) ? "laugh" : "look"} look={m === them ? 3 : -3} />
+                    <b className="u-h">{m.name}</b>
                   </button>
                 ))}
               </div>
             ) : (
-              <div className="u-stack">
-                <textarea className="u-field" style={{ background: "var(--u-paper)" }} maxLength={300} value={text} placeholder={mine ?? w("q.write")} aria-label={w("q.write")} onChange={(e) => setText(e.target.value)} />
-                <button className="u-btn" disabled={busy || !text.trim()} onClick={() => void put(text.trim()).then(() => setText(""))}>{st === "theirs" ? w("q.lift") : w("q.seal")}</button>
-              </div>
+              <>
+                <div className="u-duoart"><Bean role={theirRole} face={st === "theirs" ? "wink" : "look"} look={3} /><Bean role={myRole} face={st === "mine" ? "happy" : "look"} look={-3} /></div>
+                <div className="u-stack">
+                  <textarea className="u-field" style={{ background: "var(--u-paper)" }} maxLength={300} value={text} placeholder={mine ?? w("q.write")} aria-label={w("q.write")} onChange={(e) => setText(e.target.value)} />
+                  <button className="u-btn" disabled={busy || !text.trim()} onClick={() => void put(text.trim()).then(() => setText(""))}>{st === "theirs" ? w("q.lift") : w("q.seal")}</button>
+                </div>
+              </>
             )}
           </>
         )}
@@ -328,6 +331,8 @@ function Goals({ us, close }: { us: Us; close: () => void }) {
   const [title, setTitle] = useState("");
   const [target, setTarget] = useState("");
   const [unit, setUnit] = useState("");
+  const [ready, setReady] = useState<(typeof GOALS)[number] | null>(null);
+  const name = ready?.title ?? title.trim();
   const [adding, setAdding] = useState(!s.goals.length);
   const [sure, setSure] = useState<string | null>(null);
   const n = Math.round(Number(target.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))));
@@ -347,7 +352,7 @@ function Goals({ us, close }: { us: Us; close: () => void }) {
           const step = g.target >= 100 ? 10 : g.target >= 20 ? 5 : 1;
           return (
             <div key={g.id} className="u-mist" style={{ borderRadius: 30, padding: "1.125rem 1.25rem" }}>
-              <div style={{ display: "flex", gap: 12, alignItems: "baseline" }}><h2 className="u-h2 u-grow">{g.title}</h2><b className="u-num"><bdi dir="ltr">{sum.mine + sum.theirs} / {g.target}</bdi> {g.unit}</b></div>
+              <div style={{ display: "flex", gap: 12, alignItems: "baseline" }}><h2 className="u-h2 u-grow">{goalText(us, g.title)}</h2><b className="u-num"><bdi dir="ltr">{sum.mine + sum.theirs} / {g.target}</bdi> {goalText(us, g.unit)}</b></div>
               <div className="u-bar" style={{ margin: "12px 0 14px", background: "var(--u-paper)" }} aria-hidden>
                 <i style={{ width: `${(100 * Math.max(0, sum.theirs)) / g.target}%`, background: us.theirRole === "bride" ? "var(--u-sun)" : "var(--u-blue-body)" }} />
                 <i style={{ width: `${(100 * Math.max(0, sum.mine)) / g.target}%`, background: us.myRole === "bride" ? "var(--u-sun)" : "var(--u-blue-body)" }} />
@@ -364,16 +369,23 @@ function Goals({ us, close }: { us: Us; close: () => void }) {
           );
         })}
         {adding ? (
-          <form className="u-stack" onSubmit={(e) => { e.preventDefault(); if (title.trim() && n > 0) void tryIt(async () => { await rpc("goal_new", { p_title: title.trim(), p_target: n, p_unit: unit.trim() }); refresh(["goals"], 0); setTitle(""); setTarget(""); setUnit(""); setAdding(false); }); }}>
-            <label><span className="u-label">{w("goal.what")}</span><input className="u-field" maxLength={60} value={title} placeholder={w("goal.ex")} onChange={(e) => setTitle(e.target.value)} /></label>
+          <form className="u-stack" onSubmit={(e) => { e.preventDefault(); if (name && n > 0) void tryIt(async () => { await rpc("goal_new", { p_title: name, p_target: n, p_unit: ready?.unit ?? unit.trim() }); refresh(["goals"], 0); setTitle(""); setTarget(""); setUnit(""); setReady(null); setAdding(false); }); }}>
+            <div>
+              <span className="u-label">{w("goal.what")}</span>
+              <div className="u-chips">
+                {GOALS.map((x) => <button key={x.title} type="button" className="u-chip" aria-pressed={ready === x} onClick={() => { setReady(x); setTarget(String(x.target)); }}>{w(x.title)}</button>)}
+                <button type="button" className="u-chip" aria-pressed={!ready} onClick={() => { setReady(null); setTarget(""); }}>{w("goal.own")}</button>
+              </div>
+              {!ready && <input className="u-field" style={{ marginTop: 10 }} maxLength={60} value={title} aria-label={w("goal.what")} onChange={(e) => setTitle(e.target.value)} />}
+            </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
               <label><span className="u-label">{w("goal.target")}</span><input className="u-field" inputMode="numeric" maxLength={6} value={target} placeholder="100" onChange={(e) => setTarget(e.target.value)} /></label>
-              <label><span className="u-label">{w("goal.unit")}</span><input className="u-field" maxLength={16} value={unit} placeholder={w("goal.exu")} onChange={(e) => setUnit(e.target.value)} /></label>
+              <label><span className="u-label">{w("goal.unit")}</span><input className="u-field" maxLength={16} readOnly={!!ready} value={ready ? w(ready.unit) : unit} placeholder={w("unit.km")} onChange={(e) => setUnit(e.target.value)} /></label>
             </div>
-            <button className="u-btn" disabled={!title.trim() || !(n > 0 && n <= 1_000_000)}>{w("goal.new")}</button>
+            <button className="u-btn" disabled={!name || !(n > 0 && n <= 1_000_000)}>{w("goal.new")}</button>
           </form>
         ) : <button className="u-btn u-btn-soft" onClick={() => setAdding(true)}>{w("goal.new")}</button>}
-        {done.map((g) => <div key={g.id} className="u-row"><Icon name="check" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{g.title}</span><span className="u-quiet">{w("goal.done")}</span></div>)}
+        {done.map((g) => <div key={g.id} className="u-row"><Icon name="check" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{goalText(us, g.title)}</span><span className="u-quiet">{w("goal.done")}</span></div>)}
       </div>
     </Over>
   );

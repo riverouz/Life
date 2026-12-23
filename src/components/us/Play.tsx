@@ -60,6 +60,7 @@ function GameScreen({ us, kind, close }: { us: Us; kind: GameKind; close: () => 
   // Stays on the game that was open when it ended, so the result can be seen.
   const [id, setId] = useState<string | null>(() => (s.games.find((g) => g.kind === kind && !g.over_at) ?? null)?.id ?? null);
   const live = s.games.find((g) => g.kind === kind && !g.over_at);
+  if (!id && live) setId(live.id);
   const g = s.games.find((x) => x.id === id) ?? live;
   const [extra, setExtra] = useState<Move[]>([]); // my move, shown before the server answers
   useEffect(() => {
@@ -139,9 +140,13 @@ function GameScreen({ us, kind, close }: { us: Us; kind: GameKind; close: () => 
       <div className="u-game">
         {kind !== "tug" && (
           <div className="u-seats">
-            <span className="u-seat" data-off={!over && view.mine}><Bean role={theirRole} face={face(false)} look={3} size={84} bust /></span>
-            <span className="u-big u-num">{at(them) !== null ? <span dir={us.dir}>{at(them)} : {at(s.me)}</span> : ""}</span>
-            <span className="u-seat" data-off={!over && !view.mine}><Bean role={myRole} face={face(true)} look={-3} size={84} bust /></span>
+            <span className="u-seat" data-off={!over && view.mine}><Bean role={theirRole} face={face(false)} look={3} /></span>
+            <span className="u-between">
+              {at(them) !== null && <b className="u-big u-num" dir={us.dir}>{at(them)} : {at(s.me)}</b>}
+              {!over && !together && <span>{view.mine ? w("play.yours") : wt("play.theirs")}</span>}
+              {drawn && !over && <span>{w("draw.of", { n: Math.min(drawn.round + 1, DRAW_ROUNDS), of: DRAW_ROUNDS })}</span>}
+            </span>
+            <span className="u-seat" data-off={!over && !view.mine}><Bean role={myRole} face={face(true)} look={-3} /></span>
           </div>
         )}
         {kind === "tug" && <p className="u-big u-num" style={{ textAlign: "center", fontSize: "3.5rem", paddingTop: 8 }}><span dir={us.dir}>{at(them)} : {at(s.me)}</span></p>}
@@ -151,8 +156,6 @@ function GameScreen({ us, kind, close }: { us: Us; kind: GameKind; close: () => 
             <p className="u-h" style={{ textAlign: "center" }}>{together ? (kind === "draw" ? score : "") : winner === null ? w("play.level") : winner === s.me ? w("play.won") : wt("play.lost")}</p>
             <button className="u-btn" onClick={() => { if (!g.over_at) return void tryIt(async () => { await rpc("game_over", { p_game: g.id, p_winner: winner }); begin(); }); begin(); }}>{w("play.again")}</button>
           </div>
-        ) : kind !== "tug" && kind !== "draw" && kind !== "meld" ? (
-          <p className="u-turnline">{view.mine ? w("play.yours") : wt("play.theirs")}</p>
         ) : null}
       </div>
     </Over>

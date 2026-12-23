@@ -8,6 +8,7 @@ import type { Post } from "@/lib/duo/types";
 import { Bean, BeanShape, Cloche, isFace, type Face } from "./Bean";
 import { Both } from "./Both";
 import { GameArt } from "./games/art";
+import { goalText } from "./goals";
 import { myMoves, unread } from "./news";
 import { Photo } from "./parts";
 import { useHour, useUs, type Us } from "./useUs";
@@ -74,8 +75,8 @@ export function Home() {
               return (
                 <button key={g.id} onClick={() => show({ k: "goal" })} style={{ display: "block", width: "100%" }}>
                   <span style={{ display: "flex", gap: 12, fontWeight: 700, marginBottom: 6 }}>
-                    <span className="u-grow">{g.title}</span>
-                    <span className="u-num"><bdi dir="ltr">{(sum.mine + sum.theirs).toLocaleString("en-US")} / {g.target.toLocaleString("en-US")}</bdi> {g.unit}</span>
+                    <span className="u-grow">{goalText(us, g.title)}</span>
+                    <span className="u-num"><bdi dir="ltr">{(sum.mine + sum.theirs).toLocaleString("en-US")} / {g.target.toLocaleString("en-US")}</bdi> {goalText(us, g.unit)}</span>
                   </span>
                   <span className="u-bar" aria-hidden>
                     <i style={{ width: `${(100 * Math.max(0, sum.theirs)) / g.target}%`, background: `var(--u-${theirRole === "bride" ? "sun" : "blue-body"})` }} />
@@ -120,7 +121,8 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
   const left = wedding ? daysBetween(today, wedding) : null;
   const count = left === null ? null : Math.abs(left);
   const label = left === null ? "" : left === 0 ? w("days.today") : left < 0 ? w("days.married") : left === 1 ? w("days.one") : left <= 10 ? w("days.few") : w("days.many");
-  const night = hour !== null && (hour >= 19 || hour < 5);
+  // Day or night comes from the theme, here and in every game, so the sky never changes between two screens.
+  const late = hour !== null && (hour >= 22 || hour < 5) && document.documentElement.dataset.theme === "dark";
   const last = [...s.posts].reverse().find((p) => p.author !== s.me && !p.gone_at && ["text", "photo", "sticker"].includes(p.kind));
   const fresh = unread(us) > 0 ? last : undefined;
 
@@ -130,18 +132,16 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
   const meX = pull === null ? 258 : 302 + pull * 22;
   const flag = 195 + (pull ?? 0) * 62;
   const X = (x: number) => (rtl ? 390 - x : x);
-  const theirFace: Face = pull === null ? (fresh ? "happy" : s.here.on ? "calm" : night ? "sleep" : "calm") : pull < -0.08 ? "laugh" : pull > 0.08 ? "grit" : "calm";
+  const theirFace: Face = pull === null ? (fresh ? "happy" : s.here.on || !late ? "calm" : "sleep") : pull < -0.08 ? "laugh" : pull > 0.08 ? "grit" : "calm";
   const myFace: Face = pull === null ? "happy" : pull > 0.08 ? "laugh" : pull < -0.08 ? "grit" : "calm";
   const lean = pull === null ? 0 : 11;
 
   return (
-    <header className="u-scene" data-night={night}>
+    <header className="u-scene">
       {/* Taller on top than the drawing needs, so the number clears a phone's status bar. */}
       <svg viewBox="0 0 390 452" aria-hidden>
         <circle cx={X(322)} cy={118} r={32} fill="var(--u-orb)" />
-        {night
-          ? [[40, 90], [96, 60], [70, 170], [352, 200], [290, 60], [140, 210], [250, 190]].map(([x, y]) => <circle key={x} cx={x} cy={y} r={2.5} fill="var(--u-orb)" />)
-          : null}
+        <g className="u-stars">{[[40, 90], [96, 60], [70, 190], [352, 200], [290, 60], [140, 210], [250, 190]].map(([x, y]) => <circle key={x} cx={x} cy={y} r={2.5} fill="var(--u-orb)" />)}</g>
         <path d={`M${X(66) - 46} 146h70a14 14 0 0 0 0-28 22 22 0 0 0-42-6 17 17 0 0 0-28 34Z`} fill="var(--u-cloud)" />
         <path d="M0 330Q100 262 210 306T390 284V452H0Z" fill="var(--u-grass-2)" />
         <g transform="translate(195 322)">
@@ -161,7 +161,7 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
       </svg>
       <div className="u-count">{count !== null && (<>{left !== 0 && <b className="u-big u-num">{count}</b>}<span>{label}</span></>)}</div>
       {fresh && (
-        <Link href="/chat" className="u-say u-pop" style={{ insetInlineStart: "7%", bottom: "44%", ["--tail" as string]: rtl ? "calc(100% - 48px)" : "30px" }}><Preview post={fresh} us={us} /></Link>
+        <Link href="/chat" className="u-say u-pop" style={{ insetInlineStart: "7%", bottom: "51%", ["--tail" as string]: rtl ? "calc(100% - 48px)" : "30px" }}><Preview post={fresh} us={us} /></Link>
       )}
     </header>
   );
