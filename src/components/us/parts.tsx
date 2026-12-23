@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { usePhoto } from "@/lib/duo/useDuo";
 import { Icon } from "../Icon";
 import { useBackClose } from "../ui";
@@ -89,44 +89,5 @@ export function PickPhoto({ camera, className, children, onPick, label }: { came
         }}
       />
     </>
-  );
-}
-
-const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-/** A number that runs to its new value instead of jumping there. */
-export function Count({ n, show = (x) => Math.round(x).toLocaleString("en-US"), className }: { n: number; show?: (n: number) => string; className?: string }) {
-  const [at, setAt] = useState(n);
-  const from = useRef(n);
-  useEffect(() => {
-    const a = from.current;
-    if (a === n) return;
-    let id = 0;
-    const t0 = performance.now(), len = calm() ? 1 : 520;
-    const tick = (now: number) => {
-      const u = Math.min(1, (now - t0) / len), e = 1 - (1 - u) ** 3;
-      from.current = u < 1 ? a + (n - a) * e : n;
-      setAt(from.current);
-      if (u < 1) id = requestAnimationFrame(tick);
-    };
-    id = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(id);
-  }, [n]);
-  return <b className={className}>{show(at)}</b>;
-}
-
-/** The big number: each digit is a wheel that rolls into place. */
-export function Roll({ n, className = "" }: { n: number; className?: string }) {
-  const [up, setUp] = useState(false);
-  useEffect(() => {
-    const id = requestAnimationFrame(() => requestAnimationFrame(() => setUp(true)));
-    return () => cancelAnimationFrame(id);
-  }, []);
-  const digits = String(n).split("");
-  return (
-    <b className={`u-roll ${className}`} dir="ltr" role="text" aria-label={String(n)}>
-      {digits.map((d, i) => (
-        <span key={digits.length - i} aria-hidden><i style={{ transform: `translateY(${-10 * (up ? Number(d) : (Number(d) + 7) % 10)}%)`, transitionDelay: `${i * 40}ms` }}>{[...Array(10)].map((_, k) => <em key={k}>{k}</em>)}</i></span>
-      ))}
-    </b>
   );
 }

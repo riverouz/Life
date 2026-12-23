@@ -36,11 +36,6 @@
 - Light theme: tone colours and gold are deep enough for 4.5:1 text; `.night`, `.banner`, `.page-hero` and `.sheet-hero` stay dark in both themes, so they get the bright night gold back. `theme.ts` sets the browser bar colour from the app theme.
 - Today's date line shows the Hijri day (`hijri.ts hijriShort`). A global reduce-motion rule at the end of `globals.css` stops loops and slides.
 
-## The two characters (Dec 23)
-- `components/us/pea/`: `gl.ts` (WebGL2 painter, meshes and shaders, no library), `pose.ts` (every movable part, bending, drawing), `pea.ts` (one character: feelings `FEEL`, gestures `MOVES`, springs, touch), `shows.ts` (`Solo`, `Duet` for the two together, `Dish` for the covered plate), `stage.ts` (one clock and one painter for the whole page; pauses off screen, slows down at rest, lowers resolution on a slow phone, one still frame under reduce-motion), `moments.ts` (turns changes in the store into something they act out, and passes pokes live between the phones), `flat.tsx` (drawn version for a phone without WebGL2).
-- Screens use `Bean`, `Duo` and `DishArt` from `components/us/Bean.tsx`. `left`/`right` on `Duo` are screen sides, so swap them for Arabic. `look` on `Bean` follows the reading direction by itself.
-- `app/motion.css` holds how the screens move. Only transform and opacity, about a third of a second at most.
-
 ## Left for later
 - Wedding prep checklist (user said later), prayer-time anchors (skipped on purpose).
 

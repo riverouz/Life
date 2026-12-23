@@ -9,9 +9,8 @@ import { peekDuo, post, refresh, upload } from "@/lib/duo/store";
 import { SHARE_KEYS, type MealSlot, type Metric, type Reveal, type ShareKey } from "@/lib/duo/types";
 import { vibrate } from "../ui";
 import { Icon } from "../Icon";
-import { Bean, DishArt, Duo } from "./Bean";
-import { Count, Over, Pan, Photo, PickPhoto } from "./parts";
-import { isStill } from "./pea/stage";
+import { Bean, Cloche } from "./Bean";
+import { Over, Pan, Photo, PickPhoto } from "./parts";
 import { GOALS, goalText } from "./goals";
 import { useHour, useUs, type Us } from "./useUs";
 
@@ -74,7 +73,7 @@ function Plate({ us, day, slot, first, close }: { us: Us; day: string; slot: Mea
   useEffect(() => {
     if (st !== "open" || lifted || !theirs) return;
     vibrate(20);
-    const id = setTimeout(() => setLifted(true), isStill() ? 0 : 900);
+    const id = setTimeout(() => setLifted(true), 250);
     return () => clearTimeout(id);
   }, [st, lifted, theirs]);
 
@@ -97,10 +96,13 @@ function Plate({ us, day, slot, first, close }: { us: Us; day: string; slot: Mea
   return (
     <Over title={w(`slot.${slot}`)} tone={theirRole === "bride" ? "u-sun" : "u-blue"} onClose={close}>
       {Half({ role: theirRole, children: show2 ? (
-        <div className="u-peek u-pop"><Bean role={theirRole} face="laugh" size={84} bust touch /><div className="u-frame"><Photo path={theirs?.photo} alt={us.name} /></div></div>
+        <div className="u-peek u-pop"><Bean role={theirRole} face="laugh" size={84} bust /><div className="u-frame"><Photo path={theirs?.photo} alt={us.name} /></div></div>
       ) : (
         <>
-          <DishArt role={theirRole} sitter={them ? theirRole : myRole} state={st === "open" ? "open" : them ? "sat" : "peek"} className="u-dishbig" air={170} />
+          <div style={{ position: "relative", display: "grid", justifyItems: "center" }}>
+            {them && <Bean role={theirRole} face={file ? "laugh" : "happy"} size={150} bust className="u-lidsit" />}
+            <Cloche role={theirRole} size={248} up={st === "open"} />
+          </div>
           <p style={{ fontWeight: 700 }}>{them ? wt("plate.theirs") : w("plate.wait")}</p>
         </>
       ) })}
@@ -108,7 +110,7 @@ function Plate({ us, day, slot, first, close }: { us: Us; day: string; slot: Mea
         <>
           {shot ? (
             <div className="u-peek">
-              <Bean role={myRole} face={show2 ? "love" : file ? "wink" : "happy"} size={84} bust touch />
+              <Bean role={myRole} face={show2 ? "love" : file ? "wink" : "happy"} size={84} bust />
               <div className="u-frame">
               {/* eslint-disable-next-line @next/next/no-img-element -- a picture still on this phone */}
               {file && url ? <img src={url} alt="" /> : <Photo path={mine?.photo} alt={w("you")} />}
@@ -158,7 +160,7 @@ function Ask({ us, day, close }: { us: Us; day: string; close: () => void }) {
     const picked = q.kind === "who" ? seated(body) : undefined;
     return (
       <div className="u-says" data-me={mineSide}>
-        <Bean role={role} face={same ? "love" : "calm"} look={mineSide ? -3 : 3} touch act={{ key: 1, do: "hop" }} />
+        <Bean role={role} face={same ? "love" : "happy"} look={mineSide ? -3 : 3} className="u-hop" />
         <div className={`u-saying u-pop u-${role === "bride" ? "sun" : "blue"}`}>
           {picked ? <><Bean role={picked.role} face="calm" size={58} bust /><b className="u-h">{picked.name}</b></> : <p>{body}</p>}
         </div>
@@ -296,9 +298,10 @@ function DuelBoard({ us, id }: { us: Us; id: string }) {
   return (
     <>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", textAlign: "center", justifyItems: "center" }}>
-        <Duo className="u-duelfield" box={{ cx: 0, cy: 78, w: 350, h: 190 }} left={us.dir === "rtl" ? myRole : theirRole} right={us.dir === "rtl" ? theirRole : myRole} pull={us.dir === "rtl" ? -sc.pull : sc.pull} />
-        <Count className="u-big u-num u-duelnum" n={sc.theirs} show={(n) => amount(d.metric, n)} />
-        <Count className="u-big u-num u-duelnum" n={sc.mine} show={(n) => amount(d.metric, n)} />
+        <Bean role={theirRole} face={sc.pull < 0 ? "laugh" : sc.pull > 0 ? "grumpy" : "calm"} size={104} className="u-hop" />
+        <Bean role={myRole} face={sc.pull > 0 ? "laugh" : sc.pull < 0 ? "grumpy" : "calm"} size={104} className="u-hop" />
+        <b className="u-big u-num" style={{ fontSize: "calc(2.25rem * var(--zh))", marginTop: 8 }}>{amount(d.metric, sc.theirs)}</b>
+        <b className="u-big u-num" style={{ fontSize: "calc(2.25rem * var(--zh))", marginTop: 8 }}>{amount(d.metric, sc.mine)}</b>
       </div>
       <p className="u-h2" style={{ textAlign: "center" }}>{sc.ended ? w("duel.count") : sc.mine === sc.theirs ? w("duel.level") : sc.mine > sc.theirs ? w("duel.ahead") : w("duel.behind")}</p>
       <div style={{ background: "var(--u-paper)", borderRadius: 30, padding: "1.125rem 1.25rem" }}>
@@ -309,8 +312,8 @@ function DuelBoard({ us, id }: { us: Us; id: string }) {
             return (
               <div key={day} style={{ display: "grid", gap: 6 }}>
                 <div style={{ display: "flex", gap: 3, alignItems: "end", height: 98 }}>
-                  <i style={{ flex: 1, height: `${Math.max(7, (100 * v(false)) / top)}%`, background: v(false) ? col(theirRole) : "var(--u-mist)", borderRadius: 7 }} className="u-col" />
-                  <i style={{ flex: 1, height: `${Math.max(7, (100 * v(true)) / top)}%`, background: v(true) ? col(myRole) : "var(--u-mist)", borderRadius: 7 }} className="u-col" />
+                  <i style={{ flex: 1, height: `${Math.max(7, (100 * v(false)) / top)}%`, background: v(false) ? col(theirRole) : "var(--u-mist)", borderRadius: 7 }} />
+                  <i style={{ flex: 1, height: `${Math.max(7, (100 * v(true)) / top)}%`, background: v(true) ? col(myRole) : "var(--u-mist)", borderRadius: 7 }} />
                 </div>
                 <span className="u-quiet" style={{ textAlign: "center", fontSize: "calc(0.875rem * var(--zb))", fontWeight: 600 }}>{formatDay(day, { weekday: "narrow" })}</span>
               </div>

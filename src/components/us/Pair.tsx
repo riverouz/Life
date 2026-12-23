@@ -52,7 +52,7 @@ export function Pair() {
       )}
       {step === "name" && (
         <form className="u-stack" style={{ marginBlock: "auto" }} onSubmit={(e) => { e.preventDefault(); if (name.trim()) { void updatePrefs({ myName: name.trim() }); setStep(code ? "code" : "how"); } }}>
-          <div style={{ display: "grid", justifyItems: "center" }}><Bean role={r} face={name.trim() ? "laugh" : "look"} size={150} touch act={{ key: String(!!name.trim()), do: "hop" }} /></div>
+          <div style={{ display: "grid", justifyItems: "center" }}><Bean role={r} face={name.trim() ? "laugh" : "look"} size={150} className="u-hop" key={String(!!name.trim())} /></div>
           <input className="u-field" style={{ textAlign: "center", fontSize: "calc(1.75rem * var(--zh))", fontWeight: 800, minHeight: 72, borderRadius: 36 }} autoFocus maxLength={30} value={name} placeholder={w("pair.name")} aria-label={w("pair.name")} onChange={(e) => setName(e.target.value)} />
           <button className="u-btn" disabled={!name.trim()}>{w("pair.next")}</button>
         </form>
@@ -147,7 +147,7 @@ function Waiting() {
   return (
     <div className="u" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", justifyContent: "center", gap: 14, padding: "calc(env(safe-area-inset-top) + 1.25rem) 1.25rem calc(env(safe-area-inset-bottom) + 7.75rem)", textAlign: "center" }}>
       <div className="u-skybg" style={{ borderRadius: 40, display: "flex", justifyContent: "center", alignItems: "flex-end", gap: 6, paddingTop: 28, overflow: "hidden" }}>
-        <Bean role={theirRole} face="sleep" size={108} className="u-ghost" /><Bean role={myRole} face="calm" look={-3} size={108} touch act={{ key: 1, do: ["wave", "think", "tap"] }} />
+        <Bean role={theirRole} face="sleep" size={108} className="u-ghost" /><Bean role={myRole} face="look" look={-3} size={108} />
       </div>
       <h1 className="u-h">{w("pair.wait")}</h1>
       <p className="u-big u-num" dir="ltr" style={{ fontSize: "calc(clamp(2.5rem, 13vw, 3.5rem) * var(--zh))", minHeight: "1em", whiteSpace: "nowrap", letterSpacing: 0, userSelect: "text", WebkitUserSelect: "text" }}>{code ?? "····-····"}</p>

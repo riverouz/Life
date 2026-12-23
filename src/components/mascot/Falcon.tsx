@@ -13,8 +13,8 @@ const FACE: Record<FalconMood, Face> = { idle: "calm", happy: "happy", cheer: "l
 export function Falcon({ mood = "idle", size = 112, className = "", hop = 0, hat = "none" }: { mood?: FalconMood; outfit?: FalconOutfit; size?: number; className?: string; hop?: number; hat?: FalconHat }) {
   const { role } = usePrefs();
   return (
-    <span className={`falcon ${className}`} style={{ display: "inline-grid", placeItems: "end center", width: size, height: size }}>
-      <Bean role={role} face={hat === "shades" ? "cool" : FACE[mood]} size={size * 0.8} touch act={hop ? { key: hop, do: "cheer" } : undefined} />
+    <span key={hop} className={`falcon ${hop ? "u-hop" : ""} ${className}`} style={{ display: "inline-grid", placeItems: "end center", width: size, height: size }}>
+      <Bean role={role} face={hat === "shades" ? "cool" : FACE[mood]} size={size * 0.8} />
     </span>
   );
 }
