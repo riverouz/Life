@@ -61,30 +61,44 @@ public class UsWidgetTest {
     public void drawsEverySceneAtEverySize() throws Exception {
         int[][] sizes = { { 250, 130 }, { 340, 160 }, { 160, 170 }, { 320, 320 }, { 280, 70 } };
         String[] kinds = { "none", "text", "long", "photo", "sticker" };
+        Bitmap sheet = Bitmap.createBitmap(2000, 2060, Bitmap.Config.ARGB_8888);
+        Canvas all = new Canvas(sheet);
+        all.drawColor(0xFF8A8F9C);
+        float y = 10;
         for (int[] size : sizes) {
-            for (String kind : kinds) {
-                for (boolean ar : new boolean[] { false, true }) {
-                    UsPicture.Scene s = new UsPicture.Scene();
-                    s.days = 94;
-                    s.daysLabel = ar ? "يومًا على الزفاف" : "days to go";
-                    s.rtl = ar;
-                    s.night = ar && !"photo".equals(kind);
-                    s.partnerBride = !ar;
-                    s.camera = true;
-                    s.face = "love";
-                    if ("text".equals(kind)) s.text = ar ? "دورك في الطبخ يوم الجمعة" : "Save me the one with sesame";
-                    if ("long".equals(kind)) s.text = ar ? "وصلت إلى البيت قبل قليل، والقطة نائمة على كرسيك منذ الصباح ولا تريد أن تتحرك من مكانها أبدًا" : "I just got home and the cat has been asleep on your chair since this morning and will not move for anyone at all";
-                    if ("photo".equals(kind)) {
-                        s.photo = plate();
-                        s.text = ar ? "غداء اليوم" : "Lunch today";
-                    }
-                    s.kind = "none".equals(kind) ? null : "long".equals(kind) ? "text" : kind;
-                    Bitmap b = UsPicture.draw(context, s, size[0], size[1], 2.5f);
-                    assertEquals(Math.round(size[0] * 2.5f), b.getWidth());
-                    save(b, size[0] + "x" + size[1] + "-" + kind + (ar ? "-ar" : "-en"));
+            float shrink = size[0] == 340 ? 0.44f : 0.46f;
+            for (boolean ar : new boolean[] { false, true }) {
+                float x = 10;
+                for (String kind : kinds) {
+                    android.graphics.RectF at = new android.graphics.RectF(x, y, x + size[0] * 2.5f * shrink, y + size[1] * 2.5f * shrink);
+                    all.drawBitmap(one(kind, ar, size), null, at, new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG));
+                    x = at.right + 10;
                 }
+                y += size[1] * 2.5f * shrink + 10;
             }
         }
+        save(sheet, "sheet");
+    }
+
+    private Bitmap one(String kind, boolean ar, int[] size) {
+        UsPicture.Scene s = new UsPicture.Scene();
+        s.days = 94;
+        s.daysLabel = ar ? "يومًا على الزفاف" : "days to go";
+        s.rtl = ar;
+        s.night = ar && !"photo".equals(kind);
+        s.partnerBride = !ar;
+        s.camera = true;
+        s.face = "love";
+        if ("text".equals(kind)) s.text = ar ? "دورك في الطبخ يوم الجمعة" : "Save me the one with sesame";
+        if ("long".equals(kind)) s.text = ar ? "وصلت إلى البيت قبل قليل، والقطة نائمة على كرسيك منذ الصباح ولا تريد أن تتحرك من مكانها أبدًا" : "I just got home and the cat has been asleep on your chair since this morning and will not move for anyone at all";
+        if ("photo".equals(kind)) {
+            s.photo = plate();
+            s.text = ar ? "غداء اليوم" : "Lunch today";
+        }
+        s.kind = "none".equals(kind) ? null : "long".equals(kind) ? "text" : kind;
+        Bitmap b = UsPicture.draw(context, s, size[0], size[1], 2.5f);
+        assertEquals(Math.round(size[0] * 2.5f), b.getWidth());
+        return b;
     }
 
     @Test

@@ -149,7 +149,7 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
       {/* Taller on top than the drawing needs, so the number clears a phone's status bar. */}
       <svg viewBox="0 0 390 452" aria-hidden>
         <circle cx={X(322)} cy={118} r={32} fill="var(--u-orb)" />
-        <g className="u-stars">{[[40, 90], [96, 60], [70, 190], [352, 200], [290, 60], [140, 210], [250, 190]].map(([x, y]) => <circle key={x} cx={x} cy={y} r={2.5} fill="var(--u-orb)" />)}</g>
+        <g className="u-stars">{[[40, 90], [96, 60], [70, 190], [352, 200], [290, 60], [250, 190]].map(([x, y]) => <circle key={x} cx={x} cy={y} r={2.5} fill="var(--u-orb)" />)}</g>
         <path d={`M${X(66) - 46} 146h70a14 14 0 0 0 0-28 22 22 0 0 0-42-6 17 17 0 0 0-28 34Z`} fill="var(--u-cloud)" />
         <path d="M0 330Q100 262 210 306T390 284V452H0Z" fill="var(--u-grass-2)" />
         <g transform="translate(195 322)">

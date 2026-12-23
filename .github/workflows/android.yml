@@ -64,13 +64,14 @@ jobs:
         working-directory: android
         run: ./gradlew :app:testDebugUnitTest --no-daemon
 
-      - name: Keep the widget pictures with this run
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: widget-shots
-          path: android/app/build/widget-shots
-          if-no-files-found: ignore
+      - name: Keep the widget pictures beside the code (branches only)
+        if: github.ref != 'refs/heads/main'
+        run: |
+          cp android/app/build/widget-shots/sheet.png android/widget-shots.png
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android/widget-shots.png
+          git diff --cached --quiet || { git commit -qm "Widget pictures, as Android draws them"; git push origin HEAD:${GITHUB_REF_NAME} || true; }
 
       - name: Build the APK
         working-directory: android
@@ -78,6 +79,13 @@ jobs:
 
       - name: Name it
         run: cp android/app/build/outputs/apk/release/app-release*.apk "Life-${LIFE_VERSION}.apk"
+
+      - name: Say what was built and who signed it
+        if: env.LIFE_SIGNED == '1'
+        run: |
+          T=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          CERT=$("$T/apksigner" verify --print-certs "Life-${LIFE_VERSION}.apk" | grep -m1 -i 'SHA-256' | awk '{print $NF}')
+          echo "::notice title=APK::$("$T/aapt2" dump badging "Life-${LIFE_VERSION}.apk" | head -1) cert=$CERT size=$(stat -c %s "Life-${LIFE_VERSION}.apk")"
 
       - name: Keep it with this run
         uses: actions/upload-artifact@v4
