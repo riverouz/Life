@@ -48,12 +48,15 @@ function set(patch: Partial<State>) {
   listeners.forEach((fn) => fn());
 }
 
+/** Shows a small change at once. The server's own answer replaces it a moment later. */
+export const showAtOnce = (patch: Partial<Tables>) => set(patch);
+
 // ------------------------------------------------------------------ reading
 type Key = keyof Tables;
 const TABLE_KEY: Record<string, Key[]> = {
   duo_couples: ["couple"], duo_members: ["members"], duo_posts: ["posts"], duo_reacts: ["reacts"],
-  duo_reveals: ["reveals", "parts"], duo_duels: ["duels"], duo_duel_days: ["duelDays"], duo_goals: ["goals"],
-  duo_goal_adds: ["adds"], duo_days: ["days"], duo_blooms: ["blooms"], duo_games: ["games"], duo_moves: ["moves", "games"], duo_seals: ["seals"],
+  duo_reveals: ["reveals", "parts", "blooms"], duo_duels: ["duels"], duo_duel_days: ["duelDays"], duo_goals: ["goals"],
+  duo_goal_adds: ["adds"], duo_days: ["days"], duo_blooms: ["blooms"], duo_marks: ["marks"], duo_album: ["chatYes"], duo_album_out: ["albumOut"], duo_games: ["games", "blooms"], duo_moves: ["moves", "games"], duo_seals: ["seals"],
 };
 const ALL = Object.keys(EMPTY) as Key[];
 const since = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
@@ -84,7 +87,10 @@ async function read(key: Key): Promise<Partial<Tables>> {
     case "goals": return { goals: await get(sb.from("duo_goals").select("*").is("gone_at", null).order("created_at", { ascending: false }).limit(60)) };
     case "adds": return { adds: await get(sb.from("duo_goal_adds").select("id,goal_id,user_id,amount,at").order("at", { ascending: false }).limit(1000)) };
     case "days": return { days: await get(sb.from("duo_days").select("user_id,day,data,updated_at").gte("day", since(35).slice(0, 10))) };
-    case "blooms": return { blooms: await get(sb.from("duo_blooms").select("day").order("day", { ascending: false }).limit(1000)) };
+    case "blooms": return { blooms: await get(sb.rpc("duo_garden")) };
+    case "marks": return { marks: await get(sb.from("duo_marks").select("day,seat,line,heart").order("day", { ascending: false }).limit(1000)) };
+    case "chatYes": return { chatYes: (await get<{ chat: number[] }[]>(sb.from("duo_album").select("chat")))[0]?.chat ?? [] };
+    case "albumOut": return { albumOut: (await get<{ post_id: string }[]>(sb.from("duo_album_out").select("post_id").limit(1000))).map((x) => x.post_id) };
     case "games": return { games: await get(sb.from("duo_games").select("*").order("created_at", { ascending: false }).limit(120)) };
     case "moves": return { moves: await get(sb.from("duo_moves").select("game_id,n,user_id,move,at").gte("at", since(14)).order("at", { ascending: false }).limit(900)) };
     case "seals": return { seals: await get(sb.from("duo_seals").select("game_id,round,user_id,body,opened_at").limit(500)) };

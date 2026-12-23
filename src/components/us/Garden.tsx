@@ -1,17 +1,11 @@
 "use client";
 import { memo, useEffect, useState } from "react";
 import { BLOOM_EVENT, toldDays } from "@/lib/duo/bloom";
-import { gardenOf, lookOf, spotFor, type Flower, type Look } from "@/lib/duo/garden";
+import { headOf } from "@/lib/duo/flower";
+import { flowerAt, gardenOf, isSpecial, lookOf, spotFor, type Bloom, type Flower, type Look } from "@/lib/duo/garden";
 import type { Us } from "./useUs";
 
-/** A flower's head round (0,0), about 16 across. Flat, like everything else out here. */
-function Head({ look }: { look: Look }) {
-  const { kind, petals, heart } = look;
-  if (kind === 0) return <>{[0, 72, 144, 216, 288].map((a) => <circle key={a} cx={0} cy={-4.6} r={3.9} fill={petals} transform={`rotate(${a})`} />)}<circle r={3.1} fill={heart} /></>;
-  if (kind === 1) return <><path d="M-7-6Q-7 7 0 7T7-6L3.500-2.500 0-7.500-3.500-2.500Z" fill={petals} /><path d="M-3-1Q-3 7 0 7T3-1L0-6Z" fill={heart} opacity={0.55} /></>;
-  if (kind === 2) return <><circle r={7} fill={petals} /><circle r={3} fill={heart} /></>;
-  return <>{[0, 45, 90, 135].map((a) => <rect key={a} x={-7.8} y={-2.1} width={15.6} height={4.2} rx={2.1} fill={petals} transform={`rotate(${a})`} />)}<circle r={3.4} fill={heart} /></>;
-}
+const Head = ({ look }: { look: Look }) => <g dangerouslySetInnerHTML={{ __html: headOf(look) }} />;
 
 const Plant = memo(function Plant({ f, fresh, bud }: { f: Pick<Flower, "x" | "y" | "size" | "arch" | "look">; fresh?: boolean; bud?: boolean }) {
   return (
@@ -27,13 +21,31 @@ const Plant = memo(function Plant({ f, fresh, bud }: { f: Pick<Flower, "x" | "y"
 });
 
 /** The day's own flower, for beside its date. */
-export function DayFlower({ day, size = 30 }: { day: string; size?: number }) {
-  return <svg viewBox="-12 -12 24 24" width={size} height={size} aria-hidden style={{ flex: "none" }}><circle r={12} fill="var(--u-grass)" /><Head look={lookOf(day)} /></svg>;
+export function DayFlower({ day, kind, size = 30, bare }: { day: string; kind?: string; size?: number; bare?: boolean }) {
+  const look = lookOf(day, kind);
+  return (
+    <svg viewBox="-12 -12 24 24" width={size} height={size} aria-hidden style={{ flex: "none", overflow: bare ? "visible" : undefined }}>
+      {!bare && <circle r={12} fill="var(--u-grass)" />}
+      <g transform={look.kind === "kebab" && !bare ? "scale(.82)" : undefined}><Head look={look} /></g>
+    </svg>
+  );
 }
+/** A flower on its stem, big enough to be the day itself. A day without one is a sprout. */
+export function GrownFlower({ day, kind, there, size }: { day: string; kind?: string; there: boolean; size: number }) {
+  const look = lookOf(day, kind);
+  return (
+    <svg viewBox="-14 -33 28 34" width={(size * 28) / 34} height={size} aria-hidden style={{ overflow: "visible" }}>
+      {there ? <Plant f={{ x: 0, y: 0, size: 1.15, arch: false, look }} /> : <path d="M0 0V-7M0-6Q-7-6-7.500-12-1-12 0-6ZM0-5Q6-6 7-10 1-11 0-5Z" stroke="var(--u-stem)" strokeWidth={1.4} fill="var(--u-stem)" strokeLinejoin="round" />}
+    </svg>
+  );
+}
+/** The flowers as one word, so a drawing only runs again when one of them changes. */
+const pack = (list: readonly Bloom[]) => [...list].sort((a, b) => a.day.localeCompare(b.day)).map((b) => (isSpecial(b.kind) ? `${b.day}:${b.kind}` : b.day)).join();
+export const unpack = (days: string): Bloom[] => (days ? days.split(",").map((x) => ({ day: x.slice(0, 10), kind: x.slice(11) || undefined })) : []);
 
 /** Flowers in the scene's 390 by 452 grid, back row first. */
 export const Blooms = memo(function Blooms({ days, wedding, fresh, bud, part }: { days: string; wedding: string | null; fresh?: string | null; bud?: string | null; part: "arch" | "grass" }) {
-  const list = days ? days.split(",") : [];
+  const list = unpack(days);
   const all = gardenOf(list, wedding).filter((f) => f.arch === (part === "arch")).sort((a, b) => a.y - b.y);
   const spot = bud ? spotFor(bud, list, wedding) : null;
   return (
@@ -48,8 +60,8 @@ const SEEN = "life-duo-garden";
 /** The flowers so far, today's if it opened since this phone last looked, and today's bud while it waits for the other one. */
 export function useGarden(us: Us): { days: string; fresh: string | null; bud: string | null } {
   const { s, today } = us;
-  const days = s.blooms.map((b) => b.day).sort().join();
-  const newest = days.slice(-10);
+  const days = pack(s.blooms);
+  const newest = days.slice(days.lastIndexOf(",") + 1).slice(0, 10);
   const [seen, setSeen] = useState<string | null>(null);
   const [mine, setMine] = useState(false);
   const couple = s.couple?.id.slice(0, 8);
@@ -68,14 +80,23 @@ export function useGarden(us: Us): { days: string; fresh: string | null; bud: st
   useEffect(() => {
     if (seen !== null && newest) localStorage.setItem(SEEN, newest);
   }, [seen, newest]);
-  return { days, fresh: seen !== null && newest > seen ? newest : null, bud: mine && !days.includes(today) ? today : null };
+  return { days, fresh: seen !== null && newest > seen ? newest : null, bud: mine && !s.blooms.some((b) => b.day === today) ? today : null };
 }
 
-/** The meadow and its arch on their own, wide and low, for the top of the album. */
-export function Meadow({ us }: { us: Us }) {
+/** Where a tap landed in the scene's grid, whatever part of it the drawing shows. */
+export function gridPoint(svg: SVGSVGElement, clientX: number, clientY: number): [number, number] {
+  const box = svg.getBoundingClientRect(), v = svg.viewBox.baseVal;
+  return [v.x + ((clientX - box.left) / box.width) * v.width, v.y + ((clientY - box.top) / box.height) * v.height];
+}
+
+/** The meadow and its arch on their own, wide and low, for the top of the album. A flower opens its day. */
+export function Meadow({ us, onDay }: { us: Us; onDay: (day: string) => void }) {
   const { days, bud } = useGarden(us);
   return (
-    <svg viewBox="0 214 390 206" aria-hidden className="g-meadow">
+    <svg
+      viewBox="0 214 390 206" aria-hidden className="g-meadow"
+      onClick={(e) => { const f = flowerAt(gardenOf(unpack(days), us.wedding), ...gridPoint(e.currentTarget, e.clientX, e.clientY)); if (f) onDay(f.day); }}
+    >
       <path d="M0 330Q100 262 210 306T390 284V452H0Z" fill="var(--u-grass-2)" />
       <ArchArt />
       <Blooms days={days} wedding={us.wedding} part="arch" bud={bud} />

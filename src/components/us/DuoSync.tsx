@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DIRTY_EVENT, updateSettings } from "@/lib/actions";
 import { show } from "@/lib/duo/overlay";
-import { tellBlooms } from "@/lib/duo/bloom";
+import { tellBlooms, tellDishes } from "@/lib/duo/bloom";
 import { shareNow } from "@/lib/duo/share";
 import { rpc } from "@/lib/duo/client";
 import { closeLog, openLog } from "@/lib/log";
@@ -30,6 +30,7 @@ export function DuoSync() {
       id = setTimeout(() => {
         void shareNow().catch(() => {});
         void tellBlooms();
+        void tellDishes().catch(() => {});
       }, 2500);
     };
     soon();
