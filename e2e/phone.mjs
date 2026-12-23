@@ -99,7 +99,7 @@ async function check(name, f) {
     // A hang of this machine isn't an answer about back: once it's over, the check runs again.
     try { await f(); } catch (e) { if (await unstick()) await f(); else throw e; }
     results.push([true, name]); console.log(`ok    ${name} (${Date.now() - t0} ms)`); }
-  catch (e) { results.push([false, name]); console.log(`FAIL  ${name}: ${(e.message || e.stack || String(e)).slice(0, 500)}`); shot(`fail-${results.length}`); console.log('       ', sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|OnBackInvoked|mBackGesture' | sort -u | head -8").replace(/\s+/g, ' ')); console.log('       ', sh("logcat -d -t 400 | grep -iE 'BackNav|OnBack|not responding|ANR in|LifeBack|FATAL' | tail -6").replace(/\n\s*/g, ' | ')); }
+  catch (e) { results.push([false, name]); console.log("       ", await js(`const n=window.navigation;return JSON.stringify({path:location.pathname,shows:document.querySelector('.u-dock a[aria-current=page]')?.getAttribute('href'),at:n?.currentEntry?.index,list:n?.entries().map(e=>new URL(e.url).pathname).join(' '),keys:!!document.querySelector('.u-kb'),focus:document.activeElement?.tagName,seen:document.visibilityState,asks:window.__asks})`).catch((x) => x.message)); console.log(`FAIL  ${name}: ${(e.message || e.stack || String(e)).slice(0, 500)}`); shot(`fail-${results.length}`); console.log('       ', sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|OnBackInvoked|mBackGesture' | sort -u | head -8").replace(/\s+/g, ' ')); console.log('       ', sh("logcat -d -t 400 | grep -iE 'BackNav|OnBack|not responding|ANR in|LifeBack|FATAL' | tail -14").replace(/\n\s*/g, ' | ')); }
 }
 const expect = (v, what) => { if (!v) throw new Error(what); };
 /** This machine is slow enough for Android to ask whether Life hangs. Say what Life was doing, then wait. */
@@ -131,6 +131,8 @@ async function fresh() {
   await at("/");
 }
 
+const watch = async () => { if (await js(`return !!window.__log`)) return; await js(`window.__log=[];const L=(...a)=>window.__log.push(Math.round(performance.now())+' '+a.join(' ').slice(0,160));addEventListener('unhandledrejection',e=>L('rejected',e.reason?.stack??e.reason));addEventListener('error',e=>L('error',e.message));const ce=console.error;console.error=(...a)=>{L('console',...a);ce(...a)};document.addEventListener('click',e=>{const a=e.target.closest?.('a');if(a)L('click',a.getAttribute('href'),'on',location.pathname);setTimeout(()=>a&&L('after click, stopped',e.defaultPrevented,location.pathname),0)},true);addEventListener('popstate',()=>L('popstate',location.pathname));const p=history.pushState;history.pushState=function(...a){L('push',a[2]);return p.apply(this,a)};const f=window.fetch;window.fetch=(...a)=>{const u=String(a[0]?.url??a[0]);const r=f(...a);if(u.includes('_rsc'))r.then(x=>L('piece',x.status,u.slice(-60)),e=>L('piece failed',e.message));return r}`); };
+const ROOT = `(()=>{for(const n of [document,document.body]){const k=Object.keys(n).find(k=>k.startsWith('__reactContainer'));if(k){const r=n[k].stateNode;return {pending:r.pendingLanes,suspended:r.suspendedLanes,pinged:r.pingedLanes,expired:r.expiredLanes,entangled:r.entangledLanes,prio:r.callbackPriority,timeout:r.timeoutHandle}}}})()`;
 const pair = readPair();
 const [A, B] = [await signIn(pair.a), await signIn(pair.b)];
 const say = (body) => B.rpc("send", { p_id: crypto.randomUUID(), p_kind: "text", p_body: body, p_photo: null, p_meta: {}, p_reply: null });
@@ -241,8 +243,9 @@ for (const lang of ["en", "ar"]) {
     await dock("/chat"); await at("/chat");
     await type("half a thought");
     await sleep(1200); // a keyboard that was on its way takes the first back for itself
+    await watch();
     await back(); await at("/");
-    await dock("/chat"); await at("/chat");
+    await dock("/chat"); await at("/chat").catch(async (e) => { console.log("        missed", JSON.stringify(await js(`return {root:${ROOT},log:window.__log.slice(-24),now:Math.round(performance.now())}`))); throw e; });
     await until("the words", () => js(`return document.querySelector('.u-compose textarea')?.value === "half a thought"`), 4000);
     await type("");
     await sleep(700); // the keyboard goes first, as it should
@@ -251,12 +254,45 @@ for (const lang of ["en", "ar"]) {
     await back(); await at("/");
   });
 }
+await check("back: a tap right after a step back is taken", async () => {
+  await fresh();
+  for (const [i, wait] of [0, 0, 0, 100, 300, 600, 0, 100, 300, 0].entries()) {
+    const tab = i % 3 === 1 ? "/me" : "/chat";
+    await dock(tab); await at(tab); await sleep(i % 2 ? 300 : 3000);
+    const got = await js(`window.__lifeBack();const t0=performance.now();while(location.pathname!=='/'&&performance.now()-t0<4000)await new Promise(r=>setTimeout(r,1));await new Promise(r=>setTimeout(r,${wait}));document.querySelector('.u-dock a[href="${tab}"]').click();await new Promise(r=>setTimeout(r,1500));const n=window.navigation;return {path:location.pathname,shows:document.querySelector('.u-dock a[aria-current=page]')?.getAttribute('href'),at:n.currentEntry.index,list:n.entries().map(e=>new URL(e.url).pathname).join(' ')}`);
+    console.log("       ", wait, JSON.stringify(got));
+    await at(tab);
+    await dock("/"); await at("/");
+  }
+});
 await check("back: chat opens at its newest message", async () => {
   await fresh();
   await dock("/chat"); await at("/chat"); await sleep(1200);
   const left = await js(`return Math.round(document.documentElement.scrollHeight-innerHeight-scrollY)+' of '+(document.documentElement.scrollHeight-innerHeight)`);
   shot("chat-end");
   expect(parseInt(left) < 120, `${left} left to scroll`);
+});
+await check("tap: a tab after a swipe that closed the keyboard first", async () => {
+  how = "left";
+  await fresh();
+  await watch();
+  for (let i = 0; i < 12; i++) {
+    await dock("/chat"); await at("/chat");
+    await type("half a thought");
+    await sleep([1200, 200, 700][i % 3]);
+    await back(); await at("/");
+    await js(`window.__log.push(Math.round(performance.now())+' tapping')`);
+    await dock("/chat");
+    const ok = await until("chat", async () => (await state()).path === "/chat", 5000).catch(() => false);
+    if (!ok) {
+      console.log("        missed", JSON.stringify(await js(`return {root:${ROOT},log:window.__log.slice(-24),now:Math.round(performance.now())}`)));
+      await dock("/chat");
+      console.log("        again:", await until("chat", async () => (await state()).path === "/chat", 5000).catch(() => false), JSON.stringify(await js(`return {root:${ROOT},log:window.__log.slice(-6)}`)));
+    }
+    await dock("/"); await at("/");
+    expect(ok, "the tap was ignored");
+  }
+  how = "key";
 });
 await check("back: the keyboard closes first", async () => {
   how = "key";
