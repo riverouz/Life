@@ -358,7 +358,7 @@ begin
                     (select decrypted_secret from vault.decrypted_secrets where name = ''life_push_cron'')'
       into base, secret;
     if base is not null and secret is not null then
-      execute 'select net.http_post(url := $1, headers := $2, body := $3)'
+      execute 'select net.http_post(url := $1, headers := $2, body := $3, timeout_milliseconds := 25000)'
         using base || '/functions/v1/duo-push',
               jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', secret),
               jsonb_build_object('id', pid);
