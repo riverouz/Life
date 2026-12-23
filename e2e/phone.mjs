@@ -334,11 +334,11 @@ await check("mic: a held recording reaches the other phone, and unsending takes 
   sh(`input swipe ${x} ${y} ${x} ${y} 5000`);
   await sleep(500); shot("voice");
   const post = await until("it on the other phone", async () => (await B.sb.from("duo_posts").select("id,photo,meta").eq("kind", "voice")).data?.find((p) => !had.includes(p.id)), 40000);
-  const file = await B.sb.storage.from("duo-photos").download(post.photo);
+  const file = await B.sb.storage.from("duo-photos").download(post.photo, { cacheNonce: crypto.randomUUID() });
   console.log("       ", JSON.stringify(post.meta).slice(0, 120), file.data?.type, file.data?.size, file.error?.message ?? "");
   expect(file.data?.size > 500, "no sound in it");
   await A.rpc("unsend", { p_id: post.id });
-  expect((await B.sb.storage.from("duo-photos").download(post.photo)).error, "still opens after unsending");
+  expect((await B.sb.storage.from("duo-photos").download(post.photo, { cacheNonce: crypto.randomUUID() })).error, "still opens after unsending");
 });
 await check("back: the right edge works too", async () => {
   how = "right"; await fresh(); await dock("/me"); await at("/me"); await back(); await at("/"); how = "key";

@@ -37,6 +37,7 @@ jobs:
       - uses: actions/cache/save@v4
         if: steps.pair.outputs.new == '1'
         with: { path: e2e/.pair, key: test-pair-v1 }
+      - run: node e2e/unsend.mjs
       - run: npm run build
       - run: LIFE_SITE=http://localhost:3000 npx cap sync android
       - run: ./gradlew assembleDebug --no-daemon -q
