@@ -4,7 +4,7 @@ import type { Role } from "@/lib/duo/types";
 import { vibrate } from "../ui";
 import { onMoment } from "./pea/moments";
 import type { Face, MoveName, Pea } from "./pea/pea";
-import { Duet, Solo, type Place } from "./pea/shows";
+import { Duet, Solo, type Moment, type Place } from "./pea/shows";
 import { mount, point, wake, type Show } from "./pea/stage";
 
 /**
@@ -181,28 +181,46 @@ export function Bean({ role, face = "calm", look = 0, size = 96, bust = false, c
 }
 
 /** Both of them in one picture. `left` is the one on the left of the screen, whatever the language. */
-export function Duo({ left, right, faces, pull = null, run = false, box, at, quiet = false, close = false, moments = true, onTouch, className = "", style }: {
+export function Duo({ left, right, faces, pull = null, run = false, box, at, quiet = false, close = false, moments = true, as: Kind = Duet, tune, cue, onTouch, className = "", style }: {
   left: Role; right: Role; faces: [Face, Face];
   /** The rope between them: -1 all the way left, 1 all the way right, null for no rope. */
   pull?: number | null; run?: boolean;
   /** The part of the picture this covers, and where they stand in it. Both must be constants. */
   box: Box; at: Place;
   quiet?: boolean; close?: boolean; moments?: boolean;
+  /** What they get up to here, when it's more than standing together. A constant. */
+  as?: new (...a: ConstructorParameters<typeof Duet>) => Duet;
+  /** Told to that show on every change. */
+  tune?: (d: Duet) => void;
+  /** Something for them to act out, once each time `key` changes. */
+  cue?: { key: string | number; m: Moment; who?: Role };
   onTouch?: (role: Role, kind: Kind) => void; className?: string; style?: CSSProperties;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const show = useRef<Duet | null>(null);
   const [fl, fr] = faces;
+  const tuned = useRef(tune);
   const first = useRef({ faces, pull, run });
   useEffect(() => {
     if (!canvas.current) return;
     const { faces: f, pull: p, run: r } = first.current;
-    const d = new Duet(left, right, box, at, f);
+    const d = new Kind(left, right, box, at, f);
     d.setRope(p === null ? null : { pull: p, run: r });
     show.current = d;
+    tuned.current?.(d);
     const off = mount(canvas.current, d), un = moments ? onMoment((m, who) => d.moment(m, who)) : undefined;
     return () => { off(); un?.(); };
-  }, [left, right, box, at, moments]);
+  }, [left, right, box, at, moments, Kind]);
+  useEffect(() => {
+    tuned.current = tune;
+    if (show.current) tune?.(show.current);
+  });
+  const key = cue?.key;
+  useEffect(() => {
+    if (key !== undefined && cue) show.current?.moment(cue.m, cue.who);
+    // Once per key.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
   useEffect(() => {
     first.current = { faces: [fl, fr], pull, run };
     const d = show.current;
@@ -220,7 +238,7 @@ export function Duo({ left, right, faces, pull = null, run = false, box, at, qui
   }, (p) => onTouch?.(p.role, "pet"));
   const r = at.rope, k = pull ?? 0, y = at.ground - 58;
   const [lx, rx] = pull === null || !r ? [at.mid - at.apart, at.mid + at.apart] : [at.mid - r.at + k * r.slide, at.mid + r.at + k * r.slide];
-  const lean = pull === null || !r ? 0 : -r.lean;
+  const lean = pull === null || !r ? 0 : -r.lean, k1 = at.size ?? 1;
   return (
     <div className={`duo ${className}`} style={style} aria-hidden {...hands}>
       <canvas ref={canvas} />
@@ -232,8 +250,8 @@ export function Duo({ left, right, faces, pull = null, run = false, box, at, qui
             <path d={`M${at.mid + k * r.flag} ${y - 6}l-12 34 13-7 9 12 3-36Z`} fill="#ff5d4d" />
           </>
         )}
-        <g transform={`translate(${lx} ${at.ground}) rotate(${lean})`}><BeanShape role={left} face={fl} look={3} pull={pull !== null} /></g>
-        <g transform={`translate(${rx} ${at.ground}) scale(-1 1) rotate(${lean})`}><BeanShape role={right} face={fr} look={3} pull={pull !== null} /></g>
+        <g transform={`translate(${lx} ${at.ground}) rotate(${lean}) scale(${k1})`}><BeanShape role={left} face={fl} look={3} pull={pull !== null} /></g>
+        <g transform={`translate(${rx} ${at.ground}) scale(${-k1} ${k1}) rotate(${lean})`}><BeanShape role={right} face={fr} look={3} pull={pull !== null} /></g>
       </svg>
     </div>
   );

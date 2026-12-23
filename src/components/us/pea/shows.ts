@@ -22,7 +22,7 @@ export type Moment = "message" | "photo" | "here" | "typing" | "plate" | "open" 
 type Step = [number, () => void];
 export type Rope = { pull: number; run: boolean };
 /** Where the two stand in the picture, and how they hold the rope when there is one. */
-export type Place = { mid: number; ground: number; apart: number; rope?: { at: number; slide: number; flag: number; lean: number; reach: number } };
+export type Place = { mid: number; ground: number; apart: number; size?: number; rope?: { at: number; slide: number; flag: number; lean: number; reach: number } };
 const HOLD = { at: 107, slide: 22, flag: 62, lean: 11, reach: 36 };
 
 /** The two of them in one place, aware of each other. `L` stands on the left of the screen. */
@@ -31,22 +31,22 @@ export class Duet implements Show {
   air: Air = [];
   rope: Rope | null = null;
   mood: { quiet: boolean; close: boolean; asleep: [boolean, boolean] } = { quiet: false, close: false, asleep: [false, false] };
-  private script: { t: number; at: number; steps: Step[] } | null = null;
-  private next = rnd(2.6, 4.4);
-  private near: "hug" | "hands" | "close" | null = null;
+  protected script: { t: number; at: number; steps: Step[] } | null = null;
+  protected next = rnd(2.6, 4.4);
+  protected near: "hug" | "hands" | "close" | null = null;
   private flag = { x: 0, v: 0, turn: 0 };
   private pullNow = 0;
   private heave = { t: 1.2, k: 0 };
-  private t = 0;
+  protected t = 0;
   private dozing = false;
-  private lastSkit = "";
+  protected lastSkit = "";
   readonly mid: number; readonly ground: number; readonly apart: number;
   private hold: NonNullable<Place["rope"]>;
   constructor(left: Role, right: Role, readonly box: Show["box"], at: Place, faces: [Face, Face] = ["calm", "calm"]) {
     const { mid, ground, apart } = at;
     this.mid = mid; this.ground = ground; this.apart = apart; this.hold = at.rope ?? HOLD;
-    this.L = new Pea(left, { look: 3, air: this.air, x: mid - apart, y: ground, face: faces[0], moody: true });
-    this.R = new Pea(right, { look: 3, air: this.air, x: mid + apart, y: ground, flip: -1, face: faces[1], moody: true });
+    this.L = new Pea(left, { look: 3, air: this.air, x: mid - apart, y: ground, face: faces[0], moody: true, size: at.size });
+    this.R = new Pea(right, { look: 3, air: this.air, x: mid + apart, y: ground, flip: -1, face: faces[1], moody: true, size: at.size });
   }
   pea(role: Role) { return this.L.role === role ? this.L : this.R; }
   other(p: Pea) { return p === this.L ? this.R : this.L; }
@@ -70,9 +70,9 @@ export class Duet implements Show {
   play(steps: Step[]) { this.script = { t: 0, at: 0, steps }; }
 
   // ------------------------------------------------------- what they do together
-  private pair(): [Pea, Pea] { return Math.random() < 0.5 ? [this.L, this.R] : [this.R, this.L]; }
-  private come(x: number, pace = 150) { this.L.go(this.mid - x, pace); this.R.go(this.mid + x, pace); }
-  private part() { this.near = null; for (const p of [this.L, this.R]) p.base = {}; if (!this.rope) this.come(this.apart); }
+  protected pair(): [Pea, Pea] { return Math.random() < 0.5 ? [this.L, this.R] : [this.R, this.L]; }
+  protected come(x: number, pace = 150) { this.L.go(this.mid - x, pace); this.R.go(this.mid + x, pace); }
+  protected part() { this.near = null; for (const p of [this.L, this.R]) p.base = {}; if (!this.rope) this.come(this.apart); }
   private skits: Record<string, () => void> = {
     glance: () => { const [a, b] = this.pair(); this.play([[0, () => a.see(b.top(), 2.2)], [0.45, () => b.see(a.top(), 1.6)], [0.9, () => { a.feel("happy", 1.4, false); b.do("shy"); }], [2.6, () => {}]]); },
     hands: () => this.play([[0, () => { this.come(52); }], [0.3, () => { this.near = "hands"; }], [0.7, () => { this.L.feel("happy", 1.6, false); this.R.feel("happy", 1.6, false); }], [3, () => this.part()], [3.4, () => {}]]),

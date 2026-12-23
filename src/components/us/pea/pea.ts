@@ -88,7 +88,9 @@ const AGAIN: Partial<Record<Face, [MoveName, number]>> = { laugh: ["giggle", 2.6
 const G = 1500;
 export type PeaOptions = { legs?: boolean; face?: Face; look?: number; air?: Air; flip?: 1 | -1; x?: number; y?: number;
   /** Opens its eyes now and then between smiles, so a happy one can still look around and blink. */
-  moody?: boolean };
+  moody?: boolean;
+  /** 1 is the size of the drawing. */
+  size?: number };
 
 /** One of them, alive. Feelings and gestures set where the drawing wants to be; springs take it there. */
 export class Pea implements Actor {
@@ -107,6 +109,7 @@ export class Pea implements Actor {
   /** The ground it stands on. */
   ground: number;
   base: Partial<Pose> = {};
+  size: number;
   pulling = false;
   moody: boolean;
   target: { at: P2; until: number } | null = null;
@@ -142,6 +145,7 @@ export class Pea implements Actor {
     this.air = o.air ?? [];
     this.flip = o.flip ?? 1;
     this.ground = o.y ?? 0;
+    this.size = this.pose.size = o.size ?? 1;
     this.pose.x = o.x ?? 0; this.pose.y = this.ground; this.pose.gx = this.look;
     this.eyes = [...LOOKS[this.face].eyes]; this.mouthKind = LOOKS[this.face].mouth;
     this.wear(this.face);
@@ -238,6 +242,7 @@ export class Pea implements Actor {
     if (this.pulling !== (this.arms === "pull")) this.arms = this.pulling ? "pull" : face === "strong" ? "flex" : "none";
 
     Object.assign(T, REST, this.base);
+    T.size *= this.size;
     T.x = p.x; T.y = p.y;
     // hands wait where they were last, just hidden
     if (!(this.base.aout ?? 0)) { T.ax = p.ax; T.ay = p.ay; } if (!(this.base.bout ?? 0)) { T.bx = p.bx; T.by = p.by; }
