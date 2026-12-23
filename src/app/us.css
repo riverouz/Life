@@ -288,3 +288,5 @@ html:root:not(#x) main :is(.card, .tg-card, .glance-tile, .float-solid):not(.u *
 html:root:not(#x) main .tg-hero { background: var(--u-sky); color: var(--u-ink); }
 html:root:not(#x) main .tg-hero * { color: inherit; }
 html:root:not(#x) { --font-figure: var(--font-sans); --font-title: var(--font-sans); }
+html:root:not(#x) main .tg-week li[data-today="1"] { background: var(--u-dock); }
+html:root:not(#x) main .tg-week li[data-today="1"] .on { stroke: var(--u-sun); }
