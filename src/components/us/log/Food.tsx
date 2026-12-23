@@ -36,6 +36,7 @@ export function Food({ us, day, today, now, lit }: { us: Us; day: Day; today: Da
   const rowOf = (x: MealSlot) => photos?.filter((p) => p.day === day && p.tag === x).at(-1);
   const sentOf = (x: MealSlot) => partOf(s.parts, s.reveals.find((r) => r.kind === "meal" && r.day === day && r.slot === x), s.me)?.photo;
   return (
+    <>
     <section id="log-food" className="l-tile l-food u-sun" data-lit={lit || undefined} aria-label={w("log.food")}>
       <h2 className="l-name">
         <span>{w("log.food")}</span>
@@ -57,8 +58,9 @@ export function Food({ us, day, today, now, lit }: { us: Us; day: Day; today: Da
           );
         })}
       </div>
-      {open && <MealPan us={us} day={day} slot={open} pick={setOpen} label={label} row={rowOf(open)} sent={sentOf(open) ?? null} take={take} close={() => setOpen(null)} />}
     </section>
+    {open && <MealPan us={us} day={day} slot={open} pick={setOpen} label={label} row={rowOf(open)} sent={sentOf(open) ?? null} take={take} close={() => setOpen(null)} />}
+    </>
   );
 }
 
@@ -92,7 +94,7 @@ function MealPan({ us, day, slot, pick, label, row, sent, take, close }: { us: U
   return (
     <Pan title={label(slot)} onClose={close}>
       <div className="u-stack">
-        <div className="u-chips">{SLOTS.map((x) => <button key={x} className="u-chip" aria-pressed={x === slot} onClick={() => pick(x)}>{label(x)}</button>)}</div>
+        {!row && !sent && <div className="u-chips">{SLOTS.map((x) => <button key={x} className="u-chip" aria-pressed={x === slot} onClick={() => pick(x)}>{label(x)}</button>)}</div>}
         {(url || sent) && <div className="u-frame" style={{ margin: "0 auto", borderColor: "var(--u-mist)" }}>{url ? <img src={url} alt="" /> : <Photo path={sent} />}</div>}
         <PickPhoto camera className={`u-btn ${row || sent ? "u-btn-soft" : "u-btn-sun"}`} onPick={(b) => void take(slot, b)}><Icon name="camera" className="size-6" />{row || sent ? w("plate.again") : w("log.shoot")}</PickPhoto>
         {core && (

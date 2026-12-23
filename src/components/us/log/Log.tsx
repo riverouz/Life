@@ -55,7 +55,6 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
   const doneDays = useDoneDays();
   const undo = useUndo();
   const last = useRef<{ key: string; id: number } | null>(null);
-  const box = useRef<HTMLDivElement>(null);
   const ready = !!settings && water !== undefined && !!checkin && !!weights && !!waists && !!lists && !!doneDays && !!drinks;
 
   // Opened from a number, a reminder or the widget: go to that item and light it for a moment.
@@ -154,7 +153,7 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
       <>
         {settings.showMeals && <Food us={us} day={day} today={today} now={day === today ? slotAt(hour ?? 12) : null} lit={lit("food")} />}
 
-        <Num id="log-water" wide lit={lit("water")} icon="drop" title={w("log.water")} value={String(glasses)} unit={<bdi dir="ltr">/ {goal}</bdi>} tone="u-skybg" full={glasses / goal} onMinus={glasses ? glass(-1) : null} onPlus={glass(1)} />
+        <Num id="log-water" wide lit={lit("water")} icon="drop" title={w("log.water")} value={String(glasses)} unit={`/ ${goal}`} tone="u-skybg" full={glasses / goal} onMinus={glasses ? glass(-1) : null} onPlus={glass(1)} />
 
         {drink("tea", "leaf")}
         {drink("coffee", "coffee")}
@@ -199,13 +198,11 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
 
         <section className="l-group">
           <h2 className="u-h2">{w("log.more")}</h2>
+          {settings.showWaist && (
+            <Num id="log-waist" wide lit={lit("waist")} icon="ruler" title={w("log.waist")} value={cm % 1 ? cm.toFixed(1) : String(cm)} unit={w("cm")} tone="u-mist" carried={!cmToday} onKeep={() => { vibrate("done"); putCm(cm); }}
+              onMinus={() => putCm(step(cm, 0.5, -1, 40, 200))} onPlus={() => putCm(step(cm, 0.5, 1, 40, 200))} />
+          )}
           <div className="l-more">
-            {settings.showWaist && (
-              <div style={{ gridColumn: "1 / -1" }}>
-                <Num id="log-waist" wide lit={lit("waist")} icon="ruler" title={w("log.waist")} value={cm % 1 ? cm.toFixed(1) : String(cm)} unit={w("cm")} tone="u-mist" carried={!cmToday} onKeep={() => { vibrate("done"); putCm(cm); }}
-                  onMinus={() => putCm(step(cm, 0.5, -1, 40, 200))} onPlus={() => putCm(step(cm, 0.5, 1, 40, 200))} />
-              </div>
-            )}
             {rares.map((r) => (
               <button key={r} onClick={() => { vibrate("tap"); setRare(r); }}><Icon name={RARE_ICON[r]} className="size-6" /><span className="u-grow">{w(r === "drinks2" ? "log.other" : `log.${r}`)}</span></button>
             ))}
@@ -232,12 +229,11 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
             <h1 className="u-h">{name}</h1>
             <button className="u-round" disabled={day === today} onClick={() => move(1)} aria-label={w("log.after")} style={day === today ? { opacity: 0.25 } : undefined}><Icon name="chevronRight" className="size-6" /></button>
           </div>
-          <span />
+          {undo ? <button className="u-round l-undo" aria-label={w("log.undo")} onClick={() => { vibrate("tap"); last.current = null; void runUndo(); }}><Icon name="undo" className="size-6" /></button> : <span />}
         </header>
       }
     >
-      <div ref={box} className="l" aria-busy={!ready}>{body}</div>
-      {undo && <button className="l-undo" onClick={() => { vibrate("tap"); last.current = null; void runUndo(); }}><Icon name="undo" className="size-6" />{w("log.undo")}</button>}
+      <div className="l" aria-busy={!ready}>{body}</div>
     </Over>
   );
 }

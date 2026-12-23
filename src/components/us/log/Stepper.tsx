@@ -76,8 +76,9 @@ export function Num(p: NumProps) {
     <section id={p.id} className={`l-tile ${p.tone}`} data-wide={p.wide || undefined} data-lit={p.lit || undefined} aria-label={p.title}>
       {p.full !== undefined && <span className="l-fill" aria-hidden style={{ "--v": Math.min(1, p.full) } as CSSProperties} />}
       <h2 className="l-name"><Icon name={p.icon} className="size-6" /><span>{p.title}</span>{p.fromWatch && <span className="l-watch" role="img" aria-label={w("log.watch")}><Icon name="watch" className="size-5" /></span>}</h2>
+      {p.onKeep && <button className="l-keep" data-on={!p.carried} tabIndex={-1} aria-hidden onClick={p.carried ? p.onKeep : undefined}><Icon name="check" className="size-5" /></button>}
       {p.carried ? (
-        <button className="l-value" data-carried onClick={p.onKeep} aria-label={`${w("log.keep")}: ${p.value}`}>{number}<span className="l-keep"><Icon name="check" className="size-5" /></span></button>
+        <button className="l-value" data-carried onClick={p.onKeep} aria-label={`${w("log.keep")}: ${p.value}`}>{number}</button>
       ) : (
         <p className="l-value" aria-live="polite">{number}</p>
       )}
