@@ -314,7 +314,7 @@ await check("open: a tap lands on its spot over whatever was open", async () => 
 });
 await check("open: the same with Life closed", async () => {
   for (const [to, path, open] of spots.slice(0, 3)) {
-    await fresh(); await kill();
+    await fresh(); await sleep(1200); await kill(); // home is what it remembers
     await start(go(to)); await connect();
     await at(path, open);
     if (open) { await back(); await at(path, 0); }

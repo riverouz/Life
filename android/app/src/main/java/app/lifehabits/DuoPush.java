@@ -39,6 +39,22 @@ public class DuoPush extends Plugin {
         live = this;
     }
 
+    /**
+     * The intent Life was started with. When Android closes Life and starts it again in the same task it
+     * hands over the same intent, sometimes with no saved state to tell by, and a tap answered once must
+     * not open its spot a second time.
+     */
+    static void offerFirst(android.app.Activity life) {
+        Intent intent = life.getIntent();
+        String go = intent == null ? null : intent.getStringExtra("go");
+        if (go == null) return;
+        String tap = android.provider.Settings.Global.getInt(life.getContentResolver(), android.provider.Settings.Global.BOOT_COUNT, 0) + "/" + life.getTaskId() + go;
+        SharedPreferences p = life.getSharedPreferences("life_tap", Context.MODE_PRIVATE);
+        if (tap.equals(p.getString("tap", ""))) return;
+        p.edit().putString("tap", tap).apply();
+        offerGo(intent);
+    }
+
     /** Where a tapped notification or the widget wants to land. Only the app's own short addresses. */
     static void offerGo(Intent intent) {
         String go = intent == null ? null : intent.getStringExtra("go");
