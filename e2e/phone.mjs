@@ -99,7 +99,7 @@ const [A, B] = [await signIn(pair.a), await signIn(pair.b)];
 const say = (body) => B.rpc("send", { p_id: crypto.randomUUID(), p_kind: "text", p_body: body, p_photo: null, p_meta: {}, p_reply: null });
 
 async function signInHere(lang) {
-  await js(`localStorage.setItem('life-duo-auth',${JSON.stringify(JSON.stringify(A.session))});localStorage.setItem('life-lang',${JSON.stringify(lang)});localStorage.setItem('life-share-since','2026-01-01')`);
+  await js(`localStorage.setItem('life-duo-auth',${JSON.stringify(JSON.stringify(A.session))});localStorage.setItem('life-lang',${JSON.stringify(lang)});localStorage.setItem('life-share-since','2026-01-01')${only.length && !only.includes("ask") ? ";localStorage.setItem('life-push-asked','1')" : ""}`);
   await js(`location.href='/'`).catch(() => {});
   await sleep(1500);
   await connect();
