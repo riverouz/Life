@@ -138,8 +138,8 @@ final class UsPicture {
         Bean.draw(c, s.partnerBride, s.night ? "calm" : "happy", mid - (s.rtl ? -gap : gap), ground, size, s.rtl, 3);
         Bean.draw(c, !s.partnerBride, "happy", mid + (s.rtl ? -gap : gap), ground, size, !s.rtl, 3);
 
-        float room = wide() ? w * 0.42f : w - 28 * u;
-        float cx = wide() ? x(w * 0.235f) : w / 2;
+        float room = wide() ? w * 0.38f : w - 28 * u;
+        float cx = wide() ? x(w * 0.22f) : w / 2;
         if (s.days == null) {
             text(s.daysLabel, cx, h * (wide() ? 0.5f : 0.25f), room, h * 0.4f, 20 * u, true, ink(), 3);
             return;
@@ -255,7 +255,7 @@ final class UsPicture {
         String label = TextUtils.isEmpty(s.daysLabel) ? "" : s.daysLabel;
         String t = s.days + " " + label;
         boolean words = "text".equals(s.kind);
-        if (small() || (words && tight())) t = String.valueOf(s.days);
+        if (small() || (words && tight()) || (!"photo".equals(s.kind) && h < 150 * u)) t = String.valueOf(s.days);
         float tw = Math.max(p.measureText(t) + 22 * u, 42 * u);
         float inset = 10 * u;
         float top = 10 * u;
