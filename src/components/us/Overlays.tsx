@@ -97,7 +97,7 @@ function Plate({ us, day, slot, first, close }: { us: Us; day: string; slot: Mea
   return (
     <Over title={w(`slot.${slot}`)} tone={theirRole === "bride" ? "u-sun" : "u-blue"} onClose={close}>
       {Half({ role: theirRole, children: show2 ? (
-        <div className="u-peek u-pop"><Bean role={theirRole} face="laugh" size={84} bust touch /><div className="u-frame"><Photo path={theirs?.photo} alt={us.name} /></div></div>
+        <div className="u-peek u-pop u-live"><Bean role={theirRole} face="laugh" size={84} bust touch /><div className="u-frame"><Photo path={theirs?.photo} alt={us.name} /></div></div>
       ) : (
         <>
           <div style={{ position: "relative", display: "grid", justifyItems: "center" }}>
@@ -313,8 +313,8 @@ function DuelBoard({ us, id }: { us: Us; id: string }) {
             return (
               <div key={day} style={{ display: "grid", gap: 6 }}>
                 <div style={{ display: "flex", gap: 3, alignItems: "end", height: 98 }}>
-                  <i style={{ flex: 1, height: `${Math.max(7, (100 * v(false)) / top)}%`, background: v(false) ? col(theirRole) : "var(--u-mist)", borderRadius: 7 }} className="u-col" />
-                  <i style={{ flex: 1, height: `${Math.max(7, (100 * v(true)) / top)}%`, background: v(true) ? col(myRole) : "var(--u-mist)", borderRadius: 7 }} className="u-col" />
+                  <i style={{ flex: 1, height: `${Math.max(7, (100 * v(false)) / top)}%`, background: v(false) ? col(theirRole) : "var(--u-mist)", borderRadius: 7 }} className="u-col u-live" />
+                  <i style={{ flex: 1, height: `${Math.max(7, (100 * v(true)) / top)}%`, background: v(true) ? col(myRole) : "var(--u-mist)", borderRadius: 7 }} className="u-col u-live" />
                 </div>
                 <span className="u-quiet" style={{ textAlign: "center", fontSize: "calc(0.875rem * var(--zb))", fontWeight: 600 }}>{formatDay(day, { weekday: "narrow" })}</span>
               </div>

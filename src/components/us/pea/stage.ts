@@ -1,9 +1,11 @@
+import { onPeasMove, peasMove } from "@/lib/peas";
 import type { P2 } from "./draw";
 
 /**
  * One clock for every character on the page. Only what is on screen moves: full speed while
  * something happens, half speed at rest, slower once the phone is left alone, and nothing at
- * all in the background or when the phone asks for no motion (the still drawing stays then).
+ * all in the background or when they are switched off in Settings (the still drawing stays then).
+ * The phone's own "remove animations" is not asked: it stops the screens around them, not them.
  */
 export interface Show {
   /** The part of the picture the canvas shows: left, top, width, height. */
@@ -18,8 +20,8 @@ type Slot = { canvas: HTMLCanvasElement; g: CanvasRenderingContext2D; show: Show
 
 const slots = new Map<HTMLCanvasElement, Slot>();
 let raf = 0, last = 0, lastTouch = 0, slow = 0, sharp = 3, moved = true, ready = false;
-let seen: IntersectionObserver | null = null, sized: ResizeObserver | null = null, quiet: MediaQueryList | null = null;
-export const isStill = () => (typeof window === "undefined" ? false : (quiet ??= window.matchMedia("(prefers-reduced-motion: reduce)")).matches);
+let seen: IntersectionObserver | null = null, sized: ResizeObserver | null = null;
+export const isStill = () => !peasMove();
 
 export function warm(): void {
   if (ready || typeof window === "undefined") return;
@@ -37,8 +39,7 @@ export function warm(): void {
   window.addEventListener("pointermove", touch, { passive: true });
   window.addEventListener("scroll", () => { lastTouch = performance.now(); moved = true; }, { passive: true, capture: true });
   document.addEventListener("visibilitychange", () => { lastTouch = performance.now(); wake(); });
-  isStill();
-  quiet?.addEventListener("change", () => { slots.forEach((s) => hide(s)); wake(); });
+  onPeasMove(() => { slots.forEach((s) => hide(s)); wake(); });
 }
 const hide = (s: Slot) => { s.shown = false; delete s.canvas.dataset.on; };
 

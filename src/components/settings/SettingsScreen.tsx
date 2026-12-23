@@ -11,6 +11,7 @@ import { suggestedLitres, unitsFor } from "@/lib/waterGoal";
 import { formatSchedule, scheduleOf } from "@/lib/schedule";
 import { DEFAULT_TZ } from "@/lib/dates";
 import { applyLocale, displayName, setFem } from "@/lib/i18n";
+import { onPeasMove, peasMove, setPeasMove } from "@/lib/peas";
 import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
 import { useI18n } from "@/lib/useI18n";
 import { Icon } from "../Icon";
@@ -133,6 +134,7 @@ export function SettingsScreen() {
           <Card>
             <CardTitle>{t("set.look")}</CardTitle>
             <ThemePicker />
+            <PeasSwitch />
           </Card>
           </>
         )}
@@ -566,6 +568,21 @@ function NumberInput({
 }
 
 const noop = () => () => {};
+
+/** The two characters keep moving on a phone with its animations off; this is what makes them still. */
+function PeasSwitch() {
+  const { t } = useI18n();
+  const on = useSyncExternalStore(onPeasMove, peasMove, () => true);
+  return (
+    <div className="mt-3 flex min-h-14 items-center justify-between gap-3">
+      <span className="min-w-0">
+        <span className="block font-medium">{t("set.peas")}</span>
+        <span className="block text-sm text-ink-2">{t("set.peasHint")}</span>
+      </span>
+      <span className="shrink-0"><Toggle label={t("set.peas")} checked={on} onChange={setPeasMove} /></span>
+    </div>
+  );
+}
 
 function ThemePicker() {
   const { t } = useI18n();

@@ -244,7 +244,7 @@ html:has(.u-chat) .u-dock::before { content: none; }
 .u .u-tap:active { filter: brightness(0.92); }
 
 @media (prefers-reduced-motion: reduce) {
-  .u *, .u *::before, .u *::after { animation: none !important; transition: none !important; }
+  .u *:not(.u-live), .u *::before, .u *::after { animation: none !important; transition: none !important; }
 }
 .u .u-paperchip { background: var(--u-paper); color: var(--u-ink); }
 .u .u-paperchip[aria-pressed="true"] { background: var(--u-dock); color: #fff; }

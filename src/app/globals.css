@@ -2080,7 +2080,7 @@ button {
 
 /* Reduced motion: everything decorative settles at once. The breathing orb keeps its slow, guided pace. */
 @media (prefers-reduced-motion: reduce) {
-  *:not(.breath-orb),
+  *:not(.breath-orb, .u-live),
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
@@ -2362,7 +2362,7 @@ button {
 
 /* Safety net: with "reduce motion" on in the phone's settings, nothing loops or slides. */
 @media (prefers-reduced-motion: reduce) {
-  *,
+  *:not(.u-live),
   *::before,
   *::after {
     animation-duration: 0.01ms !important;

@@ -10,7 +10,7 @@ import { mount, point, wake, type Show } from "./pea/stage";
 /**
  * The two of them. She is the yellow one with a sprout, he is the blue one with the curls.
  * The drawing below is what they look like. A canvas on top repeats it line for line and lets it
- * breathe and move; until that has painted, and on phones that ask for no motion, the drawing shows.
+ * breathe and move; until that has painted, and when they are switched off in Settings, the drawing shows.
  */
 export { FACES, isFace, type Face } from "./pea/pea";
 
@@ -173,7 +173,7 @@ export function Bean({ role, face = "calm", look = 0, size = 96, bust = false, c
   }, [talking]);
   const hands = useTouch(canvas, show, (s, x, y) => (s.pea.hit(x, y) ? (s.pea.press(x, y), s.pea) : null));
   return (
-    <span className={`bean ${bust ? "bean-bust" : ""} ${className}`} style={{ "--w": `${size}px`, ...(touch ? { touchAction: "pan-y" } : null) } as CSSProperties} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true} {...(touch ? hands : null)}>
+    <span className={`bean u-live ${bust ? "bean-bust" : ""} ${className}`} style={{ "--w": `${size}px`, ...(touch ? { touchAction: "pan-y" } : null) } as CSSProperties} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true} {...(touch ? hands : null)}>
       <canvas ref={canvas} style={over(box, room)} />
       <svg viewBox={box.join(" ")}><BeanShape role={role} face={face} look={look} legs={!bust} /></svg>
     </span>
@@ -244,7 +244,7 @@ export function Cloche({ role, size = 200, up = false, className = "" }: { role:
   const [body, shade] = SKIN[role];
   return (
     <svg viewBox="-116 -118 232 136" width={size} className={`cloche ${up ? "cloche-up" : ""} ${className}`} aria-hidden>
-      <g className="cloche-lid">
+      <g className="cloche-lid u-live">
         <circle cx={0} cy={-104} r={11} fill={shade} />
         <path d="M-96 0C-96-58-54-96 0-96S96-58 96 0Z" fill={body} />
         <path d="M-72-14C-70-48-48-70-22-78" stroke="#fff" strokeWidth={11} fill="none" strokeLinecap="round" opacity={0.7} />

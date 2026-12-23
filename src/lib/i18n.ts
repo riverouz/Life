@@ -437,6 +437,8 @@ const COPY = {
   "set.optional": { en: "optional", ar: "اختياري" },
   "set.height": { en: "Height", ar: "الطول" },
   "set.paceHint": { en: "A steady 0.5 to 1 kg a week is the pace that sticks. Ask your doctor what's right for you.", ar: "بين نصف كيلو وكيلو في الأسبوع وتيرة يمكن الاستمرار عليها. استشر طبيبك فيما يناسبك." },
+  "set.peas": { en: "The two peas move", ar: "حركة الشخصيتين" },
+  "set.peasHint": { en: "Even when your phone's animations are off.", ar: "حتى إن كانت الرسوم المتحركة متوقفة في الهاتف." },
   "set.look": { en: "Appearance", ar: "المظهر" },
   "set.lookHint": { en: "Auto follows the phone. Light and Dark stay until you change them.", ar: "التلقائي يتبع إعداد الهاتف. الفاتح والداكن يبقيان حتى تغيّرهما." },
   "set.auto": { en: "Auto", ar: "تلقائي" },

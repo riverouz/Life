@@ -125,5 +125,7 @@ html[dir="rtl"] .u-born:not(.u-msg-me), html[dir="ltr"] .u-born.u-msg-me { trans
 main, .u { overflow-x: clip; }
 
 @media (prefers-reduced-motion: reduce) {
-  .u *, .u *::before, .u *::after, .u { animation: none !important; transition: none !important; }
+  .u *:not(.u-live), .u *::before, .u *::after, .u { animation: none !important; transition: none !important; }
 }
+/* `.u-live` marks the characters and what they play with. Those answer to the switch in Settings instead. */
+html[data-peas-still] :is(.u-live, .u-live *) { animation: none !important; transition: none !important; }

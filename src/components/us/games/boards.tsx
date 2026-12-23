@@ -38,7 +38,7 @@ export function FourBoard({ us, setup, moves, myTurn, play }: BoardProps) {
   return (
     <>
       <svg viewBox="-12 -56 374 368" className="u-mid" style={{ display: "block", width: "calc(100% - 1rem)", marginInline: "auto", touchAction: "manipulation" }} role="group" aria-label={us.w("game.four")} direction="ltr">
-        {can && <g className="u-aim" style={{ transform: `translateX(${S * (aim + 0.5)}px)` }}><g className="u-bob"><Piece x={0} y={-28} r={21} role={us.myRole} /></g></g>}
+        {can && <g className="u-aim u-live" style={{ transform: `translateX(${S * (aim + 0.5)}px)` }}><g className="u-bob u-live"><Piece x={0} y={-28} r={21} role={us.myRole} /></g></g>}
         <rect x={-10} y={-8} width={370} height={316} rx={34} fill="var(--u-paper)" />
         {v.cells.map((c, i) => {
           const x = S * ((i % COLS) + 0.5);
@@ -46,7 +46,7 @@ export function FourBoard({ us, setup, moves, myTurn, play }: BoardProps) {
           return (
             <g key={i}>
               <circle cx={x} cy={y} r={21} fill="var(--u-sky)" />
-              {c !== null && <g className={i === v.last ? "u-disc-in" : v.line.includes(i) ? "u-disc-win" : ""} data-last={i === v.last ? "" : undefined} style={{ ["--fall" as string]: `${-y - 20}px` }}><Piece x={x} y={y} r={21} role={roleOf(us, setup, c)} mood={v.line.includes(i) ? "win" : "calm"} /></g>}
+              {c !== null && <g className={`u-live ${i === v.last ? "u-disc-in" : v.line.includes(i) ? "u-disc-win" : ""}`} data-last={i === v.last ? "" : undefined} style={{ ["--fall" as string]: `${-y - 20}px` }}><Piece x={x} y={y} r={21} role={roleOf(us, setup, c)} mood={v.line.includes(i) ? "win" : "calm"} /></g>}
             </g>
           );
         })}
@@ -72,7 +72,7 @@ export function DotsBoard({ us, setup, moves, myTurn, play }: BoardProps) {
     <div className="u-board u-mid">
       <svg viewBox="-20 -20 360 360" style={{ display: "block", width: "100%" }} role="group" aria-label={us.w("game.dots")} direction="ltr">
         {v.boxes.map((b, i) => b !== null && (
-          <g key={i} className="u-pop" style={{ transformBox: "fill-box", transformOrigin: "center" }}>
+          <g key={i} className="u-pop u-live" style={{ transformBox: "fill-box", transformOrigin: "center" }}>
             <rect x={(i % BOX) * S + 5} y={Math.floor(i / BOX) * S + 5} width={S - 10} height={S - 10} rx={14} fill={FILL[roleOf(us, setup, b)]} />
             <Piece x={((i % BOX) + 0.5) * S} y={(Math.floor(i / BOX) + 0.5) * S} r={18} role={roleOf(us, setup, b)} />
           </g>
@@ -83,7 +83,7 @@ export function DotsBoard({ us, setup, moves, myTurn, play }: BoardProps) {
           const flat = l < FLAT;
           return (
             <g key={l}>
-              <line x1={x1 + (flat ? 11 : 0)} y1={y1 + (flat ? 0 : 11)} x2={x2 - (flat ? 11 : 0)} y2={y2 - (flat ? 0 : 11)} stroke={own === null ? "var(--u-mist)" : FILL[roleOf(us, setup, own)]} strokeWidth={own === null ? 7 : l === v.last ? 12 : 9} strokeLinecap="round" className={l === v.last ? "u-stroke" : ""} data-last={l === v.last ? "" : undefined} />
+              <line x1={x1 + (flat ? 11 : 0)} y1={y1 + (flat ? 0 : 11)} x2={x2 - (flat ? 11 : 0)} y2={y2 - (flat ? 0 : 11)} stroke={own === null ? "var(--u-mist)" : FILL[roleOf(us, setup, own)]} strokeWidth={own === null ? 7 : l === v.last ? 12 : 9} strokeLinecap="round" className={l === v.last ? "u-stroke u-live" : ""} data-last={l === v.last ? "" : undefined} />
               {own === null && myTurn && (
                 <polygon points={flat ? `${x1},${y1} ${x1 + S / 2},${y1 - S / 2} ${x2},${y2} ${x1 + S / 2},${y1 + S / 2}` : `${x1},${y1} ${x1 + S / 2},${y1 + S / 2} ${x2},${y2} ${x1 - S / 2},${y1 + S / 2}`} fill="transparent" role="button" tabIndex={0} aria-label={String(l + 1)} style={{ cursor: "pointer" }} onClick={() => { vibrate("tick"); play({ l }); }} onKeyDown={(e) => e.key === "Enter" && play({ l })} />
               )}
@@ -141,8 +141,8 @@ export function PairsBoard({ us, setup, moves, myTurn, play }: BoardProps) {
           const own = v.taken[i];
           const up = own !== null || pick === i || showing?.a === i || showing?.b === i;
           return (
-            <button key={i} className="u-card" data-up={up} data-last={showing?.b === i ? "" : undefined} data-own={own !== null ? roleOf(us, setup, own) : undefined} aria-label={String(i + 1)} onClick={() => tap(i)}>
-              <span className="u-flip">
+            <button key={i} className="u-card u-live" data-up={up} data-last={showing?.b === i ? "" : undefined} data-own={own !== null ? roleOf(us, setup, own) : undefined} aria-label={String(i + 1)} onClick={() => tap(i)}>
+              <span className="u-flip u-live">
                 <span><svg viewBox="0 0 48 48" width="46%" aria-hidden><path d="M24 40C11 30 7 25 7 18a9 9 0 0 1 17-4 9 9 0 0 1 17 4c0 7-4 12-17 22Z" fill="#fff" opacity={0.22} /></svg></span>
                 <span>{up && <svg viewBox="0 0 48 48" width="68%" aria-hidden>{CARD_ART[art]}</svg>}</span>
               </span>
@@ -270,8 +270,8 @@ export function MeldBoard({ us, g, setup, moves }: BoardProps) {
   const rounds = [...Array(v.round + (v.done ? 1 : 0))].map((_, i) => i).reverse();
   const pair = (r: number, big: boolean) => (
     <div key={r} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, opacity: big ? 1 : 0.6 }} className={big ? "u-clash" : ""}>
-      <span className="u-bub u-bub-bride" style={{ textAlign: "center", fontSize: `calc(${big ? "1.625rem" : "1.125rem"} * var(--zh))`, fontWeight: 800, order: theirRole === "bride" ? 0 : 1 }} dir="auto">{word(r, myRole === "bride")}</span>
-      <span className="u-bub u-bub-groom" style={{ textAlign: "center", fontSize: `calc(${big ? "1.625rem" : "1.125rem"} * var(--zh))`, fontWeight: 800 }} dir="auto">{word(r, myRole === "groom")}</span>
+      <span className="u-bub u-bub-bride u-live" style={{ textAlign: "center", fontSize: `calc(${big ? "1.625rem" : "1.125rem"} * var(--zh))`, fontWeight: 800, order: theirRole === "bride" ? 0 : 1 }} dir="auto">{word(r, myRole === "bride")}</span>
+      <span className="u-bub u-bub-groom u-live" style={{ textAlign: "center", fontSize: `calc(${big ? "1.625rem" : "1.125rem"} * var(--zh))`, fontWeight: 800 }} dir="auto">{word(r, myRole === "groom")}</span>
     </div>
   );
   return (
@@ -355,7 +355,7 @@ export function TugBoard({ us, setup, moves, play }: BoardProps) {
         <Duo box={RING} at={PULLING} left={rtl ? myRole : theirRole} right={rtl ? theirRole : myRole} faces={rtl ? [face(true), face(false)] : [face(false), face(true)]} pull={rtl ? -shown : shown} run={phase === "run"} moments={false} />
       </div>
       {phase === "run" ? (
-        <button className="u-tap" style={{ background: FILL[myRole], color: myRole === "bride" ? "#1b2445" : "#fff" }} onPointerDown={() => { count.current++; setTaps(count.current); if (count.current % 4 === 0) vibrate(6); }}>
+        <button className="u-tap u-live" style={{ background: FILL[myRole], color: myRole === "bride" ? "#1b2445" : "#fff" }} onPointerDown={() => { count.current++; setTaps(count.current); if (count.current % 4 === 0) vibrate(6); }}>
           <span style={{ display: "grid", justifyItems: "center" }}><span className="u-num">{taps}</span><span style={{ fontSize: "calc(1.5rem * var(--zh))" }}>{w("tug.tap")} {left}</span></span>
         </button>
       ) : phase !== "idle" ? (

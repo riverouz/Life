@@ -185,11 +185,11 @@ function Line({ us, p, turn, day, onMenu, onZoom }: { us: Us; p: Post; turn: boo
     <>
       {day && <p className="u-day">{day}</p>}
       {event ? <Event us={us} p={p} /> : (
-        <div ref={row} className={`u-msg ${born ? "u-born" : ""} ${mine ? "u-msg-me" : ""} ${turn ? "u-turn" : ""} ${p.waiting ? "u-wait" : ""}`}>
+        <div ref={row} className={`u-msg ${p.kind === "sticker" ? "u-live" : ""} ${born ? "u-born" : ""} ${mine ? "u-msg-me" : ""} ${turn ? "u-turn" : ""} ${p.waiting ? "u-wait" : ""}`}>
           {body()}
           {react.length > 0 && !p.gone_at && (
             <span style={{ display: "flex", alignSelf: mine ? "flex-start" : "flex-end" }}>
-              {react.map((r) => isFace(r.face) && <span key={r.user_id} className="u-react u-pop"><Bean role={s.members.find((m) => m.user_id === r.user_id)?.role ?? role} face={r.face} size={34} bust /></span>)}
+              {react.map((r) => isFace(r.face) && <span key={r.user_id} className="u-react u-pop u-live"><Bean role={s.members.find((m) => m.user_id === r.user_id)?.role ?? role} face={r.face} size={34} bust /></span>)}
             </span>
           )}
           {p.waiting && !s.online && <span className="u-quiet" style={{ fontSize: "calc(0.875rem * var(--zb))" }}>{w("chat.waiting")}</span>}
