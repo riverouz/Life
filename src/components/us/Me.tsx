@@ -1,23 +1,24 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { CHECK_ID, CHECK_KIND, checklistRows, cleanCheckState } from "@/lib/checklist";
+import { CHECK_ID, CHECK_KIND, checklistRows, cleanCheckState, progress } from "@/lib/checklist";
 import { formatDay } from "@/lib/dates";
 import { rpc } from "@/lib/duo/client";
 import { leave, newCode, post, refresh } from "@/lib/duo/store";
 import { putEntry, updatePrefs } from "@/lib/entries";
-import { useDayCheckin, useDoneDays, useEntries, useHabits, useImported, useSettings, useWater, useWeights } from "@/lib/hooks";
+import { useDayCheckin, useDoneDays, useEntries, useHabits, useSettings, useWater, useWeights } from "@/lib/hooks";
 import type { Key } from "@/lib/i18n";
-import { clock, openLog, type LogAt } from "@/lib/log";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
 import { usePush } from "@/lib/duo/usePush";
 import { vibrate } from "../ui";
-import { Icon, type IconName } from "../Icon";
+import { Icon } from "../Icon";
+import { setSegment } from "../Segments";
 import { Bean, type Face } from "./Bean";
 import { Backup } from "./Backup";
 import { ShareList } from "./log/AskShare";
+import { useWeek, WeekGrid } from "./me/WeekGrid";
 import { Pan } from "./parts";
 import { useUs } from "./useUs";
 
@@ -33,7 +34,6 @@ export function Me() {
   const doneDays = useDoneDays();
   const water = useWater(today);
   const day = useDayCheckin(today);
-  const watch = useImported(today);
   const weights = useWeights();
   const saved = useEntries(CHECK_KIND);
   const push = usePush();
@@ -46,26 +46,39 @@ export function Me() {
   const left = list.filter((h) => !isDone(h.id)).length;
   const kg = weights?.[weights.length - 1];
   const glasses = water?.count ?? 0;
-  const goal = water?.goal ?? settings?.waterGoal ?? 8;
   const check = cleanCheckState(saved?.find((e) => e.id === CHECK_ID)?.data);
-  const next = saved && wedding ? checklistRows(wedding, myRole, check, []).find((r) => r.kind !== "linked" && !r.done) : undefined;
+  const rows = saved && wedding ? checklistRows(wedding, myRole, check, []) : null;
+  const jobs = rows && progress(rows);
+  const next = rows?.find((r) => r.kind !== "linked" && !r.done);
+  const week = useWeek(today);
   const nextTitle = next ? (next.kind === "custom" ? next.title : t(`ck.${next.id}` as Key)) : "";
-  const days: [string, IconName, string][] = [["/day", "sun", w("me.day")], ["/journey", "chart", w("me.progress")], ["/plan", "heart", w("me.plan")]];
 
   return (
     <div className="u u-pad u-top" style={{ paddingBottom: "8rem" }}>
-      <header style={{ display: "flex", alignItems: "flex-end", gap: 14, marginBlock: "0.5rem 1.125rem" }}>
-        <Bean role={myRole} face={day?.mood ? MOODS[day.mood - 1] : left === 0 && list.length ? "laugh" : "calm"} size={78} touch act={left === 0 && list.length ? { key: "all", do: ["party", "dance"] } : { key: `${glasses}-${left}`, do: "hop" }} />
-        <h1 className="u-big u-grow" style={{ fontSize: `calc(min(2.5rem, ${Math.round(118 / Math.max(5, (me?.name ?? "").length))}vw) * var(--zt))`, minWidth: 0, overflowWrap: "anywhere", paddingBottom: 8 }}>{paired ? <button onClick={() => { setDraft(me?.name ?? ""); setPan("name"); }}>{me?.name}</button> : me?.name || w("you")}</h1>
+      <header className={`p-hero ${myRole === "bride" ? "u-sun" : "u-blue"}`}>
+        <h1 className="u-big u-grow">{paired ? <button onClick={() => { setDraft(me?.name ?? ""); setPan("name"); }}>{me?.name}</button> : me?.name || w("you")}</h1>
+        <Bean role={myRole} face={day?.mood ? MOODS[day.mood - 1] : left === 0 && list.length ? "laugh" : "calm"} size={128} bust touch act={left === 0 && list.length ? { key: "all", do: ["party", "dance"] } : { key: `${glasses}-${left}`, do: "hop" }} />
       </header>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-        <Figure at="water" title={w("me.water")} n={String(glasses)} unit={`/ ${goal}`} tone="u-skybg" full={glasses / goal} />
-        <Figure at="habits" title={w("me.habits")} n={String(list.length - left)} unit={`/ ${list.length}`} tone={myRole === "bride" ? "u-sun" : "u-blue"} />
-        <Figure at="sleep" title={w("me.sleep")} n={day?.sleep ? clock(day.sleep) : "·"} tone="u-mist" />
-        <Figure at="weight" title={w("me.weight")} n={kg ? kg.weightKg.toFixed(1) : "·"} unit={kg ? w("kg") : undefined} tone="u-mist" />
+      {week && (
+        <Link href="/journey" className="p-card" onClick={() => setSegment("journey", "week")}>
+          <span className="p-title"><h2 className="u-h2">{w("me.week")}</h2><Icon name="chevronRight" className="size-6" /></span>
+          <WeekGrid week={week} today={today} />
+        </Link>
+      )}
+
+      <div className="p-doors">
+        <Link href="/journey" className="u-tile u-mist" onClick={() => setSegment("journey", "week")}>
+          <Slope points={weights?.slice(-10).map((x) => x.weightKg) ?? []} />
+          <h2 className="u-h2">{w("me.progress")}</h2>
+          <small>{kg ? <><b className="u-num" dir="ltr">{kg.weightKg.toFixed(1)}</b> {w("kg")}</> : null}</small>
+        </Link>
+        <Link href="/plan" className="u-tile u-mist" onClick={() => setSegment("plan", "hub")}>
+          <Ring v={jobs ? jobs.done / Math.max(1, jobs.total) : 0} />
+          <h2 className="u-h2">{w("me.plan")}</h2>
+          <small>{jobs ? <><b className="u-num" dir="ltr">{jobs.done} / {jobs.total}</b> {w("me.jobs")}</> : null}</small>
+        </Link>
       </div>
-      {watch?.steps ? <Link href="/journey" className="u-row" style={{ marginTop: 8, paddingInline: 6 }}><Icon name="trend" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{w("me.steps")}</span><b className="u-num u-h2">{Math.round(watch.steps).toLocaleString("en-US")}</b></Link> : null}
 
       {next && next.kind !== "linked" && (
         <section className="u-section">
@@ -81,10 +94,7 @@ export function Me() {
         </section>
       )}
 
-      <section className="u-section">
-        <h2 className="u-h2">{w("me.days")}</h2>
-        {days.map(([href, icon, label]) => <Link key={href} href={href} className="u-row"><Icon name={icon} className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{label}</span><Icon name="chevronRight" className="size-5" /></Link>)}
-      </section>
+      <Link href="/day" className="u-row p-day"><Icon name="sun" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{w("me.day")}</span><Icon name="chevronRight" className="size-5" /></Link>
 
       {paired && (
         <section className="u-section">
@@ -118,13 +128,16 @@ export function Me() {
   );
 }
 
-/** One of today's numbers. It's only read here: a tap goes to where it's entered. */
-function Figure({ at, title, n, unit, tone, full }: { at: LogAt; title: string; n: string; unit?: string; tone: string; full?: number }) {
-  return (
-    <button className={`u-tile ${tone}`} style={{ minHeight: 112, justifyContent: "space-between" }} onClick={() => openLog(at)}>
-      {full !== undefined && <span className="u-water" style={{ height: `${Math.min(100, 100 * full)}%` }} aria-hidden />}
-      <h2 className="u-h2">{title}</h2>
-      <p className="u-num" style={{ fontWeight: 800, fontSize: "calc(2.25rem * var(--zh))", lineHeight: 1.1 }}><span dir="ltr">{n}</span>{unit && <span className="u-quiet" style={{ fontSize: "calc(1.125rem * var(--zt))", fontWeight: 600 }}> {unit}</span>}</p>
-    </button>
-  );
+/** The last weigh-ins as one falling line. */
+function Slope({ points }: { points: number[] }) {
+  const { dir } = useUs();
+  if (points.length < 2) return <span className="p-pic"><Icon name="trend" className="size-10" /></span>;
+  const hi = Math.max(...points), lo = Math.min(...points);
+  const xy = points.map((k, i) => { const x = 6 + (i / (points.length - 1)) * 88; return [dir === "rtl" ? 100 - x : x, 8 + ((hi - k) / Math.max(0.3, hi - lo)) * 40]; });
+  const [x, y] = xy[xy.length - 1];
+  return <svg viewBox="0 0 100 56" className="p-pic" aria-hidden><path d={`M${xy.map((p) => p.map((n) => n.toFixed(1)).join(" ")).join("L")}`} fill="none" stroke="var(--p-mine)" strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" /><circle cx={x} cy={y} r={7} fill="var(--u-paper)" stroke="var(--p-mine)" strokeWidth={5} /></svg>;
+}
+/** How much of the wedding list is ticked, round a heart. */
+function Ring({ v }: { v: number }) {
+  return <svg viewBox="0 0 56 56" className="p-pic" aria-hidden><circle cx={28} cy={28} r={23} fill="none" stroke="var(--u-coral-soft)" strokeWidth={8} /><circle cx={28} cy={28} r={23} fill="none" stroke="#ff8a6b" strokeWidth={8} strokeLinecap="round" pathLength={100} strokeDasharray={`${Math.max(v ? 4 : 0, v * 100)} 100`} transform="rotate(-90 28 28)" /><path d="M28 38c-7-5-10-8-10-12a5 5 0 0 1 10-2.500 5 5 0 0 1 10 2.500c0 4-3 7-10 12Z" fill="#ff8a6b" /></svg>;
 }

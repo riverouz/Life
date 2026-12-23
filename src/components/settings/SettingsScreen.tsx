@@ -301,8 +301,10 @@ export function DaySetup() {
 function HabitList({ items, onEdit }: { items: Habit[]; onEdit: (h: Habit) => void }) {
   const { lang, t } = useI18n();
   const active = items.filter((h) => !h.archived);
+  const [sorting, setSorting] = useState(false);
   return (
-    <ul className="plan-list space-y-2">
+    <>
+    <ul className="plan-list">
       {active.map((h, i) => {
         const at = scheduleOf(h).remindAt;
         const when = formatSchedule({ ...h, remindAt: null }, lang);
@@ -316,33 +318,21 @@ function HabitList({ items, onEdit }: { items: Habit[]; onEdit: (h: Habit) => vo
                 <span className="block truncate font-semibold"><bdi>{displayName(h.name, lang)}</bdi></span>
                 {when && <span className="block truncate text-[0.8125rem] text-ink-3">{when}</span>}
               </span>
-              <span className={`plan-time tabular shrink-0 ${at ? "" : "plan-time-off"}`} aria-label={at ? t("plan.pingAt", { time: at }) : t("plan.noPing")}>
+              {!sorting && <span className={`plan-time tabular shrink-0 ${at ? "" : "plan-time-off"}`} aria-label={at ? t("plan.pingAt", { time: at }) : t("plan.noPing")}>
                 <Icon name="bell" className="size-3.5" />
                 {at ?? t("plan.addTime")}
-              </span>
+              </span>}
             </button>
-            <span className="flex flex-col">
-              <button
-                onClick={() => moveHabit(h.id, -1)}
-                disabled={i === 0}
-                aria-label={t("set.up")}
-                className="press grid h-7 w-8 place-items-center rounded-lg text-ink-3 disabled:opacity-20"
-              >
-                <Icon name="up" className="size-4" />
-              </button>
-              <button
-                onClick={() => moveHabit(h.id, 1)}
-                disabled={i === active.length - 1}
-                aria-label={t("set.down")}
-                className="press grid h-7 w-8 place-items-center rounded-lg text-ink-3 disabled:opacity-20"
-              >
-                <Icon name="down" className="size-4" />
-              </button>
-            </span>
+            {sorting && <span className="flex">
+              <button onClick={() => moveHabit(h.id, -1)} disabled={i === 0} aria-label={t("set.up")} className="press p-move"><Icon name="up" className="size-6" /></button>
+              <button onClick={() => moveHabit(h.id, 1)} disabled={i === active.length - 1} aria-label={t("set.down")} className="press p-move"><Icon name="down" className="size-6" /></button>
+            </span>}
           </li>
         );
       })}
     </ul>
+    {active.length > 1 && <button className="press mt-2 min-h-11 px-2 font-semibold text-ink-2" aria-pressed={sorting} onClick={() => setSorting(!sorting)}>{t(sorting ? "set.sorted" : "set.sort")}</button>}
+    </>
   );
 }
 
@@ -434,25 +424,19 @@ function MyDayCard() {
     { key: "bedtime", icon: "moon", label: t("myday.bed") },
   ] as const;
   return (
-    <Card>
-      <CardTitle sub={t("myday.sub")}>{t("myday.title")}</CardTitle>
-      <div className="grid gap-2">
+    <section className="u p-card">
+      <span className="p-title"><h2 className="u-h2">{t("myday.title")}</h2></span>
+      <div className="p-hours">
         {fields.map((f) => (
-          <label key={f.key} className="myday-field">
-            <span className="flex items-center gap-2 text-[0.9375rem] font-semibold text-ink-2">
-              <Icon name={f.icon} className="size-4 text-ink-3" />
-              {f.label}
-            </span>
-            <input
-              type="time"
-              value={prefs[f.key]}
-              onChange={(e) => e.target.value && void updatePrefs({ [f.key]: e.target.value } as Partial<Prefs>)}
-              className="figure bg-transparent text-end text-[1.0625rem] font-bold tabular text-ink"
-            />
+          <label key={f.key}>
+            <i><Icon name={f.icon} className="size-7" /></i>
+            <b className="u-num" dir="ltr">{prefs[f.key]}</b>
+            <span>{f.label}</span>
+            <input type="time" value={prefs[f.key]} aria-label={f.label} onChange={(e) => e.target.value && void updatePrefs({ [f.key]: e.target.value } as Partial<Prefs>)} />
           </label>
         ))}
       </div>
-    </Card>
+    </section>
   );
 }
 

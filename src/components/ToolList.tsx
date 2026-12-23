@@ -16,13 +16,13 @@ const HUES = ["var(--c-water)", "var(--c-sleep)", "var(--c-food)", "var(--c-mood
  * Many cards folded into one quiet list: a row per card, and the card itself opens
  * in a sheet on tap. Keeps a tab to one card's worth of space however much it holds.
  */
-export function ToolList({ title, tools }: { title?: string; tools: Tool[] }) {
+export function ToolList({ title, tools, grid }: { title?: string; tools: Tool[]; /** Two across, each with a big picture. */ grid?: boolean }) {
   const { t } = useI18n();
   const [open, setOpen] = useState<string | null>(null);
   const current = tools.find((x) => x.id === open);
   if (!tools.length) return null;
   return (
-    <section className="card tool-list px-4 py-1" aria-label={title}>
+    <section className={grid ? "tool-grid" : "card tool-list px-4 py-1"} aria-label={title}>
       {title && <h2 className="pt-3 pb-1 text-[0.8125rem] font-semibold text-ink-3">{title}</h2>}
       <ul>
         {tools.map((x, i) => {
@@ -38,9 +38,9 @@ export function ToolList({ title, tools }: { title?: string; tools: Tool[] }) {
               }}
             >
               <span className="tool-emoji" data-icon={icon ? "1" : undefined} style={{ "--hue": x.hue ?? HUES[i % HUES.length] } as CSSProperties} aria-hidden>
-                {icon ? <Icon name={icon} className="size-[18px]" /> : x.emoji}
+                {icon ? <Icon name={icon} className={grid ? "size-7" : "size-[18px]"} /> : x.emoji}
               </span>
-              <span className="min-w-0 flex-1 truncate text-start text-[0.9375rem] font-semibold text-ink">{x.title}</span>
+              <span className="tool-name min-w-0 flex-1 truncate text-start text-[0.9375rem] font-semibold text-ink">{x.title}</span>
               <Icon name="chevronRight" className="tool-chev size-4 text-ink-3" />
             </button>
           </li>

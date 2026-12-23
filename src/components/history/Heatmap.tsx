@@ -1,13 +1,12 @@
 "use client";
 
-import { dayRange, formatDay, monthEnd, weekday, type Day } from "@/lib/dates";
+import { addDays, dayRange, formatDay, monthEnd, weekday, type Day } from "@/lib/dates";
 import { useI18n } from "@/lib/useI18n";
 
 export type HeatLevel = 0 | 1 | 2 | 3 | 4;
 
 // Weeks start on Saturday, like calendars in Iraq.
 const WEEK_START = 6;
-const LABELS = ["day.sat", "day.sun", "day.mon", "day.tue", "day.wed", "day.thu", "day.fri"] as const;
 
 export function Heatmap({
   month,
@@ -31,8 +30,8 @@ export function Heatmap({
   return (
     <div>
       <div className="mb-1 grid grid-cols-7 gap-1.5 text-center text-xs font-medium text-ink-3" aria-hidden>
-        {LABELS.map((l) => (
-          <span key={l}>{t(l)}</span>
+        {Array.from({ length: 7 }, (_, i) => (
+          <span key={i}>{formatDay(addDays(month, i - lead), { weekday: "narrow" })}</span>
         ))}
       </div>
       <div className="grid grid-cols-7 gap-1.5" role="grid" aria-label={formatDay(month, { month: "long", year: "numeric" })}>

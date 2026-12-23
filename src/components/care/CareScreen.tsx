@@ -12,7 +12,7 @@ import { daysBetween, type Day } from "@/lib/dates";
 import type { ReactNode } from "react";
 import { useSettings, useToday } from "@/lib/hooks";
 import { useI18n } from "@/lib/useI18n";
-import { PageHeader, Skeleton } from "../ui";
+import { Skeleton } from "../ui";
 import { usePrefs } from "@/lib/hooks";
 import { ShareCountdownCard } from "./ShareCountdown";
 import { ChecklistCard } from "./Checklist";
@@ -27,8 +27,11 @@ import { CalmCheckCard } from "./CalmCheck";
 import { JourneyStoryCard } from "./JourneyStory";
 import { WorkoutScreen } from "../workout/WorkoutScreen";
 import { DaySetup } from "../settings/SettingsScreen";
-import { Segments, useSegDir, useSegment } from "../Segments";
-import { PlanSummary } from "./PlanSummary";
+import { useSegment } from "../Segments";
+import { useEffect } from "react";
+import { addLayer } from "@/lib/back";
+import { PageTop } from "../us/me/Page";
+import { PlanHub } from "./PlanHub";
 
 export const PLAN_TABS = ["habits", "gym", "food", "calm", "wedding"] as const;
 type Tab = (typeof PLAN_TABS)[number];
@@ -72,15 +75,15 @@ export const CARDS: Record<Tab, PlanCard[]> = {
   ],
   wedding: [
     { id: "checklist", emoji: "📋", title: "ck.title", render: ({ today, wedding }) => <ChecklistCard today={today} wedding={wedding} /> },
-    { id: "timeline", emoji: "🕰️", title: "tl.title", render: ({ left }) => <TimelineCard left={left} /> },
+    { id: "timeline", emoji: "🗓️", title: "tl.title", render: ({ left }) => <TimelineCard left={left} /> },
     { id: "sharecount", emoji: "🔗", title: "shw.title", render: ({ wedding }) => <ShareCountdownCard wedding={wedding} /> },
-    { id: "clock", emoji: "⏰", title: "clock.title", render: ({ today, wedding }) => <BodyClockCard today={today} wedding={wedding} /> },
+    { id: "clock", emoji: "🕰️", title: "clock.title", render: ({ today, wedding }) => <BodyClockCard today={today} wedding={wedding} /> },
     { id: "letter", emoji: "💌", title: "letter.title", bride: { emoji: "💌", title: "letter.titleBride" }, render: ({ today }) => <LetterCard today={today} /> },
     { id: "grooming", emoji: "✨", title: "groom.title", bride: { emoji: "✨", title: "bride.title" }, render: ({ today, left }) => <GroomingCard today={today} left={left} /> },
     { id: "suit", emoji: "🤵", title: "suit.title", bride: { emoji: "👗", title: "dress.title" }, render: ({ today, wedding }) => <SuitCard today={today} wedding={wedding} /> },
     { id: "speech", emoji: "🎤", title: "sp.title", render: ({ today }) => <SpeechCard today={today} /> },
     { id: "calmcheck", emoji: "🧘", title: "calm.title", render: ({ today }) => <CalmCheckCard today={today} /> },
-    { id: "story", emoji: "🎞️", title: "js.title", render: ({ today, wedding }) => <JourneyStoryCard today={today} wedding={wedding} /> },
+    { id: "story", emoji: "📓", title: "js.title", render: ({ today, wedding }) => <JourneyStoryCard today={today} wedding={wedding} /> },
     { id: "nerves", emoji: "🫶", title: "nerves.title", render: ({ left }) => <NervesCard left={left} /> },
     { id: "posture", emoji: "📷", title: "posture.title", render: ({ today }) => <PostureCard today={today} /> },
     { id: "dance", emoji: "💃", title: "dance.title", render: ({ today }) => <DanceCard today={today} /> },
@@ -92,8 +95,9 @@ export function PlanScreen() {
   const role = usePrefs().role;
   const today = useToday();
   const settings = useSettings();
-  const [tab, setTab] = useSegment("plan", "habits", PLAN_TABS);
-  const segDir = useSegDir(tab, PLAN_TABS);
+  const [tab, setTab] = useSegment<Tab | "hub">("plan", "hub", ["hub", ...PLAN_TABS]);
+  // One area at a time: back leads to the five of them, then out.
+  useEffect(() => (tab === "hub" ? undefined : addLayer({ within: null }, () => setTab("hub"))));
   if (!today || !settings) {
     return (
       <div className="space-y-4 pt-6" aria-busy>
@@ -105,34 +109,25 @@ export function PlanScreen() {
   const left = daysBetween(today, settings.weddingDate);
   const ctx = { today, left, wedding: settings.weddingDate };
   return (
-    <div className="stage space-y-4">
-      <PageHeader title={t("nav.plan")} />
-      <Segments
-        value={tab}
-        onChange={setTab}
-        items={[
-          { id: "habits", emoji: "📋", label: t("pTab.habits") },
-          { id: "gym", emoji: "🏋️", label: t("pTab.gym") },
-          { id: "food", emoji: "🍽️", label: t("pTab.food") },
-          { id: "calm", emoji: "🌿", label: t("pTab.calm") },
-          { id: "wedding", emoji: "💍", label: t("pTab.wedding") },
-        ]}
-      />
-      <div key={tab} className="stage seg-panel space-y-4" data-dir={segDir} style={{ "--area": AREA_HUE[tab] } as React.CSSProperties}>
-        <Safe name="PlanSummary"><PlanSummary tab={tab} today={today} /></Safe>
-        {FOLDED.has(tab) ? (
-          <ToolList
-            tools={CARDS[tab].map((c) => {
-              const b = role === "bride" ? c.bride : undefined;
-              return { id: c.id, emoji: b?.emoji ?? c.emoji ?? "•", title: b ? t(b.title) : c.title ? t(c.title) : c.id, hue: AREA_HUE[tab], render: () => c.render(ctx) };
-            })}
-          />
-        ) : (
-          CARDS[tab].map((c) => (
-            <Safe key={c.id} name={c.id}>{c.render(ctx)}</Safe>
-          ))
-        )}
-      </div>
+    <div className="stage space-y-4 p-page" data-area={tab}>
+      <PageTop title={tab === "hub" ? t("nav.plan") : t(`pTab.${tab}`)} onBack={tab === "hub" ? undefined : () => setTab("hub")} />
+      {tab === "hub" ? <PlanHub today={today} open={setTab} /> : (
+        <div key={tab} className="stage space-y-4" style={{ "--area": AREA_HUE[tab] } as React.CSSProperties}>
+          {FOLDED.has(tab) ? (
+            <ToolList
+              grid
+              tools={CARDS[tab].map((c) => {
+                const b = role === "bride" ? c.bride : undefined;
+                return { id: c.id, emoji: b?.emoji ?? c.emoji ?? "•", title: b ? t(b.title) : c.title ? t(c.title) : c.id, hue: AREA_HUE[tab], render: () => c.render(ctx) };
+              })}
+            />
+          ) : (
+            CARDS[tab].map((c) => (
+              <Safe key={c.id} name={c.id}>{c.render(ctx)}</Safe>
+            ))
+          )}
+        </div>
+      )}
     </div>
   );
 }

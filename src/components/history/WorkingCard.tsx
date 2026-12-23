@@ -5,7 +5,7 @@ import { useWatchDays } from "@/lib/hooks";
 import { countWords } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { whatsWorking, WORKING_DAYS, type Finding } from "@/lib/working";
-import { Card, CardTitle } from "../ui";
+import { Icon } from "../Icon";
 
 /**
  * What's working: one or two plain links found in your own days, like better
@@ -24,18 +24,16 @@ export function WorkingCard({ today, sleep, moods }: { today: Day; sleep: Readon
   };
 
   return (
-    <Card>
-      <CardTitle icon="✨" tone="gold" sub={t("wk.sub")}>
-        {t("wk.title")}
-      </CardTitle>
-      <ul className="space-y-3">
+    <section className="u p-card">
+      <span className="p-title"><h2 className="u-h2">{t("wk.title")}</h2></span>
+      <ul className="p-found">
         {found.map((f) => (
-          <li key={f.id} className="rounded-2xl bg-sunken p-3.5">
-            <p className="text-[0.9375rem] leading-snug font-semibold">{line(f)}</p>
-            <p className="mt-1 text-xs text-ink-3 tabular">{countWords(t("wk.days", { a: f.nWith, b: f.nWithout }), lang)}</p>
+          <li key={f.id}>
+            <Icon name={f.id === "sleepMood" ? "moon" : "steps"} className="size-7" />
+            <span className="u-grow"><b>{line(f)}</b><small>{countWords(t("wk.days", { a: f.nWith, b: f.nWithout }), lang)}</small></span>
           </li>
         ))}
       </ul>
-    </Card>
+    </section>
   );
 }

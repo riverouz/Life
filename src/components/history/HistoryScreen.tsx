@@ -4,31 +4,32 @@ import { useState } from "react";
 import type { Habit, Machine, WorkoutSet } from "@/lib/db";
 import { addDays, addMonths, formatDay, monthStart, type Day } from "@/lib/dates";
 import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useEntries, useMachines, useNotes, useSets, useSettings, useToday, useWeights } from "@/lib/hooks";
-import { moodByHabit, moodLabel, weekStartOf, weekStats } from "@/lib/insights";
+import { moodByHabit, moodLabel } from "@/lib/insights";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { displayName } from "@/lib/i18n";
 import { dayIsAway, habitStats, reachedMilestones } from "@/lib/streaks";
 import { useI18n } from "@/lib/useI18n";
 import { summarize, workoutDays } from "@/lib/workouts";
 import { Icon } from "../Icon";
-import { Card, CardTitle, PageHeader, Skeleton } from "../ui";
+import { Card, CardTitle, Skeleton } from "../ui";
+import { weekPercent } from "@/lib/weekGrid";
+import { Nights } from "../us/me/Nights";
+import { PageTop, Tabs } from "../us/me/Page";
+import { Road } from "../us/me/Road";
+import { useWeek, WeekGrid } from "../us/me/WeekGrid";
 import { Heatmap, type HeatLevel } from "./Heatmap";
 import { MoodHabitsCard } from "./MoodHabitsCard";
 import { FlightPath } from "./FlightPath";
 import { WeeklyReport } from "../care/WeeklyReport";
-import { SleepChart } from "../care/SleepChart";
 import { DrinksCard, MindCard } from "../care/Cards";
 import { MonthRecapCard } from "../today/MonthRecap";
 import { MonthAgoCard } from "../today/MonthAgo";
 import { BodyPanel } from "../weight/WeightScreen";
 import { Nest, YearCard } from "./Nest";
-import { Segments, useSegDir, useSegment } from "../Segments";
+import { useSegDir, useSegment } from "../Segments";
 import { Safe } from "../Safe";
-import { StatsCard } from "./StatsCard";
-import { GlanceTiles, type Glance } from "./GlanceTiles";
 import { ToolList } from "../ToolList";
 import { JournalPanel } from "./JournalPanel";
-import { PaceCard } from "./PaceCard";
 import { WorkingCard } from "./WorkingCard";
 import { pace } from "@/lib/pace";
 import { withAverage } from "@/lib/weightTrend";
@@ -64,13 +65,6 @@ function level(frac: number): HeatLevel {
 }
 
 /** Everything that looks back, in one place: the week, the month, the body and the badges. */
-/** "12 – 18 Dec", or "28 Nov – 4 Dec" when the week crosses months. */
-function weekRange(ws: Day): string {
-  const end = addDays(ws, 6);
-  const sameMonth = ws.slice(0, 7) === end.slice(0, 7);
-  return (sameMonth ? formatDay(ws, { day: "numeric" }) : formatDay(ws, { day: "numeric", month: "short" })) + " – " + formatDay(end, { day: "numeric", month: "short" });
-}
-
 export function JourneyScreen() {
   const { lang, t } = useI18n();
   const today = useToday();
@@ -88,6 +82,8 @@ export function JourneyScreen() {
   const [selected, setSelected] = useState<Day | null>(null);
   const [tab, setTab] = useSegment("journey", "week", HIST_TABS);
   const segDir = useSegDir(tab, HIST_TABS);
+  const grid = useWeek(today);
+  const pct = grid && weekPercent(grid.rows.habits);
 
   if (!today || !settings || !lists || !doneDays || !checkins || !sets || !machines || !weightLogs) {
     return (
@@ -155,64 +151,22 @@ export function JourneyScreen() {
 
   const machineById = new Map(machines.map((m) => [m.id, m]));
   const selWorkout = workoutLine(sel, sets, machineById, lang);
-  const insightInput = {
-    habits: lists.habits,
-    done: doneDays,
-    ...checkins,
-    workoutDays: wDays,
-    weights: new Map(weightLogs.map((w) => [w.day, w.weightKg])),
-    away,
-  };
   const weightPoints = withAverage(weightLogs);
-  const ws = weekStartOf(today);
-  const week = weekStats(ws, addDays(ws, 6), today, insightInput);
-  const lastWeek = weekStats(addDays(ws, -7), addDays(ws, -1), today, insightInput);
   const chartFrom = [addDays(today, -29), settings.journeyStart].sort()[1];
   const firstWorkout = [...wDays].sort()[0];
-  // The week at a glance: habits, sleep and weight, each with its last few values.
-  const last7 = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
-  const habitSeries = last7.map((d) => {
-    const { eligible, done } = allInfo(d);
-    return eligible ? Math.round((done / eligible) * 100) : null;
-  });
-  const sleepSeries = last7.map((d) => checkins.sleep.get(d) ?? null);
-  const avg = (xs: (number | null)[]) => {
-    const v = xs.filter((x): x is number => x != null);
-    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
-  };
-  const habitAvg = avg(habitSeries);
-  const sleepAvg = avg(sleepSeries);
-  const lastKg = weightPoints.at(-1);
-  const glance: Glance[] = [
-    ...(habitAvg != null ? [{ id: "habits", label: t("glance.habits"), value: String(Math.round(habitAvg)), unit: lang === "ar" ? "٪" : "%", hue: "var(--accent)", series: habitSeries }] : []),
-    ...(sleepAvg != null ? [{ id: "sleep", label: t("glance.sleep"), value: sleepAvg.toFixed(1), unit: t("ring.h"), hue: "var(--c-sleep)", series: sleepSeries }] : []),
-    ...(lastKg ? [{ id: "kg", label: t("glance.weight"), value: lastKg.avg.toFixed(1), unit: t("glance.kg"), hue: "var(--c-body)", series: weightPoints.slice(-8).map((p) => p.avg) }] : []),
-  ];
   const lifts = firstWorkout
     ? moodByHabit([...lists.habits, workoutHabit(firstWorkout)], new Map([...doneDays, [WORKOUT_ID, wDays]]), checkins.moods, today)
     : moodByHabit(lists.habits, doneDays, checkins.moods, today);
 
   return (
-    <div className="stage space-y-4">
-      <PageHeader title={t("nav.journey")} sub={tab === "week" ? weekRange(ws) : undefined} />
-
-      <Segments
-        value={tab}
-        onChange={setTab}
-        items={[
-          { id: "week", emoji: "📈", label: t("histTab.week") },
-          { id: "month", emoji: "🗓️", label: t("histTab.month") },
-          { id: "reports", emoji: "🗒️", label: t("histTab.reports") },
-          { id: "body", emoji: "⚖️", label: t("jTab.body") },
-          { id: "badges", emoji: "🪺", label: t("jTab.badges") },
-        ]}
-      />
+    <div className="stage space-y-4 p-page">
+      <PageTop title={t("nav.journey")} />
+      <Tabs value={tab} onChange={setTab} items={[{ id: "week", label: t("histTab.week") }, { id: "month", label: t("histTab.month") }, { id: "body", label: t("jTab.body") }, { id: "reports", label: t("histTab.reports") }, { id: "badges", label: t("jTab.badges") }]} />
       <div key={tab} className="stage seg-panel space-y-4" data-dir={segDir}>
         {tab === "week" && (
           <>
-          <Safe name="GlanceTiles"><GlanceTiles tiles={glance} /></Safe>
-          <Safe name="PaceCard">
-            <PaceCard
+          <Safe name="Road">
+            <Road
               pace={pace({
                 points: weightPoints,
                 startKg: settings.startWeightKg,
@@ -232,11 +186,16 @@ export function JourneyScreen() {
               wedding={settings.weddingDate}
             />
           </Safe>
+          {grid && (
+            <Safe name="WeekGrid">
+              <section className="u p-card">
+                <span className="p-title"><h2 className="u-h2">{t("histTab.week")}</h2>{pct !== null && <b className="u-num">{pct}%</b>}</span>
+                <WeekGrid week={grid} today={today} />
+              </section>
+            </Safe>
+          )}
+          <Safe name="SleepChart"><Nights today={today} sleep={checkins.sleep} /></Safe>
           <Safe name="WorkingCard"><WorkingCard today={today} sleep={checkins.sleep} moods={checkins.moods} /></Safe>
-          <Safe name="StatsCard">
-            <StatsCard week={week} last={lastWeek} early={today < addDays(ws, 3)} workoutGoal={settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3} />
-          </Safe>
-          <Safe name="SleepChart"><SleepChart today={today} /></Safe>
           </>
         )}
         {tab === "month" && (
