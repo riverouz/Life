@@ -32,7 +32,8 @@ vec3 deform(vec3 p) {
   vec2 ck = vec2(abs(p.x) - 29., p.y - 71.);
   p.z += step(0., p.z) * u_c.z * exp(-dot(ck, ck) / 110.);
   p.x += sign(p.x) * step(0., p.z) * u_c.z * .5 * exp(-dot(ck, ck) / 130.);
-  p.xz *= u_a.x * (1. + u_a.z * exp(-pow((p.y - 44.) / 30., 2.)));
+  float by = (p.y - 44.) / 30.; // squared by hand: many phones answer pow() of a negative number with nothing at all
+  p.xz *= u_a.x * (1. + u_a.z * exp(-by * by));
   float yaw = mix(u_b.z, u_b.w, smoothstep(.12, .62, t));
   float cy = cos(yaw), sy = sin(yaw);
   p.xz = vec2(p.x * cy + p.z * sy, p.z * cy - p.x * sy);
@@ -87,7 +88,8 @@ void main() {
   vec3 w = at(a_p);
   float e = .02 * max(.05, length(a_p) > 3. ? 40. : 1.);
   vec3 dt = at(a_p + t * e) - w, db = at(a_p + b * e) - w;
-  v_n = normalize(cross(dt, db));
+  vec3 face = cross(dt, db);
+  v_n = dot(face, face) > 1e-14 ? normalize(face) : vec3(0., 0., 1.);
   v_rest = place(a_p); v_loc = a_p; v_w = w;
   gl_Position = project(w);
 }`;
@@ -131,9 +133,9 @@ void main() {
   vec2 q = vec2(p.x - u_m2.w, p.y - u_f.z);
   q.y -= q.x * u_f.w;
   float w = max(u_m1.x, .5), x = q.x / w, ax = min(abs(x), 1.);
-  float env = pow(max(1. - pow(ax, u_m2.x), 0.), 1. / u_m2.x);
+  float env = pow(max(1. - pow(max(ax, 1e-4), u_m2.x), 1e-5), 1. / u_m2.x);
   float mid = u_m1.w * (x * x - .5);
-  float slope = 1. / sqrt(1. + pow(2. * u_m1.w * x / w, 2.));
+  float rise = 2. * u_m1.w * x / w, slope = 1. / sqrt(1. + rise * rise);
   // A closed mouth is a line: it keeps its thickness where the smile runs steep.
   float U = mid + mix(u_m1.y, min(u_m1.y, 2.2) / slope, step(u_m1.y, 2.3)) * env, D = mid - mix(u_m1.z, min(u_m1.z, 2.4) / slope, step(u_m1.z, 2.5)) * env;
   float dd = min(U - q.y, q.y - D) * slope;
@@ -237,7 +239,7 @@ vec3 tan_(float t) { float s = 1. - t; return s * s * (u_p1 - u_p0) + 2. * s * t
 void main() {
   float body = min(a_p.z / .82, 1.), cap = max(a_p.z - .82, 0.) / .18 * 1.5708;
   vec3 T = normalize(tan_(clamp(body, .001, .999)) + vec3(0., 0., 1e-4));
-  vec3 A = normalize(cross(T, vec3(.0, .1, 1.))), B = cross(T, A);
+  vec3 A = normalize(cross(T, vec3(.0, .1, 1.)) + vec3(1e-4, 0., 0.)), B = cross(T, A);
   float R = mix(u_rad.x, u_rad.y, body) + u_rad.z * smoothstep(.70, .97, body);
   vec3 ring = A * a_p.x + B * a_p.y;
   v_n = normalize(ring * cos(cap) + T * sin(cap));
@@ -268,8 +270,8 @@ void main() {
   vec2 q = v_q; float d = 0.; vec3 c = u_col.rgb;
   if (u_kind < .5) { float r = length(q); float a = pow(smoothstep(1., .1, r), 1.4) * u_col.a; o = vec4(c * a, a); return; }
   else if (u_kind < 1.5) { vec2 p = q * 1.25; p.y += .18; p.x = abs(p.x); p.y -= p.x * .62; d = length(p * vec2(1., 1.1)) - .82; c += .16 * smoothstep(.0, .9, q.y - q.x * .4); }
-  else if (u_kind < 2.5) { float y = q.y; float w = .62 * sqrt(max(0., 1. - pow((y + .3) / .66, 2.))); w = y > -.3 ? .62 * pow(max(0., (1. - y) / 1.3), 1.25) : w; d = abs(q.x) - w; c = mix(c, vec3(1.), smoothstep(.3, .1, length(q - vec2(-.18, -.42))) * .8); }
-  else if (u_kind < 3.5) { vec2 p = abs(q); d = pow(p.x, .55) + pow(p.y, .55) - .98; d *= .5; }
+  else if (u_kind < 2.5) { float y = q.y; float k = (y + .3) / .66, w = .62 * sqrt(max(0., 1. - k * k)); w = y > -.3 ? .62 * pow(max(0., (1. - y) / 1.3), 1.25) : w; d = abs(q.x) - w; c = mix(c, vec3(1.), smoothstep(.3, .1, length(q - vec2(-.18, -.42))) * .8); }
+  else if (u_kind < 3.5) { vec2 p = abs(q); d = pow(p.x + 1e-4, .55) + pow(p.y + 1e-4, .55) - .98; d *= .5; }
   else if (u_kind < 4.5) { d = min(min(seg(q, vec2(-.55, .6), vec2(.55, .6)), seg(q, vec2(.55, .6), vec2(-.55, -.6))), seg(q, vec2(-.55, -.6), vec2(.55, -.6))) - .2; }
   else if (u_kind < 5.5) { d = max(abs(q.x), abs(q.y)) - .92; }
   else if (u_kind < 6.5) { float r = length(q); float a = smoothstep(1., .35, r) * u_col.a; o = vec4(c * a, a); return; }
