@@ -32,12 +32,12 @@ html[data-theme="dark"] {
   --u-paper: #141b36;
   --u-mist: #232c50;
   --u-sky: #25316a;
-  --u-sun-soft: #7d580c;
-  --u-sun-bubble: #8a620f;
+  --u-sun-soft: #4a3f8a;
+  --u-sun-bubble: #6152b0;
   --u-blue: #3d74ea;
-  --u-blue-soft: #28479c;
+  --u-blue-soft: #25499a;
   --u-coral: #ff8a78;
-  --u-coral-soft: #8b3a33;
+  --u-coral-soft: #713a72;
   --u-grass: #3f8a6c;
   --u-grass-2: #316e5b;
   --u-dock: #2a3563;
@@ -205,22 +205,12 @@ html[dir="rtl"] .u-news button { padding: 0.375rem 0.5rem 0.375rem 1.125rem; }
 
 /* ---------- games */
 .u-game { flex: 1; display: flex; flex-direction: column; }
-/* The two stand at the top as big as the phone allows; the board sits in what's left, thumb controls at the bottom. */
-.u-seats { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; padding-inline: 1.25rem; }
-.u-seat { transition: opacity 0.2s; }
-.u-seat .bean { width: clamp(4rem, 14dvh, 7.5rem); height: auto; }
-.u-seat[data-off="true"] { opacity: 0.45; }
-.u-between { align-self: center; display: grid; justify-items: center; gap: 0.375rem; text-align: center; font-weight: 800; font-size: calc(clamp(0.9375rem, 4.3vw, 1.25rem) * var(--zt)); line-height: 1.15; padding-inline: 0.375rem; }
-.u-between > * { max-width: 100%; overflow-wrap: anywhere; }
-.u-between .u-big { font-size: calc(3rem * var(--zh)); white-space: nowrap; }
-.u-mid { margin-block: auto; }
 .u-words { flex: 1; display: grid; grid-template-rows: auto; grid-auto-rows: 1fr; gap: 0.75rem; padding-block: 1.25rem calc(env(safe-area-inset-bottom) + 1.5rem); }
 .u-words > :is(p, h2) { align-self: center; padding-block: 0.25rem; }
 .u .u-words button { display: grid; place-items: center; min-height: 5rem; border-radius: 2.125rem; font-weight: 800; font-size: calc(2.25rem * var(--zh)); line-height: 1.1; text-align: center; background: var(--u-paper); transition: transform 0.14s; }
 .u .u-words button:nth-of-type(1) { background: var(--u-sun-bubble); } .u .u-words button:nth-of-type(2) { background: var(--u-coral-soft); } .u .u-words button:nth-of-type(3) { background: var(--u-paper); }
 .u .u-words button:active { transform: scale(0.975); }
 .u-draw { flex: 1; display: flex; flex-direction: column; gap: 0.875rem; padding-block: 1rem calc(env(safe-area-inset-bottom) + 1.25rem); }
-.u-draw > .u-canvas { margin-bottom: auto; }
 .u-ask { flex: 1; display: flex; flex-direction: column; gap: 1.25rem; padding: 1.25rem 1.25rem calc(env(safe-area-inset-bottom) + 1.25rem); }
 .u-who { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; min-height: 18rem; }
 .u .u-who button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.75rem; border-radius: 2.5rem; padding: 1.25rem 0.5rem 1.5rem; background: var(--u-blue-soft); transition: transform 0.14s; overflow: hidden; }

@@ -60,12 +60,10 @@ export function Me() {
         <Bean role={myRole} face={day?.mood ? MOODS[day.mood - 1] : left === 0 && list.length ? "laugh" : "calm"} size={128} bust touch act={left === 0 && list.length ? { key: "all", do: ["party", "dance"] } : { key: `${glasses}-${left}`, do: "hop" }} />
       </header>
 
-      {week && (
-        <Link href="/journey" className="p-card" onClick={() => setSegment("journey", "week")}>
-          <span className="p-title"><h2 className="u-h2">{w("me.week")}</h2><Icon name="chevronRight" className="size-6" /></span>
-          <WeekGrid week={week} today={today} />
-        </Link>
-      )}
+      <Link href="/journey" className="p-card" onClick={() => setSegment("journey", "week")}>
+        <span className="p-title"><h2 className="u-h2">{w("me.week")}</h2><Icon name="chevronRight" className="size-6" /></span>
+        <WeekGrid week={week} today={today} />
+      </Link>
 
       <div className="p-doors">
         <Link href="/journey" className="u-tile u-mist" onClick={() => setSegment("journey", "week")}>

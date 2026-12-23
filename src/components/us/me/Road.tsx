@@ -43,7 +43,7 @@ export function Road({ pace, points, startKg, start, wedding }: { pace: Pace; po
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${startKg.toFixed(1)}, ${last.avg.toFixed(1)}, ${g.goalKg.toFixed(1)}`} onPointerDown={read} onPointerMove={(e) => (e.pointerType === "mouse" || e.buttons) && read(e)} onPointerLeave={() => setPick(null)} onPointerUp={() => setPick(null)}>
           <path d={`M${at[0]} ${at[1]}L${X(wedding)} ${Y(end)}`} stroke="var(--p-mine)" strokeWidth={6} strokeLinecap="round" strokeDasharray="1 14" fill="none" opacity={0.75} />
           <path d={line} stroke="var(--p-mine)" strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          <g transform={`translate(${goal[0]} ${goal[1]})`}><path d="M-13 13V-7a13 13 0 0 1 26 0V13" fill="none" stroke="var(--u-paper)" strokeWidth={6} strokeLinecap="round" /><circle cx={-12} cy={-13} r={4.500} fill="#ff8a6b" /><circle cx={-2} cy={-20} r={5} fill="#ffb8a4" /><circle cx={9} cy={-16} r={4.500} fill="#ff8a6b" /></g>
+          <g transform={`translate(${goal[0]} ${goal[1]})`}><path d="M-13 13V-7a13 13 0 0 1 26 0V13" fill="none" stroke="#fff" strokeWidth={6} strokeLinecap="round" /><circle cx={-12} cy={-13} r={4.500} fill="#ff8a6b" /><circle cx={-2} cy={-20} r={5} fill="#ffb8a4" /><circle cx={9} cy={-16} r={4.500} fill="#ff8a6b" /></g>
           {pick && <circle cx={X(pick.day)} cy={Y(pick.avg)} r={9} fill="var(--u-paper)" stroke="var(--p-mine)" strokeWidth={5} />}
         </svg>
         <span className="p-me" style={{ left: `${(100 * at[0]) / W}%`, top: `${(100 * at[1]) / H}%` }}><Bean role={myRole} face={FACE[pace.verdict]} size={58} bust /></span>

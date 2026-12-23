@@ -10,8 +10,9 @@ import { DRAW_ROUNDS, playDraw } from "@/lib/duo/games/words";
 import { readMoves, refresh, setPlace } from "@/lib/duo/store";
 import type { Game, GameKind, Move } from "@/lib/duo/types";
 import { vibrate } from "../ui";
-import { Bean, type BeanProps, type Face } from "./Bean";
+import type { BeanProps, Face } from "./Bean";
 import { GameArt } from "./games/art";
+import { Table } from "./games/Table";
 import { DotsBoard, DrawBoard, FourBoard, MeldBoard, PairsBoard, TugBoard } from "./games/boards";
 import { gameView, movesOf, setupOf } from "./games/view";
 import { Over } from "./parts";
@@ -64,6 +65,7 @@ function GameScreen({ us, kind, close }: { us: Us; kind: GameKind; close: () => 
   const live = s.games.find((g) => g.kind === kind && !g.over_at);
   if (!id && live) setId(live.id);
   const g = s.games.find((x) => x.id === id) ?? live;
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const [extra, setExtra] = useState<Move[]>([]); // my move, shown before the server answers
   useEffect(() => {
     setPlace(kind);
@@ -146,31 +148,34 @@ function GameScreen({ us, kind, close }: { us: Us; kind: GameKind; close: () => 
   const act = (mine: boolean): BeanProps["act"] =>
     over ? ((together ? view.together : winner !== null && (winner === s.me) === mine) ? { key: `end-${g.id}`, do: ["party", "dance"] } : undefined)
       : view.mine === mine ? { key: `turn-${moves.length}`, do: mine ? "nod" : "think" } : moves.length ? { key: `moved-${moves.length}`, do: "hop" } : undefined;
-  const props = { us: { ...us, s: state }, g, setup, moves, myTurn: view.mine && !over && !more.length, play };
+  const bean = (mine: boolean) => ({ face: face(mine), act: act(mine) });
+  const props = { us: { ...us, s: state }, g, setup, moves, myTurn: view.mine && !over && !more.length, play, slot, over, bean };
   const Board = { four: FourBoard, dots: DotsBoard, pairs: PairsBoard, draw: DrawBoard, meld: MeldBoard, tug: TugBoard }[kind];
   const them = us.them?.user_id;
+  const again = <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={() => { if (!g.over_at) return void tryIt(async () => { await rpc("game_over", { p_game: g.id, p_winner: winner }); begin(); }); begin(); }}>{w("play.again")}</button>;
+  if (kind === "four" || kind === "dots" || kind === "pairs") {
+    // At the end the winner's half stays lit; a level game lights both.
+    const on = (mine: boolean) => (over ? winner === null || (winner === s.me) === mine : view.mine === mine);
+    return (
+      <Over title={w(`game.${kind}`)} tone={`g-over g-top-${theirRole} ${on(false) ? "g-top-on" : ""}`} onClose={close}>
+        <Table slot={setSlot} foot={over ? again : undefined}
+          them={{ role: theirRole, on: on(false), score: at(them), says: over ? (winner === them ? wt("play.lost") : null) : view.mine ? null : wt("play.theirs"), bean: bean(false) }}
+          me={{ role: myRole, on: on(true), score: at(s.me), says: over ? (winner === null ? w("play.level") : winner === s.me ? w("play.won") : null) : view.mine ? w("play.yours") : null, bean: bean(true) }}>
+          <Board {...props} />
+        </Table>
+      </Over>
+    );
+  }
   return (
     <Over title={w(`game.${kind}`)} tone="u-skybg" onClose={close}>
       <div className="u-game">
-        {kind !== "tug" && (
-          <div className="u-seats">
-            <span className="u-seat" data-off={!over && view.mine}><Bean role={theirRole} face={face(false)} look={3} touch act={act(false)} /></span>
-            <span className="u-between">
-              {at(them) !== null && <b className="u-big u-num" dir={us.dir}>{at(them)} : {at(s.me)}</b>}
-              {!over && !together && <span>{view.mine ? w("play.yours") : wt("play.theirs")}</span>}
-              {drawn && !over && <span>{w("draw.of", { n: Math.min(drawn.round + 1, DRAW_ROUNDS), of: DRAW_ROUNDS })}</span>}
-            </span>
-            <span className="u-seat" data-off={!over && !view.mine}><Bean role={myRole} face={face(true)} look={-3} touch act={act(true)} /></span>
+        <Board {...props} />
+        {over && (
+          <div className="u-foot g-end">
+            {kind !== "meld" && <p className="u-h" style={{ textAlign: "center" }}>{kind === "draw" ? score : winner === null ? w("play.level") : winner === s.me ? w("play.won") : wt("play.lost")}</p>}
+            {again}
           </div>
         )}
-        {kind === "tug" && <p className="u-big u-num" style={{ textAlign: "center", fontSize: "calc(3.5rem * var(--zh))", paddingTop: 8 }}><span dir={us.dir}>{at(them)} : {at(s.me)}</span></p>}
-        <Board {...props} />
-        {over ? (
-          <div className="u-foot">
-            <p className="u-h" style={{ textAlign: "center" }}>{together ? (kind === "draw" ? score : "") : winner === null ? w("play.level") : winner === s.me ? w("play.won") : wt("play.lost")}</p>
-            <button className="u-btn" onClick={() => { if (!g.over_at) return void tryIt(async () => { await rpc("game_over", { p_game: g.id, p_winner: winner }); begin(); }); begin(); }}>{w("play.again")}</button>
-          </div>
-        ) : null}
       </div>
     </Over>
   );

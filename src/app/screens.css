@@ -206,3 +206,95 @@ html[data-role="bride"] { --p-mine: var(--u-sun); }
 .p-page .plan-list .plan-emoji { background: var(--u-mist); border-radius: 50%; }
 .p-page .plan-list .p-move { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; color: var(--u-ink); } .p-page .plan-list .p-move:disabled { opacity: 0.25; }
 .p-page .plan-chip { background: var(--u-paper); border: 0; }
+
+/* ---------- the games: the two of them across a table */
+:root { --g-bride: #fff8e2; --g-bride-on: #ffe39a; --g-groom: #eef4ff; --g-groom-on: #bcd4ff; --g-hole: #e6ecf5; --g-back: #8b7cf0; }
+html[data-theme="dark"] { --g-bride: #262150; --g-bride-on: #5b4aa6; --g-groom: #16234f; --g-groom-on: #2a56ae; --g-hole: #2b3663; --g-back: #6d5fd3; }
+.g-top-bride { background: var(--g-bride); } .g-top-groom { background: var(--g-groom); }
+.g-top-bride.g-top-on { background: var(--g-bride-on); } .g-top-groom.g-top-on { background: var(--g-groom-on); }
+.g-over { overflow-x: clip; }
+.g-table { flex: 1; display: flex; flex-direction: column; }
+.g-side { position: relative; display: flex; align-items: flex-end; gap: 0.75rem; padding-inline: 1.25rem; }
+.g-side > .bean { flex: none; height: auto; width: clamp(5.5rem, 17dvh, 9rem); }
+.g-far { flex: 1 0 6.5rem; }
+/* The far one stands behind the board and looks over its edge. */
+.g-far > .bean { width: clamp(5rem, 14dvh, 7.5rem); margin-bottom: -1.375rem; }
+.g-mid { position: relative; z-index: 1; }
+.g-near { flex: 1.5 0 9rem; flex-direction: row-reverse; padding-block: 1rem calc(env(safe-area-inset-bottom) + 1.25rem); }
+.g-near::before { content: ""; position: absolute; inset: -11rem -50vw 0; z-index: 0; background: var(--g-near); }
+.g-near > * { position: relative; z-index: 1; }
+.g-near[data-role="bride"] { --g-near: var(--g-bride); } .g-near[data-role="groom"] { --g-near: var(--g-groom); }
+.g-near[data-role="bride"][data-on="true"] { --g-near: var(--g-bride-on); } .g-near[data-role="groom"][data-on="true"] { --g-near: var(--g-groom-on); }
+.g-tell { flex: 1; min-width: 0; display: grid; gap: 0.5rem; align-content: end; }
+.g-far .g-tell { padding-bottom: 1rem; align-content: center; align-self: center; }
+.g-tell > .u-big { font-size: calc(4rem * var(--zh)); }
+.g-table:has(.u-cards) .g-near > .bean { width: clamp(4.5rem, 12dvh, 8rem); }
+.g-table:has(.u-cards) .g-side { flex-basis: auto; }
+.g-act:empty { display: none; }
+.g-four { display: block; width: calc(100% - 1rem); margin-inline: auto; margin-top: -11.5%; touch-action: manipulation; }
+.g-side[data-on="false"] > .bean { opacity: 0.9; }
+.u .g-mid .u-card { aspect-ratio: 0.98; }
+.u-flip > span:first-child { background: var(--g-back); }
+.g-far .g-tell { text-align: end; justify-items: end; }
+
+.g-peek { display: flex; align-items: flex-end; gap: 0.75rem; padding-inline: 1.25rem; min-height: 8.5rem; }
+.g-peek > .bean { flex: none; height: auto; width: clamp(5.5rem, 16dvh, 8.5rem); margin-bottom: -1.5rem; }
+.g-peek > div { flex: 1; min-width: 0; align-self: center; display: grid; gap: 0.75rem; justify-items: start; }
+.g-say { position: relative; padding: 0.75rem 1.125rem; border-radius: 1.5rem; background: var(--u-paper); font-weight: 800; font-size: calc(1.375rem * var(--zh)); line-height: 1.15; }
+.g-say:empty { display: none; }
+.g-say::after { content: ""; position: absolute; bottom: 0.75rem; inset-inline-start: -0.375rem; width: 1.125rem; height: 1.125rem; border-radius: 0.1875rem; background: inherit; transform: rotate(45deg); }
+.g-dots { display: flex; gap: 0.375rem; padding-inline: 0.5rem; }
+.g-dots i { width: 0.75rem; height: 0.75rem; border-radius: 50%; background: color-mix(in srgb, var(--u-ink) 16%, transparent); }
+.g-dots i[data-is="yes"] { background: #3fae62; } .g-dots i[data-is="no"] { background: #ff7a66; } .g-dots i[data-is="now"] { background: var(--u-ink); width: 1.75rem; border-radius: 0.375rem; }
+.u-game:has(.u-draw, .g-pick) { padding-top: 0.25rem; }
+.u .u-draw { gap: 0.75rem; padding: 0 0.5rem calc(env(safe-area-inset-bottom) + 1rem); }
+.u .u-draw > .u-canvas { position: relative; z-index: 1; margin: 0; border-radius: 1.875rem; }
+.u-draw > :last-child:not(.u-canvas) { margin-top: auto; }
+.u-draw > :not(.u-canvas, .g-peek) { margin-inline: 0.625rem; }
+.g-pick { flex: 1; display: flex; flex-direction: column; }
+.g-pick .u-words { grid-template-rows: none; position: relative; z-index: 1; padding-block: 0 calc(env(safe-area-inset-bottom) + 1.25rem); }
+
+.g-meld { flex: 1; display: flex; flex-direction: column; padding-top: 1rem; }
+.g-past { display: grid; gap: 0.375rem; justify-content: center; margin-top: 0.875rem; }
+.g-past span { display: grid; grid-template-columns: 1fr 1fr; gap: 0.375rem; min-width: 15rem; }
+.g-past bdi { padding: 0.25rem 0.875rem; border-radius: 1rem; text-align: center; font-weight: 700; font-size: calc(1rem * var(--zb)); background: var(--g-groom-on); }
+.g-past bdi[data-role="bride"], .g-word[data-role="bride"] { background: var(--g-bride-on); }
+.g-talk { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem 0.5rem; grid-template-rows: minmax(7.5rem, 17rem) auto; align-content: end; justify-items: center; padding: 1rem 0.75rem 0; position: relative; z-index: 1; }
+.g-talk > .bean { width: min(9.5rem, 20dvh); height: auto; margin-bottom: -1.75rem; }
+.g-word { position: relative; align-self: stretch; width: 100%; min-height: 7.5rem; display: grid; place-items: center; padding: 0.75rem; border-radius: 2rem; background: var(--g-groom-on); font-weight: 800; font-size: calc(2.75rem * var(--zh)); line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
+.g-word[data-long="true"] { font-size: calc(1.5rem * var(--zh)); }
+.g-word::after { content: ""; position: absolute; bottom: -0.5rem; width: 1.5rem; height: 1.5rem; border-radius: 0.25rem; background: inherit; transform: rotate(45deg); }
+.g-ground { min-height: 7.5rem; display: flex; align-items: center; gap: 0.625rem; padding: 2rem 1rem calc(env(safe-area-inset-bottom) + 1rem); background: var(--u-grass); }
+.g-ground .u-field { flex: 1; min-width: 0; background: var(--u-paper); min-height: 4rem; border-radius: 2rem; font-weight: 800; font-size: calc(1.375rem * var(--zh)); }
+.u .g-ground .u-round { width: 4rem; height: 4rem; }
+.u-game:has(.g-meld, .g-tug) .g-end { background: var(--u-grass); }
+
+.g-tug { flex: 1; display: flex; flex-direction: column; }
+.g-sky { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
+.g-sky .duo { width: 100%; aspect-ratio: 330 / 176; position: relative; z-index: 1; }
+.g-wins { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; margin-block: auto; }
+.g-wins span { display: grid; justify-items: center; gap: 0.625rem; }
+.g-wins b { min-height: 1em; font-size: calc(3.75rem * var(--zh)); }
+.g-wins i { display: flex; gap: 0.5rem; }
+.g-wins s { width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--u-paper); opacity: 0.75; }
+.g-wins s[data-won="true"] { opacity: 1; background: var(--u-blue-body); } .g-wins [data-role="bride"] s[data-won="true"] { background: var(--u-sun); }
+.g-turf { flex: 1.15; display: flex; background: var(--u-grass); margin-top: -2.25rem; padding-top: 2rem; }
+.u .g-turf .u-tap { flex: 1; min-height: 13rem; margin: 1rem 1rem calc(env(safe-area-inset-bottom) + 1rem); background: var(--u-blue); }
+.u .g-turf .u-tap[data-role="bride"] { background: var(--u-sun); color: #1b2445; }
+.g-turf .u-tap[data-wait="true"] { opacity: 0.85; font-size: calc(7rem * var(--zh)); }
+.g-turf .u-tap > span { display: grid; justify-items: center; gap: 0.75rem; text-align: center; padding-inline: 1.25rem; }
+.g-turf .u-tap > span > span { font-size: calc(1.0625rem * var(--zb)); font-weight: 600; line-height: 1.35; text-wrap: balance; }
+
+/* ---------- night: a deep indigo sky. Hers is violet, his is blue, and yellow is left to the things that shine. */
+html[data-theme="dark"] { --p-off: #39446f; --p-green: #1f5a4c; }
+/* Whatever is chosen is the brightest thing in its row. */
+html[data-theme="dark"] :is(.u.p-tabs .u-chip[aria-selected="true"], .u .u-chip[aria-pressed="true"]), html[data-theme="dark"] .p-grid > b[data-today] { background: #f2f5ff; color: #1b2445; }
+/* The month speaks the same language as the week: the owner's colour, fuller for a fuller day. */
+html:root:not(#x) { --heat-0: var(--p-off); --heat-1: color-mix(in srgb, var(--p-mine) 24%, var(--p-off)); --heat-2: color-mix(in srgb, var(--p-mine) 48%, var(--p-off)); --heat-3: color-mix(in srgb, var(--p-mine) 74%, var(--p-off)); --heat-4: var(--p-mine); --heat-ink-strong: #fff; }
+html[data-role="bride"]:root:not(#x) { --heat-ink-strong: #1b2445; }
+html:root:not(#x) .heat-cell { border-radius: 50%; }
+html:root:not(#x) .heat-cell.heat-on { background: var(--u-dock) !important; color: #fff !important; box-shadow: none !important; }
+html[data-theme="dark"]:root:not(#x) .heat-cell.heat-on { background: #f2f5ff !important; color: #1b2445 !important; }
+/* It may jump out of its card, never through the floor. */
+.u .p-hero { overflow: visible; clip-path: inset(-8rem 0 0 0 round 0 0 2.125rem 2.125rem); }
+.p-hero > .bean { margin-bottom: -1.5rem; }

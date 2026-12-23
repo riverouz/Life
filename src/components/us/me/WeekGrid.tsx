@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, type CSSProperties } from "react";
-import { formatDay, type Day } from "@/lib/dates";
+import { addDays, formatDay, type Day } from "@/lib/dates";
 import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useSets, useSettings } from "@/lib/hooks";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { dayIsAway } from "@/lib/streaks";
@@ -31,16 +31,19 @@ export function useWeek(end: Day | null) {
 }
 
 /** Seven days across, four things down. Each dot fills as far as that day got, so the week reads in one look. */
-export function WeekGrid({ week, today }: { week: NonNullable<ReturnType<typeof useWeek>>; today: Day }) {
+export function WeekGrid({ week, today }: { week: ReturnType<typeof useWeek>; today: Day }) {
   const { w } = useUs();
   const name: Record<GridRow, string> = { habits: w("me.habits"), water: w("me.water"), sleep: w("me.sleep"), gym: w("log.workout") };
+  // Before the week is read its place is already kept, so nothing below it jumps.
+  const days = week?.days ?? Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+  const of = (r: GridRow) => week?.rows[r] ?? days.map(() => null);
   return (
-    <div className="p-grid" role="img" aria-label={ROWS.map((r) => `${name[r.id]}: ${week.rows[r.id].filter((v) => v === 1).length}/7`).join(", ")}>
+    <div className="p-grid" role="img" aria-label={ROWS.map((r) => `${name[r.id]}: ${of(r.id).filter((v) => v === 1).length}/7`).join(", ")}>
       <span />
-      {week.days.map((d) => <b key={d} data-today={d === today || undefined}>{formatDay(d, { weekday: "narrow" })}</b>)}
+      {days.map((d) => <b key={d} data-today={d === today || undefined}>{formatDay(d, { weekday: "narrow" })}</b>)}
       {ROWS.map((r) => [
         <span key={r.id} className="p-ico"><Icon name={r.icon} className="size-6" /></span>,
-        ...week.rows[r.id].map((v, i) => <i key={`${r.id}${i}`} style={{ "--hue": r.hue, "--v": v ?? 0 } as CSSProperties} data-full={v === 1 || undefined} />),
+        ...of(r.id).map((v, i) => <i key={`${r.id}${i}`} style={{ "--hue": r.hue, "--v": v ?? 0 } as CSSProperties} data-full={v === 1 || undefined} />),
       ])}
     </div>
   );

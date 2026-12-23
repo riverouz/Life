@@ -200,16 +200,14 @@ export function JourneyScreen() {
         )}
         {tab === "month" && (
           <>
-          <div className="-mx-4 flex gap-2 no-scrollbar overflow-x-auto px-4 pb-1" role="tablist" aria-label={t("hist.filter")}>
+          <div className="u p-tabs no-scrollbar" role="tablist" aria-label={t("hist.filter")}>
             {[{ id: "all", emoji: "✨", name: t("hist.all") } as const, ...tracked.map((h) => ({ ...h, name: displayName(h.name, lang) }))].map((h) => (
               <button
                 key={h.id}
                 role="tab"
                 aria-selected={filter === h.id}
                 onClick={() => setFilter(h.id)}
-                className={`press min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold whitespace-nowrap ${
-                  filter === h.id ? "border-transparent bg-accent text-accent-ink shadow-[0_6px_16px_-6px_rgb(243_194_90/0.7)]" : "border-line bg-card text-ink-2"
-                }`}
+                className="u-chip"
               >
                 {h.emoji} {h.name}
               </button>
