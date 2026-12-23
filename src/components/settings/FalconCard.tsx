@@ -111,7 +111,7 @@ export function FalconCard() {
         onClick={async () => {
           vibrate("tap");
           await updatePrefs((p) => ({ seen: p.seen.filter((s) => s !== "welcome") }));
-          router.push("/");
+          router.push("/day");
         }}
       >
         {t("fal.again", { name: prefs.falconName.trim() || t("falcon.name") })}

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { formatDay } from "@/lib/dates";
+import { addDays, formatDay } from "@/lib/dates";
 import { rpc } from "@/lib/duo/client";
 import { show, useOver } from "@/lib/duo/overlay";
 import { questionFor, questionText } from "@/lib/duo/questions";
@@ -95,7 +95,7 @@ function Plate({ us, day, slot, first, close }: { us: Us; day: string; slot: Mea
   return (
     <Over title={w(`slot.${slot}`)} tone={theirRole === "bride" ? "u-sun" : "u-blue"} onClose={close}>
       {Half({ role: theirRole, children: show2 ? (
-        <div className="u-frame u-pop" style={{ height: "auto" }}><Photo path={theirs?.photo} alt={us.name} /></div>
+        <div className="u-peek u-pop"><Bean role={theirRole} face="laugh" size={84} bust /><div className="u-frame"><Photo path={theirs?.photo} alt={us.name} /></div></div>
       ) : (
         <>
           <div style={{ position: "relative", display: "grid", justifyItems: "center" }}>
@@ -108,9 +108,12 @@ function Plate({ us, day, slot, first, close }: { us: Us; day: string; slot: Mea
       {Half({ role: myRole, children: (
         <>
           {shot ? (
-            <div className="u-frame">
+            <div className="u-peek">
+              <Bean role={myRole} face={show2 ? "love" : file ? "wink" : "happy"} size={84} bust />
+              <div className="u-frame">
               {/* eslint-disable-next-line @next/next/no-img-element -- a picture still on this phone */}
               {file && url ? <img src={url} alt="" /> : <Photo path={mine?.photo} alt={w("you")} />}
+              </div>
             </div>
           ) : day === today && st !== "open" ? (
             <div style={{ display: "grid", gap: 12, width: "min(100%, 21rem)", justifyItems: "center" }}>
@@ -164,7 +167,9 @@ function Ask({ us, day, close }: { us: Us; day: string; close: () => void }) {
     <Over title={w("q.title")} tone="u-coral" onClose={close}>
       <div style={{ padding: "1.5rem 1.5rem 2rem", flex: 1, display: "flex", flexDirection: "column", gap: 24 }}>
         <p className="u-big" style={{ fontSize: "clamp(2.25rem, 11vw, 3rem)", lineHeight: 1.05, letterSpacing: lang === "ar" ? 0 : undefined, textWrap: "balance" }}>{questionText(q, lang)}</p>
-        <div className="u-grow" />
+        <div className="u-grow" style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 4, minHeight: 60 }}>
+          {st !== "open" && q.kind === "say" && (<><Bean role={theirRole} face={st === "theirs" ? "wink" : "look"} look={3} size={118} /><Bean role={myRole} face={st === "mine" ? "happy" : "look"} look={-3} size={118} /></>)}
+        </div>
         {st === "open" ? (
           <div className="u-stack">
             {same && <p className="u-h" style={{ textAlign: "center" }}>{w("q.same")}</p>}
@@ -284,7 +289,7 @@ function DuelBoard({ us, id }: { us: Us; id: string }) {
   const d = s.duels.find((x) => x.id === id)!;
   const sc = duelScore(d, s.duelDays, s.me, today);
   const days = s.duelDays.filter((x) => x.duel_id === id);
-  const list = [...new Set(days.map((x) => x.day))].sort();
+  const list = [...Array(7)].map((_, i) => addDays(d.starts, i));
   const top = Math.max(1, ...days.map((x) => x.value));
   const col = (r: string) => `var(--u-${r === "bride" ? "sun" : "blue-body"})`;
   return (
@@ -298,14 +303,14 @@ function DuelBoard({ us, id }: { us: Us; id: string }) {
       <p className="u-h2" style={{ textAlign: "center" }}>{sc.ended ? w("duel.count") : sc.mine === sc.theirs ? w("duel.level") : sc.mine > sc.theirs ? w("duel.ahead") : w("duel.behind")}</p>
       <div style={{ background: "var(--u-paper)", borderRadius: 30, padding: "1.125rem 1.25rem" }}>
         <p style={{ fontWeight: 700, display: "flex", gap: 12 }}><span className="u-grow">{w("duel.stake")} {stakeText(us, d.stake)}</span><span className="u-quiet">{sc.ended ? "" : sc.left === 1 ? w("duel.last") : w("duel.left", { n: sc.left })}</span></p>
-        <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(1, list.length)}, minmax(0, 3.25rem))`, gap: 8, alignItems: "end", height: 128, marginTop: 14 }}>
+        <div style={{ display: "grid", gridTemplateColumns: `repeat(7, 1fr)`, gap: 8, alignItems: "end", marginTop: 14 }}>
           {list.map((day) => {
             const v = (mine: boolean) => days.find((x) => x.day === day && (x.user_id === s.me) === mine)?.value ?? 0;
             return (
               <div key={day} style={{ display: "grid", gap: 6 }}>
                 <div style={{ display: "flex", gap: 3, alignItems: "end", height: 98 }}>
-                  <i style={{ flex: 1, height: `${Math.max(4, (100 * v(false)) / top)}%`, background: col(theirRole), borderRadius: 7 }} />
-                  <i style={{ flex: 1, height: `${Math.max(4, (100 * v(true)) / top)}%`, background: col(myRole), borderRadius: 7 }} />
+                  <i style={{ flex: 1, height: `${Math.max(7, (100 * v(false)) / top)}%`, background: v(false) ? col(theirRole) : "var(--u-mist)", borderRadius: 7 }} />
+                  <i style={{ flex: 1, height: `${Math.max(7, (100 * v(true)) / top)}%`, background: v(true) ? col(myRole) : "var(--u-mist)", borderRadius: 7 }} />
                 </div>
                 <span className="u-quiet" style={{ textAlign: "center", fontSize: "0.875rem", fontWeight: 600 }}>{formatDay(day, { weekday: "narrow" })}</span>
               </div>

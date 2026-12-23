@@ -6,7 +6,7 @@ import { playDots } from "@/lib/duo/games/dots";
 import { playPairs } from "@/lib/duo/games/pairs";
 import { playTug } from "@/lib/duo/games/tug";
 import { DRAW_ROUNDS, playDraw } from "@/lib/duo/games/words";
-import { refresh, setPlace } from "@/lib/duo/store";
+import { readMoves, refresh, setPlace } from "@/lib/duo/store";
 import type { Game, GameKind, Move } from "@/lib/duo/types";
 import { vibrate } from "../ui";
 import { Bean, type Face } from "./Bean";
@@ -99,9 +99,17 @@ function GameScreen({ us, kind, close }: { us: Us; kind: GameKind; close: () => 
     setExtra((x) => [...x, mine]);
     vibrate("tap");
     void tryIt(async () => {
-      const ok = await rpc<boolean>("game_move", { p_game: g.id, p_n: n, p_move: move, p_quiet: quiet });
+      const put = (at: number) => rpc<boolean>("game_move", { p_game: g.id, p_n: at, p_move: move, p_quiet: quiet });
+      let ok = await put(n);
+      let seen = state.moves;
+      // Tug counts land from both phones in the same second. The later one reads the other's and goes in behind it.
+      for (let i = 0; !ok && kind === "tug" && i < 5; i++) {
+        seen = await readMoves(g.id);
+        ok = await put(seen.length);
+      }
       if (ok) {
-        const end = gameView({ ...state, moves: [...state.moves, mine] }, g);
+        const mineNow = seen === state.moves ? mine : { ...mine, n: seen.length };
+        const end = gameView({ ...state, moves: [...seen, mineNow] }, g);
         if (end.over) await rpc("game_over", { p_game: g.id, p_winner: end.winner });
       }
       refresh(["moves", "games", "posts"], 0);

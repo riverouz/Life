@@ -13,6 +13,7 @@ export function Both({ us }: { us: Us }) {
   const theirs = s.days.find((d) => d.user_id !== s.me && d.day === today)?.data ?? {};
   const keys = SHARE_KEYS.filter((k) => k in mine || k in theirs);
   const shares = Object.keys(us.me?.share ?? {}).length > 0;
+  if (!keys.length && shares) return null;
   return (
     <section className="u-section">
       <h2 className="u-h2">{w("both")}</h2>

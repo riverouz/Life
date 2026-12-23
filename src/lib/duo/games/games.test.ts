@@ -79,7 +79,7 @@ describe("draw and guess", () => {
     expect(s.sent).toBe(false);
   });
   it("offers three different words a round without a repeat in one game", () => {
-    const all = [...Array(DRAW_ROUNDS)].flatMap((_, r) => wordChoices(setup, r, "en"));
+    const all = [...Array(DRAW_ROUNDS)].flatMap((_, r) => wordChoices(setup, r).map((w) => w[0]));
     expect(new Set(all).size).toBe(DRAW_ROUNDS * 3);
     expect(new Set(DRAW_WORDS.map((w) => w[1])).size).toBe(DRAW_WORDS.length);
   });

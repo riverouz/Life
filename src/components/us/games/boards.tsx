@@ -69,7 +69,7 @@ export function DotsBoard({ us, setup, moves, myTurn, play }: BoardProps) {
     return [(u % (BOX + 1)) * S, Math.floor(u / (BOX + 1)) * S, (u % (BOX + 1)) * S, (Math.floor(u / (BOX + 1)) + 1) * S];
   };
   return (
-    <div className="u-board" style={{ marginBottom: "auto" }}>
+    <div className="u-board">
       <svg viewBox="-20 -20 360 360" style={{ display: "block", width: "100%" }} role="group" aria-label={us.w("game.dots")} direction="ltr">
         {v.boxes.map((b, i) => b !== null && (
           <g key={i} className="u-pop" style={{ transformBox: "fill-box", transformOrigin: "center" }}>
@@ -135,7 +135,7 @@ export function PairsBoard({ us, setup, moves, myTurn, play }: BoardProps) {
     setPick(null);
   };
   return (
-    <div className="u-pad" style={{ marginBottom: "auto" }}>
+    <div className="u-pad">
       <div className="u-cards">
         {v.deck.map((art, i) => {
           const own = v.taken[i];
@@ -169,7 +169,8 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play }: BoardProps) {
   const { s, w, wt, lang, tryIt } = us;
   const v = playDraw(setup, moves);
   const mine = userOf(setup, v.drawer) === s.me;
-  const word = s.seals.find((x) => x.game_id === g.id && x.round === v.round && x.user_id === s.me)?.body;
+  const read = (body: string | undefined) => body?.split("|")[lang === "ar" ? 1 : 0] ?? body; // sealed in both languages, shown in yours
+  const word = read(s.seals.find((x) => x.game_id === g.id && x.round === v.round && x.user_id === s.me)?.body);
   const [ink, setInk] = useState<{ round: number; list: Stroke[] }>({ round: v.round, list: [] });
   const [live, setLive] = useState<{ round: number; list: Stroke[] }>({ round: -1, list: [] });
   const [color, setColor] = useState(0);
@@ -179,7 +180,7 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play }: BoardProps) {
   const list = ink.round === v.round ? ink.list : [];
   useEffect(() => onLive("ink", (p) => setLive({ round: Number(p.round), list: (p.list as Stroke[]) ?? [] })), []);
   const last = v.results[v.results.length - 1];
-  const lastWord = s.seals.find((x) => x.game_id === g.id && x.round === v.round - 1)?.body;
+  const lastWord = read(s.seals.find((x) => x.game_id === g.id && x.round === v.round - 1)?.body);
 
   const put = (next: Stroke[], tell = true) => {
     setInk({ round: v.round, list: next });
@@ -198,7 +199,7 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play }: BoardProps) {
       <div className="u-pad u-stack" style={{ marginBlock: "auto" }}>
         {v.round > 0 && lastWord && <p style={{ textAlign: "center", fontWeight: 700 }}>{w("draw.was", { word: lastWord })}</p>}
         <h2 className="u-h" style={{ textAlign: "center" }}>{w("draw.pick")}</h2>
-        {wordChoices(setup, v.round, lang).map((x) => <button key={x} className="u-btn u-paperchip" onClick={() => void tryIt(async () => { await rpc("seal", { p_game: g.id, p_round: v.round, p_body: x }); refresh(["seals"], 0); })}>{x}</button>)}
+        {wordChoices(setup, v.round).map((x) => <button key={x[0]} className="u-btn u-paperchip" onClick={() => void tryIt(async () => { await rpc("seal", { p_game: g.id, p_round: v.round, p_body: x.join("|") }); refresh(["seals"], 0); })}>{x[lang === "ar" ? 1 : 0]}</button>)}
       </div>
     );
   }

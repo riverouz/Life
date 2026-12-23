@@ -84,6 +84,14 @@ async function read(key: Key): Promise<Partial<Tables>> {
   }
 }
 
+/** One game's moves straight from the server, in order. */
+export async function readMoves(game: string): Promise<Tables["moves"]> {
+  const sb = await duoClient();
+  const { data, error } = await sb.from("duo_moves").select("game_id,n,user_id,move,at").eq("game_id", game).order("n");
+  if (error) throw new DuoError("offline");
+  return data as Tables["moves"];
+}
+
 const wanted = new Set<Key>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 let running: Promise<void> | null = null;
@@ -163,7 +171,7 @@ export function sendLive(event: string, payload: Record<string, unknown> = {}): 
 let place: string | null = null;
 export function setPlace(p: string | null): void {
   place = p;
-  if (channel?.state === "joined") void channel.track({ user: state.me, place });
+  if (channel?.state === "joined") void channel.track({ user: state.me, place, t: Date.now() });
 }
 
 async function listen(): Promise<void> {
@@ -187,13 +195,15 @@ async function listen(): Promise<void> {
       liveListeners.get(String(p.e))?.forEach((fn) => fn(p));
     })
     .on("presence", { event: "sync" }, () => {
-      const all = channel?.presenceState<{ user: string; place: string | null }>() ?? {};
+      const all = channel?.presenceState<{ user: string; place: string | null; t: number }>() ?? {};
       const them = Object.entries(all).find(([k]) => k !== state.me)?.[1];
-      set({ here: { ...state.here, on: !!them?.length, place: them?.[them.length - 1]?.place ?? null } });
+      // A page that was just left can linger for a moment, so the newest word counts.
+      const newest = them?.reduce((a, b) => (b.t > a.t ? b : a));
+      set({ here: { ...state.here, on: !!newest, place: newest?.place ?? null } });
     })
     .subscribe((status) => {
       if (status === "SUBSCRIBED") {
-        void channel?.track({ user: state.me, place });
+        void channel?.track({ user: state.me, place, t: Date.now() });
         refresh(); // whatever moved while the line was down
       }
     });

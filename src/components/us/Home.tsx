@@ -51,14 +51,13 @@ export function Home() {
           </button>
           {q && (
             <button className="u-tile u-coral" onClick={() => show({ k: "question", day: today })}>
-              <h2 className="u-h2" style={{ fontSize: "1.125rem", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{questionText(q, lang)}</h2>
+              <h2 className="u-h2" style={{ fontSize: "1.0625rem", display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{questionText(q, lang)}</h2>
               <small>{qs === "open" ? w("q.open") : qs === "mine" ? w("q.waiting") : qs === "theirs" ? wt("q.theirs") : w("q.short")}</small>
             </button>
           )}
-          <Link href={open ? `/play?g=${open.kind}` : "/play"} className="u-tile u-blue">
-            <h2 className="u-h2" style={{ fontSize: "1.125rem" }}>{open ? w(`game.${open.kind}`) : w("tab.play")}</h2>
-            <small>{open ? (turn ? w("play.yours") : wt("play.theirs")) : ""}</small>
-            <div className="u-art" style={{ justifyContent: "flex-end", padding: "0 14px 12px" }}><GameArt kind={open?.kind ?? "four"} size={44} /></div>
+          <Link href={open ? `/play?g=${open.kind}` : "/play"} className="u-tile u-blue" style={{ justifyContent: "space-between" }}>
+            <GameArt kind={open?.kind ?? "four"} size={42} />
+            <h2 className="u-h2" style={{ fontSize: "1.125rem" }}>{open ? (turn ? w("play.yours") : wt("play.theirs")) : w("tab.play")}</h2>
           </Link>
         </div>
 
@@ -109,7 +108,7 @@ function PlateArt({ us, state, plate }: { us: Us; state: string; plate?: { id: s
     <div className="u-art" style={{ paddingBottom: 14 }}>
       <div style={{ position: "relative" }}>
         {state !== "empty" && <Bean role={whose} face={state === "theirs" ? "calm" : "happy"} look={3} size={74} bust className="u-over-lid" />}
-        <Cloche role={whose} size={158} up={state === "empty"} />
+        <Cloche role={whose} size={state === "empty" ? 140 : 158} up={state === "empty"} />
       </div>
     </div>
   );
@@ -136,7 +135,7 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
   const lean = pull === null ? 0 : 11;
 
   return (
-    <header className="u-scene">
+    <header className="u-scene" data-night={night}>
       {/* Taller on top than the drawing needs, so the number clears a phone's status bar. */}
       <svg viewBox="0 0 390 452" aria-hidden>
         <circle cx={X(322)} cy={118} r={32} fill="var(--u-orb)" />
@@ -162,7 +161,7 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
       </svg>
       <div className="u-count">{count !== null && (<>{left !== 0 && <b className="u-big u-num">{count}</b>}<span>{label}</span></>)}</div>
       {fresh && (
-        <Link href="/chat" className="u-say u-pop" style={{ insetInlineStart: "7%", bottom: "41%", ["--tail" as string]: rtl ? "calc(100% - 48px)" : "30px" }}><Preview post={fresh} us={us} /></Link>
+        <Link href="/chat" className="u-say u-pop" style={{ insetInlineStart: "7%", bottom: "44%", ["--tail" as string]: rtl ? "calc(100% - 48px)" : "30px" }}><Preview post={fresh} us={us} /></Link>
       )}
     </header>
   );

@@ -5,7 +5,7 @@
 
 const VERSION = "v47";
 const CACHE = `life-${VERSION}`;
-const PAGES = ["/", "/journey", "/plan", "/settings", "/care", "/history", "/workout", "/weight"];
+const PAGES = ["/", "/chat", "/play", "/me", "/day", "/journey", "/plan", "/settings", "/care", "/history", "/workout", "/weight"];
 const NETWORK_TIMEOUT_MS = 3500;
 
 async function precache() {
@@ -139,7 +139,7 @@ self.addEventListener("notificationclick", (event) => {
     event.waitUntil(queueQuick({ kind: "habit", day, habitId: data.habitId }).then(tellClients));
     return;
   }
-  const target = OPENABLE.includes(data.open) ? `/?open=${data.open}` : "/";
+  const target = OPENABLE.includes(data.open) ? `/day?open=${data.open}` : "/";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
       const open = clients.find((client) => "focus" in client);

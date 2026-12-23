@@ -181,7 +181,7 @@ create table if not exists public.duo_seals (
   round integer not null check (round between 0 and 200),
   user_id uuid not null references auth.users (id) on delete cascade,
   couple_id uuid not null references public.duo_couples (id) on delete cascade,
-  body text not null check (char_length(body) between 1 and 40),
+  body text not null check (char_length(body) between 1 and 60),
   opened_at timestamptz,
   primary key (game_id, round, user_id)
 );
@@ -806,7 +806,9 @@ begin
   select * into s from public.duo_seals where game_id = g.id and round = p_round and user_id <> auth.uid();
   if s.body is null then raise exception 'bad_input'; end if;
   if s.opened_at is not null then return false; end if;
-  ok := not p_give_up and duo.plain(p_body) = duo.plain(s.body);
+  -- A drawn word is kept as english|arabic, and either one is right.
+  ok := not p_give_up and duo.plain(p_body) <> ''
+    and exists (select 1 from unnest(string_to_array(s.body, '|')) x where duo.plain(x) = duo.plain(p_body));
   if ok or p_give_up then
     update public.duo_seals set opened_at = now() where game_id = g.id and round = p_round;
   end if;

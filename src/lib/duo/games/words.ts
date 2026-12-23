@@ -73,10 +73,10 @@ export const DRAW_WORDS: readonly [string, string][] = [
   ["turtle", "سلحفاة"], ["swing", "أرجوحة"], ["sword", "سيف"], ["carpet", "سجادة"],
 ];
 
-/** Three words to pick from. Each round has its own three, the same on both phones only in number, never shown to the guesser. */
-export function wordChoices(setup: Setup, round: number, lang: "en" | "ar"): string[] {
+/** Three words to pick from, in both languages, so either one is a right guess. */
+export function wordChoices(setup: Setup, round: number): (readonly [string, string])[] {
   const deck = shuffled(DRAW_WORDS, setup.seed);
-  return [0, 1, 2].map((i) => deck[(round * 3 + i) % deck.length][lang === "ar" ? 1 : 0]);
+  return [0, 1, 2].map((i) => deck[(round * 3 + i) % deck.length]);
 }
 
 /** Whether that user draws now. */
