@@ -83,7 +83,7 @@ html[data-theme="light"] .u-scene[data-part="night"] .u-stars { opacity: 1; }
 .b-side[data-role="bride"] > i { background: var(--u-sun); color: #1b2445; }
 .b-side:last-child > i { justify-content: flex-end; }
 .b-mid { display: grid; place-items: center; color: var(--u-ink-2); }
-.b-top { margin-bottom: -0.625rem; pointer-events: none; }
+.b-top { margin-bottom: -0.5rem; pointer-events: none; }
 .b-head { position: relative; display: grid; justify-items: center; }
 .b-gym { position: absolute; bottom: 1rem; inset-inline-start: calc(50% + 1.5rem); display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--u-dock); color: #fff; }
 .b-plain { min-height: 2.75rem; }
@@ -120,14 +120,13 @@ html[dir="rtl"] .u .l-mini { padding: 0.25rem 0.625rem 0.25rem 0.75rem; }
 .l-mini > :is(svg, .bean) { flex: none; margin-inline-start: 0.25rem; }
 .l-mini > svg:not(.l-glass) { color: var(--u-ink-2); }
 .l-mini b { font-weight: 800; font-size: calc(1.375rem * var(--zt)); } .l-mini small { color: var(--u-ink-2); font-size: calc(1rem * var(--zt)); font-weight: 600; }
+.l-mini[data-wide] > span:first-child { margin-inline-start: 0.5rem; }
 .l-mini > .u-tick { width: 1.75rem; height: 1.75rem; }
 .l-mini > .u-grow { text-align: start; white-space: nowrap; }
 .l-mini[data-wide] > .u-grow { text-align: end; padding-inline-end: 0.25rem; }
 
-.l-early { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.u .l-early > .l-tick { width: auto; max-width: 100%; min-height: 2.75rem; gap: 0.5rem; padding-block: 0.25rem; font-size: calc(1rem * var(--zb)); }
-.l-early .u-tick { width: 1.625rem; height: 1.625rem; }
-.l-early .u-tick svg { width: 1rem; height: 1rem; }
+.l-did { display: flex; } .l-did .u-tick { width: 1.75rem; height: 1.75rem; border: 3px solid var(--u-mist); box-sizing: content-box; } .l-did .u-tick + .u-tick { margin-inline-start: -0.875rem; }
+.l-did .u-tick svg { width: 1rem; height: 1rem; }
 
 .l-more { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 0.5rem; }
 .u .l-more button { display: grid; justify-items: center; align-content: start; gap: 0.5rem; min-height: 0; padding: 0; background: none; border-radius: 1.5rem; font-size: calc(0.9375rem * var(--zt)); text-align: center; text-wrap: balance; }

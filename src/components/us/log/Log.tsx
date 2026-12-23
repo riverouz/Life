@@ -72,7 +72,7 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
   // What was noted before this day was opened starts out small. It's read once, so nothing shrinks or moves under a finger.
   const [noted, setNoted] = useState<{ day: Day; ids: ReadonlySet<string> } | null>(null);
   const [used, setUsed] = useState<Used | null>(null);
-  const [grown, setGrown] = useState<ReadonlySet<string>>(() => new Set(open.at ? [open.at] : []));
+  const [grown, setGrown] = useState<ReadonlySet<string>>(() => new Set(open.at === "habits" ? ["did"] : open.at ? [open.at] : []));
   const grow = (id: string) => setGrown((g) => new Set(g).add(id));
   useEffect(() => {
     let on = true;
@@ -267,7 +267,13 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
             <h2 className="u-h2">{w("log.ticks")}</h2>
             <div className="l-ticks">
               {still.map(tickRow)}
-              {early.length > 0 && <div className="l-early">{early.map(tickRow)}</div>}
+              {early.length > 0 && (grown.has("did") ? early.map(tickRow) : (
+                <button className="l-mini u-mist" data-wide aria-label={`${w("log.did")}: ${early.length}`} onClick={() => { vibrate("tap"); grow("did"); }}>
+                  <span>{w("log.did")}</span>
+                  <span className="u-grow"><b className="u-num">{early.length}</b></span>
+                  <span className="l-did">{early.slice(0, 5).map((h) => <span key={h.id} className="u-tick" data-on data-role={myRole}><Icon name="check" className="size-5" /></span>)}</span>
+                </button>
+              ))}
             </div>
           </section>
         )}
