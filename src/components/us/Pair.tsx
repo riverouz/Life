@@ -89,7 +89,8 @@ function Waiting() {
     return () => clearInterval(id);
   }, []);
   const send = async () => {
-    const link = `${window.location.origin}/?join=${code}`;
+    // The app itself, not the site: a phone that pairs in a browser tab gets no widget.
+    const link = `${window.location.origin}/life.apk`;
     const text = w("pair.msg", { link, code: code ?? "" });
     try {
       if (navigator.share) await navigator.share({ text });
