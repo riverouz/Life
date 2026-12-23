@@ -16,7 +16,8 @@ export function Pan({ onClose, title, children }: { onClose: () => void; title?:
   const layer = useBackClose(true, onClose);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    box.current?.focus({ preventScroll: true });
+    // A box to write in keeps the focus it asked for, so the keyboard comes up.
+    if (!box.current?.contains(before)) box.current?.focus({ preventScroll: true });
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", esc);
     return () => {
