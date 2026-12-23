@@ -5,7 +5,7 @@ import { DIRTY_EVENT, updateSettings } from "@/lib/actions";
 import { closeAll, layerCount, shellBack } from "@/lib/back";
 import { openGame, show } from "@/lib/duo/overlay";
 import { bringJobs } from "@/lib/duo/jobs";
-import { tellBlooms } from "@/lib/duo/bloom";
+import { tellBlooms, tellDishes } from "@/lib/duo/bloom";
 import { shareNow } from "@/lib/duo/share";
 import { rpc } from "@/lib/duo/client";
 import { closeLog, openLog } from "@/lib/log";
@@ -33,6 +33,7 @@ export function DuoSync() {
       id = setTimeout(() => {
         void shareNow().catch(() => {});
         void tellBlooms();
+        void tellDishes().catch(() => {});
       }, 2500);
     };
     soon();

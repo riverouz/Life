@@ -10,6 +10,7 @@ export type Over =
   | { k: "jobs" }
   | { k: "share" }
   | { k: "album" }
+  | { k: "day"; day: string }
   | { k: "week" };
 let over: Over | null = null;
 const subs = new Set<() => void>();

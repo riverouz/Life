@@ -29,8 +29,10 @@ export type Duel = { id: string; starts: string; metric: Metric; stake: string; 
 export type DuelDay = { duel_id: string; user_id: string; day: string; value: number };
 export type Goal = { id: string; title: string; unit: string | null; target: number; created_by: string | null; created_at: string; done_at: string | null; gone_at: string | null };
 export type GoalAdd = { id: string; goal_id: string; user_id: string; amount: number; at: string };
-/** A day on which both logged something. It says that, and nothing about what. */
-export type Bloom = { day: string };
+/** A day on which both logged something, and what kind of day it was, from what both can already see. */
+export type Bloom = { day: string; kind?: string };
+/** What one of them put under a day in the album. */
+export type Mark = { day: string; seat: 0 | 1; line: string | null; heart: boolean };
 export type DayRow = { user_id: string; day: string; data: DayData; updated_at: string };
 export type GameKind = "four" | "dots" | "pairs" | "draw" | "meld" | "tug";
 export type Game = { id: string; kind: GameKind; seed: number; first: string; moves: number; over_at: string | null; winner: string | null; created_at: string; moved_at: string };
@@ -53,9 +55,13 @@ export type Tables = {
   adds: GoalAdd[];
   days: DayRow[];
   blooms: Bloom[];
+  marks: Mark[];
+  /** Seats that said yes to chat photos in the album, and the photos taken out of it. */
+  chatYes: number[];
+  albumOut: string[];
   games: Game[];
   moves: Move[];
   seals: Seal[];
   jobs: JobRow[];
 };
-export const EMPTY: Tables = { couple: null, members: [], posts: [], reacts: [], reveals: [], parts: [], duels: [], duelDays: [], goals: [], adds: [], days: [], blooms: [], games: [], moves: [], seals: [], jobs: [] };
+export const EMPTY: Tables = { couple: null, members: [], posts: [], reacts: [], reveals: [], parts: [], duels: [], duelDays: [], goals: [], adds: [], days: [], blooms: [], marks: [], chatYes: [], albumOut: [], games: [], moves: [], seals: [], jobs: [] };
