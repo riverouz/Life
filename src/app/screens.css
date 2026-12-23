@@ -298,3 +298,5 @@ html[data-theme="dark"]:root:not(#x) .heat-cell.heat-on { background: #f2f5ff !i
 /* It may jump out of its card, never through the floor. */
 .u .p-hero { overflow: visible; clip-path: inset(-8rem 0 0 0 round 0 0 2.125rem 2.125rem); }
 .p-hero > .bean { margin-bottom: -1.5rem; }
+/* An album with nothing to show yet: a small heart, not the whole card. */
+.u .a-tile .a-stack > svg { width: 2.25rem; height: 2.25rem; background: none; }
