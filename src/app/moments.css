@@ -85,7 +85,7 @@ html[data-theme="dark"] .e-letter > div { background: #eef2ff; }
 .e-one[data-is="open"] .e-up { transition: transform 0.18s 0.12s var(--u-spring); }
 .e-one[data-is="none"] { opacity: 0.4; }
 
-.e-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 0.875rem; padding: 0 1.125rem; margin-top: auto; }
+.e-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 0.875rem; padding: 0.75rem 1.125rem 0; margin-top: auto; }
 .e-two[data-long] { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding-top: 1rem; } .e-two[data-long] .e-letter { margin: 0 4% -33%; } .e-two[data-long] .e-letter > div { font-size: calc(1.125rem * var(--zt)); text-align: start; padding: 1rem 1.125rem 3.5rem; } .e-two[data-long] .e-letter > div > p { min-height: 0; display: block; }
 .e-two .e-letter { animation: e-rise 0.5s 0.2s var(--u-spring) backwards; }
 @keyframes e-rise { from { transform: translateY(72%); } }
@@ -133,9 +133,9 @@ html[dir="rtl"] .e-pair > .duo { inset-inline: auto 50%; }
 .f-count > b { display: grid; place-items: center; min-width: 4.5rem; padding: 0.25rem 1rem; border-radius: 1.5rem; background: var(--u-blue-body); color: #fff; font-weight: 800; font-size: calc(2rem * var(--zt)); line-height: 1.3; }
 .f-count > b[data-role="bride"] { background: var(--u-sun); color: #1b2445; }
 .f-count > b[data-up] { animation: f-up 0.5s var(--u-spring); } @keyframes f-up { from { transform: scale(1.5) rotate(-6deg); } }
-.f-stage { position: relative; flex: 1; min-height: 12rem; width: 100%; }
+.f-stage { position: relative; flex: 1; min-height: 12rem; width: 100%; overflow-x: clip; }
 .f-stage > svg { position: absolute; inset: auto 0 0; width: 100%; height: 7.5rem; }
-.f-stage > .duo { inset: auto; bottom: 0.25rem; left: 50%; height: min(100%, 27.5rem); width: auto; aspect-ratio: 390 / 440; transform: translateX(-50%); max-width: none; }
+.f-stage > .duo { inset: auto; bottom: 0.25rem; left: 50%; height: min(100%, 27.5rem); width: auto; aspect-ratio: 530 / 440; transform: translateX(-50%); max-width: none; }
 .f-foot { position: relative; align-self: stretch; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.625rem; padding: 0.5rem 1.125rem calc(env(safe-area-inset-bottom) + 1.25rem); background: var(--u-grass); }
 .f-foot > p { grid-column: 1 / -1; justify-self: center; padding: 0.3125rem 1.25rem; border-radius: 1.25rem; background: var(--u-paper); font-weight: 800; font-size: calc(1.125rem * var(--zb)); }
 .u .f-foot > .u-round { width: 3.75rem; height: 3.75rem; background: var(--u-paper); }

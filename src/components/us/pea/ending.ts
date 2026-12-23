@@ -21,7 +21,7 @@ export class Ending extends Duet {
   private get sulker() { return this.won ? this.other(this.pea(this.won)) : null; }
   protected homeOf(p: Pea): number {
     if (!this.won) return super.homeOf(p);
-    return this.mid + (p === this.star ? -p.flip * 46 : -p.flip * 134);
+    return this.mid + (p === this.star ? -p.flip * 32 : -p.flip * 134);
   }
   start(): void {
     if (this.started) return;

@@ -112,17 +112,21 @@ export function grow(screen: HTMLElement): Grown | null {
       if (!peasMove()) return done();
       screen.style.pointerEvents = "none";
       stop();
+      // Leaving never hangs on an animation: a phone that skips it still gets its page back.
+      let left = false;
+      const out = () => { if (!left) { left = true; done(); } };
+      setTimeout(out, SHUT + 250);
       if (!now || !seen(now)) {
         const a = screen.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(24px) scale(0.97)" }], { duration: 150, easing: "ease-in", fill: "both" });
         running.push(a);
-        a.onfinish = done;
+        a.onfinish = out;
         return;
       }
       const back = travel(true);
       for (const c of inner.children) fade(c, back, true, 0, 0);
       const a = screen.animate([{ clipPath: `inset(0px 0px 0px 0px round 0px)`, opacity: 1 }, { opacity: 1, offset: 0.82 }, { clipPath: hole(now, W, H, r), opacity: 0 }], { duration: SHUT, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "both" });
       running.push(a);
-      a.onfinish = done;
+      a.onfinish = out;
     },
     drop: () => { gone = true; stop(); },
   };

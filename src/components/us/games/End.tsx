@@ -19,7 +19,7 @@ export function useEnded(id: string | null): boolean {
   return !!id && seen === id;
 }
 
-const FIELD = [0, 0, 390, 440] as const, PLACE = { mid: 195, ground: 414, apart: 78, size: 1.5 };
+const FIELD = [-70, 0, 530, 440] as const, PLACE = { mid: 195, ground: 414, apart: 78, size: 1.5 };
 /** The end of a game: who won, the count between the two, and the next game one tap away. */
 export function End({ us, g, won, winner, both, title, sub, asked, onAgain, onBoard }: {
   us: Us; g: Game; won: Role | null; winner: string | null; both: boolean | null; title: string | null; sub: string | null;
