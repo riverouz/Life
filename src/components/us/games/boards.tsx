@@ -1,4 +1,5 @@
 "use client";
+import { draft, setDraft, useDraft } from "@/lib/drafts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BOX, FLAT, LINES, playDots } from "@/lib/duo/games/dots";
 import { COLS, dropRow, playFour, ROWS } from "@/lib/duo/games/four";
@@ -168,16 +169,26 @@ function Strokes({ list }: { list: Stroke[] }) {
   );
 }
 
+/** A drawing that wasn't sent yet. */
+function keptInk(key: string): Stroke[] {
+  try {
+    const list = JSON.parse(draft(key) || "[]") as Stroke[];
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
 export function DrawBoard({ us, g, setup, moves, myTurn, play }: BoardProps) {
   const { s, w, wt, lang, tryIt } = us;
   const v = playDraw(setup, moves);
   const mine = userOf(setup, v.drawer) === s.me;
   const read = (body: string | undefined) => body?.split("|")[lang === "ar" ? 1 : 0] ?? body; // sealed in both languages, shown in yours
   const word = read(s.seals.find((x) => x.game_id === g.id && x.round === v.round && x.user_id === s.me)?.body);
-  const [ink, setInk] = useState<{ round: number; list: Stroke[] }>({ round: v.round, list: [] });
+  const [ink, setInk] = useState<{ round: number; list: Stroke[] }>(() => ({ round: v.round, list: keptInk(`ink-${g.id}-${v.round}`) }));
   const [live, setLive] = useState<{ round: number; list: Stroke[] }>({ round: -1, list: [] });
   const [color, setColor] = useState(0);
-  const [guess, setGuess] = useState("");
+  const [guess, setGuess] = useDraft(`guess-${g.id}-${v.round}`);
   const box = useRef<SVGSVGElement>(null);
   const now = useRef<Stroke | null>(null);
   const list = ink.round === v.round ? ink.list : [];
@@ -187,6 +198,7 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play }: BoardProps) {
 
   const put = (next: Stroke[], tell = true) => {
     setInk({ round: v.round, list: next });
+    if (tell) setDraft(`ink-${g.id}-${v.round}`, next.length ? JSON.stringify(next) : "");
     if (tell && s.here.place === "draw") sendLive("ink", { round: v.round, list: next });
   };
   const point = (e: React.PointerEvent): [number, number] => {
@@ -236,7 +248,7 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play }: BoardProps) {
           <div className="u-ink">{COLORS.map((c, i) => <button key={c} aria-label={String(i + 1)} aria-pressed={color === i} style={{ background: c }} onClick={() => setColor(i)} />)}</div>
           <div style={{ display: "flex", gap: 8 }}>
             <button className="u-btn u-paperchip" style={{ flex: "none", width: 60, paddingInline: 0 }} aria-label={w("draw.undo")} disabled={!list.length} onClick={() => put(list.slice(0, -1))}><Icon name="undo" className="size-6" /></button>
-            <button className="u-btn" disabled={!list.length || size > 55_000} onClick={() => play({ round: v.round, strokes: list })}>{w("draw.send")}</button>
+            <button className="u-btn" disabled={!list.length || size > 55_000} onClick={() => { play({ round: v.round, strokes: list }); setDraft(`ink-${g.id}-${v.round}`, ""); }}>{w("draw.send")}</button>
           </div>
         </>
       )}
@@ -264,7 +276,7 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play }: BoardProps) {
 export function MeldBoard({ us, g, setup, moves }: BoardProps) {
   const { s, w, tryIt, myRole, theirRole } = us;
   const v = playMeld(setup, moves);
-  const [text, setText] = useState("");
+  const [text, setText] = useDraft(`meld-${g.id}-${v.round}`);
   const word = (round: number, me: boolean) => s.seals.find((x) => x.game_id === g.id && x.round === round && (x.user_id === s.me) === me)?.body;
   const inNow = word(v.round, true);
   const rounds = [...Array(v.round + (v.done ? 1 : 0))].map((_, i) => i).reverse();

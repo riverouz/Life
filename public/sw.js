@@ -1,9 +1,11 @@
 // Life service worker: makes the app open with no signal.
-// Pages: network first (fresh after deploys), cached copy when offline.
+// Pages: the copy that came with this version, at once, signal or not. A new deploy is a new
+// version (scripts/version.mjs stamps it), downloaded whole in the background; the app then moves to
+// it at a quiet moment (src/lib/updates.ts).
 // Hashed build assets and icons: cache first (they never change in place).
 // Supabase and other cross-origin requests are never touched.
 
-const VERSION = "v56";
+const VERSION = "v57";
 const CACHE = `life-${VERSION}`;
 const PAGES = ["/", "/chat", "/play", "/me", "/day", "/journey", "/plan", "/settings", "/care", "/history", "/workout", "/weight"];
 const NETWORK_TIMEOUT_MS = 3500;
@@ -22,7 +24,8 @@ async function precache() {
       await Promise.all(
         assets.map(async (a) => {
           if (await cache.match(a)) return;
-          const got = await fetch(a).catch(() => null);
+          // Named by their content, so what an older version already brought is the same file.
+          const got = (await caches.match(a)) || (await fetch(a).catch(() => null));
           if (!got || !got.ok) return;
           await cache.put(a, got.clone());
           // Fonts are named only inside the CSS, so a page opened offline still gets its type.
@@ -47,34 +50,46 @@ function deleteOldCaches() {
     .then((keys) => Promise.all(keys.filter((k) => k.startsWith("life-") && k !== CACHE).map((k) => caches.delete(k))));
 }
 
+// Older caches stay until a page has started from this version: one still on screen may need a
+// piece of its own version that it hasn't loaded yet.
 self.addEventListener("activate", (event) => {
-  event.waitUntil(deleteOldCaches().then(() => self.clients.claim()));
+  event.waitUntil(self.clients.claim());
 });
 
-// The previous worker can still be finishing a request during the handover and
-// re-create its cache after activate deleted it. Sweep again on our first fetch.
 let swept = false;
 
 function timeout(ms) {
   return new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms));
 }
 
-async function networkFirstPage(request) {
+async function page(request) {
   const url = new URL(request.url);
   const key = PAGES.includes(url.pathname) ? url.pathname : null;
   const cache = await caches.open(CACHE);
+  const kept = key && (await cache.match(key));
+  if (kept) return kept;
+  try {
+    return await Promise.race([fetch(request), timeout(NETWORK_TIMEOUT_MS)]);
+  } catch {
+    return (await cache.match("/")) || Response.error();
+  }
+}
+
+/** What Next asks for when moving between pages. The same address means the same answer within a version. */
+async function step(request) {
+  const cache = await caches.open(CACHE);
   try {
     const res = await Promise.race([fetch(request), timeout(NETWORK_TIMEOUT_MS)]);
-    if (res.ok && key) cache.put(key, res.clone());
+    if (res.ok) cache.put(request.url, res.clone());
     return res;
   } catch {
-    return (key && (await cache.match(key))) || (await cache.match("/")) || Response.error();
+    return (await cache.match(request.url, { ignoreVary: true })) || Response.error();
   }
 }
 
 async function cacheFirst(request) {
   const cache = await caches.open(CACHE);
-  const hit = await cache.match(request);
+  const hit = await caches.match(request);
   if (hit) return hit;
   const res = await fetch(request);
   if (res.ok) cache.put(request, res.clone());
@@ -167,17 +182,19 @@ function tellClients() {
 }
 
 self.addEventListener("fetch", (event) => {
-  if (!swept) {
-    swept = true;
-    event.waitUntil(deleteOldCaches());
-  }
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(networkFirstPage(request));
+    if (!swept) {
+      swept = true;
+      event.waitUntil(new Promise((done) => setTimeout(done, 15000)).then(deleteOldCaches));
+    }
+    event.respondWith(page(request));
+  } else if (request.headers.get("RSC") || url.searchParams.has("_rsc")) {
+    event.respondWith(step(request));
   } else if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
     event.respondWith(cacheFirst(request));
   }

@@ -1,5 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { installedAndroid } from "../appUpdate";
+import { layerCount } from "../back";
 import { isNativeApp } from "../healthBridge";
 import { VAPID_PUBLIC_KEY } from "../push";
 import { rpc } from "./client";
@@ -11,6 +13,8 @@ export type WidgetView = { paired: boolean; role: string; lang: string; night: b
 type PushPlugin = {
   register(o: { vapid: string }): Promise<Partial<Keys> & { state: "on" | "waiting" | "off"; granted: boolean }>;
   ask(): Promise<{ granted: boolean }>;
+  /** Android's own page for Life's notifications. From build 16 on. */
+  settings?(): Promise<void>;
   widget(v: WidgetView): Promise<void>;
   takeOpen(): Promise<{ go?: string }>;
   addListener(ev: "open", fn: () => void): Promise<{ remove(): void }>;
@@ -30,6 +34,7 @@ export async function nativePush(): Promise<PushPlugin | null> {
     bridge = {
       register: (o) => p.register(o),
       ask: () => p.ask(),
+      ...((installedAndroid(navigator.userAgent) ?? 0) >= 16 ? { settings: () => p.settings!() } : {}),
       widget: (v) => p.widget(v),
       takeOpen: () => p.takeOpen(),
       addListener: (ev, fn) => p.addListener(ev, fn),
@@ -73,7 +78,8 @@ export async function savePush(): Promise<boolean> {
 }
 
 /** Whether pushes can be turned on here, whether they are, and the one tap that does it. */
-export function usePush(): { can: boolean; on: boolean; ask: () => Promise<boolean> } {
+export type AskPush = (byHand?: boolean) => Promise<"on" | "no" | "settings">;
+export function usePush(): { can: boolean; on: boolean; ask: AskPush } {
   const [st, setSt] = useState({ can: false, on: false });
   useEffect(() => {
     let live = true;
@@ -93,20 +99,47 @@ export function usePush(): { can: boolean; on: boolean; ask: () => Promise<boole
       was = peekDuo().phase;
       void look();
     });
+    // Back from Android's settings, where it may have been switched.
+    const back = () => document.visibilityState === "visible" && void look();
+    document.addEventListener("visibilitychange", back);
     return () => {
       live = false;
+      document.removeEventListener("visibilitychange", back);
       off();
     };
   }, []);
   return {
     ...st,
-    ask: async () => {
+    ask: async (byHand = true) => {
       const native = await nativePush();
       const granted = native ? (await native.ask()).granted : (await Notification.requestPermission()) === "granted";
-      if (!granted) return false;
+      if (!granted) {
+        // Android asks twice at most and then stays silent, so the button leads to its settings.
+        if (!byHand || !native?.settings || !localStorage.getItem(ASKED)) return "no";
+        await native.settings().catch(() => {});
+        return "settings";
+      }
       const on = await savePush().catch(() => false);
       setSt({ can: true, on });
-      return on;
+      return on ? "on" : "no";
     },
   };
+}
+
+const ASKED = "life-push-asked";
+/** The first time the two are together on this phone, Android's own question comes by itself. */
+export function useAskOnce({ can, on, ask }: ReturnType<typeof usePush>): void {
+  const now = useRef(ask);
+  useEffect(() => {
+    now.current = ask;
+  });
+  useEffect(() => {
+    if (!can || on || !isNativeApp() || localStorage.getItem(ASKED)) return;
+    const id = setTimeout(() => {
+      if (document.visibilityState !== "visible" || layerCount() > 0) return;
+      localStorage.setItem(ASKED, "1");
+      void now.current(false);
+    }, 1800);
+    return () => clearTimeout(id);
+  }, [can, on]);
 }

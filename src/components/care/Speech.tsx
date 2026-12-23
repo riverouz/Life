@@ -1,5 +1,6 @@
 "use client";
 
+import { useDraft } from "@/lib/drafts";
 import { useEffect, useRef, useState } from "react";
 import type { Day } from "@/lib/dates";
 import { putEntry } from "@/lib/entries";
@@ -17,7 +18,7 @@ export function SpeechCard({ today }: { today: Day }) {
   const { t } = useI18n();
   const rows = useEntries("speech");
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useDraft("speech");
   const [practising, setPractising] = useState(false);
   if (!rows) return null;
   const row = rows.find((r) => r.id === ID);
@@ -32,7 +33,7 @@ export function SpeechCard({ today }: { today: Day }) {
     putEntry({ id: ID, kind: "speech", day: today, data: { text, runs, ...next } });
 
   const startEdit = () => {
-    setDraft(text);
+    if (!draft) setDraft(text);
     setEditing(true);
   };
   const saveEdit = () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useDraft } from "@/lib/drafts";
 import { useState } from "react";
 import { stepsFor } from "@/lib/care";
 import { danceSummary } from "@/lib/dance";
@@ -243,7 +244,7 @@ export function LetterCard({ today }: { today: Day }) {
   const settings = useSettings();
   const letters = useEntries("letter");
   const role = usePrefs().role;
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useDraft("letter");
   const [writing, setWriting] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   if (!settings || !letters) return null;

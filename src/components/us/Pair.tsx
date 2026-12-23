@@ -1,4 +1,5 @@
 "use client";
+import { useBackClose } from "../ui";
 import { useEffect, useState } from "react";
 import { updatePrefs } from "@/lib/entries";
 import { begin, join, newCode, peekDuo, refresh } from "@/lib/duo/store";
@@ -17,6 +18,7 @@ export function Pair() {
   const [step, setStep] = useState<"who" | "name" | "how" | "code">("who");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  useBackClose(s.phase !== "alone" && step !== "who", () => setStep(step === "code" && name.trim() ? "how" : step === "name" ? "who" : "name"), step);
   const r = role ?? myRole;
   const partner: Role = r === "groom" ? "bride" : "groom";
   const tone = r === "bride" ? "u-sun" : "u-blue";
@@ -108,6 +110,7 @@ function Waiting() {
   const couple = s.couple?.id;
   const [code, setCode] = useState<string | null>(null);
   const [typed, setTyped] = useState<string | null>(null);
+  useBackClose(typed !== null, () => setTyped(null));
   const fresh = async () => {
     const got = await newCode("partner");
     setCode(got);

@@ -82,6 +82,8 @@ public class UsPushService extends PushService {
         NotificationManager nm = context.getSystemService(NotificationManager.class);
         if (nm == null) return;
         NotificationChannel ch = new NotificationChannel(CHANNEL, context.getString(R.string.us_channel), NotificationManager.IMPORTANCE_HIGH);
+        ch.setShowBadge(true);
+        ch.enableVibration(true);
         nm.createNotificationChannel(ch); // again after a language change only renames it
     }
 
@@ -127,6 +129,7 @@ public class UsPushService extends PushService {
                 if (x != null) style.addMessage(x.optString("b"), x.optLong("t"), them);
             }
             b.setStyle(style);
+            b.setNumber(all.length());
             if ("sticker".equals(kind)) b.setLargeIcon(head(bride, face));
         } else {
             b.setLargeIcon(head(bride, face.isEmpty() ? "happy" : face));

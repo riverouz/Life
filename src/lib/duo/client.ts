@@ -25,7 +25,10 @@ export class DuoError extends Error {
 const KNOWN = ["wrong", "busy", "wrong_code", "already_paired", "not_paired", "bad_day", "duel_running", "too_many", "alone", "gone"];
 export function codeOf(error: unknown): string {
   const m = (error as { message?: string })?.message ?? "";
-  return KNOWN.find((k) => m === k) ?? "offline";
+  const known = KNOWN.find((k) => m === k);
+  if (known) return known;
+  // The database answered and said no: trying again won't change that. Anything else is worth another try.
+  return /^(P0001|2[23]\w{3})$/.test((error as { code?: string })?.code ?? "") ? "refused" : "offline";
 }
 
 /** Signs this phone in, making its account the first time. */

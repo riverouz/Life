@@ -1,5 +1,6 @@
 "use client";
 
+import { useDraft } from "@/lib/drafts";
 import { useState } from "react";
 import { daysBetween, type Day } from "@/lib/dates";
 import { putEntry } from "@/lib/entries";
@@ -15,7 +16,7 @@ export function NewYearCard({ today, wedding }: { today: Day; wedding: Day }) {
   const { t, lang } = useI18n();
   const year = weddingYearStarting(today, wedding);
   const promises = useEntries("promise");
-  const [text, setText] = useState("");
+  const [text, setText] = useDraft("new-year");
   if (!year || !promises) return null;
   const id = `promise-${year}`;
   const saved = promises.find((e) => e.id === id)?.data.text as string | undefined;

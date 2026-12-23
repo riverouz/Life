@@ -39,6 +39,15 @@ export function Segments<T extends string>({
   );
 }
 
+const SEG = "life-seg";
+/** Picks a page's tab from elsewhere, whether that page is open or not. */
+export function setSegment(key: string, v: string): void {
+  try {
+    sessionStorage.setItem(`seg-${key}`, v);
+  } catch {}
+  window.dispatchEvent(new CustomEvent(SEG, { detail: { key, v } }));
+}
+
 export function useSegment<T extends string>(key: string, fallback: T, allowed: readonly T[]): [T, (v: T) => void] {
   const [v, setV] = useState<T>(fallback);
   useEffect(() => {
@@ -47,6 +56,12 @@ export function useSegment<T extends string>(key: string, fallback: T, allowed: 
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (saved && allowed.includes(saved)) setV(saved);
     } catch {}
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ key: string; v: T }>).detail;
+      if (d.key === key && allowed.includes(d.v)) setV(d.v);
+    };
+    window.addEventListener(SEG, on);
+    return () => window.removeEventListener(SEG, on);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   const set = (next: T) => {

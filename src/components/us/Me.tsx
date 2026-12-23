@@ -50,7 +50,7 @@ export function Me() {
   const check = cleanCheckState(saved?.find((e) => e.id === CHECK_ID)?.data);
   const next = saved && wedding ? checklistRows(wedding, myRole, check, []).find((r) => r.kind !== "linked" && !r.done) : undefined;
   const nextTitle = next ? (next.kind === "custom" ? next.title : t(`ck.${next.id}` as Key)) : "";
-  const more: [string, IconName, string][] = [["/day", "sun", w("me.day")], ["/journey", "chart", w("me.progress")], ["/plan", "heart", w("me.plan")], ["/settings", "gear", w("me.settings")]];
+  const days: [string, IconName, string][] = [["/day", "sun", w("me.day")], ["/journey", "chart", w("me.progress")], ["/plan", "heart", w("me.plan")]];
 
   return (
     <div className="u u-pad u-top" style={{ paddingBottom: "8rem" }}>
@@ -84,9 +84,21 @@ export function Me() {
       )}
 
       <section className="u-section">
-        {paired && <button className="u-row" onClick={() => setPan("share")}><Icon name="heart" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{wt("me.sees")}</span><Icon name="chevronRight" className="size-5" /></button>}
-        {push.can && <button className="u-row" disabled={push.on} onClick={() => void push.ask().then((on) => toast("", w(on ? "me.pushOn" : "me.pushNo")))}><Icon name="bell" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{push.on ? w("me.pushOn") : w("me.push")}</span></button>}
-        {more.map(([href, icon, label]) => <Link key={href} href={href} className="u-row"><Icon name={icon} className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{label}</span><Icon name="chevronRight" className="size-5" /></Link>)}
+        <h2 className="u-h2">{w("me.days")}</h2>
+        {days.map(([href, icon, label]) => <Link key={href} href={href} className="u-row"><Icon name={icon} className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{label}</span><Icon name="chevronRight" className="size-5" /></Link>)}
+      </section>
+
+      {paired && (
+        <section className="u-section">
+          <h2 className="u-h2">{w("me.two")}</h2>
+        <button className="u-row" onClick={() => setPan("share")}><Icon name="heart" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{wt("me.sees")}</span><Icon name="chevronRight" className="size-5" /></button>
+        {push.can && <button className="u-row" disabled={push.on} onClick={() => void push.ask().then((r) => r !== "settings" && toast("", w(r === "on" ? "me.pushOn" : "me.pushNo")))}><Icon name="bell" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{push.on ? w("me.pushOn") : w("me.push")}</span></button>}
+        </section>
+      )}
+
+      <section className="u-section">
+        <h2 className="u-h2">{w("me.app")}</h2>
+        <Link href="/settings" className="u-row"><Icon name="gear" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{w("me.settings")}</span><Icon name="chevronRight" className="size-5" /></Link>
         {paired && <button className="u-row" onClick={() => { setPan("phone"); setCode(null); void us.tryIt(async () => setCode(await newCode("me"))); }}><Icon name="repeat" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{w("me.phone")}</span></button>}
         {s.phase !== "none" && s.phase !== "loading" && <button className="u-row" style={{ color: "var(--u-coral)" }} onClick={() => setPan("leave")}><Icon name="close" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{w("me.leave")}</span></button>}
       </section>

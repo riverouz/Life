@@ -1,0 +1,72 @@
+name: On a phone
+
+# Runs Life in its real Android shell on an emulator: back, notifications, no signal, updates.
+# Only when something in e2e/ changes, or by hand.
+on:
+  push:
+    paths: ["e2e/**", ".github/workflows/phone.yml"]
+    branches-ignore: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      API: "35"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Allow the fast emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: npm ci
+      - name: The two test phones
+        uses: actions/cache/restore@v4
+        with: { path: e2e/.pair, key: test-pair-v1 }
+      - name: Make them the first time
+        id: pair
+        run: |
+          [ -f e2e/.pair/pair.json ] || echo "new=1" >> "$GITHUB_OUTPUT"
+          node e2e/pair.mjs make
+      - uses: actions/cache/save@v4
+        if: steps.pair.outputs.new == '1'
+        with: { path: e2e/.pair, key: test-pair-v1 }
+      - name: The site, the app and the emulator
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          (npm run build > site.log 2>&1 || { tail -40 site.log; exit 1; }) & SITE=$!
+          (LIFE_SITE=http://localhost:3000 npx cap sync android > cap.log 2>&1 && cd android && LIFE_VERSION=16 ./gradlew assembleDebug --no-daemon -q > ../app.log 2>&1 || { tail -40 ../app.log cap.log; exit 1; }) & APP=$!
+          IMG="system-images;android-$API;google_apis;x86_64"
+          (yes | sdkmanager --install "$IMG" emulator platform-tools > /dev/null
+           echo no | avdmanager create avd -n phone -k "$IMG" -d pixel_6 --force > /dev/null) & AVD=$!
+          wait $SITE; wait $APP; wait $AVD
+      - name: Try it
+        run: |
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          mkdir -p e2e/out
+          which convert || sudo apt-get install -y -q imagemagick > /dev/null
+          node e2e/site.mjs > serve.log 2>&1 &
+          nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emu.log 2>&1 &
+          adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+          adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0
+          adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural || true
+          adb reverse tcp:3000 tcp:3000
+          adb install -r -g android/app/build/outputs/apk/debug/app-debug.apk
+          adb shell pm revoke app.lifehabits android.permission.POST_NOTIFICATIONS || true
+          adb shell pm clear-permission-flags app.lifehabits android.permission.POST_NOTIFICATIONS user-set user-fixed || true
+          node e2e/phone.mjs
+      - name: What the phone said
+        if: failure()
+        run: adb logcat -d 2>/dev/null | grep -iE "AndroidRuntime|lifehabits|chromium|Capacitor" | tail -80 || true

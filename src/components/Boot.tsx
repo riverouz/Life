@@ -1,5 +1,6 @@
 "use client";
 
+import { startUpdates } from "@/lib/updates";
 import { useEffect } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { claimDevice, clearLocalBook, DIRTY_EVENT, ensureSeed, getSettings } from "@/lib/actions";
@@ -56,24 +57,7 @@ export function Boot() {
     // the phone holds the only copy.
     void navigator.storage?.persist?.().catch(() => {});
 
-    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
-      const sw = navigator.serviceWorker;
-      // A new worker took over from an old one: reload once so the new build runs, not the old one.
-      const hadController = !!sw.controller;
-      sw.addEventListener("controllerchange", () => {
-        if (!hadController) return;
-        try {
-          if (sessionStorage.getItem("life-sw-reloaded")) return;
-          sessionStorage.setItem("life-sw-reloaded", "1");
-        } catch {
-          return;
-        }
-        window.location.reload();
-      });
-      sw.register("/sw.js", { scope: "/", updateViaCache: "none" })
-        .then((reg) => reg.update())
-        .catch(() => {});
-    }
+    const stopUpdates = process.env.NODE_ENV === "production" ? startUpdates() : undefined;
 
     const media = matchMedia("(prefers-color-scheme: dark)");
     const onScheme = () => applyTheme();
@@ -94,6 +78,7 @@ export function Boot() {
       cancelled = true;
       window.clearTimeout(start);
       stop?.();
+      stopUpdates?.();
       media.removeEventListener("change", onScheme);
     };
   }, []);

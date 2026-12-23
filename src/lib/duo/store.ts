@@ -1,5 +1,6 @@
 import Dexie, { type Table } from "dexie";
 import type { RealtimeChannel } from "@supabase/supabase-js";
+import { clearDrafts } from "../drafts";
 import { DuoError, duoClient, phoneAccount, rpc } from "./client";
 import { EMPTY, type Lang, type Member, type Post, type PostKind, type Role, type Tables } from "./types";
 
@@ -18,7 +19,8 @@ export type State = Tables & {
   here: { on: boolean; typing: boolean; place: string | null };
 };
 
-type Outgoing = { id: string; at: number; args: Record<string, unknown>; photo?: Blob };
+/** Something for the server that waits here until there is a signal. `fn` is "send" (a chat post) when left out. */
+type Outgoing = { id: string; at: number; args: Record<string, unknown>; photo?: Blob; fn?: string; then?: Key[] };
 class Cache extends Dexie {
   kv!: Table<{ key: string; value: unknown }, string>;
   outbox!: Table<Outgoing, string>;
@@ -109,8 +111,11 @@ async function pull(): Promise<void> {
     return running;
   }
   running = (async () => {
-    const keys = [...wanted];
-    wanted.clear();
+    // What is still on its way out isn't on the server yet, so reading it now would take it off the screen.
+    const held = new Set((await disk().outbox.toArray().catch(() => [])).flatMap((o) => o.then ?? []));
+    const keys = [...wanted].filter((k) => !held.has(k));
+    keys.forEach((k) => wanted.delete(k));
+    if (!keys.length) return;
     try {
       const parts = await Promise.all(keys.map(read));
       const next = Object.assign({}, ...parts) as Partial<Tables>;
@@ -260,6 +265,7 @@ export async function leave(): Promise<void> {
   await sb.auth.signOut();
   await Promise.all([disk().kv.clear(), disk().outbox.clear()]);
   if ("caches" in window) await caches.delete(PHOTOS);
+  clearDrafts();
   set({ ...EMPTY, me: null, phase: "none" });
 }
 
@@ -281,27 +287,45 @@ export async function post(p: NewPost): Promise<string> {
   return id;
 }
 
+/**
+ * Does something on the server now, or as soon as there's a signal, in the order it was done.
+ * `seen` is how it looks here in the meantime.
+ */
+export async function later(fn: string, args: Record<string, unknown>, then: Key[], seen: Partial<Tables>): Promise<void> {
+  await disk().outbox.put({ id: crypto.randomUUID(), at: Date.now(), args, fn, then });
+  set(seen);
+  void save();
+  void flush();
+}
+
 let flushing = false;
 export async function flush(): Promise<void> {
   if (flushing || !state.couple) return;
   flushing = true;
+  const done: Key[] = [];
   try {
-    for (const out of await disk().outbox.orderBy("at").toArray()) {
-      try {
-        const photo = out.photo ? await upload(out.photo, out.id) : null;
-        await rpc("send", { ...out.args, p_photo: photo });
-      } catch (e) {
-        // No signal: stop and keep the order. Refused for good: drop it so it can't block the rest.
-        if (e instanceof DuoError && e.code === "offline") {
-          out.at = out.at || Date.now();
-          set({ online: false });
-          break;
+    // Round again for what was added meanwhile, until it's empty or the signal goes.
+    for (let clear = true; clear; ) {
+      const rows = await disk().outbox.orderBy("at").toArray();
+      if (!rows.length) break;
+      for (const out of rows) {
+        try {
+          const photo = out.photo ? await upload(out.photo, out.id) : null;
+          await rpc(out.fn ?? "send", out.fn ? out.args : { ...out.args, p_photo: photo });
+        } catch (e) {
+          // No signal: stop and keep the order. Refused for good: drop it so it can't block the rest.
+          if (e instanceof DuoError && e.code === "offline") {
+            set({ online: false });
+            clear = false;
+            break;
+          }
         }
+        await disk().outbox.delete(out.id);
+        done.push(...(out.then ?? []));
+        set({ posts: state.posts.map((p) => (p.id === out.id ? { ...p, waiting: false } : p)) });
       }
-      await disk().outbox.delete(out.id);
-      set({ posts: state.posts.map((p) => (p.id === out.id ? { ...p, waiting: false } : p)) });
     }
-    refresh(["posts"]);
+    refresh([...new Set<Key>(["posts", ...done])]);
   } finally {
     flushing = false;
   }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useDraft } from "@/lib/drafts";
 import { useState, type CSSProperties } from "react";
 import { addHabit, updateHabit } from "@/lib/actions";
 import { sortDump, TASK_KIND, type Sorted } from "@/lib/brainDump";
@@ -19,7 +20,7 @@ type Made = { sorted: Sorted; undo: () => Promise<void>; undone: boolean };
  */
 export function ClearYourHead({ today, open = [] }: { today: Day; open?: TodoItem[] }) {
   const { t } = useI18n();
-  const [text, setText] = useState("");
+  const [text, setText] = useDraft("head");
   const [made, setMade] = useState<Made[] | null>(null);
   const [empty, setEmpty] = useState(false);
   const [busy, setBusy] = useState(false);
