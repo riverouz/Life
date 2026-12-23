@@ -310,16 +310,17 @@ html:root:not(#x) main .tg-week li[data-today="1"] .on { stroke: var(--u-sun); }
 
 /* ---------- the wedding list */
 .j { padding: 0.5rem 1.125rem calc(env(safe-area-inset-bottom) + 2.5rem); }
-.j-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-.u .j-one { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 7rem; padding: 0.75rem 1rem 0.75rem; border-radius: 1.875rem; overflow: hidden; transition: transform 0.14s; }
-.u .j-one:active { transform: scale(0.975); }
-.u .j-one[aria-pressed="true"] { box-shadow: inset 0 0 0 4px var(--u-ink); }
-.j-one .u-h2 { font-size: calc(1.1875rem * var(--zt)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; padding-block: 0.125rem; }
-.j-one .u-big { font-size: calc(2.375rem * var(--zt)); }
-.j-one .bean { position: absolute; bottom: -0.25rem; inset-inline-end: 0.25rem; }
-.j-sum { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.875rem; }
-.j-sum b { font-weight: 800; font-size: calc(1.0625rem * var(--zt)); }
-.j-sum .u-bar { height: 0.75rem; }
+.j-sum p { display: flex; align-items: baseline; gap: 0.5rem; }
+.j-sum .u-big { font-size: calc(2.75rem * var(--zh)); }
+.j-sum .u-bar { height: 0.75rem; margin-block: 0.375rem 0.875rem; }
+html[dir="rtl"] .j-sum .u-big { order: 1; }
+.u .j-split button { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: end; min-height: 7.5rem; padding-top: 0.625rem; }
+.j-split .bean { width: min(var(--w), 2.75rem); }
+.j-split .u-big { font-size: calc(1.75rem * var(--zt)); font-weight: 800; }
+.u .j-split button[data-who="bride"] { background: var(--u-sun-bubble); }
+.u .j-split button[data-who="groom"] { background: var(--u-blue-soft); }
+.u .j-split button[data-who="both"] { background: linear-gradient(90deg, var(--left) 50%, var(--right) 50%); }
+.u .j-split button[aria-pressed="true"] { box-shadow: inset 0 0 0 4px var(--u-ink); }
 .j section { margin-top: 1.375rem; }
 .j section > .u-h2 { margin-bottom: 0.5rem; }
 .j-list, .j-own { list-style: none; margin: 0; padding: 0; }

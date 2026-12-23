@@ -9,7 +9,7 @@ import { post } from "@/lib/duo/store";
 import type { Member } from "@/lib/duo/types";
 import { useEntries, usePrefs } from "@/lib/hooks";
 import { countWords, t as say, type Key, type Lang } from "@/lib/i18n";
-import { byMonth, isFor, type Job, type Seat, type Who } from "@/lib/jobs";
+import { byMonth, type Job, type Who } from "@/lib/jobs";
 import { fittingsOf } from "@/lib/suit";
 import { toast } from "@/lib/toast";
 import { offerUndo } from "@/lib/undo";
@@ -30,6 +30,12 @@ export function Faces({ us, who, size = 44, happy = false }: { us: Us; who: Who;
 export const whoName = (us: Us, who: Who): string => (who === "both" ? us.w("jobs.both") : (us.s.members.find((m) => m.seat === who)?.name ?? ""));
 const date = (d: string) => formatDay(d, { day: "numeric", month: "long" });
 
+const roleOf = (us: Us, who: Who) => (who === "both" ? "both" : us.s.members.find((m) => m.seat === who)?.role);
+/** The two colours of what belongs to both, on the sides where the two stand. */
+const sides = ({ dir, me, them }: Us): CSSProperties => {
+  const tone = (m: Member | undefined) => `var(--u-${m?.role === "bride" ? "sun-bubble" : "blue-soft"})`;
+  return { "--left": tone(dir === "rtl" ? me : them), "--right": tone(dir === "rtl" ? them : me) } as CSSProperties;
+};
 /** "In 7 days", "today" or "3 days late". */
 const soon = (today: string, day: string, lang: Lang): string => {
   const n = daysBetween(today, day);
@@ -54,13 +60,14 @@ export function Tick({ us, j, onTick }: { us: Us; j: Job; onTick?: () => void })
 export function Jobs({ us, close }: { us: Us; close: () => void }) {
   const { s, w, me, them, today, lang } = us;
   const list = useJobs();
-  const [only, setOnly] = useState<Seat | null>(null);
+  const [only, setOnly] = useState<Who | null>(null);
   const [edit, setEdit] = useState<Job | "new" | null>(null);
   const [past, setPast] = useState(false);
   // What was ticked a moment ago stays where it is, so nothing jumps from under the finger.
   const [held, setHeld] = useState<ReadonlySet<string>>(new Set());
   if (!list) return null;
-  const shown = list.all.filter((j) => isFor(j, only));
+  const shown = only === null ? list.all : list.all.filter((j) => j.who === only);
+  const left = list.all.filter((j) => !j.done);
   const open = shown.filter((j) => !j.done || held.has(j.id));
   const done = shown.filter((j) => j.done && !held.has(j.id));
   const all = list.all.length, part = (seat: number | undefined) => list.all.filter((j) => j.done && j.doneBy === seat).length;
@@ -76,18 +83,19 @@ export function Jobs({ us, close }: { us: Us; close: () => void }) {
   return (
     <Over title={<span className="j-title">{w("jobs")}</span>} right={<button className="u-round u-go" aria-label={w("jobs.add")} onClick={() => setEdit("new")}><Icon name="plus" className="size-7" /></button>} onClose={close}>
       <div className="j">
-        <div className="j-two">
-          {[them, me].map((m) => m && (
-            <button key={m.user_id} className={`j-one ${m.role === "bride" ? "u-sun" : "u-blue"}`} aria-pressed={only === m.seat} onClick={() => { vibrate("tap"); setOnly(only === m.seat ? null : m.seat); }}>
-              <span className="u-h2">{m.name}</span>
-              <Count className="u-big u-num" n={list.all.filter((j) => !j.done && isFor(j, m.seat)).length} />
-              <Bean role={m.role} face={only === m.seat ? "happy" : "calm"} look={m === them ? 3 : -3} size={60} bust act={{ key: part(m.seat), do: "hop" }} />
+        <div className="j-sum">
+          <p><b className="u-big u-num">{left.length}</b> <span className="u-h2">{w("jobs.left")}</span></p>
+          <span className="u-bar" aria-hidden>{[them, me].map((m) => m && <i key={m.user_id} style={{ width: `${(100 * part(m.seat)) / Math.max(1, all)}%`, background: `var(--u-${m.role === "bride" ? "sun" : "blue-body"})` }} />)}</span>
+        </div>
+        {/* What's left, split by whose it is. The three add up, and each one shows only its own. */}
+        <div className="j-who j-split" style={sides(us)}>
+          {([them?.seat, "both", me?.seat] as const).map((x) => x !== undefined && (
+            <button key={String(x)} data-who={roleOf(us, x)} aria-pressed={only === x} onClick={() => { vibrate("tap"); setOnly(only === x ? null : x); }}>
+              <Count className="u-big u-num" n={left.filter((j) => j.who === x).length} />
+              <Faces us={us} who={x} size={x === "both" ? 48 : 50} happy={only === x} />
+              <b dir="auto">{whoName(us, x)}</b>
             </button>
           ))}
-        </div>
-        <div className="j-sum">
-          <span className="u-bar u-grow" aria-hidden>{[them, me].map((m) => m && <i key={m.user_id} style={{ width: `${(100 * part(m.seat)) / Math.max(1, all)}%`, background: `var(--u-${m.role === "bride" ? "sun" : "blue-body"})` }} />)}</span>
-          <b className="u-num"><bdi dir="ltr">{list.all.filter((j) => j.done).length} / {all}</bdi></b>
         </div>
 
         {byMonth(open, today).map((g) => (
@@ -102,7 +110,7 @@ export function Jobs({ us, close }: { us: Us; close: () => void }) {
             {past && <ul className="j-list">{done.map((j) => line(j, true))}</ul>}
           </section>
         )}
-        {only !== them?.seat && <Own us={us} wedding={s.couple?.wedding_on ?? us.wedding} title={w("jobs.own")} />}
+        {(only === null || only === me?.seat) && <Own us={us} wedding={s.couple?.wedding_on ?? us.wedding} title={w("jobs.own")} />}
       </div>
       {edit && <Edit key={edit === "new" ? "new" : edit.id} us={us} job={edit === "new" ? null : (list.all.find((j) => j.id === edit.id) ?? edit)} close={() => setEdit(null)} hold={(id) => setHeld((h) => new Set(h).add(id))} />}
     </Over>
@@ -129,7 +137,6 @@ function Own({ us, wedding, title }: { us: Us; wedding: string | null; title: st
   );
 }
 
-const tone = (m: Member | undefined) => `var(--u-${m?.role === "bride" ? "sun-bubble" : "blue-soft"})`;
 /** One job: what, whose and when. A new one starts as mine, a week from now. */
 function Edit({ us, job, close, hold }: { us: Us; job: Job | null; close: () => void; hold: (id: string) => void }) {
   const { w, wt, me, them, today, lang } = us;
@@ -157,9 +164,9 @@ function Edit({ us, job, close, hold }: { us: Us; job: Job | null; close: () => 
     <Pan title={named ? w(job ? "jobs.edit" : "jobs.add") : jobName(job!, lang)} onClose={close}>
       <form className="u-stack" onSubmit={(e) => { e.preventDefault(); save(); }}>
         {named && <input className="u-field" dir="auto" maxLength={80} autoFocus={!job} value={job ? title : draft} placeholder={w("jobs.what")} aria-label={w("jobs.what")} onChange={(e) => (job ? setTitle : setDraft)(e.target.value)} />}
-        <div className="j-who" style={{ "--left": tone(us.dir === "rtl" ? me : them), "--right": tone(us.dir === "rtl" ? them : me) } as CSSProperties} role="radiogroup" aria-label={w("jobs.who")}>
+        <div className="j-who" style={sides(us)} role="radiogroup" aria-label={w("jobs.who")}>
           {seats.map((x) => (
-            <button key={String(x)} type="button" role="radio" aria-checked={who === x} data-who={x === "both" ? "both" : us.s.members.find((m) => m.seat === x)?.role} onClick={() => { vibrate("tick"); setWho(x); }}>
+            <button key={String(x)} type="button" role="radio" aria-checked={who === x} data-who={roleOf(us, x)} onClick={() => { vibrate("tick"); setWho(x); }}>
               <Faces us={us} who={x} size={x === "both" ? 46 : 60} happy={who === x} /><b dir="auto">{whoName(us, x)}</b>
             </button>
           ))}
