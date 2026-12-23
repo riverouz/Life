@@ -1,114 +1,166 @@
+"use client";
+import { useEffect, useRef, useSyncExternalStore, type CSSProperties, type PointerEvent, type RefObject } from "react";
 import type { Role } from "@/lib/duo/types";
+import { vibrate } from "../ui";
+import { FlatBean, FlatDish, FlatDuo } from "./pea/flat";
+import { onMoment } from "./pea/moments";
+import type { Face, MoveName, Pea } from "./pea/pea";
+import { Dish, Duet, Solo, type DishState } from "./pea/shows";
+import { isFlat, mount, onFlat, point, redraw, type Show } from "./pea/stage";
 
-/** The two of them. She is the yellow one with a sprout, he is the blue one with the curls. */
-export const FACES = ["happy", "laugh", "love", "kiss", "wink", "shock", "cry", "sad", "grumpy", "sleep", "cool", "strong"] as const;
-export type Face = (typeof FACES)[number] | "calm" | "grit" | "look";
-export const isFace = (x: unknown): x is Face => typeof x === "string" && ([...FACES, "calm", "grit", "look"] as string[]).includes(x);
+export { FACES, isFace, type Face } from "./pea/pea";
 
-const INK = "#1b2445";
-const SKIN = { bride: ["#ffc531", "#f0a500"], groom: ["#3f7bf6", "#2456c9"] } as const;
-const HEART = "M0 6C-7 1-10-2-10-6A5 5 0 0 1 0-8 5 5 0 0 1 10-6C10-2 7 1 0 6Z";
-const line = { stroke: INK, strokeWidth: 4, fill: "none", strokeLinecap: "round", strokeLinejoin: "round" } as const;
+const useFlat = () => useSyncExternalStore(onFlat, isFlat, () => false);
+const rtl = () => document.documentElement.dir === "rtl";
 
-function Eye({ x, kind, look }: { x: number; kind: string; look: number }) {
-  switch (kind) {
-    case "arc": return <path d={`M${x - 8}-85q8-11 16 0`} {...line} />;
-    case "shut": return <path d={`M${x - 8}-90q8 9 16 0`} {...line} />;
-    case "tight": return <path d={x < 0 ? `M${x - 6}-94l12 6-12 6` : `M${x + 6}-94l-12 6 12 6`} {...line} />;
-    case "heart": return <path d={HEART} transform={`translate(${x} -86)`} fill="#ff5d4d" />;
-    case "wide": return (<><circle cx={x} cy={-88} r={11.5} fill="#fff" /><circle cx={x} cy={-88} r={4} fill={INK} /></>);
-    default: return (
-      <g className="bean-eye">
-        <ellipse cx={x} cy={-88} rx={8.5} ry={10.5} fill="#fff" />
-        <circle cx={x + look} cy={-87} r={5} fill={INK} />
-      </g>
-    );
-  }
+/** Fingers on a body: it gives, wobbles, laughs, and comes along when it's pulled. */
+function useTouch<S extends Show>(canvas: RefObject<HTMLCanvasElement | null>, show: RefObject<S | null>, find: (s: S, x: number, y: number) => Pea | null, after?: (p: Pea, kind: "poke" | "tickle" | "dizzy" | "pet") => void) {
+  const held = useRef<{ p: Pea; x: number; y: number } | null>(null);
+  const at = (e: PointerEvent) => point(canvas.current!, e.clientX, e.clientY);
+  const drop = () => { held.current?.p.release(); held.current = null; };
+  return {
+    onPointerDown: (e: PointerEvent) => {
+      if (!show.current || !canvas.current) return;
+      const [x, y] = at(e), p = find(show.current, x, y);
+      if (!p) return;
+      held.current = { p, x, y };
+      vibrate("tap");
+    },
+    onPointerMove: (e: PointerEvent) => {
+      const h = held.current;
+      if (!h) return;
+      const [x, y] = at(e);
+      if (h.p.drag((x - h.x) / h.p.pose.size, (y - h.y) / h.p.pose.size) === "pet") { vibrate("tick"); after?.(h.p, "pet"); }
+    },
+    onPointerUp: drop, onPointerCancel: drop, onPointerLeave: drop,
+  };
 }
 
-const LOOKS: Record<Face, { eyes: [string, string]; mouth: string; brow?: boolean }> = {
-  calm: { eyes: ["open", "open"], mouth: "smile" },
-  look: { eyes: ["open", "open"], mouth: "o" },
-  happy: { eyes: ["arc", "arc"], mouth: "smile" },
-  laugh: { eyes: ["arc", "arc"], mouth: "laugh" },
-  love: { eyes: ["heart", "heart"], mouth: "laugh" },
-  kiss: { eyes: ["shut", "shut"], mouth: "kiss" },
-  wink: { eyes: ["open", "shut"], mouth: "smile" },
-  shock: { eyes: ["wide", "wide"], mouth: "o" },
-  cry: { eyes: ["shut", "shut"], mouth: "sad" },
-  sad: { eyes: ["open", "open"], mouth: "sad", brow: true },
-  grumpy: { eyes: ["open", "open"], mouth: "flat", brow: true },
-  sleep: { eyes: ["shut", "shut"], mouth: "tiny" },
-  cool: { eyes: ["shades", "shades"], mouth: "smile" },
-  strong: { eyes: ["arc", "arc"], mouth: "grit" },
-  grit: { eyes: ["tight", "tight"], mouth: "grit" },
+// Room around the drawing for raised hands, jumps and hearts, in character units.
+const FULL = { w: 132, h: 164, side: 30, top: 44, foot: 10 }, BUST = { w: 124, h: 124, side: 16, top: 30, foot: 0 };
+const around = (b: typeof FULL): CSSProperties => ({ position: "absolute", left: `${(-100 * b.side) / b.w}%`, top: `${(-100 * b.top) / b.h}%`, width: `${100 + (200 * b.side) / b.w}%`, height: `${100 + (100 * (b.top + b.foot)) / b.h}%`, pointerEvents: "none" });
+
+export type BeanProps = {
+  role: Role; face?: Face;
+  /** Where it rests its eyes: 3 towards the end of the line, -3 towards the start. */
+  look?: number;
+  size?: number; bust?: boolean; className?: string; title?: string;
+  /** A gesture, done once each time `key` changes. */
+  act?: { key: string | number; do: MoveName | MoveName[] };
+  /** Can be poked, pulled and stroked. */
+  touch?: boolean;
+  /** Moves its mouth. */
+  talking?: boolean;
 };
 
-function Mouth({ kind }: { kind: string }) {
-  switch (kind) {
-    case "laugh": return (<><path d="M-13-74h26q-2 17-13 17t-13-17Z" fill={INK} /><path d="M-6-60q6-6 12 0-6 5-12 0Z" fill="#ff6b6b" /></>);
-    case "grit": return (<><rect x={-13} y={-76} width={26} height={11} rx={5} fill="#fff" stroke={INK} strokeWidth={3.5} /><path d="M-4-76v11M5-76v11" stroke={INK} strokeWidth={2.5} /></>);
-    case "o": return <ellipse cx={0} cy={-66} rx={6} ry={8} fill={INK} />;
-    case "sad": return <path d="M-8-63q8-9 16 0" {...line} />;
-    case "flat": return <path d="M-8-66h16" {...line} />;
-    case "tiny": return <path d="M-4-67q4 4 8 0" {...line} />;
-    case "kiss": return <path d={HEART} transform="translate(2 -65) scale(.75)" fill="#ff5d4d" />;
-    default: return <path d="M-8-70q8 8 16 0" {...line} />;
-  }
-}
-
-/** Drawn at the feet: (0,0) is the ground under it. About 96 wide and 150 tall. */
-export function BeanShape({ role, face = "calm", look = 0, legs = true, pull = false }: { role: Role; face?: Face; look?: number; legs?: boolean; pull?: boolean }) {
-  const [body, shade] = SKIN[role];
-  const f = LOOKS[face];
-  const arm = { stroke: shade, strokeWidth: 12, fill: "none", strokeLinecap: "round" } as const;
+/** One of them on their own, alive. She is the yellow one with a sprout, he is the blue one with the tufts. */
+export function Bean({ role, face = "calm", look = 0, size = 96, bust = false, className = "", title, act, touch = false, talking = false }: BeanProps) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const show = useRef<Solo | null>(null);
+  const first = useRef({ face, look, act });
+  const flat = useFlat();
+  useEffect(() => {
+    if (flat || !canvas.current) return;
+    const b = bust ? BUST : FULL, low = bust ? 32 : -4;
+    const s = new Solo(role, first.current.face, 0, bust, { cx: 0, cy: (low - b.foot + low + b.h + b.top) / 2, w: b.w + b.side * 2, h: b.h + b.top + b.foot }, touch);
+    show.current = s;
+    return mount(canvas.current, s);
+  }, [role, bust, flat, touch]);
+  useEffect(() => {
+    const p = show.current?.pea;
+    if (!p) return;
+    p.look = (look / 3) * 0.8 * (rtl() ? -1 : 1);
+    p.near = p.look > 0 ? -1 : 1;
+    p.toward = p.look < 0 ? -1 : 1;
+    p.setFace(face);
+    redraw(canvas.current);
+  }, [face, look, role, bust, flat]);
+  const key = act?.key;
+  useEffect(() => {
+    if (key === undefined || !act) return;
+    show.current?.pea.do(...(Array.isArray(act.do) ? act.do : [act.do]));
+    // Once per key.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, role, bust]);
+  useEffect(() => {
+    if (!talking) return;
+    const go = () => show.current?.pea.talk(0.6);
+    go();
+    const id = setInterval(go, 400);
+    return () => clearInterval(id);
+  }, [talking]);
+  const hands = useTouch(canvas, show, (s, x, y) => (s.pea.hit(x, y) ? (s.pea.press(x, y), s.pea) : null));
   return (
-    <>
-      {legs && <path d="M-18-14V-3h-9M18-14V-3h9" stroke={INK} strokeWidth={7} fill="none" strokeLinecap="round" strokeLinejoin="round" />}
-      <path d="M-46-54C-48-104-30-130 0-130S48-104 46-54C45-22 30-10 0-10S-45-22-46-54Z" fill={body} />
-      <path d="M-46-54C-45-22-30-10 0-10S45-22 46-54C38-30 24-24 0-24S-38-30-46-54Z" fill={shade} />
-      {role === "bride"
-        ? <g fill={shade}><path d="M-4-128q-16-20-2-26 12 2 6 26Z" /><path d="M0-128q14-18 24-8-2 12-24 8Z" /></g>
-        : <path d="M-22-124q6-16 16-6 6-16 14-3 12-9 14 8-20-9-44 1Z" fill={shade} />}
-      <circle cx={-31} cy={-72} r={6} fill="#ff8a6b" opacity={0.75} />
-      <circle cx={33} cy={-72} r={6} fill="#ff8a6b" opacity={0.75} />
-      {face === "cool" ? (
-        <path d="M-30-97h60v5h-3q-1 14-12 14t-13-14h-4q-2 14-13 14t-12-14h-3Z" fill={INK} />
-      ) : (
-        <><Eye x={-15} kind={f.eyes[0]} look={look} /><Eye x={17} kind={f.eyes[1]} look={look} /></>
-      )}
-      {f.brow && <path d={face === "sad" ? "M-24-103l14-5M26-103l-14-5" : "M-25-107l15 6M27-107l-15 6"} {...line} />}
-      <Mouth kind={f.mouth} />
-      {face === "cry" && <path d="M-27-82q-7 13 0 17 8-4 0-17ZM30-82q-7 13 0 17 8-4 0-17Z" fill="#7cc3f7" stroke={INK} strokeWidth={1.5} />}
-      {face === "sleep" && <path d="M30-128h13l-13 15h13M49-146h9l-9 11h9" {...line} strokeWidth={3.5} />}
-      {face === "strong" && <path d="M-42-56q-20-2-20-20 0-10 8-12M42-56q20-2 20-20 0-10-8-12" {...arm} />}
-      {pull && <path d="M34-50Q48-44 56-52M30-40Q44-32 58-40" {...arm} />}
-    </>
+    <span className={`bean ${bust ? "bean-bust" : ""} ${className}`} style={{ "--w": `${size}px`, ...(touch ? { touchAction: "pan-y" } : null) } as CSSProperties} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true} data-face={face} {...(touch ? hands : null)}>
+      {flat ? <FlatBean role={role} face={face} look={look} bust={bust} /> : <canvas ref={canvas} style={around(bust ? BUST : FULL)} />}
+    </span>
   );
 }
 
-/** One of them on their own, cropped to fit a box. */
-export function Bean({ role, face, look, size = 96, bust = false, className = "", title }: { role: Role; face?: Face; look?: number; size?: number; bust?: boolean; className?: string; title?: string }) {
-  // The bust is the head and shoulders, for round frames, stickers and list rows.
-  const box = bust ? "-62 -156 124 124" : "-66 -160 132 164";
+export type DuoHandle = RefObject<Duet | null>;
+/** Both of them in one place. `left` is the one on the left of the screen, whatever the language. */
+export function Duo({ left, right, pull = null, run = false, box, home, ropeAt, quiet = false, close = false, asleep = [false, false], faces, moments = true, onTouch, handle, className = "" }: {
+  left: Role; right: Role;
+  /** The rope between them: -1 all the way left, 1 all the way right, null for no rope. */
+  pull?: number | null; run?: boolean;
+  box: Show["box"]; home?: number; ropeAt?: number;
+  quiet?: boolean; close?: boolean; asleep?: [boolean, boolean]; faces?: [Face, Face];
+  moments?: boolean; onTouch?: (role: Role, kind: "poke" | "tickle" | "dizzy" | "pet") => void; handle?: DuoHandle; className?: string;
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const show = useRef<Duet | null>(null);
+  const flat = useFlat();
+  const { cx, cy, w, h } = box;
+  useEffect(() => {
+    if (flat || !canvas.current) return;
+    const d = new Duet(left, right, { cx, cy, w, h }, home, ropeAt);
+    show.current = d;
+    if (handle) handle.current = d;
+    const off = mount(canvas.current, d), un = moments ? onMoment((m, who) => d.moment(m, who)) : undefined;
+    return () => { off(); un?.(); if (handle) handle.current = null; };
+  }, [left, right, flat, cx, cy, w, h, home, ropeAt, moments, handle]);
+  const [sl, sr] = asleep, [fl, fr] = faces ?? [undefined, undefined];
+  useEffect(() => {
+    const d = show.current;
+    if (!d) return;
+    d.setRope(pull === null ? null : { pull, run });
+    d.mood = { quiet, close, asleep: [sl, sr] };
+    d.L.setFace(fl ?? (sl ? "sleep" : pull === null ? "calm" : d.L.face));
+    d.R.setFace(fr ?? (sr ? "sleep" : pull === null ? "calm" : d.R.face));
+    redraw(canvas.current);
+  }, [pull, run, quiet, close, sl, sr, fl, fr, left, right, flat, cx, cy, w, h, home, ropeAt, moments, handle]);
+  const kind = useRef<"poke" | "tickle" | "dizzy">("poke");
+  const hands = useTouch(canvas, show, (d, x, y) => {
+    const got = d.touch(x, y);
+    if (!got) return null;
+    kind.current = got.kind;
+    onTouch?.(got.role, got.kind);
+    return d.pea(got.role);
+  }, (p, k) => onTouch?.(p.role, k));
   return (
-    <svg viewBox={box} width={size} height={bust ? size : (size * 164) / 132} className={`bean ${className}`} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
-      <BeanShape role={role} face={face} look={look} legs={!bust} />
-    </svg>
+    <div className={`duo ${className}`} aria-hidden {...hands}>
+      {flat ? <FlatDuo left={left} right={right} box={box} pull={pull} /> : <canvas ref={canvas} />}
+    </div>
   );
 }
 
-/** The covered dish. `up` lifts the lid. */
-export function Cloche({ role, size = 200, up = false, className = "" }: { role: Role; size?: number; up?: boolean; className?: string }) {
-  const [body, shade] = SKIN[role];
+/** The covered dish with whoever is guarding it, or hiding under it. */
+export function DishArt({ role, sitter, state, className = "", touch = true, tall = 270 }: { role: Role; sitter: Role; state: DishState; className?: string; touch?: boolean; tall?: number }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const show = useRef<Dish | null>(null);
+  const first = useRef(state);
+  const flat = useFlat();
+  useEffect(() => { first.current = state; show.current?.set(state); redraw(canvas.current); }, [state]);
+  useEffect(() => {
+    if (flat || !canvas.current) return;
+    const d = new Dish(role, sitter, first.current, { cx: 0, cy: tall / 2 - 18, w: 260, h: tall }, touch);
+    show.current = d;
+    return mount(canvas.current, d);
+  }, [role, sitter, flat, tall, touch]);
+  const hands = useTouch(canvas, show, (d, x, y) => { if (d.hit(x, y)) d.touch(x, y); return d.pea.touched ? d.pea : null; });
   return (
-    <svg viewBox="-116 -118 232 136" width={size} className={`cloche ${up ? "cloche-up" : ""} ${className}`} aria-hidden>
-      <g className="cloche-lid">
-        <circle cx={0} cy={-104} r={11} fill={shade} />
-        <path d="M-96 0C-96-58-54-96 0-96S96-58 96 0Z" fill={body} />
-        <path d="M-72-14C-70-48-48-70-22-78" stroke="#fff" strokeWidth={11} fill="none" strokeLinecap="round" opacity={0.7} />
-      </g>
-      <rect x={-112} y={-4} width={224} height={18} rx={9} fill={shade} />
-    </svg>
+    <div className={`dish ${className}`} aria-hidden style={{ aspectRatio: `260 / ${tall}`, touchAction: "pan-y" }} {...(touch ? hands : null)}>
+      {flat ? <FlatDish role={role} sitter={sitter} state={state} /> : <canvas ref={canvas} />}
+    </div>
   );
 }
