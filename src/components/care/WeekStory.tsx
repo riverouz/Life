@@ -10,6 +10,7 @@ import { storyWeekDay, weekStartOf } from "@/lib/insights";
 import { usePrefs } from "@/lib/hooks";
 import { useI18n } from "@/lib/useI18n";
 import { Falcon, type FalconMood } from "../mascot/Falcon";
+import { useDuo } from "@/lib/duo/useDuo";
 import { useBackClose } from "../ui";
 import { useWeek } from "./WeeklyReport";
 
@@ -212,8 +213,10 @@ function Big({ text, unit, long }: { text: string; unit?: string; long: boolean 
 /** Opens the story by itself once, on Friday, when nothing else is on screen. */
 export function FridayStory({ today, ready }: { today: Day; ready: boolean }) {
   const prefs = usePrefs();
+  // The two of them get the week together, on home. This one is still in Progress.
+  const paired = useDuo().phase === "paired";
   const [open, setOpen] = useState(false);
-  const due = ready && storyDay(today) && !prefs.seen.includes(storyId(today));
+  const due = ready && !paired && storyDay(today) && !prefs.seen.includes(storyId(today));
   useEffect(() => {
     if (!due) return;
     const id = window.setTimeout(() => {
