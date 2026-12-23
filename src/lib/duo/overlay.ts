@@ -8,7 +8,9 @@ export type Over =
   | { k: "duel" }
   | { k: "goal" }
   | { k: "jobs" }
-  | { k: "share" };
+  | { k: "share" }
+  | { k: "album" }
+  | { k: "week" };
 let over: Over | null = null;
 const subs = new Set<() => void>();
 export function show(next: Over | null): void {

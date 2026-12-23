@@ -16,6 +16,7 @@ import { Count, Over, Pan, Photo, PickPhoto } from "./parts";
 import { isStill } from "./pea/stage";
 import { GOALS, goalText } from "./goals";
 import { Jobs } from "./Jobs";
+import { Album, Week } from "./Album";
 import { ShareList } from "./log/AskShare";
 import { useUs, type Us } from "./useUs";
 
@@ -31,6 +32,8 @@ export function Overlays() {
     case "duel": return <DuelOver us={us} close={close} />;
     case "jobs": return <Jobs us={us} close={close} />;
     case "goal": return <Goals us={us} close={close} />;
+    case "album": return <Album us={us} close={close} />;
+    case "week": return <Week us={us} close={close} />;
     case "share": return <Pan title={us.wt("me.sees")} onClose={close}><ShareList us={us} /></Pan>;
   }
 }
