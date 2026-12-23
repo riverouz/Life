@@ -4,8 +4,10 @@
     <string name="title_activity_main">Life</string>
     <string name="package_name" translatable="false">app.lifehabits</string>
     <string name="custom_url_scheme" translatable="false">app.lifehabits</string>
-    <string name="widget_name">Wedding countdown</string>
-    <string name="widget_description">Days to the wedding and progress for today</string>
+    <string name="widget_name">The two of you</string>
+    <string name="widget_camera">Send a photo</string>
+    <string name="us_channel">From your partner</string>
+    <string name="widget_description">Their latest photo or message, and the days to the wedding</string>
     <string name="shortcut_water">Add water</string>
     <string name="shortcut_weight">Log weight</string>
     <string name="shortcut_breathe">Breathe</string>

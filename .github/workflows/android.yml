@@ -60,6 +60,18 @@ jobs:
           echo "LIFE_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
           echo "LIFE_SIGNED=1" >> "$GITHUB_ENV"
 
+      - name: Draw the widget and check what a push leaves behind
+        working-directory: android
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
+
+      - name: Keep the widget pictures with this run
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: widget-shots
+          path: android/app/build/widget-shots
+          if-no-files-found: ignore
+
       - name: Build the APK
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon

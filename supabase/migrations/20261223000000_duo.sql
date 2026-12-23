@@ -530,7 +530,7 @@ begin
   insert into public.duo_posts (id, couple_id, author, kind, body, photo, meta, reply_to)
     values (p_id, c, auth.uid(), p_kind, nullif(trim(p_body), ''), p_photo, coalesce(p_meta, '{}'::jsonb), p_reply)
     on conflict (id) do nothing; -- a retry after a lost answer is not a second message
-  if found then perform duo.ping(p_kind, p_id); end if;
+  if found then perform duo.ping(p_kind, p_id, case when p_kind = 'sticker' then jsonb_build_object('face', p_meta->>'face') else '{}'::jsonb end); end if;
 end $$;
 
 create or replace function duo.unsend(p_id uuid) returns void

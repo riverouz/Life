@@ -7,6 +7,8 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
+import android.os.Bundle;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.time.LocalDate;
@@ -14,9 +16,9 @@ import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 
 /**
- * Home screen widget: the wedding countdown in big gold digits, and today's list progress.
- * The site sends the wedding date and progress through WidgetPlugin; the widget counts the days itself,
- * so the number stays right even when the app hasn't been opened.
+ * The home screen widget for the two of them: the partner's latest photo, words or sticker, and the
+ * days to the wedding. A push refreshes it with Life closed. The class keeps its first name so a
+ * widget already on the home screen turns into this one by itself.
  */
 public class CountdownWidget extends AppWidgetProvider {
 
@@ -24,75 +26,83 @@ public class CountdownWidget extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
-        for (int id : ids) manager.updateAppWidget(id, render(context));
+        for (int id : ids) manager.updateAppWidget(id, render(context, manager.getAppWidgetOptions(id)));
     }
 
-    /** Redraw every placed widget, e.g. after the app sent new numbers. */
+    @Override
+    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, Bundle options) {
+        manager.updateAppWidget(id, render(context, options));
+    }
+
+    /** Redraw every placed widget, e.g. after a new post or a new date. */
     static void refreshAll(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        int[] ids = manager.getAppWidgetIds(new ComponentName(context, CountdownWidget.class));
-        if (ids.length > 0) manager.updateAppWidget(ids, render(context));
+        for (int id : manager.getAppWidgetIds(new ComponentName(context, CountdownWidget.class))) {
+            manager.updateAppWidget(id, render(context, manager.getAppWidgetOptions(id)));
+        }
     }
 
-    static RemoteViews render(Context context) {
+    static UsPicture.Scene scene(Context context, LocalDate today) {
         SharedPreferences p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        SharedPreferences us = UsStore.prefs(context);
         boolean ar = "ar".equals(p.getString("lang", "en"));
+        UsPicture.Scene s = new UsPicture.Scene();
+        s.rtl = ar;
+        s.night = us.getBoolean("night", false);
+        s.partnerBride = !"groom".equals(us.getString("role", "bride"));
+        s.camera = us.getBoolean("paired", false);
+        s.kind = us.getString("kind", null);
+        s.text = us.getString("text", "");
+        s.face = us.getString("face", "happy");
+        if ("photo".equals(s.kind)) {
+            s.photo = UsStore.photo(context);
+            if (s.photo == null) s.kind = null;
+        }
         String wedding = p.getString("wedding", null);
-        int done = p.getInt("done", -1);
-        int total = p.getInt("total", 0);
-        String name = p.getString("falcon", "");
-        if (name.isEmpty() || "Saqr".equalsIgnoreCase(name) || "صقر".equals(name)) name = ar ? "بسبس" : "Bisbis";
-
-        RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.widget_countdown);
-
-        String big;
-        String label;
-        boolean groom = false;
-        if (wedding == null) {
-            big = "💍";
-            label = ar ? "افتح Life ليبدأ العدّ" : "Open Life to start the countdown";
-        } else {
-            long left;
+        s.daysLabel = ar ? "افتح life ليبدأ العدّ" : "Open life to start the count";
+        if (wedding != null) {
             try {
-                left = ChronoUnit.DAYS.between(LocalDate.now(), LocalDate.parse(wedding));
-            } catch (DateTimeParseException e) {
-                left = 0;
-            }
-            // The last week he wears the tux, like in the app.
-            groom = left <= 7 && left >= -1;
-            if (left > 1) {
-                big = String.valueOf(left);
-                label = ar ? "يومًا حتى الزفاف" : "days to the wedding";
-            } else if (left == 1) {
-                big = ar ? "غدًا" : "Tomorrow";
-                label = ar ? "نم مبكرًا الليلة" : "Early night tonight";
-            } else if (left == 0) {
-                big = ar ? "اليوم" : "Today";
-                label = ar ? "مبارك 💍" : "Congratulations 💍";
-            } else {
-                big = "💍";
-                label = ar ? "متزوجان" : "Married";
+                long left = ChronoUnit.DAYS.between(today, LocalDate.parse(wedding));
+                s.days = (int) Math.abs(left);
+                if (left == 0) s.daysLabel = ar ? "اليوم" : "today";
+                else if (left < 0) s.daysLabel = ar ? "يومًا معًا" : "days married";
+                else if (left == 1) s.daysLabel = ar ? "يوم واحد" : "day to go";
+                else if (left <= 10) s.daysLabel = ar ? "أيام على الزفاف" : "days to go";
+                else s.daysLabel = ar ? "يومًا على الزفاف" : "days to go";
+            } catch (DateTimeParseException ignored) {
+                // An unreadable date counts as none.
             }
         }
-        v.setImageViewResource(R.id.widget_falcon, groom ? R.drawable.widget_falcon_groom : R.drawable.widget_falcon);
-        v.setTextViewText(R.id.widget_days, big);
-        v.setTextViewText(R.id.widget_label, label);
+        return s;
+    }
 
-        if (done >= 0 && total > 0) {
-            String line = ar ? (name + ": " + done + " من " + total + " اليوم") : (name + ": " + done + " of " + total + " today");
-            v.setTextViewText(R.id.widget_today, line);
-            v.setViewVisibility(R.id.widget_today, View.VISIBLE);
-            v.setProgressBar(R.id.widget_bar, total, done, false);
-            v.setViewVisibility(R.id.widget_bar, View.VISIBLE);
-        } else {
-            v.setViewVisibility(R.id.widget_today, View.GONE);
-            v.setViewVisibility(R.id.widget_bar, View.GONE);
+    static RemoteViews render(Context context, Bundle options) {
+        boolean land = context.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        int w = options == null ? 0 : options.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+        int h = options == null ? 0 : options.getInt(land ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+        w = Math.max(100, Math.min(w == 0 ? 250 : w, 480));
+        h = Math.max(56, Math.min(h == 0 ? 130 : h, 480));
+
+        UsPicture.Scene s = scene(context, LocalDate.now());
+        RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.widget_countdown);
+        v.setImageViewBitmap(R.id.widget_picture, UsPicture.draw(context, s, w, h, context.getResources().getDisplayMetrics().density));
+        String days = s.days == null ? s.daysLabel : s.days + " " + s.daysLabel;
+        v.setContentDescription(R.id.widget_picture, s.text.isEmpty() ? days : s.text + ". " + days);
+        v.setOnClickPendingIntent(R.id.widget_picture, open(context, s.kind == null ? "/" : "/?go=chat", 1));
+        int here = s.rtl ? R.id.widget_camera_left : R.id.widget_camera_right;
+        v.setViewVisibility(R.id.widget_camera_left, View.GONE);
+        v.setViewVisibility(R.id.widget_camera_right, View.GONE);
+        if (s.camera) {
+            v.setViewVisibility(here, View.VISIBLE);
+            v.setOnClickPendingIntent(here, open(context, "/?go=camera", 2));
         }
-
-        Intent open = new Intent(context, MainActivity.class);
-        open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent tap = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        v.setOnClickPendingIntent(R.id.widget_root, tap);
         return v;
+    }
+
+    static PendingIntent open(Context context, String go, int code) {
+        Intent i = new Intent(context, MainActivity.class);
+        i.setAction("app.lifehabits.GO").putExtra("go", go);
+        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return PendingIntent.getActivity(context, code, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 }

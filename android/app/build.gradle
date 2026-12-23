@@ -40,6 +40,9 @@ android {
             }
         }
     }
+    testOptions {
+        unitTests.includeAndroidResources = true
+    }
     buildTypes {
         release {
             if (keystore) signingConfig signingConfigs.release
@@ -56,6 +59,11 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    // Push without a Firebase project: UnifiedPush's connector (Apache-2.0) and its receiver for
+    // Google's push service (LGPL-2.1-or-later, used unchanged; see android/THIRD-PARTY.md).
+    implementation 'org.unifiedpush.android:connector:3.0.10'
+    implementation 'org.unifiedpush.android:embedded-fcm-distributor:3.1.0'
+    testImplementation 'org.robolectric:robolectric:4.16'
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
