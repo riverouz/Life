@@ -26,7 +26,7 @@ import { GameTile, PlateLead, PlateTile, QuestionLead, QuestionTile, SleepLead }
 import { Count, Photo } from "./parts";
 import { sendPoke } from "./pea/moments";
 import { useHour, useUs, type Us } from "./useUs";
-import { Furniture, Guests, Lights, useBuilt } from "./Wedding";
+import { Furniture, Guests, Lights, Poles, useBuilt } from "./Wedding";
 
 export function Home() {
   const us = useUs();
@@ -152,6 +152,7 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
       <div className="n-field">
         <svg viewBox={VIEW} aria-hidden>
           <circle cx={X(ORB[part][0])} cy={ORB[part][1]} r={ORB[part][2]} fill="var(--u-orb)" />
+          <Poles left={left} />
           <path d="M0 330Q100 262 210 306T390 284V452H0Z" fill="var(--u-grass-2)" />
           <ArchArt />
           <Furniture left={left} seen={seen} />

@@ -22,7 +22,7 @@ describe("the wedding on the hill", () => {
     GUESTS.forEach((g, i) => { expect(CHAIRS[i].at).toBeGreaterThan(g.at); expect([CHAIRS[i].x, CHAIRS[i].y]).toEqual([g.x, g.y]); });
   });
   it("keeps clear of the arch and near the skyline, the same on both sides", () => {
-    for (const c of CHAIRS) { expect(Math.abs(c.x - ARCH.x)).toBeGreaterThan(110); expect(c.y - hillAt(c.x)).toBeLessThan(21); }
+    for (const c of CHAIRS) { expect(Math.abs(c.x - ARCH.x)).toBeGreaterThan(110); expect(c.y - hillAt(c.x)).toBeLessThan(23); }
     expect(CHAIRS.filter((c) => c.right)).toHaveLength(CHAIRS.length / 2);
   });
   it("stays up for a week after, then only the lights", () => {

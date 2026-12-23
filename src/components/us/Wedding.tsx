@@ -35,22 +35,22 @@ export const Furniture = memo(function Furniture(p: Props) {
       {[...CHAIRS].sort((a, b) => Number(b.back) - Number(a.back)).map((c, i) => up(c.at) && (
         <g key={c.at} transform={`translate(${c.x} ${c.y}) scale(${c.right ? -1 : 1} 1)`}>
           <g {...turnUp(c.at, p, i)}>
-            <path d="M-7-10V2M7-10V2" stroke="var(--h-leg)" strokeWidth={2.4} strokeLinecap="round" />
-            <path d="M-8.500-10V-27a3.500 3.500 0 0 1 7 0" fill="none" stroke="var(--h-chair)" strokeWidth={3} strokeLinecap="round" />
-            <path d="M-8.500-9.500H8.500" stroke="var(--h-chair)" strokeWidth={4} strokeLinecap="round" />
-            <circle cx={-8.5} cy={-20} r={3} fill="#ff8a6b" />
+            <path d="M-8-10L-9.500 3M9-10L10.500 3" stroke="var(--h-leg)" strokeWidth={3} strokeLinecap="round" />
+            <path d="M-10-10L-13-33" stroke="var(--h-chair)" strokeWidth={5.500} strokeLinecap="round" />
+            <path d="M-10-10H10" stroke="var(--h-chair)" strokeWidth={6} strokeLinecap="round" />
+            <circle cx={-12} cy={-25} r={3.200} fill="#ff8a6b" />
           </g>
         </g>
       ))}
       {gifts > 0 && (
-        <g transform={`translate(${GIFTS.x} ${GIFTS.y})`}>
+        <g transform={`translate(${GIFTS.x} ${GIFTS.y}) scale(1.3)`}>
           <g {...turnUp(GIFTS.at[0], p, 2)}><rect x={-12} y={-13} width={15} height={13} rx={2.5} fill="#7a6cf0" /><path d="M-4.500-13V0" stroke="#fff" strokeWidth={2.6} /></g>
           {gifts > 1 && <g {...turnUp(GIFTS.at[1], p, 4)}><rect x={3.5} y={-10} width={10} height={10} rx={2} fill="#ff8a6b" /><path d="M8.500-10V0" stroke="#fff" strokeWidth={2.2} /></g>}
           {gifts > 2 && <g {...turnUp(GIFTS.at[2], p, 6)}><rect x={-10} y={-23} width={10} height={10} rx={2} fill="#2fa596" /><path d="M-5-23v10" stroke="#fff" strokeWidth={2.2} /><path d="M-5-23q-6-6-6-1ZM-5-23q6-6 6-1Z" fill="#fff" /></g>}
         </g>
       )}
       {tiers > 0 && (
-        <g transform={`translate(${CAKE.x} ${CAKE.y})`}>
+        <g transform={`translate(${CAKE.x} ${CAKE.y}) scale(1.25)`}>
           <g {...turnUp(CAKE.at[0], p, 1)}><path d="M0-12V0M-6 0H6" stroke="var(--h-leg)" strokeWidth={3} strokeLinecap="round" /><path d="M-15-15H15L12-7Q8-10 5-7T-2-7-9-7L-12-7Z" fill="var(--h-cloth)" /></g>
           {tiers > 1 && <g {...turnUp(CAKE.at[1], p, 3)}><rect x={-11} y={-25} width={22} height={10} rx={2.5} fill="#ffd1c2" /><path d="M-11-22q3.700 4 7.300 0t7.400 0 7.300 0" stroke="#fff" strokeWidth={2.2} fill="none" /></g>}
           {tiers > 2 && <g {...turnUp(CAKE.at[2], p, 5)}><rect x={-8} y={-34} width={16} height={9} rx={2.5} fill="#fff" /><circle cx={-4} cy={-29.500} r={1.500} fill="#ff8a6b" /><circle cx={0.500} cy={-29.500} r={1.500} fill="#ff8a6b" /><circle cx={5} cy={-29.500} r={1.500} fill="#ff8a6b" /></g>}
@@ -62,8 +62,14 @@ export const Furniture = memo(function Furniture(p: Props) {
   );
 });
 
+/** Planted behind the hill. */
+export const Poles = memo(function Poles({ left }: { left: number | null }) {
+  if (!standing(left)(BULBS[0].at)) return null;
+  return [POLE.x, 390 - POLE.x].map((x) => <g key={x}><path d={`M${x} ${POLE.top}V${POLE.foot}`} stroke="var(--h-chair)" strokeWidth={5} strokeLinecap="round" /><circle cx={x} cy={POLE.top - 3} r={5} fill="#ff8a6b" /></g>);
+});
+
 const HUES = ["#ffc531", "#ff8a6b", "#ffffff"];
-/** Two poles, a wire to the arch, and the bulbs. At night they glow. */
+/** A wire from each pole to the arch, and the bulbs. At night they glow. */
 export const Lights = memo(function Lights(p: Props) {
   const up = standing(p.left);
   const bulbs = BULBS.filter((b) => up(b.at));
@@ -72,8 +78,6 @@ export const Lights = memo(function Lights(p: Props) {
     <g>
       {[false, true].map((right) => (
         <g key={String(right)} transform={right ? "translate(390 0) scale(-1 1)" : undefined}>
-          <path d={`M${POLE.x} ${POLE.top}V${POLE.foot}`} stroke="var(--h-chair)" strokeWidth={5} strokeLinecap="round" />
-          <circle cx={POLE.x} cy={POLE.top - 3} r={5} fill="#ff8a6b" />
           <path d={WIRE} fill="none" stroke="var(--h-wire)" strokeWidth={2} />
         </g>
       ))}
@@ -114,5 +118,5 @@ export function Guests({ left, seen, top, tall }: Props & { top: number; tall: n
     return () => { off(); un(); };
   }, [any, left, seen]);
   if (!any) return null;
-  return <canvas ref={canvas} aria-hidden className="h-guests" style={{ top: `${(100 * (BOX[1] - top)) / tall}%`, height: `${(100 * BOX[3]) / tall}%` }} />;
+  return <div className="h-guests" style={{ top: `${(100 * (BOX[1] - top)) / tall}%`, height: `${(100 * BOX[3]) / tall}%` }}><canvas ref={canvas} aria-hidden /></div>;
 }

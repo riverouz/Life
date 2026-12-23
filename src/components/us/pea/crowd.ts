@@ -6,16 +6,16 @@ import type { Show } from "./stage";
 /** The guests: the same simple shape as the two of them, far away and in colours of their own. */
 type Look = { body: string; shade: string; size: number; wear: "tuft" | "scarf" | "grey" | "bow" | "glasses" | "flat" | "flower" | "bun" | "tie" | "balloon" };
 const LOOKS: readonly Look[] = [
-  { body: "#ff8a6b", shade: "#e0694a", size: 0.225, wear: "flower" },
-  { body: "#7a6cf0", shade: "#5c4fd0", size: 0.235, wear: "glasses" },
-  { body: "#b48ade", shade: "#956bc2", size: 0.215, wear: "scarf" },
-  { body: "#2fa596", shade: "#1f8376", size: 0.23, wear: "grey" },
-  { body: "#ff9fb8", shade: "#ea7d9a", size: 0.165, wear: "bow" },
-  { body: "#ff8a6b", shade: "#e0694a", size: 0.17, wear: "balloon" },
-  { body: "#d8584a", shade: "#b84135", size: 0.225, wear: "bun" },
-  { body: "#5a6b9c", shade: "#43527f", size: 0.24, wear: "tie" },
-  { body: "#ffd1c2", shade: "#f2ae98", size: 0.22, wear: "tuft" },
-  { body: "#2fa596", shade: "#1f8376", size: 0.23, wear: "flat" },
+  { body: "#ff8a6b", shade: "#e0694a", size: 0.275, wear: "flower" },
+  { body: "#7a6cf0", shade: "#5c4fd0", size: 0.287, wear: "glasses" },
+  { body: "#b48ade", shade: "#956bc2", size: 0.262, wear: "scarf" },
+  { body: "#2fa596", shade: "#1f8376", size: 0.281, wear: "grey" },
+  { body: "#ff9fb8", shade: "#ea7d9a", size: 0.201, wear: "bow" },
+  { body: "#ffb25c", shade: "#e8923a", size: 0.207, wear: "balloon" },
+  { body: "#d8584a", shade: "#b84135", size: 0.275, wear: "bun" },
+  { body: "#5a6b9c", shade: "#43527f", size: 0.293, wear: "tie" },
+  { body: "#ffd1c2", shade: "#f2ae98", size: 0.268, wear: "tuft" },
+  { body: "#2fa596", shade: "#1f8376", size: 0.281, wear: "flat" },
 ];
 const paths = new Map<string, Path2D>();
 const P = (d: string) => { let p = paths.get(d); if (!p) paths.set(d, (p = new Path2D(d))); return p; };
@@ -58,7 +58,7 @@ export class Crowd implements Show {
     drift(this.air, dt);
   }
   draw(g: CanvasRenderingContext2D): void {
-    for (const back of [true, false]) for (const q of this.list) if (back === [0, 1, 4, 5, 8, 9].includes(q.who)) this.one(g, q);
+    for (const back of [true, false]) for (const q of this.list) if (back === q.who % 4 < 2) this.one(g, q);
     drawBits(g, this.air);
   }
   private one(g: CanvasRenderingContext2D, q: Seated): void {
@@ -66,7 +66,7 @@ export class Crowd implements Show {
     const l = LOOKS[q.who], k = l.size, b = Math.sin(q.t * 2.3) * 0.03, up = q.came < 1 ? Math.sin(q.came * 2.2) * 1.24 : 1, face = q.right ? -1 : 1;
     const wide = 1 / Math.sqrt(1 + b), arms = Math.min(1, q.cheer * 4);
     g.save();
-    g.translate(q.x, q.y - 7 + q.y0);
+    g.translate(q.x, q.y - 8 + q.y0);
     g.rotate(face * 0.03 + Math.sin(q.t * 0.8) * 0.03 + (q.cheer > 0 ? Math.sin(q.t * 14) * 0.07 : 0));
     g.scale(face * k * wide * up, k * (1 + b) * up);
     g.lineCap = "round"; g.lineJoin = "round";

@@ -9,7 +9,7 @@
 :root { --h-chair: #ffffff; --h-leg: #cdb79c; --h-wire: #7d8aa8; --h-cloth: #ffffff; }
 html[data-theme="dark"], html[data-theme="light"] .u-scene[data-part="night"] { --h-chair: #dfe6fb; --h-leg: #8f86a8; --h-wire: #8e9bd0; --h-cloth: #dfe6fb; }
 .n-field > svg.h-front { position: absolute; inset: 0; }
-.h-guests { position: absolute; inset-inline: 0; width: 100%; }
+.h-guests { position: absolute; inset-inline: 0; } .h-guests canvas { display: block; width: 100%; height: 100%; }
 .h-halo { opacity: 0; }
 html[data-theme="dark"] .h-halo, .u-scene[data-part="night"] .h-halo { opacity: 0.3; }
 html[data-theme="dark"] .h-bulb, .u-scene[data-part="night"] .h-bulb { fill: #ffe27a; }

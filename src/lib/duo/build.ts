@@ -13,7 +13,7 @@ export type Chair = { at: number; x: number; y: number; back: boolean; right: bo
 export type Guest = { at: number; x: number; y: number; who: number; right: boolean };
 
 /** The wire's two ends on each side: the pole's top, and the top of the arch. The right side mirrors the left. */
-export const POLE = { x: 12, top: 196, foot: 340 } as const;
+export const POLE = { x: 9, top: 196, foot: 350 } as const;
 const HANG = [POLE.x, POLE.top + 4, 98, 250, 195, 234] as const;
 export const WIRE = `M${HANG[0]} ${HANG[1]}Q${HANG[2]} ${HANG[3]} ${HANG[4]} ${HANG[5]}`;
 const on = (a: number, c: number, b: number, t: number) => (1 - t) ** 2 * a + 2 * t * (1 - t) * c + t * t * b;
@@ -26,22 +26,22 @@ export const BULBS: readonly Bulb[] = Array.from({ length: A_SIDE * 2 }, (_, i) 
   return { at: 99 - i * 2, x: mirror(on(HANG[0], HANG[2], HANG[4], t), right), y: on(HANG[1], HANG[3], HANG[5], t), hue: step % 3 };
 });
 
-const SEATS: readonly (readonly [x: number, back: boolean])[] = [[75, true], [64, false], [53, true], [42, false], [31, true]];
+const SEATS: readonly (readonly [x: number, back: boolean])[] = [[74, true], [60, false], [46, true], [32, false]];
 const seatAt = (i: number) => {
   const [x, back] = SEATS[Math.floor(i / 2)], right = i % 2 === 1;
-  return { x: mirror(x, right), y: Math.round(hillAt(mirror(x, right)) + (back ? 4 : 19)), back, right };
+  return { x: mirror(x, right), y: Math.round(hillAt(mirror(x, right)) + (back ? 2 : 14)), back, right };
 };
 /** Nearest the arch first, one on each side. */
-export const CHAIRS: readonly Chair[] = Array.from({ length: 10 }, (_, i) => ({ at: 64 - i * 3, ...seatAt(i) }));
+export const CHAIRS: readonly Chair[] = Array.from({ length: 8 }, (_, i) => ({ at: 64 - i * 4, ...seatAt(i) }));
 /** They find their chairs in the last month. */
-const COMING = [30, 27, 24, 20, 17, 13, 10, 7, 4, 1] as const;
+const COMING = [30, 26, 22, 17, 12, 8, 5, 1] as const;
 export const GUESTS: readonly Guest[] = COMING.map((at, i) => {
   const s = seatAt(i);
   return { at, x: s.x, y: s.y, right: s.right, who: i };
 });
-/** The table, then the three tiers from the bottom up, then the two of them on top. */
-export const CAKE = { x: 371, y: Math.round(hillAt(371)) + 32, at: [35, 28, 21, 14, 3] } as const;
-export const GIFTS = { x: 21, y: Math.round(hillAt(21)) + 24, at: [32, 18, 9] } as const;
+/** Under the arch, where the two of them leave room: the table, the three tiers from the bottom up, then the two on top. */
+export const CAKE = { x: 195, y: 326, at: [33, 27, 20, 14, 3] } as const;
+export const GIFTS = { x: 15, y: Math.round(hillAt(15)) + 14, at: [24, 15, 10] } as const;
 
 /** What stands on the hill with this many days left. After the wedding it stays a week, then only the lights do. */
 export function standing(left: number | null): (at: number) => boolean {
