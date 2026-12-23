@@ -50,12 +50,20 @@ export function startUpdates(): (() => void) | undefined {
     ready = true;
     move();
   };
-  const look = () => void reg?.update().catch(() => {});
+  // Opened without a signal there's nothing to sign up with yet, so each look tries that first.
+  const look = async () => {
+    try {
+      reg ??= await sw.register("/sw.js", { scope: "/", updateViaCache: "none" });
+      await reg.update();
+    } catch {
+      // No signal. The next look is soon enough.
+    }
+  };
   const onTouch = () => (touched = Date.now());
   const onVisible = () => {
     if (document.visibilityState === "hidden") return move();
     shown = touched = Date.now();
-    look();
+    void look();
   };
   const onMoved = () => move(true);
   window.addEventListener("life-moved", onMoved);
@@ -64,12 +72,7 @@ export function startUpdates(): (() => void) | undefined {
   window.addEventListener("online", look);
   window.addEventListener("pointerdown", onTouch, { passive: true });
   window.addEventListener("keydown", onTouch);
-  sw.register("/sw.js", { scope: "/", updateViaCache: "none" })
-    .then((r) => {
-      reg = r;
-      look();
-    })
-    .catch(() => {});
+  void look();
   // Parts that load on first use are fetched once per version while there's a signal, so they're here without one.
   const warm = window.setTimeout(() => {
     if (!navigator.onLine) return;

@@ -88,8 +88,9 @@ jobs:
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n phone -k "$IMG" -d pixel_6 --force > /dev/null
           INI="$ANDROID_AVD_HOME/phone.avd/config.ini"
-          sed -i '/disk.dataPartition.size/d;/hw.ramSize/d;/sdcard.size/d' "$INI"
-          printf 'disk.dataPartition.size=2G\nhw.ramSize=3072\nsdcard.size=64M\nhw.keyboard=no\n' >> "$INI"
+          sed -i '/disk.dataPartition.size/d;/hw.ramSize/d;/sdcard.size/d;/hw.lcd/d;/^skin/d;/hw.cpu.ncore/d' "$INI"
+          # A small screen: this machine draws it without a graphics chip.
+          printf 'disk.dataPartition.size=2G\nhw.ramSize=3072\nsdcard.size=64M\nhw.keyboard=no\nhw.cpu.ncore=2\nhw.lcd.width=540\nhw.lcd.height=1200\nhw.lcd.density=210\n' >> "$INI"
           nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emu.log 2>&1 &
           sleep 12
           pgrep -f qemu-system > /dev/null || { cat emu.log; exit 1; }

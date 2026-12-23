@@ -22,7 +22,7 @@ public class MainActivity extends BridgeActivity {
     /** When back came before the page was up. A second one soon after leaves. */
     private long early = 0;
 
-    private final OnBackPressedCallback back = new OnBackPressedCallback(Build.VERSION.SDK_INT < 33) {
+    private final OnBackPressedCallback back = new OnBackPressedCallback(true) {
         @Override
         public void handleOnBackPressed() {
             long now = SystemClock.elapsedRealtime();
@@ -50,9 +50,30 @@ public class MainActivity extends BridgeActivity {
         moveTaskToBack(true);
     }
 
-    /** Whether back belongs to Life right now. Before Android 13 it always asks, since the phone would close Life for good. */
+    /** Whether there's a step to take inside Life. The page says so; until it has, back asks it. */
+    private boolean inside = true;
+    /** Android 16 has a way out that shows the home screen under the finger and keeps Life running. */
+    private boolean smoothExit = false;
+
     void backInside(boolean on) {
-        back.setEnabled(on || Build.VERSION.SDK_INT < 33);
+        inside = on;
+        back.setEnabled(on || !smoothExit);
+    }
+
+    /**
+     * Left to itself, Android sometimes finishes the activity on back, for one when a notification opened
+     * it, and the next open then loads everything again. So the way out is always one that keeps it.
+     */
+    private void keepRunning() {
+        if (Build.VERSION.SDK_INT < 36) return;
+        try {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                android.window.SystemOnBackInvokedCallbacks.moveTaskToBackCallback(this));
+            smoothExit = true;
+            backInside(inside);
+        } catch (RuntimeException e) {
+            smoothExit = false;
+        }
     }
 
     @Override
@@ -64,6 +85,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BackPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        keepRunning();
         getOnBackPressedDispatcher().addCallback(this, back);
         WidgetPlugin.offerLaunch(getIntent());
         // Coming back from the recent apps list repeats the old intent: that isn't a new tap.
