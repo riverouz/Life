@@ -17,6 +17,7 @@ import { vibrate } from "../ui";
 import { Icon, type IconName } from "../Icon";
 import { WeightSheet } from "../WeightSheet";
 import { Bean, type Face } from "./Bean";
+import { Backup } from "./Backup";
 import { ShareList } from "./Overlays";
 import { Pan } from "./parts";
 import { useUs } from "./useUs";
@@ -81,6 +82,8 @@ export function Me() {
         <Link href="/journey" className="u-tile u-mist"><h2 className="u-h2">{w("me.steps")}</h2><p className="u-num" style={{ fontWeight: 800, fontSize: "calc(2.25rem * var(--zh))", lineHeight: 1.1 }}>{watch?.steps ? Math.round(watch.steps).toLocaleString("en-US") : "·"}</p></Link>
       </div>
 
+      <Backup us={us} />
+
       <section className="u-section">
         <h2 className="u-h2">{w("me.today")}</h2>
         {list.map((h) => {
@@ -111,7 +114,7 @@ export function Me() {
 
       <section className="u-section">
         {paired && <button className="u-row" onClick={() => setPan("share")}><Icon name="heart" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{wt("me.sees")}</span><Icon name="chevronRight" className="size-5" /></button>}
-        {push.can && <button className="u-row" disabled={push.on} onClick={() => void push.ask()}><Icon name="bell" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{push.on ? w("me.pushOn") : w("me.push")}</span></button>}
+        {push.can && <button className="u-row" disabled={push.on} onClick={() => void push.ask().then((on) => toast("", w(on ? "me.pushOn" : "me.pushNo")))}><Icon name="bell" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{push.on ? w("me.pushOn") : w("me.push")}</span></button>}
         {more.map(([href, icon, label]) => <Link key={href} href={href} className="u-row"><Icon name={icon} className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{label}</span><Icon name="chevronRight" className="size-5" /></Link>)}
         {paired && <button className="u-row" onClick={() => { setPan("phone"); setCode(null); void us.tryIt(async () => setCode(await newCode("me"))); }}><Icon name="repeat" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{w("me.phone")}</span></button>}
         {s.phase !== "none" && s.phase !== "loading" && <button className="u-row" style={{ color: "var(--u-coral)" }} onClick={() => setPan("leave")}><Icon name="close" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{w("me.leave")}</span></button>}

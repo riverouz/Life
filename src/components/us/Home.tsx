@@ -6,6 +6,7 @@ import { questionFor, questionText } from "@/lib/duo/questions";
 import { amount, duelScore, goalSum, revealState, slotAt } from "@/lib/duo/rules";
 import type { Post } from "@/lib/duo/types";
 import { usePush } from "@/lib/duo/usePush";
+import { toast } from "@/lib/toast";
 import { Icon } from "../Icon";
 import { AppUpdateCard } from "../today/AppUpdateCard";
 import { Bean, Cloche, Duo, isFace, type Face } from "./Bean";
@@ -51,7 +52,7 @@ export function Home() {
         ) : null}
 
         {push.can && !push.on && (
-          <button className="u-btn u-btn-soft" style={{ marginBottom: 16 }} onClick={() => void push.ask()}><Icon name="bell" className="size-6" />{w("me.push")}</button>
+          <button className="u-btn u-btn-soft" style={{ marginBottom: 16 }} onClick={() => void push.ask().then((on) => toast("", w(on ? "me.pushOn" : "me.pushNo")))}><Icon name="bell" className="size-6" />{w("me.push")}</button>
         )}
         <div className="u-tiles">
           <button className="u-tile u-tile-tall u-sun" onClick={() => show({ k: "plate", day: today, slot })}>

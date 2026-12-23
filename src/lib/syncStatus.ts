@@ -10,9 +10,13 @@ export interface SyncState {
   error: string | null;
   /** Server tables that don't exist yet (the database update isn't applied), so those logs stay on the phone. */
   missing: string[];
+  /** Rows the server refused; they stay on the phone. */
+  refused: number;
+  /** Whether the phone has looked for a signed-in account yet, so nothing says "not backed up" too early. */
+  checked: boolean;
 }
 
-const INITIAL: SyncState = { configured: false, email: null, phase: "idle", lastSyncedAt: null, error: null, missing: [] };
+const INITIAL: SyncState = { configured: false, email: null, phase: "idle", lastSyncedAt: null, error: null, missing: [], refused: 0, checked: false };
 let state = INITIAL;
 const listeners = new Set<() => void>();
 

@@ -118,13 +118,13 @@ function startSync(sb: SupabaseClient): () => void {
     enqueue(async () => {
       const { data } = await sb.auth.getSession();
       const session = data.session;
-      setSyncState({ email: session?.user.email ?? null });
+      setSyncState({ email: session?.user.email ?? null, checked: true });
       if (!session) return;
       await claimDevice(session.user.id);
       if (!navigator.onLine) return setSyncState({ phase: "offline" });
       setSyncState({ phase: "syncing" });
-      const { missing } = await syncOnce(sb);
-      setSyncState({ phase: "idle", lastSyncedAt: new Date().toISOString(), error: null, missing });
+      const { missing, refused } = await syncOnce(sb);
+      setSyncState({ phase: "idle", lastSyncedAt: new Date().toISOString(), error: null, missing, refused });
     }).catch((e: unknown) => {
       setSyncState({ phase: navigator.onLine ? "error" : "offline", error: e instanceof Error ? e.message : String(e) });
     });

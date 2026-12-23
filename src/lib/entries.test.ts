@@ -101,7 +101,7 @@ describe("sync when the server has no entries table yet", () => {
     } as unknown as SupabaseClient;
 
     await putEntry({ kind: "gratitude", day: "2026-12-09", data: { text: "x" } });
-    await expect(syncOnce(client)).resolves.toEqual({ missing: ["entries"] });
+    await expect(syncOnce(client)).resolves.toEqual({ missing: ["entries"], refused: 0 });
     expect(calls).toContain("entries"); // it tried, was told no, and moved on
   });
 });
