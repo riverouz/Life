@@ -383,7 +383,8 @@ export async function upload(blob: Blob, id: string = crypto.randomUUID()): Prom
   const type = blob.type.split(";")[0] || "image/jpeg";
   const path = `${state.couple?.id}/${state.me}/${id}.${ENDS[type] ?? "jpg"}`;
   const sb = await duoClient();
-  const { error } = await sb.storage.from("duo-photos").upload(path, blob, { contentType: ENDS[type] ? type : "image/jpeg" });
+  // No copy is kept on the way: the phone keeps its own, and an unsent one must not open for another hour.
+  const { error } = await sb.storage.from("duo-photos").upload(path, blob, { contentType: ENDS[type] ? type : "image/jpeg", cacheControl: "0" });
   // The same photo again after a lost answer is fine; it's the same file.
   if (error && !/exists/i.test(error.message)) throw new DuoError("offline");
   if ("caches" in window) await (await caches.open(PHOTOS)).put(`/duo/${path}`, new Response(blob)).catch(() => {});

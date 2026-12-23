@@ -212,26 +212,26 @@ for (const lang of ["en", "ar"]) {
     await fresh();
     await dock("/me"); await at("/me");
     await tap(".u-shot"); await at("/me", 1);
-    await tap(".l-more button", 0); await at("/me", 2);
+    await tap(".l-more button:last-child"); await at("/me", 2);
     await back(); await at("/me", 1);
     await back(); await at("/me", 0);
     await back(); await at("/");
   });
   await check(`${T}: plate, question, duel, goals`, async () => {
     await fresh();
-    for (const sel of [".u-tile-tall", ".u-tile.u-coral", ".u-section .u-btn-sm"]) { await tap(sel); await at("/", 1); await back(); await at("/", 0); expect(front(), "left Life"); }
+    for (const sel of ["button.n-half,button.n-tile.u-sun", ".n-ask,button.n-tile.u-coral", ".u-section .u-btn-sm"]) { await tap(sel); await at("/", 1); await back(); await at("/", 0); expect(front(), "left Life"); }
   });
   await check(`${T}: a game`, async () => {
     await fresh();
     await dock("/play"); await at("/play");
-    for (const i of [0, 1, 2, 3]) { await tap(".u-tile", i); await at("/play", 1); await back(); await at("/play", 0); }
+    for (const i of [0, 1, 2, 3]) { await tap(".y-lead,.y-six button", i); await at("/play", 1); await back(); await at("/play", 0); }
     await back(); await at("/");
   });
   await check(`${T}: two quick steps close two things`, async () => {
     await fresh();
     await dock("/me"); await at("/me");
     await tap(".u-shot"); await at("/me", 1);
-    await tap(".l-more button", 2); await at("/me", 2);
+    await tap(".l-more button:last-child"); await at("/me", 2);
     sh("input keyevent 4; input keyevent 4");
     await sleep(900);
     const s = await state();
