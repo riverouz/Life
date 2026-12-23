@@ -249,7 +249,7 @@ for (const lang of ["en", "ar"]) {
     await until("the words", () => js(`return document.querySelector('.u-compose textarea')?.value === "half a thought"`), 4000);
     await type("");
     await sleep(700); // the keyboard goes first, as it should
-    await tap(".u-compose > button:last-of-type"); await at("/chat", 1);
+    await tap('.u-compose button[aria-label="Stickers"],.u-compose button[aria-label="الملصقات"]'); await at("/chat", 1);
     await back(); await at("/chat", 0);
     await back(); await at("/");
   });
@@ -325,6 +325,20 @@ await check("mic: Android asks when a recording starts, and the page gets it", a
   const got = await until("an answer", () => js(`return window.__mic`), 8000);
   console.log("       ", got);
   expect(got !== "NotAllowedError", got);
+});
+await check("mic: a held recording reaches the other phone, and unsending takes it back", async () => {
+  sh(`pm grant ${APP} android.permission.RECORD_AUDIO`);
+  await fresh(); await dock("/chat"); await at("/chat"); await sleep(800);
+  const had = (await B.sb.from("duo_posts").select("id").eq("kind", "voice")).data.map((x) => x.id);
+  const [x, y] = await js(`const b=document.querySelector('.u-compose button[aria-label="Record a voice message"]').getBoundingClientRect(),k=devicePixelRatio,d=${H}-innerHeight*k-24*k;return [(b.x+b.width/2)*k,(b.y+b.height/2)*k+Math.max(0,d)].map(Math.round)`);
+  sh(`input swipe ${x} ${y} ${x} ${y} 5000`);
+  await sleep(500); shot("voice");
+  const post = await until("it on the other phone", async () => (await B.sb.from("duo_posts").select("id,photo,meta").eq("kind", "voice")).data?.find((p) => !had.includes(p.id)), 40000);
+  const file = await B.sb.storage.from("duo-photos").download(post.photo);
+  console.log("       ", JSON.stringify(post.meta).slice(0, 120), file.data?.type, file.data?.size, file.error?.message ?? "");
+  expect(file.data?.size > 500, "no sound in it");
+  await A.rpc("unsend", { p_id: post.id });
+  expect((await B.sb.storage.from("duo-photos").download(post.photo)).error, "still opens after unsending");
 });
 await check("back: the right edge works too", async () => {
   how = "right"; await fresh(); await dock("/me"); await at("/me"); await back(); await at("/"); how = "key";
