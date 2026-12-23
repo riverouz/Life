@@ -1,0 +1,225 @@
+"use client";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { formatDay, toDay } from "@/lib/dates";
+import { rpc } from "@/lib/duo/client";
+import { show } from "@/lib/duo/overlay";
+import { questionFor, questionText } from "@/lib/duo/questions";
+import { loadOlder, post, refresh, sendLive, setPlace } from "@/lib/duo/store";
+import type { MealSlot, Post } from "@/lib/duo/types";
+import { vibrate } from "../ui";
+import { Icon } from "../Icon";
+import { Bean, FACES, isFace } from "./Bean";
+import { GameArt } from "./games/art";
+import { gameView } from "./games/view";
+import { markRead } from "./news";
+import { Over, Pan, Photo, PickPhoto } from "./parts";
+import { useUs, type Us } from "./useUs";
+
+const localDay = (iso: string) => toDay(new Date(Date.parse(iso) - new Date(iso).getTimezoneOffset() * 60_000));
+
+export function Chat() {
+  const us = useUs();
+  const { s, w, wt, theirRole, name, today } = us;
+  const [text, setText] = useState("");
+  const [reply, setReply] = useState<Post | null>(null);
+  const [menu, setMenu] = useState<Post | null>(null);
+  const [stickers, setStickers] = useState(false);
+  const [zoom, setZoom] = useState<Post | null>(null);
+  const [typing, setTyping] = useState(false);
+  const [more, setMore] = useState(true);
+  const end = useRef<HTMLDivElement>(null);
+  const near = useRef(true);
+  const typed = useRef(0);
+  const last = s.posts[s.posts.length - 1];
+
+  useEffect(() => {
+    setPlace("chat");
+    return () => setPlace(null);
+  }, []);
+  useEffect(() => {
+    const fn = () => { near.current = window.innerHeight + window.scrollY > document.documentElement.scrollHeight - 220; };
+    window.addEventListener("scroll", fn, { passive: true });
+    return () => window.removeEventListener("scroll", fn);
+  }, []);
+  // New messages keep the end in view, unless you've scrolled up to read.
+  useLayoutEffect(() => {
+    if (near.current || last?.author === s.me) end.current?.scrollIntoView({ block: "end" });
+    if (last && document.visibilityState === "visible") markRead(last.created_at);
+  }, [last?.id, last?.created_at, last?.author, s.me, last, s.here.typing]);
+
+  const send = () => {
+    const body = text.trim();
+    if (!body) return;
+    void post({ kind: "text", body, reply: reply?.id });
+    setText("");
+    setReply(null);
+    near.current = true;
+  };
+  const status = s.here.typing ? wt("chat.typing") : s.here.on ? w("chat.here") : us.them ? w("chat.seen", { when: when(us, us.them.seen_at) }) : "";
+
+  return (
+    <div className={`u u-chat ${typing ? "u-kb" : ""}`}>
+      <header className={`u-chat-head ${theirRole === "bride" ? "u-sun" : "u-blue"}`}>
+        <Bean role={theirRole} face={s.here.typing ? "look" : s.here.on ? "happy" : "calm"} size={64} bust />
+        <div className="u-grow"><h1 className="u-h">{name}</h1><p className="u-quiet" style={{ fontSize: "0.9375rem", fontWeight: 600, minHeight: "1.35em" }}>{status}</p></div>
+      </header>
+
+      <div className="u-feed" aria-live="polite">
+        {s.posts.length >= 80 && more && <button className="u-btn u-btn-soft u-btn-sm" style={{ alignSelf: "center" }} onClick={() => void loadOlder().then(setMore)}>{w("chat.older")}</button>}
+        {!s.posts.length && (
+          <div style={{ margin: "auto", display: "grid", justifyItems: "center", gap: 14, paddingBlock: 48 }}><Bean role={theirRole} face="look" size={132} /><p className="u-h2">{w("chat.empty")}</p></div>
+        )}
+        {s.posts.map((p, i) => {
+          const before = s.posts[i - 1];
+          const day = localDay(p.created_at);
+          const newDay = !before || localDay(before.created_at) !== day;
+          return (
+            <Line key={p.id} us={us} p={p} turn={!before || before.author !== p.author || newDay} onMenu={() => { vibrate(12); setMenu(p); }} onZoom={() => setZoom(p)}
+              day={newDay ? (day === today ? w("me.today") : formatDay(day, { weekday: "long", day: "numeric", month: "long" })) : null} />
+          );
+        })}
+        {s.here.typing && <div className="u-msg u-turn u-pop"><Bean role={theirRole} face="look" size={48} bust /></div>}
+        <div ref={end} style={{ scrollMarginBottom: 220 }} />
+      </div>
+
+      <div className="u-compose">
+        <PickPhoto className="u-round u-mist" label={w("chat.camera")} onPick={(photo) => { near.current = true; void post({ kind: "photo", photo, reply: reply?.id }); setReply(null); }}><Icon name="camera" className="size-6" /></PickPhoto>
+        <div className="u-grow">
+          {reply && (
+            <div className="u-note u-mist" style={{ marginBottom: 6 }}><span className="u-grow" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{gist(us, reply)}</span><button aria-label={w("cancel")} onClick={() => setReply(null)}><Icon name="close" className="size-5" /></button></div>
+          )}
+          <textarea
+            className="u-field" rows={1} maxLength={2000} value={text} placeholder={w("chat.write")} aria-label={w("chat.write")} dir="auto"
+            onFocus={() => setTyping(true)} onBlur={() => setTyping(false)}
+            onChange={(e) => {
+              setText(e.target.value);
+              if (Date.now() - typed.current > 2000) { typed.current = Date.now(); sendLive("typing"); }
+            }}
+          />
+        </div>
+        {text.trim()
+          ? <button className="u-round u-btn-sun" style={{ width: 52, height: 52, background: "var(--u-sun)", color: "#1b2445" }} aria-label={w("send")} onPointerDown={(e) => e.preventDefault()} onClick={send}><Icon name="send" className="size-6" /></button>
+          : <button className="u-round" style={{ width: 52, height: 52, background: "var(--u-sun)", color: "#1b2445" }} aria-label={w("chat.stickers")} onClick={() => setStickers(true)}><Icon name="smile" className="size-7" /></button>}
+      </div>
+
+      {stickers && (
+        <Pan title={w("chat.stickers")} onClose={() => setStickers(false)}>
+          <div className="u-stickers">
+            {FACES.map((f) => <button key={f} aria-label={f} onClick={() => { near.current = true; void post({ kind: "sticker", meta: { face: f } }); setStickers(false); }}><Bean role={us.myRole} face={f} size={76} bust /></button>)}
+          </div>
+        </Pan>
+      )}
+      {menu && (
+        <Pan onClose={() => setMenu(null)}>
+          <div className="u-stickers" style={{ marginBottom: 14 }}>
+            {FACES.slice(0, 8).map((f) => (
+              <button key={f} aria-label={f} onClick={() => {
+                const now = s.reacts.find((r) => r.post_id === menu.id && r.user_id === s.me)?.face;
+                void us.tryIt(async () => { await rpc("react", { p_post: menu.id, p_face: now === f ? null : f }); refresh(["reacts"], 0); });
+                setMenu(null);
+              }}><Bean role={us.myRole} face={f} size={64} bust /></button>
+            ))}
+          </div>
+          <div className="u-stack" style={{ gap: 10 }}>
+            <button className="u-btn u-btn-soft" onClick={() => { setReply(menu); setMenu(null); }}>{w("chat.reply")}</button>
+            {menu.author === s.me && <button className="u-btn u-btn-soft" style={{ color: "var(--u-coral)" }} onClick={() => { void us.tryIt(async () => { await rpc("unsend", { p_id: menu.id }); refresh(["posts"], 0); }); setMenu(null); }}>{w("chat.unsend")}</button>}
+          </div>
+        </Pan>
+      )}
+      {zoom && <Over title={zoom.author === s.me ? w("you") : name} onClose={() => setZoom(null)}><div style={{ flex: 1, display: "grid", placeItems: "center", padding: "0 0.75rem 3rem" }}><Photo path={zoom.photo} className="u-zoom" /></div></Over>}
+    </div>
+  );
+}
+
+function when(us: Us, iso: string): string {
+  const day = localDay(iso);
+  const time = new Date(iso).toLocaleTimeString(us.lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", { hour: "2-digit", minute: "2-digit" });
+  return day === us.today ? time : formatDay(day, { day: "numeric", month: "short" });
+}
+
+function gist(us: Us, p: Post): string {
+  if (p.gone_at) return us.w("chat.gone");
+  return p.body ?? (p.kind === "photo" ? us.w("chat.photo") : p.kind === "sticker" ? us.w("chat.stickers") : "");
+}
+
+function Line({ us, p, turn, day, onMenu, onZoom }: { us: Us; p: Post; turn: boolean; day: string | null; onMenu: () => void; onZoom: () => void }) {
+  const { s, w } = us;
+  const mine = p.author === s.me;
+  const role = s.members.find((m) => m.user_id === p.author)?.role ?? us.theirRole;
+  const react = s.reacts.filter((r) => r.post_id === p.id);
+  const quoted = p.reply_to ? s.posts.find((x) => x.id === p.reply_to) : undefined;
+  const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const held = useRef(false);
+  const event = ["reveal", "duel", "goal", "game"].includes(p.kind);
+  const press = {
+    onPointerDown: () => { held.current = false; hold.current = setTimeout(() => { held.current = true; onMenu(); }, 380); },
+    onPointerUp: () => clearTimeout(hold.current),
+    onPointerLeave: () => clearTimeout(hold.current),
+    onPointerCancel: () => clearTimeout(hold.current),
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+  };
+  const body = () => {
+    if (p.gone_at) return <div className="u-bub u-bub-gone">{w("chat.gone")}</div>;
+    if (p.kind === "photo") return <button className="u-pic" {...press} onClick={() => !held.current && onZoom()} aria-label={w("chat.photo")}><Photo path={p.photo} /></button>;
+    if (p.kind === "sticker" && isFace(p.meta.face)) return <button {...press} onClick={() => !held.current && onMenu()} aria-label={String(p.meta.face)}><Bean role={role} face={p.meta.face} size={112} bust className="u-pop" /></button>;
+    return (
+      <button className={`u-bub u-bub-${role}`} dir="auto" {...press} onClick={() => !held.current && onMenu()}>
+        {quoted && <span className="u-quote" dir="auto">{gist(us, quoted)}</span>}
+        {(p.kind === "todo" || p.kind === "workout") && <span className="u-quote" style={{ fontWeight: 700 }}>{w(p.kind === "todo" ? "post.todo" : "post.workout")}</span>}
+        {p.body}
+      </button>
+    );
+  };
+  return (
+    <>
+      {day && <p className="u-day">{day}</p>}
+      {event ? <Event us={us} p={p} /> : (
+        <div className={`u-msg ${mine ? "u-msg-me" : ""} ${turn ? "u-turn" : ""} ${p.waiting ? "u-wait" : ""}`}>
+          {body()}
+          {react.length > 0 && !p.gone_at && (
+            <span style={{ display: "flex", alignSelf: mine ? "flex-start" : "flex-end" }}>
+              {react.map((r) => isFace(r.face) && <span key={r.user_id} className="u-react u-pop"><Bean role={s.members.find((m) => m.user_id === r.user_id)?.role ?? role} face={r.face} size={34} bust /></span>)}
+            </span>
+          )}
+          {p.waiting && !s.online && <span className="u-quiet" style={{ fontSize: "0.875rem" }}>{w("chat.waiting")}</span>}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Something the two did together: plates that opened, a duel, a goal, a game. */
+function Event({ us, p }: { us: Us; p: Post }) {
+  const { s, w, wt } = us;
+  const m = p.meta as Record<string, string>;
+  const winner = (id: string | null | undefined) => s.members.find((x) => x.user_id === id);
+  const said = (id: string, key: "post.duel.won" | "post.game.won") => (id === s.me ? w("play.won") : wt(key));
+  if (p.kind === "reveal") {
+    const parts = s.parts.filter((x) => x.reveal_id === m.reveal);
+    const [a, b] = [parts.find((x) => x.user_id !== s.me), parts.find((x) => x.user_id === s.me)];
+    if (m.kind === "question") {
+      const q = questionFor(s.couple?.id ?? "", m.day);
+      return <button className="u-event u-coral" onClick={() => show({ k: "question", day: m.day })}><span className="u-grow">{questionText(q, us.lang)}</span><Icon name="chevronRight" className="size-5" /></button>;
+    }
+    return (
+      <button className="u-event u-sun" style={{ display: "block", padding: 10 }} onClick={() => show({ k: "plate", day: m.day, slot: m.slot as MealSlot })}>
+        <span className="u-pairpic"><Photo path={a?.photo} /><Photo path={b?.photo} /></span>
+        <span style={{ display: "block", padding: "8px 8px 0" }}>{w("post.reveal.meal", { slot: w(`slot.${m.slot as MealSlot}`) })}</span>
+      </button>
+    );
+  }
+  if (p.kind === "duel") {
+    const d = s.duels.find((x) => x.id === m.duel);
+    const win = winner(d?.winner);
+    return <button className="u-event u-skybg" onClick={() => show({ k: "duel" })}>{win ? <Bean role={win.role} face="laugh" size={48} bust /> : <GameArt kind="tug" size={44} />}<span className="u-grow">{m.state === "on" ? w("post.duel.on") : win ? said(win.user_id, "post.duel.won") : w("post.duel.level")}</span></button>;
+  }
+  if (p.kind === "goal") {
+    const g = s.goals.find((x) => x.id === m.goal);
+    return <button className="u-event u-mist" onClick={() => show({ k: "goal" })}><Bean role="bride" face="love" size={44} bust /><Bean role="groom" face="love" size={44} bust /><span className="u-grow">{w("post.goal")}{g ? `: ${g.title}` : ""}</span></button>;
+  }
+  const g = s.games.find((x) => x.id === m.game);
+  const win = winner(g?.winner);
+  const kind = g?.kind ?? "four";
+  const both = g && (kind === "draw" || kind === "meld") && gameView(s, g).together;
+  return <a className="u-event u-blue" href={`/play?g=${kind}`} style={{ color: "inherit", textDecoration: "none" }}><GameArt kind={kind} size={44} /><span className="u-grow">{w(`game.${kind}`)}<span className="u-quiet" style={{ display: "block", fontWeight: 600 }}>{win ? said(win.user_id, "post.game.won") : both ? w("post.game.both") : w("post.game.level")}</span></span></a>;
+}

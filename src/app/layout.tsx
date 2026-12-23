@@ -17,6 +17,8 @@ import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/readex-pro";
 import "./globals.css";
 import "./clean.css";
+import "@fontsource-variable/baloo-bhaijaan-2";
+import "./us.css";
 
 const FIRST_PAINT_CSS = 'html{background:#0c0a1d;color:#f4f2ff}html[data-theme="light"]{background:#f3f5fa;color:#1c2340}';
 

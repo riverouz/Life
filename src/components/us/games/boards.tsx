@@ -1,0 +1,379 @@
+"use client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { BOX, FLAT, LINES, playDots } from "@/lib/duo/games/dots";
+import { COLS, dropRow, playFour, ROWS } from "@/lib/duo/games/four";
+import { playPairs } from "@/lib/duo/games/pairs";
+import { playTug, rope, TUG_MAX, TUG_SECONDS } from "@/lib/duo/games/tug";
+import { userOf, type MoveRow, type Setup, type Side } from "@/lib/duo/games/types";
+import { DRAW_ROUNDS, playDraw, playMeld, wordChoices, type Stroke } from "@/lib/duo/games/words";
+import { rpc } from "@/lib/duo/client";
+import { onLive, refresh, sendLive } from "@/lib/duo/store";
+import type { Game, Role } from "@/lib/duo/types";
+import { vibrate } from "../../ui";
+import { Icon } from "../../Icon";
+import { Bean, BeanShape, type Face } from "../Bean";
+import type { Us } from "../useUs";
+
+export type BoardProps = { us: Us; g: Game; setup: Setup; moves: MoveRow[]; myTurn: boolean; play: (move: Record<string, unknown>, quiet?: boolean) => void };
+const FILL: Record<Role, string> = { bride: "#ffc531", groom: "#3f7bf6" };
+export const roleOf = (us: Us, setup: Setup, side: Side): Role => us.s.members.find((m) => m.user_id === userOf(setup, side))?.role ?? "groom";
+
+/** A small round face, the piece both board games are played with. */
+function Piece({ x, y, r, role, mood = "calm" }: { x: number; y: number; r: number; role: Role; mood?: "calm" | "win" }) {
+  const k = r / 20;
+  return (
+    <g transform={`translate(${x} ${y}) scale(${k})`}>
+      <circle r={20} fill={FILL[role]} />
+      {mood === "win" ? <path d="M-11-3q4-5 8 0M3-3q4-5 8 0" stroke="#1b2445" strokeWidth={2.8} fill="none" strokeLinecap="round" /> : <><circle cx={-7} cy={-3} r={3} fill="#1b2445" /><circle cx={7} cy={-3} r={3} fill="#1b2445" /></>}
+      <path d={mood === "win" ? "M-7 4h14q-1 9-7 9t-7-9Z" : "M-5 5q5 5 10 0"} stroke="#1b2445" strokeWidth={2.6} fill={mood === "win" ? "#1b2445" : "none"} strokeLinecap="round" strokeLinejoin="round" />
+    </g>
+  );
+}
+
+export function FourBoard({ us, setup, moves, myTurn, play }: BoardProps) {
+  const v = playFour(setup, moves);
+  const [aim, setAim] = useState<number | null>(null);
+  const can = aim !== null && myTurn && dropRow(v.cells, aim) >= 0;
+  const S = 50;
+  return (
+    <>
+      <svg viewBox="-12 -56 374 368" style={{ display: "block", width: "calc(100% - 1rem)", marginInline: "auto", touchAction: "manipulation" }} role="group" aria-label={us.w("game.four")} direction="ltr">
+        {can && <Piece x={S * (aim + 0.5)} y={-28} r={21} role={us.myRole} />}
+        <rect x={-10} y={-8} width={370} height={316} rx={34} fill="var(--u-paper)" />
+        {v.cells.map((c, i) => {
+          const x = S * ((i % COLS) + 0.5);
+          const y = S * (Math.floor(i / COLS) + 0.5);
+          return (
+            <g key={i}>
+              <circle cx={x} cy={y} r={21} fill="var(--u-sky)" />
+              {c !== null && <g className={i === v.last ? "u-disc-in" : ""} style={{ ["--fall" as string]: `${-y - 20}px` }}><Piece x={x} y={y} r={21} role={roleOf(us, setup, c)} mood={v.line.includes(i) ? "win" : "calm"} /></g>}
+            </g>
+          );
+        })}
+        {can && <circle cx={S * (aim + 0.5)} cy={S * (dropRow(v.cells, aim) + 0.5)} r={18} fill="none" stroke={FILL[us.myRole]} strokeWidth={5} strokeDasharray="7 6" />}
+        {myTurn && [...Array(COLS)].map((_, c) => <rect key={c} x={S * c} y={-56} width={S} height={S * ROWS + 56} fill="transparent" role="button" tabIndex={0} aria-label={String(c + 1)} style={{ cursor: "pointer", outline: "none" }} onFocus={() => setAim(c)} onClick={() => { vibrate("tick"); setAim(c); }} onKeyDown={(e) => { if (e.key === "Enter" && dropRow(v.cells, c) >= 0) { play({ c }); setAim(null); } }} />)}
+      </svg>
+      <div className="u-foot" style={{ position: "static", minHeight: "6rem" }}>
+        {myTurn && <button className={`u-btn ${us.myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={!can} onClick={() => { if (aim !== null) play({ c: aim }); setAim(null); }}>{us.w("play.drop")}</button>}
+      </div>
+    </>
+  );
+}
+
+export function DotsBoard({ us, setup, moves, myTurn, play }: BoardProps) {
+  const v = playDots(setup, moves);
+  const S = 64;
+  const at = (l: number): [number, number, number, number] => {
+    if (l < FLAT) return [(l % BOX) * S, Math.floor(l / BOX) * S, ((l % BOX) + 1) * S, Math.floor(l / BOX) * S];
+    const u = l - FLAT;
+    return [(u % (BOX + 1)) * S, Math.floor(u / (BOX + 1)) * S, (u % (BOX + 1)) * S, (Math.floor(u / (BOX + 1)) + 1) * S];
+  };
+  return (
+    <div className="u-board" style={{ marginBottom: "auto" }}>
+      <svg viewBox="-20 -20 360 360" style={{ display: "block", width: "100%" }} role="group" aria-label={us.w("game.dots")} direction="ltr">
+        {v.boxes.map((b, i) => b !== null && (
+          <g key={i} className="u-pop" style={{ transformBox: "fill-box", transformOrigin: "center" }}>
+            <rect x={(i % BOX) * S + 5} y={Math.floor(i / BOX) * S + 5} width={S - 10} height={S - 10} rx={14} fill={FILL[roleOf(us, setup, b)]} />
+            <Piece x={((i % BOX) + 0.5) * S} y={(Math.floor(i / BOX) + 0.5) * S} r={18} role={roleOf(us, setup, b)} />
+          </g>
+        ))}
+        {[...Array(LINES)].map((_, l) => {
+          const [x1, y1, x2, y2] = at(l);
+          const own = v.lines[l];
+          const flat = l < FLAT;
+          return (
+            <g key={l}>
+              <line x1={x1 + (flat ? 11 : 0)} y1={y1 + (flat ? 0 : 11)} x2={x2 - (flat ? 11 : 0)} y2={y2 - (flat ? 0 : 11)} stroke={own === null ? "var(--u-mist)" : FILL[roleOf(us, setup, own)]} strokeWidth={own === null ? 7 : l === v.last ? 12 : 9} strokeLinecap="round" />
+              {own === null && myTurn && (
+                <polygon points={flat ? `${x1},${y1} ${x1 + S / 2},${y1 - S / 2} ${x2},${y2} ${x1 + S / 2},${y1 + S / 2}` : `${x1},${y1} ${x1 + S / 2},${y1 + S / 2} ${x2},${y2} ${x1 - S / 2},${y1 + S / 2}`} fill="transparent" role="button" tabIndex={0} aria-label={String(l + 1)} style={{ cursor: "pointer" }} onClick={() => { vibrate("tick"); play({ l }); }} onKeyDown={(e) => e.key === "Enter" && play({ l })} />
+              )}
+            </g>
+          );
+        })}
+        {[...Array((BOX + 1) ** 2)].map((_, i) => <circle key={i} cx={(i % (BOX + 1)) * S} cy={Math.floor(i / (BOX + 1)) * S} r={7.5} fill="var(--u-ink)" />)}
+      </svg>
+    </div>
+  );
+}
+
+/** Ten little pictures for the cards, each a different shape and colour. */
+const CARD_ART = [
+  <path key="0" d="M24 42C10 31 5 25 5 17A10 10 0 0 1 24 12 10 10 0 0 1 43 17c0 8-5 14-19 25Z" fill="#ff5d4d" />,
+  <g key="1"><circle cx={24} cy={30} r={12} fill="none" stroke="#f0a500" strokeWidth={5} /><path d="M16 6h16l-8 12Z" fill="#7cc3f7" /></g>,
+  <g key="2"><path d="M8 40h32V28H8ZM13 28h22V17H13Z" fill="#ff8a6b" /><path d="M8 32q4 5 8 0t8 0 8 0 8 0" stroke="#fff" strokeWidth={3} fill="none" /><path d="M24 17V7" stroke="#1b2445" strokeWidth={3} /><circle cx={24} cy={6} r={3} fill="#ffc531" /></g>,
+  <g key="3"><path d="M22 44q3-14 0-24" stroke="#c98b4b" strokeWidth={5} fill="none" /><path d="M22 20Q8 8 3 22q10-4 19-2Q24 2 40 8q-6 6-18 12 14-4 23 8-12-2-23-8Z" fill="#4fae6a" /></g>,
+  <g key="4"><path d="M14 14h20q-7 14 0 26H14q7-12 0-26Z" fill="#e8752a" /><path d="M10 41h28" stroke="#1b2445" strokeWidth={4} strokeLinecap="round" /><path d="M20 9q-3-4 0-7M28 9q-3-4 0-7" stroke="#7cc3f7" strokeWidth={3} fill="none" strokeLinecap="round" /></g>,
+  <path key="5" d="M31 4a20 20 0 1 0 13 28A17 17 0 0 1 31 4Z" fill="#7a6cf0" />,
+  <g key="6"><circle cx={24} cy={27} r={16} fill="#d8402f" /><path d="M17 13 15 4l6 4 3-6 3 6 6-4-2 9Z" fill="#d8402f" /><circle cx={19} cy={27} r={2.6} fill="#ffdcd2" /><circle cx={27} cy={23} r={2.6} fill="#ffdcd2" /><circle cx={27} cy={32} r={2.6} fill="#ffdcd2" /></g>,
+  <g key="7"><path d="M4 26q16-18 32 0-16 18-32 0Z" fill="#3f7bf6" /><path d="m34 26 11-10v20Z" fill="#3f7bf6" /><circle cx={13} cy={24} r={2.6} fill="#fff" /></g>,
+  <g key="8"><circle cx={24} cy={24} r={9} fill="#ffc531" />{[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <path key={a} d="M24 10V3" stroke="#ffc531" strokeWidth={5} strokeLinecap="round" transform={`rotate(${a} 24 24)`} />)}</g>,
+  <g key="9"><path d="M24 24Q8 2 4 16t20 8Q40 2 44 16T24 24Q10 44 12 34t12-10q14 20 12 10T24 24" fill="#ff8ab0" /><path d="M24 13v24" stroke="#1b2445" strokeWidth={4} strokeLinecap="round" /></g>,
+];
+
+export function PairsBoard({ us, setup, moves, myTurn, play }: BoardProps) {
+  const v = playPairs(setup, moves);
+  const [pick, setPick] = useState<number | null>(null);
+  const [showing, setShowing] = useState<{ a: number; b: number } | null>(null);
+  const seen = useRef(v.last?.n ?? -1);
+  // The last two cards stay face up for a moment on both phones, so each sees what the other found.
+  useEffect(() => {
+    if (!v.last || v.last.n <= seen.current) return;
+    seen.current = v.last.n;
+    const { a, b } = v.last;
+    const on = setTimeout(() => setShowing({ a, b }), 0);
+    const off = setTimeout(() => setShowing(null), 1500);
+    return () => {
+      clearTimeout(on);
+      clearTimeout(off);
+    };
+  }, [v.last]);
+  const tap = (i: number) => {
+    if (!myTurn || showing || v.taken[i] !== null || i === pick) return;
+    vibrate("tick");
+    if (pick === null) return setPick(i);
+    play({ a: pick, b: i });
+    setPick(null);
+  };
+  return (
+    <div className="u-pad" style={{ marginBottom: "auto" }}>
+      <div className="u-cards">
+        {v.deck.map((art, i) => {
+          const own = v.taken[i];
+          const up = own !== null || pick === i || showing?.a === i || showing?.b === i;
+          return (
+            <button key={i} className="u-card" data-up={up} data-own={own !== null ? roleOf(us, setup, own) : undefined} aria-label={String(i + 1)} onClick={() => tap(i)}>
+              {up ? <svg viewBox="0 0 48 48" width="68%" className="u-pop" aria-hidden>{CARD_ART[art]}</svg> : <svg viewBox="0 0 48 48" width="46%" aria-hidden><path d="M24 40C11 30 7 25 7 18a9 9 0 0 1 17-4 9 9 0 0 1 17 4c0 7-4 12-17 22Z" fill="#fff" opacity={0.22} /></svg>}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+const COLORS = ["#1b2445", "#ff5d4d", "#ffc531", "#3fae62", "#3f7bf6", "#c98b4b"];
+function Strokes({ list }: { list: Stroke[] }) {
+  return (
+    <>
+      {list.map((s, i) => {
+        if (s.p.length === 2) return <circle key={i} cx={s.p[0]} cy={s.p[1]} r={s.w / 2} fill={COLORS[s.c]} />;
+        let d = `M${s.p[0]} ${s.p[1]}`;
+        for (let k = 2; k < s.p.length; k += 2) d += `L${s.p[k]} ${s.p[k + 1]}`;
+        return <path key={i} d={d} stroke={COLORS[s.c]} strokeWidth={s.w} fill="none" strokeLinecap="round" strokeLinejoin="round" />;
+      })}
+    </>
+  );
+}
+
+export function DrawBoard({ us, g, setup, moves, myTurn, play }: BoardProps) {
+  const { s, w, wt, lang, tryIt } = us;
+  const v = playDraw(setup, moves);
+  const mine = userOf(setup, v.drawer) === s.me;
+  const word = s.seals.find((x) => x.game_id === g.id && x.round === v.round && x.user_id === s.me)?.body;
+  const [ink, setInk] = useState<{ round: number; list: Stroke[] }>({ round: v.round, list: [] });
+  const [live, setLive] = useState<{ round: number; list: Stroke[] }>({ round: -1, list: [] });
+  const [color, setColor] = useState(0);
+  const [guess, setGuess] = useState("");
+  const box = useRef<SVGSVGElement>(null);
+  const now = useRef<Stroke | null>(null);
+  const list = ink.round === v.round ? ink.list : [];
+  useEffect(() => onLive("ink", (p) => setLive({ round: Number(p.round), list: (p.list as Stroke[]) ?? [] })), []);
+  const last = v.results[v.results.length - 1];
+  const lastWord = s.seals.find((x) => x.game_id === g.id && x.round === v.round - 1)?.body;
+
+  const put = (next: Stroke[], tell = true) => {
+    setInk({ round: v.round, list: next });
+    if (tell && s.here.place === "draw") sendLive("ink", { round: v.round, list: next });
+  };
+  const point = (e: React.PointerEvent): [number, number] => {
+    const r = box.current!.getBoundingClientRect();
+    const c = (n: number) => Math.max(0, Math.min(1000, Math.round(n)));
+    return [c(((e.clientX - r.left) / r.width) * 1000), c(((e.clientY - r.top) / r.height) * 1000)];
+  };
+  const size = JSON.stringify(list).length;
+  const said = v.guesses[v.guesses.length - 1];
+
+  if (mine && !word) {
+    return (
+      <div className="u-pad u-stack" style={{ marginBlock: "auto" }}>
+        {v.round > 0 && lastWord && <p style={{ textAlign: "center", fontWeight: 700 }}>{w("draw.was", { word: lastWord })}</p>}
+        <h2 className="u-h" style={{ textAlign: "center" }}>{w("draw.pick")}</h2>
+        {wordChoices(setup, v.round, lang).map((x) => <button key={x} className="u-btn u-paperchip" onClick={() => void tryIt(async () => { await rpc("seal", { p_game: g.id, p_round: v.round, p_body: x }); refresh(["seals"], 0); })}>{x}</button>)}
+      </div>
+    );
+  }
+  const strokes = mine ? (v.sent ? v.strokes : list) : v.sent ? v.strokes : live.round === v.round ? live.list : [];
+  return (
+    <div className="u-pad u-stack" style={{ gap: 12, marginBottom: "auto" }}>
+      <p style={{ textAlign: "center", fontWeight: 800, fontSize: "1.375rem", minHeight: "1.4em" }}>
+        {mine ? (v.sent ? wt("draw.guessing") : w("draw.your", { word: word ?? "" })) : v.sent ? w("draw.guess") : wt("draw.wait")}
+      </p>
+      <svg ref={box} viewBox="0 0 1000 1000" className="u-canvas" role="img" aria-label={w("game.draw")}
+        onPointerDown={(e) => {
+          if (!mine || v.sent) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          now.current = { c: color, w: 22, p: point(e) };
+          put([...list, now.current], false);
+        }}
+        onPointerMove={(e) => {
+          const n = now.current;
+          if (!n) return;
+          const [x, y] = point(e);
+          const k = n.p.length;
+          if (Math.hypot(x - n.p[k - 2], y - n.p[k - 1]) < 9) return;
+          now.current = { ...n, p: [...n.p, x, y] };
+          put([...list.slice(0, -1), now.current], false);
+        }}
+        onPointerUp={() => { if (now.current) { now.current = null; put(list); } }}
+        onPointerCancel={() => { now.current = null; }}
+      ><Strokes list={strokes} /></svg>
+      {mine && !v.sent && (
+        <>
+          <div className="u-ink">{COLORS.map((c, i) => <button key={c} aria-label={String(i + 1)} aria-pressed={color === i} style={{ background: c }} onClick={() => setColor(i)} />)}</div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button className="u-btn u-paperchip" style={{ flex: "none", width: 60, paddingInline: 0 }} aria-label={w("draw.undo")} disabled={!list.length} onClick={() => put(list.slice(0, -1))}><Icon name="undo" className="size-6" /></button>
+            <button className="u-btn" disabled={!list.length || size > 55_000} onClick={() => play({ round: v.round, strokes: list })}>{w("draw.send")}</button>
+          </div>
+        </>
+      )}
+      {!mine && v.sent && myTurn && (
+        <form className="u-stack" style={{ gap: 10 }} onSubmit={(e) => {
+          e.preventDefault();
+          const text = guess.trim();
+          if (!text) return;
+          setGuess("");
+          void tryIt(async () => { const ok = await rpc<boolean>("guess", { p_game: g.id, p_round: v.round, p_body: text }); vibrate(ok ? "done" : "warn"); refresh(["moves", "games", "seals"], 0); });
+        }}>
+          {said && <p key={v.guesses.length} className="u-pop" style={{ textAlign: "center", fontWeight: 700, color: "var(--u-coral)" }}>{w("draw.no", { word: said.text })}</p>}
+          <div style={{ display: "flex", gap: 8 }}>
+            <input className="u-field" style={{ background: "var(--u-paper)" }} maxLength={40} autoComplete="off" value={guess} placeholder={w("draw.guess")} aria-label={w("draw.guess")} onChange={(e) => setGuess(e.target.value)} />
+            <button className="u-round u-btn-sun" style={{ width: 56, height: 56, background: "var(--u-sun)", color: "#1b2445" }} aria-label={w("send")}><Icon name="send" className="size-6" /></button>
+          </div>
+          <button type="button" className="u-quiet" style={{ justifySelf: "center", fontWeight: 700, minHeight: 44, padding: "0 20px" }} onClick={() => void tryIt(async () => { await rpc("guess", { p_game: g.id, p_round: v.round, p_give_up: true }); refresh(["moves", "games", "seals"], 0); })}>{w("draw.up")}</button>
+        </form>
+      )}
+      {!mine && !v.sent && last && lastWord && <p style={{ textAlign: "center", fontWeight: 700 }}>{w("draw.was", { word: lastWord })}</p>}
+      <p className="u-quiet" style={{ textAlign: "center", fontWeight: 600 }}>{w("draw.of", { n: Math.min(v.round + 1, DRAW_ROUNDS), of: DRAW_ROUNDS })}</p>
+    </div>
+  );
+}
+
+export function MeldBoard({ us, g, setup, moves }: BoardProps) {
+  const { s, w, tryIt, myRole, theirRole } = us;
+  const v = playMeld(setup, moves);
+  const [text, setText] = useState("");
+  const word = (round: number, me: boolean) => s.seals.find((x) => x.game_id === g.id && x.round === round && (x.user_id === s.me) === me)?.body;
+  const inNow = word(v.round, true);
+  const rounds = [...Array(v.round + (v.done ? 1 : 0))].map((_, i) => i).reverse();
+  const pair = (r: number, big: boolean) => (
+    <div key={r} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, opacity: big ? 1 : 0.6 }} className={big ? "u-pop" : ""}>
+      <span className="u-bub u-bub-bride" style={{ textAlign: "center", fontSize: big ? "1.625rem" : "1.125rem", fontWeight: 800, order: theirRole === "bride" ? 0 : 1 }} dir="auto">{word(r, myRole === "bride")}</span>
+      <span className="u-bub u-bub-groom" style={{ textAlign: "center", fontSize: big ? "1.625rem" : "1.125rem", fontWeight: 800 }} dir="auto">{word(r, myRole === "groom")}</span>
+    </div>
+  );
+  return (
+    <div className="u-pad u-stack" style={{ marginBottom: "auto", paddingTop: 16 }}>
+      <h2 className="u-h" style={{ textAlign: "center", textWrap: "balance" }}>{v.done ? w("meld.won", { n: v.round + 1 }) : v.round ? w("meld.next") : w("meld.rule")}</h2>
+      {rounds.length > 0 && pair(rounds[0], true)}
+      {!v.done && (inNow ? (
+        <p style={{ textAlign: "center", fontWeight: 700, padding: "18px 0" }}><span className={`u-bub u-bub-${myRole}`} style={{ display: "inline-block" }}>{inNow}</span><br /><span className="u-quiet">{w("meld.in")}</span></p>
+      ) : (
+        <form className="u-stack" style={{ gap: 10 }} onSubmit={(e) => { e.preventDefault(); const t = text.trim(); if (t) void tryIt(async () => { await rpc("seal", { p_game: g.id, p_round: v.round, p_body: t }); setText(""); vibrate("tap"); refresh(["seals", "moves", "games", "posts"], 0); }); }}>
+          <input className="u-field" style={{ background: "var(--u-paper)", textAlign: "center", fontSize: "1.5rem", fontWeight: 800, minHeight: 68, borderRadius: 34 }} maxLength={40} autoComplete="off" value={text} placeholder={w("meld.write")} aria-label={w("meld.write")} onChange={(e) => setText(e.target.value)} />
+          <button className="u-btn" disabled={!text.trim()}>{w("send")}</button>
+        </form>
+      ))}
+      {rounds.slice(1).map((r) => pair(r, false))}
+    </div>
+  );
+}
+
+export function TugBoard({ us, setup, moves, play }: BoardProps) {
+  const { s, w, wt, myRole, theirRole, dir } = us;
+  const v = playTug(setup, moves);
+  const me: Side = setup.first === s.me ? 0 : 1;
+  const [phase, setPhase] = useState<"idle" | 3 | 2 | 1 | "run">("idle");
+  const [taps, setTaps] = useState(0);
+  const [theirs, setTheirs] = useState(0);
+  const count = useRef(0);
+  const [left, setLeft] = useState(TUG_SECONDS);
+  const here = s.here.place === "tug";
+  const mineIn = v.taps[me] !== null;
+  const running = useRef(false);
+  const round = v.round;
+
+  const start = useMemo(() => () => {
+    if (running.current) return;
+    running.current = true;
+    count.current = 0;
+    setTaps(0);
+    setTheirs(0);
+    setPhase(3);
+    vibrate("tick");
+    setTimeout(() => { setPhase(2); vibrate("tick"); }, 700);
+    setTimeout(() => { setPhase(1); vibrate("tick"); }, 1400);
+    setTimeout(() => { setPhase("run"); vibrate("done"); }, 2100);
+  }, []);
+  useEffect(() => onLive("tug-go", (p) => { if (p.round === round && !mineIn) start(); }), [round, mineIn, start]);
+  useEffect(() => onLive("tug-n", (p) => p.round === round && setTheirs(Number(p.n) || 0)), [round]);
+  useEffect(() => {
+    if (phase !== "run") return;
+    const t0 = performance.now();
+    const id = setInterval(() => {
+      const gone = (performance.now() - t0) / 1000;
+      setLeft(Math.max(0, Math.ceil(TUG_SECONDS - gone)));
+      sendLive("tug-n", { round, n: count.current });
+      if (gone < TUG_SECONDS) return;
+      clearInterval(id);
+      running.current = false;
+      setPhase("idle");
+      setLeft(TUG_SECONDS);
+      vibrate("confirm");
+      play({ round, t: Math.min(count.current, TUG_MAX) });
+    }, 125);
+    return () => clearInterval(id);
+    // The round being played is fixed once the clock starts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
+  const done = v.rounds[v.rounds.length - 1];
+  const shown = phase === "run" ? rope(taps, here ? theirs : 0) * (here ? 1 : 0.8) : done && !mineIn ? rope(done.taps[me], done.taps[me === 0 ? 1 : 0]) : 0;
+  const flip = dir === "rtl" ? -1 : 1;
+  const shift = shown * 52 * flip;
+  const face = (mine: boolean): Face => (phase === "run" ? "grit" : v.over ? ((v.winner === me) === mine ? "laugh" : "cry") : done?.winner == null ? "calm" : (done.winner === me) === mine ? "laugh" : "sad");
+  const X = (x: number) => (dir === "rtl" ? 390 - x : x);
+  return (
+    <>
+      <svg viewBox="0 0 390 230" style={{ display: "block", width: "100%" }} aria-hidden>
+        <path d="M0 176Q120 150 230 170T390 160V230H0Z" fill="var(--u-grass)" />
+        <path d="M195 150V206" stroke="#fff" strokeWidth={7} strokeDasharray="10 8" />
+        <g style={{ transform: `translateX(${shift}px)`, transition: "transform 0.2s" }}>
+          <path d={`M${X(118)} 144H${X(272)}`} stroke="#fff" strokeWidth={9} /><path d={`M${X(118)} 144H${X(272)}`} stroke="#c98b4b" strokeWidth={6} strokeDasharray="10 5" />
+          <path d="M195 138l-12 34 13-7 9 12 3-36Z" fill="#ff5d4d" />
+          <g transform={`translate(${X(82)} 202) scale(${flip} 1) rotate(-12)`}><g className={phase === "run" ? "u-strain" : ""}><BeanShape role={theirRole} face={face(false)} pull /></g></g>
+          <g transform={`translate(${X(308)} 202) scale(${-flip} 1) rotate(-12)`}><g className={phase === "run" ? "u-strain" : ""}><BeanShape role={myRole} face={face(true)} pull /></g></g>
+        </g>
+      </svg>
+      {phase === "run" ? (
+        <button className="u-tap" style={{ background: FILL[myRole], color: myRole === "bride" ? "#1b2445" : "#fff" }} onPointerDown={() => { count.current++; setTaps(count.current); if (count.current % 4 === 0) vibrate(6); }}>
+          <span style={{ display: "grid", justifyItems: "center" }}><span className="u-num">{taps}</span><span style={{ fontSize: "1.5rem" }}>{w("tug.tap")} {left}</span></span>
+        </button>
+      ) : phase !== "idle" ? (
+        <div style={{ flex: 1, display: "grid", placeItems: "center" }}><b key={phase} className="u-big u-pop" style={{ fontSize: "9rem" }}>{phase}</b></div>
+      ) : !v.over ? (
+        <div className="u-pad u-stack" style={{ marginBlock: "auto", textAlign: "center", paddingBottom: 24 }}>
+          <h2 className="u-h">{w("tug.round", { n: round + 1 })}</h2>
+          {done && !mineIn && <p className="u-num" style={{ fontWeight: 700 }}>{done.taps[me === 0 ? 1 : 0]} : {done.taps[me]}</p>}
+          {mineIn ? <p style={{ fontWeight: 700 }}>{w("tug.in", { n: v.taps[me] ?? 0 })}</p> : (
+            <>
+              <p className="u-quiet">{here ? w("tug.both") : w("tug.rule")}</p>
+              <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} style={{ minHeight: 84, borderRadius: 42, fontSize: "1.75rem" }} onClick={() => { sendLive("tug-go", { round }); start(); }}>{w("tug.go")}</button>
+            </>
+          )}
+        </div>
+      ) : null}
+      {phase === "idle" && !v.over && mineIn && here && <p className="u-pad" style={{ textAlign: "center" }}>{wt("play.theirs")}</p>}
+    </>
+  );
+}
+export { Bean };

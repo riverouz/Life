@@ -1,0 +1,14 @@
+import type { GameKind } from "@/lib/duo/types";
+const Y = "#ffc531", B = "#3f7bf6", N = "#1b2445", R = "#ff5d4d";
+/** One small drawing per game, all on a 48 grid. */
+export function GameArt({ kind, size = 56 }: { kind: GameKind; size?: number }) {
+  const art = {
+    four: <>{[[8, 40, B], [24, 40, Y], [40, 40, B], [8, 24, Y], [24, 24, B], [24, 8, Y]].map(([x, y, c]) => <circle key={`${x}${y}`} cx={x} cy={y} r={7} fill={c as string} />)}</>,
+    dots: <><path d="M8 8h16v16H8Z" fill={Y} /><path d="M24 24h16v16H24Z" fill={B} /><path d="M8 8h16v16H8ZM24 24h16v16H24ZM24 8h16" stroke={N} strokeWidth={4} fill="none" strokeLinecap="round" />{[8, 24, 40].flatMap((x) => [8, 24, 40].map((y) => <circle key={`${x}-${y}`} cx={x} cy={y} r={4} fill={N} />))}</>,
+    pairs: <><rect x={3} y={9} width={24} height={32} rx={7} fill={Y} transform="rotate(-9 15 25)" /><rect x={21} y={8} width={24} height={32} rx={7} fill={B} transform="rotate(7 33 24)" /><path d="M33 31c-5-4-7-6-7-9a3.600 3.600 0 0 1 7-1.200 3.600 3.600 0 0 1 7 1.200c0 3-2 5-7 9Z" fill="#fff" transform="rotate(7 33 24)" /></>,
+    draw: <><path d="M5 38q6-20 14-8t12-6 10-8" stroke={R} strokeWidth={5} fill="none" strokeLinecap="round" /><path d="m27 25 13-19 5 4-13 19-7 3Z" fill={Y} stroke={N} strokeWidth={3} strokeLinejoin="round" /></>,
+    meld: <><path d="M3 10h24v15H15l-6 6v-6H3Z" fill={Y} stroke={Y} strokeWidth={4} strokeLinejoin="round" /><path d="M45 18H23v15h11l5 6v-6h6Z" fill={B} stroke={B} strokeWidth={4} strokeLinejoin="round" /></>,
+    tug: <><path d="M2 26h44" stroke="#c98b4b" strokeWidth={5} strokeDasharray="7 3" /><path d="m22 23-6 18 7-4 5 6 2-20Z" fill={R} /><circle cx={7} cy={24} r={7} fill={Y} /><circle cx={41} cy={24} r={7} fill={B} /></>,
+  }[kind];
+  return <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden>{art}</svg>;
+}
