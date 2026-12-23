@@ -26,6 +26,7 @@ import { GameTile, PlateLead, PlateTile, QuestionLead, QuestionTile, SleepLead }
 import { Count, Photo } from "./parts";
 import { sendPoke } from "./pea/moments";
 import { useHour, useUs, type Us } from "./useUs";
+import { Furniture, Guests, Lights, useBuilt } from "./Wedding";
 
 export function Home() {
   const us = useUs();
@@ -134,6 +135,7 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
   const myFace: Face = pull === null ? "happy" : pull > 0.08 ? "laugh" : pull < -0.08 ? "grit" : "calm";
   const lastAt = s.posts.at(-1)?.created_at, today0 = new Date().toISOString().slice(0, 10);
   const garden = useGarden(us);
+  const seen = useBuilt(left);
   const quiet = hour !== null && !!lastAt && lastAt.slice(0, 10) !== today0;
 
   // A tap on a flower opens its day. One of the two in front of it gets the tap first.
@@ -152,6 +154,10 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
           <circle cx={X(ORB[part][0])} cy={ORB[part][1]} r={ORB[part][2]} fill="var(--u-orb)" />
           <path d="M0 330Q100 262 210 306T390 284V452H0Z" fill="var(--u-grass-2)" />
           <ArchArt />
+          <Furniture left={left} seen={seen} />
+        </svg>
+        <Guests left={left} seen={seen} top={TOP} tall={TALL} />
+        <svg viewBox={VIEW} aria-hidden className="h-front">
           <Blooms part="arch" wedding={wedding} {...garden} />
           <path d="M0 380Q120 340 220 362T390 352V452H0Z" fill="var(--u-grass)" />
           <Blooms part="grass" wedding={wedding} {...garden} />
@@ -159,6 +165,7 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
         {/* What moves in the sky is its own layer, so the phone slides it and never redraws the hills. */}
         {[0, 1].map((k) => <svg key={k} viewBox={VIEW} aria-hidden className="u-sky-layer u-stars">{[[26, 128], [104, 206], [46, 218], [362, 150], [300, 236], [196, 196]].filter((_, i) => i % 2 === k).map(([x, y]) => <circle key={x} cx={x} cy={y} r={2.5} fill="var(--u-orb)" />)}</svg>)}
         {!fresh && <svg viewBox={VIEW} aria-hidden className="u-sky-layer u-cloud"><path d={`M${X(62) - 40} 240h62a12 12 0 0 0 0-24 19 19 0 0 0-37-5 15 15 0 0 0-25 29Z`} fill="var(--u-cloud)" /></svg>}
+        <svg viewBox={VIEW} aria-hidden className="h-front"><Lights left={left} seen={seen} /></svg>
         <Duo
           className="u-pair" style={{ top: `${(100 * (FIELD[1] - TOP)) / TALL}%`, height: `${(100 * FIELD[3]) / TALL}%` }} box={FIELD} at={SPOTS}
           left={rtl ? myRole : theirRole} right={rtl ? theirRole : myRole} faces={rtl ? [myFace, theirFace] : [theirFace, myFace]}

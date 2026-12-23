@@ -1,0 +1,18 @@
+/*
+ * The big moments: the wedding on the hill (h-), a card that grows into its page (o-),
+ * the plates (t-), the envelopes and the deck of answers (e-) and the end of a game (f-).
+ * Same flat colours and type as us.css. Whatever the two characters play with is `u-live`:
+ * it answers to their switch in Settings and not to the phone's own "remove animations".
+ */
+
+/* ---------- the wedding on the hill */
+:root { --h-chair: #ffffff; --h-leg: #cdb79c; --h-wire: #7d8aa8; --h-cloth: #ffffff; }
+html[data-theme="dark"], html[data-theme="light"] .u-scene[data-part="night"] { --h-chair: #dfe6fb; --h-leg: #8f86a8; --h-wire: #8e9bd0; --h-cloth: #dfe6fb; }
+.n-field > svg.h-front { position: absolute; inset: 0; }
+.h-guests { position: absolute; inset-inline: 0; width: 100%; }
+.h-halo { opacity: 0; }
+html[data-theme="dark"] .h-halo, .u-scene[data-part="night"] .h-halo { opacity: 0.3; }
+html[data-theme="dark"] .h-bulb, .u-scene[data-part="night"] .h-bulb { fill: #ffe27a; }
+.u-scene[data-part="evening"] .h-halo { opacity: 0.28; }
+.h-new { transform-box: fill-box; transform-origin: 50% 100%; animation: h-new 0.5s var(--u-spring) backwards; }
+@keyframes h-new { from { transform: scale(0); } }
