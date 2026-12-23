@@ -63,7 +63,7 @@ export function DuelOver({ us, close }: { us: Us; close: () => void }) {
   const asked = duel?.asked_by === s.me;
   return (
     <Over title={w("duel")} tone="d-over" onClose={close}>
-      {duel && on ? <Running us={us} d={duel} /> : (
+      {duel && on ? <Running us={us} d={duel} past={past} /> : (
         <>
           <Ring us={us} faces={!duel ? ["grumpy", "strong"] : asked ? ["look", "strong"] : ["strong", "look"]} />
           <div className="d-sheet">
@@ -134,7 +134,7 @@ function Past({ us, list }: { us: Us; list: Duel[] }) {
   );
 }
 
-function Running({ us, d }: { us: Us; d: Duel }) {
+function Running({ us, d, past }: { us: Us; d: Duel; past: Duel[] }) {
   const { s, w, today, theirRole, myRole } = us;
   const sc = duelScore(d, s.duelDays, s.me, today);
   const days = s.duelDays.filter((x) => x.duel_id === d.id);
@@ -159,6 +159,7 @@ function Running({ us, d }: { us: Us; d: Duel }) {
         </div>
         <p className="u-quiet" style={{ textAlign: "center", fontWeight: 700 }}>{sc.ended ? "" : sc.left === 1 ? w("duel.last") : w("duel.left", { n: sc.left })}</p>
         <Bet us={us} d={d} />
+        <Past us={us} list={past} />
       </div>
     </>
   );
