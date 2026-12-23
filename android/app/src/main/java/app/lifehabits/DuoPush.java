@@ -129,6 +129,10 @@ public class DuoPush extends Plugin {
         String role = call.getString("role", "bride");
         UsStore.prefs(context).edit().putBoolean("paired", paired).putBoolean("night", Boolean.TRUE.equals(call.getBoolean("night", false)))
             .putString("role", "groom".equals(role) ? "groom" : "bride").apply();
+        SharedPreferences.Editor days = context.getSharedPreferences(CountdownWidget.PREFS, Context.MODE_PRIVATE).edit().putString("lang", "ar".equals(call.getString("lang")) ? "ar" : "en");
+        String wedding = call.getString("wedding");
+        if (wedding != null && wedding.matches("\\d{4}-\\d{2}-\\d{2}")) days.putString("wedding", wedding);
+        days.apply();
         String kind = call.getString("kind");
         if (!paired || kind == null) {
             UsStore.clear(context, paired);

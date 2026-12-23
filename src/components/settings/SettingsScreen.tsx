@@ -181,6 +181,7 @@ export function SettingsScreen() {
         )}
       </div>
 
+      <a href="/licences.txt" className="mt-6 block py-3 text-center text-sm text-ink-3 underline">{lang === "ar" ? "تراخيص المكتبات المستخدمة" : "Licences of the libraries used"}</a>
     </div>
   );
 }

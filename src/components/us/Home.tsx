@@ -5,6 +5,9 @@ import { show } from "@/lib/duo/overlay";
 import { questionFor, questionText } from "@/lib/duo/questions";
 import { amount, duelScore, goalSum, revealState, slotAt } from "@/lib/duo/rules";
 import type { Post } from "@/lib/duo/types";
+import { usePush } from "@/lib/duo/usePush";
+import { Icon } from "../Icon";
+import { AppUpdateCard } from "../today/AppUpdateCard";
 import { Bean, BeanShape, Cloche, isFace, type Face } from "./Bean";
 import { Both } from "./Both";
 import { GameArt } from "./games/art";
@@ -17,6 +20,7 @@ export function Home() {
   const us = useUs();
   const { s, w, wt, today, theirRole, myRole, lang } = us;
   const hour = useHour();
+  const push = usePush();
   const duel = s.duels.find((d) => !d.closed_at);
   const on = duel?.accepted_at ? duel : undefined;
   const score = on && duelScore(on, s.duelDays, s.me, today);
@@ -34,6 +38,7 @@ export function Home() {
     <div className="u">
       <Scene us={us} pull={score?.pull ?? null} hour={hour} />
       <div className="u-sheet">
+        <AppUpdateCard />
         {on && score ? (
           <button className="u-tugrow" onClick={() => show({ k: "duel" })}>
             <b className="u-big u-num">{amount(on.metric, score.theirs)}</b>
@@ -44,6 +49,9 @@ export function Home() {
           <button className="u-btn u-btn-sun" style={{ marginBottom: 16 }} onClick={() => show({ k: "duel" })}>{wt("duel.asks")}</button>
         ) : null}
 
+        {push.can && !push.on && (
+          <button className="u-btn u-btn-soft" style={{ marginBottom: 16 }} onClick={() => void push.ask()}><Icon name="bell" className="size-6" />{w("me.push")}</button>
+        )}
         <div className="u-tiles">
           <button className="u-tile u-tile-tall u-sun" onClick={() => show({ k: "plate", day: today, slot })}>
             <h2 className="u-h2">{w(`slot.${slot}`)}</h2>

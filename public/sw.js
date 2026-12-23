@@ -3,7 +3,7 @@
 // Hashed build assets and icons: cache first (they never change in place).
 // Supabase and other cross-origin requests are never touched.
 
-const VERSION = "v47";
+const VERSION = "v48";
 const CACHE = `life-${VERSION}`;
 const PAGES = ["/", "/chat", "/play", "/me", "/day", "/journey", "/plan", "/settings", "/care", "/history", "/workout", "/weight"];
 const NETWORK_TIMEOUT_MS = 3500;
@@ -83,14 +83,22 @@ async function cacheFirst(request) {
 
 self.addEventListener("push", (event) => {
   let payload = { title: "Life", body: "Due now.", tag: "life" };
+  let extra = {};
   try {
     const data = event.data?.json();
     if (data && typeof data.title === "string") payload = { title: data.title, body: data.body || payload.body, tag: data.tag || payload.tag };
+    // From the partner: with their photo, and a place to land.
+    if (data && isPlace(data.url)) extra = { icon: "/icons/icon-192.png", badge: "/icons/favicon-32.png", renotify: true, data: { go: data.url }, ...(typeof data.photo === "string" && data.photo.startsWith("https://") ? { image: data.photo } : {}) };
   } catch {
     // A ping with no extra text still shows.
   }
-  event.waitUntil(self.registration.showNotification(payload.title, { body: payload.body, tag: payload.tag }));
+  event.waitUntil(self.registration.showNotification(payload.title, { body: payload.body, tag: payload.tag, ...extra }));
 });
+
+/** Only the app's own short addresses are ever opened from a notification. */
+function isPlace(url) {
+  return typeof url === "string" && /^\/\?go=[a-z]{2,10}(&[a-z]=[A-Za-z0-9-]{1,40})?$/.test(url);
+}
 
 // Buttons on a reminder log without opening Life: the log waits in a small queue that the
 // app applies the next time it's open (or right away, if it is).
@@ -139,7 +147,7 @@ self.addEventListener("notificationclick", (event) => {
     event.waitUntil(queueQuick({ kind: "habit", day, habitId: data.habitId }).then(tellClients));
     return;
   }
-  const target = OPENABLE.includes(data.open) ? `/day?open=${data.open}` : "/";
+  const target = OPENABLE.includes(data.open) ? `/day?open=${data.open}` : isPlace(data.go) ? data.go : "/";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
       const open = clients.find((client) => "focus" in client);

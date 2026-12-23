@@ -322,6 +322,19 @@ export async function upload(blob: Blob, id: string = crypto.randomUUID()): Prom
   return path;
 }
 
+/** The picture itself, small enough to hand to the widget. */
+export async function photoData(path: string): Promise<string | null> {
+  const url = await photoUrl(path);
+  if (!url) return null;
+  const blob = await (await fetch(url)).blob();
+  return new Promise((done) => {
+    const r = new FileReader();
+    r.onload = () => done(String(r.result).split(",")[1] ?? null);
+    r.onerror = () => done(null);
+    r.readAsDataURL(blob);
+  });
+}
+
 /** An address this page can show. The file is fetched once and then lives on the phone. */
 export function photoUrl(path: string): Promise<string | null> {
   if (path.startsWith("local:")) return Promise.resolve(localPhotos.get(path.slice(6)) ?? null);

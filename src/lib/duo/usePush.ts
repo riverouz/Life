@@ -6,7 +6,15 @@ import { rpc } from "./client";
 import { peekDuo, subscribeDuo } from "./store";
 
 type Keys = { endpoint: string; p256dh: string; auth: string };
-type PushPlugin = { register(o: { vapid: string }): Promise<Partial<Keys> & { state: "on" | "waiting" | "off" }>; ask(): Promise<{ granted: boolean }> };
+/** What the home screen widget shows: the partner's latest post and the days left. */
+export type WidgetView = { paired: boolean; role: string; lang: string; night: boolean; wedding?: string; kind?: string; text?: string; face?: string; at?: string; photo?: string };
+type PushPlugin = {
+  register(o: { vapid: string }): Promise<Partial<Keys> & { state: "on" | "waiting" | "off"; granted: boolean }>;
+  ask(): Promise<{ granted: boolean }>;
+  widget(v: WidgetView): Promise<void>;
+  takeOpen(): Promise<{ go?: string }>;
+  addListener(ev: "open", fn: () => void): Promise<{ remove(): void }>;
+};
 /** The Android app brings its own push receiver from build 15 on; a browser uses the web's. */
 export async function nativePush(): Promise<PushPlugin | null> {
   if (!isNativeApp()) return null;
@@ -57,7 +65,9 @@ export function usePush(): { can: boolean; on: boolean; ask: () => Promise<void>
       if (peekDuo().phase !== "paired") return;
       const native = await nativePush();
       const can = !!native || (!isNativeApp() && "Notification" in window && "PushManager" in window && Notification.permission !== "denied");
-      const on = can && (await savePush().catch(() => false));
+      // The address is kept even before notifications are allowed: the widget refreshes on it too.
+      const saved = can && (await savePush().catch(() => false));
+      const on = saved && (!native || (await native.register({ vapid: VAPID_PUBLIC_KEY })).granted);
       if (live) setSt({ can, on });
     };
     void look();

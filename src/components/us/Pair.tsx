@@ -4,6 +4,7 @@ import { updatePrefs } from "@/lib/entries";
 import { begin, join, newCode, peekDuo, refresh } from "@/lib/duo/store";
 import type { Role } from "@/lib/duo/types";
 import { toast } from "@/lib/toast";
+import { AppUpdateCard } from "../today/AppUpdateCard";
 import { Bean } from "./Bean";
 import { useUs } from "./useUs";
 
@@ -37,6 +38,7 @@ export function Pair() {
     <div className="u" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", padding: "calc(env(safe-area-inset-top) + 2.5rem) 1.25rem 7.5rem" }}>
       {step === "who" && (
         <>
+          <AppUpdateCard />
           <h1 className="u-big" style={{ fontSize: "clamp(2.5rem, 12vw, 3.25rem)", marginBottom: 28 }}>{w("pair.who")}</h1>
           <div style={{ display: "grid", gap: 14, flex: 1, gridTemplateRows: "1fr 1fr" }}>
             {(["bride", "groom"] as const).map((x) => (
