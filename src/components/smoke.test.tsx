@@ -4,14 +4,12 @@ import { FeastCard, IraqiDishes, PortionGuide } from "./care/Food";
 import { TipStrip } from "./care/Tip";
 import { NervesCard } from "./care/Wedding";
 import { GroundingCard } from "./care/Worry";
-import { ITEMS as WHATS_NEW_ITEMS } from "./today/WhatsNew";
-import { hasCopy } from "@/lib/i18n";
+import { Bean, FACES } from "./us/Bean";
 import { BodyScanCard } from "./care/BodyScan";
 import { ReframeCard } from "./care/Reframe";
 import { PostureCard } from "./care/Posture";
 import { FlightPath } from "./history/FlightPath";
 import { PhaseCard } from "./workout/PhaseCard";
-import { Welcome } from "./today/Welcome";
 import { DEFAULT_SETTINGS } from "@/lib/actions";
 import { DEFAULT_PREFS } from "@/lib/prefs";
 import type { DayClock } from "@/lib/timeline";
@@ -37,7 +35,7 @@ describe("cards render", () => {
   it("tip strip for every tab", () => {
     for (const tab of ["fuel", "mind", "sleep", "groom"] as const) {
       const html = renderToStaticMarkup(<TipStrip tab={tab} today="2026-12-11" />);
-      expect(html).toContain("Bisbis&#x27;s tip");
+      expect(html).toContain("Tip");
     }
   });
   it("flight path from start to the wedding", () => {
@@ -61,23 +59,17 @@ describe("cards render", () => {
       expect(html).not.toMatch(/(feast|nerves|portion|dish|ground|scan|reframe|posture)\.[a-z]/);
     }
   });
-  it("welcome opens on the hello step", () => {
-    const html = renderToStaticMarkup(
-      <Welcome settings={{ ...DEFAULT_SETTINGS, journeyStart: "2026-12-01", updatedAt: "", dirty: 0 }} prefs={DEFAULT_PREFS} today="2026-12-11" />,
-    );
-    expect(html).toContain("Hi, I&#x27;m Bisbis.");
-    expect(html).toContain("27 March 2027");
-    expect(html).not.toMatch(/wel\.[a-z]/);
+  it("both characters can make every face", () => {
+    for (const role of ["groom", "bride"] as const) {
+      const drawn = FACES.map((face) => renderToStaticMarkup(<Bean role={role} face={face} title={face} />));
+      expect(new Set(drawn).size).toBe(FACES.length);
+      for (const html of drawn) expect(html).not.toContain("NaN");
+    }
   });
   it("every Plan tab has a name in both languages and at least one card", () => {
     for (const tab of PLAN_TABS) {
       for (const lang of ["en", "ar"] as const) expect(tr(lang, `pTab.${tab}` as Key)).toBeTruthy();
       expect(CARDS[tab].length).toBeGreaterThan(0);
-    }
-  });
-  it("every what's new item has words in both languages", () => {
-    for (const item of WHATS_NEW_ITEMS) {
-      expect(hasCopy(`new.${item.key}`) && hasCopy(`new.${item.key}.sub`), item.key).toBe(true);
     }
   });
   it("the top card shows the countdown, today's ring and the next thing, with no falcon", () => {

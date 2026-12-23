@@ -94,7 +94,7 @@ export function MilestoneOverlay({ left, prefs, ready, wedding }: { left: number
           <button
             onClick={async () => {
               const date = formatDay(wedding, { day: "numeric", month: "long", year: "numeric" });
-              const r = await shareCountdown(shareCardText(left, date, lang, prefs.falconName));
+              const r = await shareCountdown(shareCardText(left, date, lang));
               if (r === "saved") toast("🖼️", t("share.saved"));
               else if (r === "failed") toast("⚠️", t("share.failed"));
             }}

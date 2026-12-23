@@ -1,0 +1,65 @@
+import { addDays, daysBetween } from "../dates";
+import type { Duel, DuelDay, Goal, GoalAdd, MealSlot, Metric, Part, Reveal } from "./types";
+
+/** Which plate the camera offers at this hour. */
+export function slotAt(hour: number): MealSlot {
+  if (hour >= 4 && hour < 11) return "breakfast";
+  if (hour >= 11 && hour < 17) return "lunch";
+  if (hour >= 17 || hour < 2) return "dinner";
+  return "snack";
+}
+
+export type RevealState = "empty" | "theirs" | "mine" | "open";
+/** Who is in: nobody, only them, only me, or both. */
+export function revealState(r: Reveal | undefined, me: string | null): RevealState {
+  if (!r || !r.done.length) return "empty";
+  if (r.opened_at) return "open";
+  return me && r.done.includes(me) ? "mine" : "theirs";
+}
+export const partOf = (parts: Part[], r: Reveal | undefined, user: string | null | undefined): Part | undefined =>
+  r && user ? parts.find((p) => p.reveal_id === r.id && p.user_id === user) : undefined;
+
+export type Score = { mine: number; theirs: number; pull: number; left: number; ended: boolean; closable: boolean };
+/** Totals and where the rope sits: 1 is all mine, -1 all theirs. A tenth of the total ahead moves it a third of the way. */
+export function duelScore(d: Duel, days: DuelDay[], me: string | null, today: string): Score {
+  let mine = 0;
+  let theirs = 0;
+  for (const x of days) {
+    if (x.duel_id !== d.id) continue;
+    if (x.user_id === me) mine += x.value;
+    else theirs += x.value;
+  }
+  const all = mine + theirs;
+  const lead = all ? (mine - theirs) / all : 0;
+  const gone = daysBetween(d.starts, today);
+  return { mine, theirs, pull: Math.max(-1, Math.min(1, lead * 3.3)), left: Math.max(0, 7 - gone), ended: gone >= 7, closable: gone >= 8 };
+}
+
+/** Steps with a comma, sleep as hours and minutes, water as glasses. */
+export function amount(metric: Metric, n: number): string {
+  if (metric === "sleep") return `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, "0")}`;
+  return Math.round(n).toLocaleString("en-US");
+}
+
+export function goalSum(g: Goal, adds: GoalAdd[], me: string | null): { mine: number; theirs: number; share: number } {
+  let mine = 0;
+  let theirs = 0;
+  for (const a of adds) {
+    if (a.goal_id !== g.id) continue;
+    if (a.user_id === me) mine += a.amount;
+    else theirs += a.amount;
+  }
+  return { mine, theirs, share: Math.max(0, Math.min(1, (mine + theirs) / g.target)) };
+}
+
+/** Days in a row, up to today or yesterday, on which both plates opened at least once. */
+export function streak(reveals: Reveal[], today: string): number {
+  const days = new Set(reveals.filter((r) => r.kind === "meal" && r.opened_at).map((r) => r.day));
+  let d = days.has(today) ? today : addDays(today, -1);
+  let n = 0;
+  while (days.has(d)) {
+    n++;
+    d = addDays(d, -1);
+  }
+  return n;
+}

@@ -1,0 +1,54 @@
+export type Role = "groom" | "bride";
+export type Lang = "en" | "ar";
+export const SHARE_KEYS = ["steps", "sleep", "water", "workout", "mood", "habits", "weight"] as const;
+export type ShareKey = (typeof SHARE_KEYS)[number];
+export type DayData = Partial<Record<ShareKey, number | boolean>>;
+
+export type Couple = { id: string; wedding_on: string | null };
+export type Member = { user_id: string; seat: 0 | 1; name: string; role: Role; lang: Lang; share: Partial<Record<ShareKey, true>>; seen_at: string };
+export type PostKind = "text" | "photo" | "sticker" | "todo" | "workout" | "reveal" | "duel" | "goal" | "game";
+export type Post = {
+  id: string;
+  author: string | null;
+  kind: PostKind;
+  body: string | null;
+  photo: string | null;
+  meta: Record<string, unknown>;
+  reply_to: string | null;
+  created_at: string;
+  gone_at: string | null;
+  /** Only on this phone: not on the server yet. */
+  waiting?: boolean;
+};
+export type React_ = { post_id: string; user_id: string; face: string };
+export type MealSlot = "breakfast" | "lunch" | "dinner" | "snack";
+export type Reveal = { id: string; kind: "meal" | "question"; day: string; slot: string; done: string[]; opened_at: string | null; created_at: string };
+export type Part = { reveal_id: string; user_id: string; photo: string | null; body: string | null; at: string };
+export type Metric = "steps" | "sleep" | "water";
+export type Duel = { id: string; starts: string; metric: Metric; stake: string; asked_by: string | null; accepted_at: string | null; closed_at: string | null; winner: string | null };
+export type DuelDay = { duel_id: string; user_id: string; day: string; value: number };
+export type Goal = { id: string; title: string; unit: string | null; target: number; created_by: string | null; created_at: string; done_at: string | null; gone_at: string | null };
+export type GoalAdd = { id: string; goal_id: string; user_id: string; amount: number; at: string };
+export type DayRow = { user_id: string; day: string; data: DayData; updated_at: string };
+export type GameKind = "four" | "dots" | "pairs" | "draw" | "meld" | "tug";
+export type Game = { id: string; kind: GameKind; seed: number; first: string; moves: number; over_at: string | null; winner: string | null; created_at: string; moved_at: string };
+export type Move = { game_id: string; n: number; user_id: string | null; move: Record<string, unknown>; at: string };
+export type Seal = { game_id: string; round: number; user_id: string; body: string; opened_at: string | null };
+
+export type Tables = {
+  couple: Couple | null;
+  members: Member[];
+  posts: Post[];
+  reacts: React_[];
+  reveals: Reveal[];
+  parts: Part[];
+  duels: Duel[];
+  duelDays: DuelDay[];
+  goals: Goal[];
+  adds: GoalAdd[];
+  days: DayRow[];
+  games: Game[];
+  moves: Move[];
+  seals: Seal[];
+};
+export const EMPTY: Tables = { couple: null, members: [], posts: [], reacts: [], reveals: [], parts: [], duels: [], duelDays: [], goals: [], adds: [], days: [], games: [], moves: [], seals: [] };

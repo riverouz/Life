@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Same as the site's background, so launch and the system bar edges don't flash white. -->
-    <color name="life_bg">#07060F</color>
-    <!-- Quick-log widget: white card, soft grey buttons, like the app. -->
+    <color name="life_bg">#D8ECFB</color>
+    <!-- Quick-log widget: the app's own paper and tiles. -->
     <color name="quick_bg">#FFFFFF</color>
-    <color name="quick_btn">#F0F2F8</color>
-    <color name="quick_ink">#1C2340</color>
-    <color name="quick_ink2">#6B7290</color>
-    <color name="quick_accent">#4F5BD5</color>
+    <color name="quick_btn">#EEF2F8</color>
+    <color name="quick_ink">#1B2445</color>
+    <color name="quick_ink2">#56617F</color>
+    <color name="quick_accent">#2F69E6</color>
 </resources>

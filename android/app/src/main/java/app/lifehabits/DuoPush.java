@@ -1,0 +1,156 @@
+package app.lifehabits;
+
+import android.Manifest;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Build;
+import android.util.Base64;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+import java.util.List;
+import org.unifiedpush.android.connector.UnifiedPush;
+
+/**
+ * Pushes from the partner. The phone registers with Google's push service through UnifiedPush's
+ * embedded receiver, so no Firebase project is needed, and hands the site its address. What
+ * arrives is encrypted for this phone alone and opened in UsPushService.
+ */
+@CapacitorPlugin(name = "DuoPush", permissions = @Permission(strings = { Manifest.permission.POST_NOTIFICATIONS }, alias = "show"))
+public class DuoPush extends Plugin {
+
+    static final String PREFS = "life_push";
+    static final String INSTANCE = "us";
+    private static String pending = null;
+    private static DuoPush live = null;
+    /** Asked for an address since Life started. Asking again each start keeps a changed one current. */
+    private static boolean asked = false;
+
+    @Override
+    public void load() {
+        live = this;
+    }
+
+    /** Where a tapped notification or the widget wants to land. Only the app's own short addresses. */
+    static void offerGo(Intent intent) {
+        String go = intent == null ? null : intent.getStringExtra("go");
+        if (go == null || !go.matches("/\\?go=[a-z]{2,10}(&[a-z]=[A-Za-z0-9-]{1,40})?")) return;
+        intent.removeExtra("go");
+        pending = go;
+        if (live != null) live.notifyListeners("open", new JSObject());
+    }
+
+    @PluginMethod
+    public void takeOpen(PluginCall call) {
+        JSObject out = new JSObject();
+        if (pending != null) out.put("go", pending);
+        pending = null;
+        call.resolve(out);
+    }
+
+    private boolean granted() {
+        return Build.VERSION.SDK_INT < 33 || getPermissionState("show") == PermissionState.GRANTED;
+    }
+
+    /** on (with the address), waiting (Google hasn't answered yet) or off (this phone can't). */
+    @PluginMethod
+    public void register(PluginCall call) {
+        String vapid = call.getString("vapid", "");
+        Context context = getContext();
+        SharedPreferences p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        JSObject out = new JSObject();
+        out.put("granted", granted());
+        if (!vapid.equals(p.getString("vapid", ""))) {
+            p.edit().clear().putString("vapid", vapid).apply();
+            asked = false;
+        }
+        if (!asked) {
+            asked = true;
+            p.edit().remove("failed").apply();
+            try {
+                List<String> all = UnifiedPush.getDistributors(context);
+                String own = context.getPackageName();
+                String use = all.contains(own) ? own : all.isEmpty() ? null : all.get(0);
+                if (use == null) {
+                    out.put("state", "off");
+                    call.resolve(out);
+                    return;
+                }
+                if (!use.equals(UnifiedPush.getSavedDistributor(context))) UnifiedPush.saveDistributor(context, use);
+                UnifiedPush.register(context, INSTANCE, null, vapid);
+            } catch (RuntimeException e) {
+                asked = false;
+                p.edit().putString("failed", String.valueOf(e.getMessage())).apply();
+            }
+        }
+        String endpoint = p.getString("endpoint", null);
+        if (endpoint != null) {
+            out.put("state", "on");
+            out.put("endpoint", endpoint);
+            out.put("p256dh", p.getString("p256dh", ""));
+            out.put("auth", p.getString("auth", ""));
+        } else if (p.contains("failed")) {
+            asked = false;
+            out.put("state", "off");
+            out.put("why", p.getString("failed", ""));
+        } else {
+            out.put("state", "waiting");
+        }
+        call.resolve(out);
+    }
+
+    @PluginMethod
+    public void ask(PluginCall call) {
+        if (granted()) {
+            answer(call);
+            return;
+        }
+        requestPermissionForAlias("show", call, "answer");
+    }
+
+    @PermissionCallback
+    private void answer(PluginCall call) {
+        JSObject out = new JSObject();
+        out.put("granted", granted());
+        call.resolve(out);
+    }
+
+    /** The site's own view of the partner's latest post, so the widget is right without a push too. */
+    @PluginMethod
+    public void widget(PluginCall call) {
+        Context context = getContext();
+        boolean paired = Boolean.TRUE.equals(call.getBoolean("paired", false));
+        String role = call.getString("role", "bride");
+        UsStore.prefs(context).edit().putBoolean("paired", paired).putBoolean("night", Boolean.TRUE.equals(call.getBoolean("night", false)))
+            .putString("role", "groom".equals(role) ? "groom" : "bride").apply();
+        SharedPreferences.Editor days = context.getSharedPreferences(CountdownWidget.PREFS, Context.MODE_PRIVATE).edit().putString("lang", "ar".equals(call.getString("lang")) ? "ar" : "en");
+        String wedding = call.getString("wedding");
+        if (wedding != null && wedding.matches("\\d{4}-\\d{2}-\\d{2}")) days.putString("wedding", wedding);
+        days.apply();
+        String kind = call.getString("kind");
+        if (!paired || kind == null) {
+            UsStore.clear(context, paired);
+        } else if (kind.matches("text|photo|sticker")) {
+            byte[] photo = null;
+            String data = call.getString("photo");
+            if (data != null) {
+                try {
+                    photo = Base64.decode(data, Base64.DEFAULT);
+                } catch (IllegalArgumentException ignored) {
+                    // Drawn without it.
+                }
+            }
+            // The site knows the whole chat, so what it says is the latest wins over what a push left here.
+            UsStore.prefs(context).edit().remove("at").apply();
+            UsStore.put(context, kind, call.getString("text"), call.getString("face"), call.getString("at", ""), photo);
+        }
+        CountdownWidget.refreshAll(context);
+        call.resolve();
+    }
+}

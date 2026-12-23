@@ -14,11 +14,11 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="4dp"
         android:layout_marginBottom="8dp"
-        android:fontFamily="sans-serif-medium"
+        android:fontFamily="@font/baloo_600"
         android:maxLines="1"
         android:text="@string/quick_name"
         android:textColor="@color/quick_ink"
-        android:textSize="13sp" />
+        android:textSize="14sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -37,22 +37,23 @@
             android:gravity="center"
             android:orientation="vertical">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="💧"
-                android:textSize="22sp" />
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                android:src="@drawable/quick_i_water" />
 
             <TextView
                 android:id="@+id/quick_water_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:fontFamily="sans-serif-medium"
+                android:fontFamily="@font/baloo_600"
                 android:maxLines="1"
                 android:text="+1"
                 android:textColor="@color/quick_ink2"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
         </LinearLayout>
         <LinearLayout
             android:id="@+id/quick_weight"
@@ -65,22 +66,23 @@
             android:gravity="center"
             android:orientation="vertical">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="⚖️"
-                android:textSize="22sp" />
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                android:src="@drawable/quick_i_weight" />
 
             <TextView
                 android:id="@+id/quick_weight_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:fontFamily="sans-serif-medium"
+                android:fontFamily="@font/baloo_600"
                 android:maxLines="1"
                 android:text="Weight"
                 android:textColor="@color/quick_ink2"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
         </LinearLayout>
         <LinearLayout
             android:id="@+id/quick_mood"
@@ -93,22 +95,23 @@
             android:gravity="center"
             android:orientation="vertical">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="🙂"
-                android:textSize="22sp" />
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                android:src="@drawable/quick_i_mood" />
 
             <TextView
                 android:id="@+id/quick_mood_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:fontFamily="sans-serif-medium"
+                android:fontFamily="@font/baloo_600"
                 android:maxLines="1"
                 android:text="Mood"
                 android:textColor="@color/quick_ink2"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
         </LinearLayout>
         <LinearLayout
             android:id="@+id/quick_checkin"
@@ -121,22 +124,23 @@
             android:gravity="center"
             android:orientation="vertical">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="🌙"
-                android:textSize="22sp" />
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                android:src="@drawable/quick_i_night" />
 
             <TextView
                 android:id="@+id/quick_checkin_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:fontFamily="sans-serif-medium"
+                android:fontFamily="@font/baloo_600"
                 android:maxLines="1"
                 android:text="Night"
                 android:textColor="@color/quick_ink2"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

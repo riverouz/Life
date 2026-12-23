@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Boot } from "@/components/Boot";
 import { Reminders } from "@/components/Reminders";
-import { BottomNav } from "@/components/BottomNav";
-import { PageEnter } from "@/components/PageEnter";
+import { Dock } from "@/components/us/Dock";
+import { Overlays } from "@/components/us/Overlays";
+import { DuoSync } from "@/components/us/DuoSync";
 import { MotionCalm } from "@/components/MotionCalm";
 import { PullToRefresh } from "@/components/PullToRefresh";
-import { NightTint } from "@/components/NightTint";
 import { QuickLaunch } from "@/components/QuickLaunch";
 import { RoleSync } from "@/components/RoleSync";
 import { Toaster } from "@/components/Toaster";
@@ -17,8 +17,10 @@ import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/readex-pro";
 import "./globals.css";
 import "./clean.css";
+import "@fontsource-variable/baloo-bhaijaan-2";
+import "./us.css";
 
-const FIRST_PAINT_CSS = 'html{background:#0c0a1d;color:#f4f2ff}html[data-theme="light"]{background:#f3f5fa;color:#1c2340}';
+const FIRST_PAINT_CSS = 'html{background:#ffffff;color:#1b2445}html[data-theme="dark"]{background:#141b36;color:#f2f5ff}';
 
 export const metadata: Metadata = {
   title: "Life",
@@ -41,14 +43,14 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   colorScheme: "light dark",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f3f5fa" },
-    { media: "(prefers-color-scheme: dark)", color: "#140f30" },
+    { media: "(prefers-color-scheme: light)", color: "#d8ecfb" },
+    { media: "(prefers-color-scheme: dark)", color: "#25316a" },
   ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning className="h-full antialiased">
+    <html lang="en" data-theme="light" suppressHydrationWarning className="h-full antialiased">
       <head>
         {/* First paint is the night colour, even before the stylesheet loads. */}
         <style dangerouslySetInnerHTML={{ __html: FIRST_PAINT_CSS }} />
@@ -73,12 +75,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <PullToRefresh />
         </Safe>
         <main className="pt-safe pb-dock mx-auto w-full max-w-md px-4">
-          <Safe name="PageEnter" fallback={children}>
-            <PageEnter>{children}</PageEnter>
-          </Safe>
+          {children}
         </main>
-        <Safe name="BottomNav">
-          <BottomNav />
+        <Safe name="Overlays">
+          <Overlays />
+        </Safe>
+        <Safe name="Dock">
+          <Dock />
+        </Safe>
+        <Safe name="DuoSync">
+          <DuoSync />
         </Safe>
         <Safe name="Toaster">
           <Toaster />
@@ -86,9 +92,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <MotionCalm />
         <Safe name="UndoBar">
           <UndoBar />
-        </Safe>
-        <Safe name="NightTint">
-          <NightTint />
         </Safe>
       </body>
     </html>

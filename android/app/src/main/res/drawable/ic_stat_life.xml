@@ -1,11 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Status bar icon: a water drop, white on transparent as Android asks. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M12,2.5C12,2.5 5.5,9.6 5.5,14.2A6.5,6.5 0,0 0,18.5 14.2C18.5,9.6 12,2.5 12,2.5Z" />
+<!-- Status bar icon: one of the two, white on transparent as Android asks. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <group android:translateX="12" android:translateY="25.2" android:scaleX="0.158" android:scaleY="0.158">
+        <path android:fillType="evenOdd" android:fillColor="#FFFFFFFF" android:pathData="M-46 -54C-48 -104 -30 -130 0 -130S48 -104 46 -54C45 -22 30 -10 0 -10S-45 -22 -46 -54ZM-22 -88a7 9 0 1 0 14 0a7 9 0 1 0 -14 0ZM10 -88a7 9 0 1 0 14 0a7 9 0 1 0 -14 0ZM-10 -72h20q-2 13 -10 13t-10 -13Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M-4 -128q-16 -20 -2 -26 12 2 6 26ZM0 -128q14 -18 24 -8 -2 12 -24 8Z" />
+    </group>
 </vector>

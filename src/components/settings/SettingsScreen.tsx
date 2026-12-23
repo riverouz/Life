@@ -20,7 +20,6 @@ import { BackupSection } from "./BackupSection";
 import { WatchSection } from "./WatchSection";
 import { HabitSheet, type HabitSheetState } from "./HabitSheet";
 import { ModesCard } from "./ModesCard";
-import { FalconCard } from "./FalconCard";
 import { ReminderRows } from "../care/RemindersCard";
 import { Segments, useSegDir, useSegment } from "../Segments";
 import { normalizeNum } from "@/lib/num";
@@ -61,7 +60,6 @@ export function SettingsScreen() {
       <div key={tab} className="stage seg-panel space-y-4" data-dir={segDir}>
         {tab === "you" && (
           <>
-            <FalconCard />
             <ModesCard />
           <Card>
             <CardTitle>{t("set.goals")}</CardTitle>
@@ -183,6 +181,7 @@ export function SettingsScreen() {
         )}
       </div>
 
+      <a href="/licences.txt" className="mt-6 block py-3 text-center text-sm text-ink-3 underline">{lang === "ar" ? "تراخيص المكتبات المستخدمة" : "Licences of the libraries used"}</a>
     </div>
   );
 }

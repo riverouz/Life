@@ -36,6 +36,7 @@ export function PullToRefresh() {
     };
 
     const onStart = (e: TouchEvent) => {
+      if ((e.target as Element | null)?.closest?.(".u-over, .u-shade, .u-chat, .u-canvas")) return; // these move under the finger themselves
       if (busyRef.current || e.touches.length !== 1 || window.scrollY > 0) return;
       // Not while a sheet is open, and not when the gesture starts on something that scrolls or slides itself.
       if (document.querySelector("dialog[open]")) return;

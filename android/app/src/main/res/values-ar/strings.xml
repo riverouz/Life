@@ -2,8 +2,10 @@
 <resources>
     <string name="app_name">Life</string>
     <string name="title_activity_main">Life</string>
-    <string name="widget_name">العدّ حتى الزفاف</string>
-    <string name="widget_description">الأيام المتبقية حتى الزفاف وإنجاز اليوم</string>
+    <string name="widget_name">أنتما</string>
+    <string name="widget_camera">إرسال صورة</string>
+    <string name="us_channel">من شريك حياتك</string>
+    <string name="widget_description">أحدث صورة أو رسالة، والأيام المتبقية حتى الزفاف</string>
     <string name="shortcut_water">أضف ماءً</string>
     <string name="shortcut_weight">سجّل الوزن</string>
     <string name="shortcut_breathe">تنفّس</string>

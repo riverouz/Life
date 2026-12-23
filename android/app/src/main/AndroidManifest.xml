@@ -29,7 +29,16 @@
 
         </activity>
 
-        <!-- Home screen widget: the wedding countdown. -->
+        <!-- Pushes from the partner: opened on the phone, shown as a notification, drawn on the widget. -->
+        <service
+            android:name=".UsPushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.PUSH_EVENT" />
+            </intent-filter>
+        </service>
+
+        <!-- Home screen widget: the partner's latest post and the days to the wedding. -->
         <receiver
             android:name=".CountdownWidget"
             android:exported="false"
@@ -84,6 +93,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Build 15: messages from Google's push service. -->
+    <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE" />
     <!-- Build 12: reminders that come with Life closed, and set again after a restart. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />

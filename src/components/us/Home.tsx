@@ -1,0 +1,183 @@
+"use client";
+import Link from "next/link";
+import { daysBetween } from "@/lib/dates";
+import { show } from "@/lib/duo/overlay";
+import { questionFor, questionText } from "@/lib/duo/questions";
+import { amount, duelScore, goalSum, revealState, slotAt } from "@/lib/duo/rules";
+import type { Post } from "@/lib/duo/types";
+import { usePush } from "@/lib/duo/usePush";
+import { Icon } from "../Icon";
+import { AppUpdateCard } from "../today/AppUpdateCard";
+import { Bean, BeanShape, Cloche, isFace, type Face } from "./Bean";
+import { Both } from "./Both";
+import { GameArt } from "./games/art";
+import { goalText } from "./goals";
+import { myMoves, unread } from "./news";
+import { Photo } from "./parts";
+import { useHour, useUs, type Us } from "./useUs";
+
+export function Home() {
+  const us = useUs();
+  const { s, w, wt, today, theirRole, myRole, lang } = us;
+  const hour = useHour();
+  const push = usePush();
+  const duel = s.duels.find((d) => !d.closed_at);
+  const on = duel?.accepted_at ? duel : undefined;
+  const score = on && duelScore(on, s.duelDays, s.me, today);
+  const slot = slotAt(hour ?? 12);
+  const plate = s.reveals.find((r) => r.kind === "meal" && r.day === today && r.slot === slot);
+  const st = revealState(plate, s.me);
+  const ask = s.reveals.find((r) => r.kind === "question" && r.day === today);
+  const qs = revealState(ask, s.me);
+  const q = s.couple ? questionFor(s.couple.id, today) : null;
+  const turn = myMoves(us)[0];
+  const open = turn ?? s.games.find((g) => !g.over_at);
+  const goals = s.goals.filter((g) => !g.done_at).slice(0, 3);
+
+  return (
+    <div className="u">
+      <Scene us={us} pull={score?.pull ?? null} hour={hour} />
+      <div className="u-sheet">
+        <AppUpdateCard />
+        {on && score ? (
+          <button className="u-tugrow" onClick={() => show({ k: "duel" })}>
+            <b className="u-big u-num">{amount(on.metric, score.theirs)}</b>
+            <span className="u-quiet" style={{ fontWeight: 600 }}>{w(`m.${on.metric}`)}</span>
+            <b className="u-big u-num">{amount(on.metric, score.mine)}</b>
+          </button>
+        ) : duel && duel.asked_by !== s.me ? (
+          <button className="u-btn u-btn-sun" style={{ marginBottom: 16 }} onClick={() => show({ k: "duel" })}>{wt("duel.asks")}</button>
+        ) : null}
+
+        {push.can && !push.on && (
+          <button className="u-btn u-btn-soft" style={{ marginBottom: 16 }} onClick={() => void push.ask()}><Icon name="bell" className="size-6" />{w("me.push")}</button>
+        )}
+        <div className="u-tiles">
+          <button className="u-tile u-tile-tall u-sun" onClick={() => show({ k: "plate", day: today, slot })}>
+            <h2 className="u-h2">{w(`slot.${slot}`)}</h2>
+            <small>{st === "open" ? w("plate.open") : st === "mine" ? w("plate.wait") : st === "theirs" ? wt("plate.theirs") : w("plate.hide")}</small>
+            <PlateArt us={us} state={st} plate={plate} />
+          </button>
+          {q && (
+            <button className="u-tile u-coral" onClick={() => show({ k: "question", day: today })}>
+              <h2 className="u-h2" style={{ fontSize: "1.0625rem", display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{questionText(q, lang)}</h2>
+              <small>{qs === "open" ? w("q.open") : qs === "mine" ? w("q.waiting") : qs === "theirs" ? wt("q.theirs") : w("q.short")}</small>
+            </button>
+          )}
+          <Link href={open ? `/play?g=${open.kind}` : "/play"} className="u-tile u-blue" style={{ justifyContent: "space-between" }}>
+            <GameArt kind={open?.kind ?? "four"} size={42} />
+            <h2 className="u-h2" style={{ fontSize: "1.125rem" }}>{open ? (turn ? w("play.yours") : wt("play.theirs")) : w("tab.play")}</h2>
+          </Link>
+        </div>
+
+        <Both us={us} />
+
+        <section className="u-section">
+          <div style={{ display: "flex", alignItems: "center", marginBottom: 14 }}>
+            <h2 className="u-h2 u-grow">{w("goals")}</h2>
+            <button className="u-btn u-btn-soft u-btn-sm" onClick={() => show({ k: "goal" })}>{w("goal.new")}</button>
+          </div>
+          <div className="u-stack">
+            {goals.map((g) => {
+              const sum = goalSum(g, s.adds, s.me);
+              return (
+                <button key={g.id} onClick={() => show({ k: "goal" })} style={{ display: "block", width: "100%" }}>
+                  <span style={{ display: "flex", gap: 12, fontWeight: 700, marginBottom: 6 }}>
+                    <span className="u-grow">{goalText(us, g.title)}</span>
+                    <span className="u-num"><bdi dir="ltr">{(sum.mine + sum.theirs).toLocaleString("en-US")} / {g.target.toLocaleString("en-US")}</bdi> {goalText(us, g.unit)}</span>
+                  </span>
+                  <span className="u-bar" aria-hidden>
+                    <i style={{ width: `${(100 * Math.max(0, sum.theirs)) / g.target}%`, background: `var(--u-${theirRole === "bride" ? "sun" : "blue-body"})` }} />
+                    <i style={{ width: `${(100 * Math.max(0, sum.mine)) / g.target}%`, background: `var(--u-${myRole === "bride" ? "sun" : "blue-body"})` }} />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {!duel && <button className="u-btn u-btn-soft" style={{ marginTop: 20 }} onClick={() => show({ k: "duel" })}>{w("duel.new")}</button>}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function PlateArt({ us, state, plate }: { us: Us; state: string; plate?: { id: string } }) {
+  const { s, theirRole, myRole } = us;
+  if (state === "open" && plate) {
+    const two = s.parts.filter((p) => p.reveal_id === plate.id);
+    const [a, b] = [two.find((p) => p.user_id !== s.me), two.find((p) => p.user_id === s.me)];
+    return (
+      <div className="u-art" style={{ padding: 10 }}>
+        <div className="u-pairpic"><Photo path={a?.photo} /><Photo path={b?.photo} /></div>
+      </div>
+    );
+  }
+  const whose = state === "mine" ? myRole : theirRole;
+  return (
+    <div className="u-art" style={{ paddingBottom: 14 }}>
+      <div style={{ position: "relative" }}>
+        {state !== "empty" && <Bean role={whose} face={state === "theirs" ? "calm" : "happy"} look={3} size={74} bust className="u-over-lid" />}
+        <Cloche role={whose} size={state === "empty" ? 140 : 158} up={state === "empty"} />
+      </div>
+    </div>
+  );
+}
+
+/** The two of them outside: pulling the rope while a duel is on, standing together when it isn't. */
+export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: number | null }) {
+  const { s, w, theirRole, myRole, today, wedding, dir } = us;
+  const left = wedding ? daysBetween(today, wedding) : null;
+  const count = left === null ? null : Math.abs(left);
+  const label = left === null ? "" : left === 0 ? w("days.today") : left < 0 ? w("days.married") : left === 1 ? w("days.one") : left <= 10 ? w("days.few") : w("days.many");
+  // Day or night comes from the theme, here and in every game, so the sky never changes between two screens.
+  const late = hour !== null && (hour >= 22 || hour < 5) && document.documentElement.dataset.theme === "dark";
+  const last = [...s.posts].reverse().find((p) => p.author !== s.me && !p.gone_at && ["text", "photo", "sticker"].includes(p.kind));
+  const fresh = unread(us) > 0 ? last : undefined;
+
+  // The partner stands where Arabic or English reading starts, me on the other side.
+  const rtl = dir === "rtl";
+  const themX = pull === null ? 132 : 88 - pull * -22;
+  const meX = pull === null ? 258 : 302 + pull * 22;
+  const flag = 195 + (pull ?? 0) * 62;
+  const X = (x: number) => (rtl ? 390 - x : x);
+  const theirFace: Face = pull === null ? (fresh ? "happy" : s.here.on || !late ? "calm" : "sleep") : pull < -0.08 ? "laugh" : pull > 0.08 ? "grit" : "calm";
+  const myFace: Face = pull === null ? "happy" : pull > 0.08 ? "laugh" : pull < -0.08 ? "grit" : "calm";
+  const lean = pull === null ? 0 : 11;
+
+  return (
+    <header className="u-scene">
+      {/* Taller on top than the drawing needs, so the number clears a phone's status bar. */}
+      <svg viewBox="0 0 390 452" aria-hidden>
+        <circle cx={X(322)} cy={118} r={32} fill="var(--u-orb)" />
+        <g className="u-stars">{[[40, 90], [96, 60], [70, 190], [352, 200], [290, 60], [250, 190]].map(([x, y]) => <circle key={x} cx={x} cy={y} r={2.5} fill="var(--u-orb)" />)}</g>
+        <path d={`M${X(66) - 46} 146h70a14 14 0 0 0 0-28 22 22 0 0 0-42-6 17 17 0 0 0-28 34Z`} fill="var(--u-cloud)" />
+        <path d="M0 330Q100 262 210 306T390 284V452H0Z" fill="var(--u-grass-2)" />
+        <g transform="translate(195 322)">
+          <path d="M-34 0V-44a34 34 0 0 1 68 0V0" fill="none" stroke="var(--u-cloud)" strokeWidth={9} />
+          <circle cx={-32} cy={-58} r={8} fill="#ff8a6b" /><circle cx={-16} cy={-75} r={9} fill="#ffd1c2" /><circle cx={6} cy={-79} r={9} fill="#ff8a6b" /><circle cx={26} cy={-66} r={8} fill="#ffd1c2" />
+        </g>
+        <path d="M0 380Q120 340 220 362T390 352V452H0Z" fill="var(--u-grass)" />
+        {pull !== null && (
+          <g>
+            <path d={`M${X(themX + 36)} 350H${X(meX - 36)}`} stroke="#fff" strokeWidth={9} strokeLinecap="round" />
+            <path d={`M${X(themX + 36)} 350H${X(meX - 36)}`} stroke="#c98b4b" strokeWidth={6} strokeDasharray="10 5" />
+            <path d={`M${X(flag)} 344l-12 34 13-7 9 12 3-36Z`} fill="#ff5d4d" />
+          </g>
+        )}
+        <g transform={`translate(${X(themX)} 408) scale(${rtl ? -1 : 1} 1) rotate(${-lean})`}><g className={pull !== null ? "u-strain" : ""}><BeanShape role={theirRole} face={theirFace} look={3} pull={pull !== null} /></g></g>
+        <g transform={`translate(${X(meX)} 408) scale(${rtl ? 1 : -1} 1) rotate(${-lean})`}><g className={pull !== null ? "u-strain" : ""}><BeanShape role={myRole} face={myFace} look={3} pull={pull !== null} /></g></g>
+      </svg>
+      <div className="u-count">{count !== null && (<>{left !== 0 && <b className="u-big u-num">{count}</b>}<span>{label}</span></>)}</div>
+      {fresh && (
+        <Link href="/chat" className="u-say u-pop" style={{ insetInlineStart: "7%", bottom: "51%", ["--tail" as string]: rtl ? "calc(100% - 48px)" : "30px" }}><Preview post={fresh} us={us} /></Link>
+      )}
+    </header>
+  );
+}
+
+function Preview({ post, us }: { post: Post; us: Us }) {
+  if (post.kind === "photo") return <Photo path={post.photo} alt={us.w("chat.photo")} />;
+  const face = post.meta.face;
+  if (post.kind === "sticker" && isFace(face)) return <Bean role={us.theirRole} face={face} size={56} bust />;
+  return <span>{post.body}</span>;
+}

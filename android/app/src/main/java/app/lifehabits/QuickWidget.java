@@ -32,7 +32,7 @@ public class QuickWidget extends AppWidgetProvider {
             int water = day.equals(p.getString("waterDay", "")) ? p.getInt("water", 0) : 0;
             p.edit().putString("waterDay", day).putInt("water", water + 1).apply();
             boolean ar = "ar".equals(p.getString("lang", "en"));
-            Toast.makeText(context, ar ? "💧 +1 كوب" : "💧 +1 glass", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, ar ? "+1 كوب" : "+1 glass", Toast.LENGTH_SHORT).show();
             refreshAll(context);
             return;
         }
@@ -54,7 +54,7 @@ public class QuickWidget extends AppWidgetProvider {
         int goal = p.getInt("waterGoal", 0);
         if (day.equals(p.getString("waterDay", "")) && goal > 0) {
             int water = p.getInt("water", 0);
-            v.setTextViewText(R.id.quick_line, ar ? ("💧 " + water + " من " + goal + " اليوم") : ("💧 " + water + " of " + goal + " today"));
+            v.setTextViewText(R.id.quick_line, ar ? ("الماء: " + water + " من " + goal + " اليوم") : ("Water: " + water + " of " + goal + " today"));
         } else {
             v.setTextViewText(R.id.quick_line, ar ? "تسجيل سريع" : "Quick log");
         }

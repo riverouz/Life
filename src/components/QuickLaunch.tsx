@@ -73,7 +73,7 @@ export function QuickLaunch() {
       }
       if (isQuickSheet(q)) {
         openTodaySheet(q);
-        router.push("/");
+        router.push("/day");
       }
     };
 
@@ -86,7 +86,7 @@ export function QuickLaunch() {
         await addWater(todayIn(s.timezone || DEFAULT_TZ), 1);
         vibrate("done");
         toast("💧", t("quick.water"));
-        router.push("/");
+        router.push("/day");
       } else open(q);
     };
 
