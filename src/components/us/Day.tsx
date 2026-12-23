@@ -4,7 +4,7 @@ import { formatDay, type Day } from "@/lib/dates";
 import { chatJoined, reachBack, type AlbumDay } from "@/lib/duo/album";
 import { rpc } from "@/lib/duo/client";
 import { isSpecial, lookOf } from "@/lib/duo/garden";
-import { peekDuo, refresh, showAtOnce } from "@/lib/duo/store";
+import { later, peekDuo, refresh } from "@/lib/duo/store";
 import type { Mark } from "@/lib/duo/types";
 import { toast } from "@/lib/toast";
 import { vibrate } from "../ui";
@@ -18,15 +18,13 @@ import type { Us } from "./useUs";
 const kindOf = (us: Us, day: Day) => us.s.blooms.find((b) => b.day === day)?.kind;
 const markOf = (us: Us, day: Day, mine: boolean) => us.s.marks.find((m) => m.day === day && (m.seat === us.me?.seat) === mine);
 
-/** Changes my own mark on a day: on the screen at once, then on the server. */
-async function mark(us: Us, day: Day, patch: Partial<Pick<Mark, "line" | "heart">>, job: () => Promise<unknown>) {
+/** Changes my own mark on a day: on the screen at once, on the server now or as soon as there's a signal. */
+async function mark(us: Us, day: Day, patch: Partial<Pick<Mark, "line" | "heart">>, fn: "line" | "heart", args: Record<string, unknown>) {
   const seat = us.me?.seat;
   if (seat === undefined) return;
   const all = peekDuo().marks, now = all.find((m) => m.day === day && m.seat === seat) ?? { day, seat, line: null, heart: false };
   const next = { ...now, ...patch };
-  showAtOnce({ marks: [...all.filter((m) => m !== now), ...(next.line || next.heart ? [next] : [])] });
-  if (!(await us.tryIt(job))) showAtOnce({ marks: all });
-  refresh(["marks"], 0);
+  await later(fn, { p_day: day, ...args }, ["marks"], { marks: [...all.filter((m) => m !== now), ...(next.line || next.heart ? [next] : [])] });
 }
 
 /** One heart for two: the left half is hers, the right half is his, and red once it's both. */
@@ -43,7 +41,7 @@ export function Heart({ us, day, size = 30, still }: { us: Us; day: Day; size?: 
   );
   if (still) return art;
   return (
-    <button className="u-round a-heartbtn" aria-pressed={mine} aria-label={us.w("heart")} onClick={() => { vibrate(12); void mark(us, day, { heart: !mine }, () => rpc("heart", { p_day: day, p_on: !mine })); }}>
+    <button className="u-round a-heartbtn" aria-pressed={mine} aria-label={us.w("heart")} onClick={() => { vibrate(12); void mark(us, day, { heart: !mine }, "heart", { p_on: !mine }); }}>
       {art}
     </button>
   );
@@ -69,7 +67,7 @@ function Write({ us, day, was, close }: { us: Us; day: Day; was: string; close: 
   const [text, setText] = useState(was);
   const line = text.trim();
   const keep = (to: string) => {
-    if (to !== was) void mark(us, day, { line: to || null }, () => rpc("line", { p_day: day, p_line: to || null }));
+    if (to !== was) void mark(us, day, { line: to || null }, "line", { p_line: to || null });
     close();
   };
   return (
