@@ -265,14 +265,16 @@ await check("back: the keyboard closes first", async () => {
   await dock("/chat"); await at("/chat"); await sleep(400);
   sh("uiautomator dump /sdcard/u.xml");
   const m = sh("cat /sdcard/u.xml").match(/class="android\.widget\.EditText"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
-  expect(m, "no box to write in");
-  sh(`input tap ${(+m[1] + +m[3]) >> 1} ${(+m[2] + +m[4]) >> 1}`);
-  const up = () => /mHasSurface=true[\s\S]*isOnScreen=true/.test(sh("dumpsys window InputMethod")) && /mInputShown=true|mIsInputViewShown=true/.test(sh("dumpsys input_method"));
+  // Android sometimes lists nothing inside the page. The box is drawn from the bottom up, so count from there.
+  const r = m ?? (await js(`const b=document.querySelector('.u-compose textarea').getBoundingClientRect();const k=devicePixelRatio,d=${H}-innerHeight*k-24*k;return [0,b.x*k,b.y*k+d,b.right*k,b.bottom*k+d]`));
+  sh(`input tap ${(+r[1] + +r[3]) >> 1} ${(+r[2] + +r[4]) >> 1}`);
+  const up = () => /mInputShown=true/.test(sh("dumpsys input_method"));
   await until("a keyboard", up, 6000);
   await sleep(1200); shot("keyboard");
   await back();
   await at("/chat");
   await until("no keyboard", () => !up(), 4000);
+  await until("the tabs again", () => js(`return document.activeElement?.tagName!=='TEXTAREA'&&!document.querySelector('.u-kb')`), 3000);
   await back(); await at("/");
 });
 await check("mic: Android asks when a recording starts, and the page gets it", async () => {

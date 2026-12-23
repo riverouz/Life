@@ -63,6 +63,19 @@ export function Chat() {
       window.removeEventListener("wheel", stop);
     };
   }, []);
+  // The keyboard: the newest message stays above it, and once it's put away the tabs come back.
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!typing || !view) return;
+    let low = view.height;
+    const fn = () => {
+      low = Math.min(low, view.height);
+      if (view.height > low + 120) (document.activeElement as HTMLElement | null)?.blur?.();
+      else if (near.current) end.current?.scrollIntoView({ block: "end", behavior: "instant" });
+    };
+    view.addEventListener("resize", fn);
+    return () => view.removeEventListener("resize", fn);
+  }, [typing]);
   // New messages keep the end in view, unless you've scrolled up to read.
   useLayoutEffect(() => {
     if (near.current || last?.author === s.me) end.current?.scrollIntoView({ block: "end" });
