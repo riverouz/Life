@@ -48,7 +48,7 @@ export function Play() {
   const played = theirWins + myWins > 0;
   const mood = (d: number): Face => (!played ? "happy" : d > 0 ? "laugh" : d < 0 ? "grumpy" : "wink");
   return (
-    <div className="u u-pad u-top" style={{ paddingBottom: "8rem" }}>
+    <div className="u u-pad u-top" style={{ paddingBottom: "var(--u-dock-clear)" }}>
       <h1 className="sr-only">{w("tab.play")}</h1>
       <div className="y-score">
         <Bean role={theirRole} face={mood(theirWins - myWins)} look={3} touch />

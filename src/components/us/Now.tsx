@@ -30,21 +30,21 @@ export function PlateLead({ us, slot, r }: { us: Us; slot: MealSlot; r?: Reveal 
       <button className={`n-half ${toneOf(theirRole)}`} onClick={go}>
         {st === "open" ? <Photo path={theirs?.photo} className="n-photo" /> : (
           <span className="n-dish">
-            {theirIn && <Bean role={theirRole} face="happy" look={3} size={84} bust className="u-over-lid" />}
-            <Cloche role={theirRole} size={138} className={theirIn ? "" : "n-idle"} />
+            {theirIn && <Bean role={theirRole} face="happy" look={3} size={68} bust className="u-over-lid" />}
+            <Cloche role={theirRole} size={108} className={theirIn ? "" : "n-idle"} />
           </span>
         )}
         <b>{theirIn && st !== "open" ? wt("plate.theirs") : us.name}</b>
       </button>
       {st === "empty" || st === "theirs" ? (
         <PickPhoto camera className={`n-half ${toneOf(myRole)}`} label={w("plate.shoot")} onPick={(file) => show({ k: "plate", day: today, slot, file })}>
-          <span className="n-dish"><span className={`n-cam n-cam-${myRole}`}><Icon name="camera" className="size-12" /></span></span>
+          <span className="n-dish"><span className={`n-cam n-cam-${myRole}`}><Icon name="camera" className="size-9" /></span></span>
           <b>{w("now.yours")}</b>
         </PickPhoto>
       ) : (
         <button className={`n-half ${toneOf(myRole)}`} onClick={go}>
           {st === "open" ? <Photo path={mine?.photo} className="n-photo" /> : (
-            <span className="n-dish"><Bean role={myRole} face="wink" look={-3} size={84} bust className="u-over-lid" /><Cloche role={myRole} size={138} /></span>
+            <span className="n-dish"><Bean role={myRole} face="wink" look={-3} size={68} bust className="u-over-lid" /><Cloche role={myRole} size={108} /></span>
           )}
           <b>{w("you")}</b>
         </button>
