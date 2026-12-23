@@ -230,7 +230,8 @@ export function Button({ variant = "primary", className = "", ...props }: BtnPro
 // An open sheet adds a history entry, so the phone's back button (and the browser's)
 // closes the sheet instead of leaving the page. Closing it any other way takes that entry back off.
 
-let sheetSeq = 0;
+// Numbers only grow, also after a reload, so an entry with a higher one always lies above.
+let sheetSeq = typeof window === "undefined" ? 0 : Date.now();
 let backPending = false;
 let afterPop: (() => void) | null = null;
 if (typeof window !== "undefined") {
@@ -305,7 +306,8 @@ export function useBackClose(open: boolean, onClose: () => void, step: string | 
       return drop;
     }
     const onPop = () => {
-      if (pushed.current !== tok || (window.history.state as { lifeSheet?: number } | null)?.lifeSheet === tok) return;
+      // Still here while the page stands at this entry or one above it: something on top closed, not this.
+      if (pushed.current !== tok || ((window.history.state as { lifeSheet?: number } | null)?.lifeSheet ?? 0) >= tok) return;
       pushed.current = null;
       onCloseRef.current();
     };
