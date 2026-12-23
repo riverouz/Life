@@ -347,7 +347,7 @@ function Goals({ us, close }: { us: Us; close: () => void }) {
           const step = g.target >= 100 ? 10 : g.target >= 20 ? 5 : 1;
           return (
             <div key={g.id} className="u-mist" style={{ borderRadius: 30, padding: "1.125rem 1.25rem" }}>
-              <div style={{ display: "flex", gap: 12, alignItems: "baseline" }}><h2 className="u-h2 u-grow">{g.title}</h2><b className="u-num">{sum.mine + sum.theirs} / {g.target} {g.unit}</b></div>
+              <div style={{ display: "flex", gap: 12, alignItems: "baseline" }}><h2 className="u-h2 u-grow">{g.title}</h2><b className="u-num"><bdi dir="ltr">{sum.mine + sum.theirs} / {g.target}</bdi> {g.unit}</b></div>
               <div className="u-bar" style={{ margin: "12px 0 14px", background: "var(--u-paper)" }} aria-hidden>
                 <i style={{ width: `${(100 * Math.max(0, sum.theirs)) / g.target}%`, background: us.theirRole === "bride" ? "var(--u-sun)" : "var(--u-blue-body)" }} />
                 <i style={{ width: `${(100 * Math.max(0, sum.mine)) / g.target}%`, background: us.myRole === "bride" ? "var(--u-sun)" : "var(--u-blue-body)" }} />

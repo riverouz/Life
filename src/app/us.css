@@ -182,7 +182,7 @@ textarea.u-field { min-height: 6.5rem; resize: none; line-height: 1.35; padding-
 @keyframes u-fade { from { opacity: 0; } }
 .u-pan { width: 100%; max-width: 30rem; max-height: 88dvh; overflow-y: auto; background: var(--u-paper); border-radius: 2.125rem 2.125rem 0 0; padding: 1.375rem 1.25rem calc(env(safe-area-inset-bottom) + 1.5rem); animation: u-up 0.26s cubic-bezier(0.2, 0.9, 0.3, 1); }
 @keyframes u-up { from { transform: translateY(40%); } }
-.u-stack { display: grid; gap: 1rem; }
+.u-stack { display: grid; gap: 1rem; align-content: start; }
 
 /* ---------- games */
 .u-game { flex: 1; display: flex; flex-direction: column; }

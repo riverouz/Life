@@ -75,7 +75,7 @@ export function Home() {
                 <button key={g.id} onClick={() => show({ k: "goal" })} style={{ display: "block", width: "100%" }}>
                   <span style={{ display: "flex", gap: 12, fontWeight: 700, marginBottom: 6 }}>
                     <span className="u-grow">{g.title}</span>
-                    <span className="u-num">{(sum.mine + sum.theirs).toLocaleString("en-US")} / {g.target.toLocaleString("en-US")} {g.unit}</span>
+                    <span className="u-num"><bdi dir="ltr">{(sum.mine + sum.theirs).toLocaleString("en-US")} / {g.target.toLocaleString("en-US")}</bdi> {g.unit}</span>
                   </span>
                   <span className="u-bar" aria-hidden>
                     <i style={{ width: `${(100 * Math.max(0, sum.theirs)) / g.target}%`, background: `var(--u-${theirRole === "bride" ? "sun" : "blue-body"})` }} />
