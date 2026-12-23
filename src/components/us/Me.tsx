@@ -57,7 +57,7 @@ export function Me() {
     <div className="u u-pad u-top" style={{ paddingBottom: "8rem" }}>
       <header style={{ display: "flex", alignItems: "flex-end", gap: 14, marginBlock: "0.5rem 1.125rem" }}>
         <Bean role={myRole} face={day?.mood ? MOODS[day.mood - 1] : left === 0 && list.length ? "laugh" : "calm"} size={78} key={day?.mood ?? 0} className="u-hop" />
-        <h1 className="u-big u-grow" style={{ fontSize: "calc(2.5rem * var(--zh))", paddingBottom: 8 }}>{paired ? <button onClick={() => { setDraft(me?.name ?? ""); setPan("name"); }}>{me?.name}</button> : me?.name || w("you")}</h1>
+        <h1 className="u-big u-grow" style={{ fontSize: `calc(min(2.5rem, ${Math.round(118 / Math.max(5, (me?.name ?? "").length))}vw) * var(--zt))`, minWidth: 0, overflowWrap: "anywhere", paddingBottom: 8 }}>{paired ? <button onClick={() => { setDraft(me?.name ?? ""); setPan("name"); }}>{me?.name}</button> : me?.name || w("you")}</h1>
       </header>
 
       <div className={myRole === "bride" ? "u-sun" : "u-blue"} style={{ borderRadius: 30, display: "flex", justifyContent: "space-between", padding: "10px 12px", marginBottom: 12 }} role="group" aria-label={w("me.mood")}>
