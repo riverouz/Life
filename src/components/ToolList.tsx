@@ -7,7 +7,7 @@ import { Icon, iconFor } from "./Icon";
 import { Safe } from "./Safe";
 import { Sheet } from "./ui";
 
-export type Tool = { id: string; emoji: string; title: string; render: () => ReactNode; /** The area colour, like "var(--c-food)". Falls back to a steady cycle. */ hue?: string };
+export type Tool = { id: string; emoji: string; title: string; render: () => ReactNode; /** Goes to a screen of its own instead of opening here. */ go?: () => void; /** The area colour, like "var(--c-food)". Falls back to a steady cycle. */ hue?: string };
 
 /** Each row gets its own soft colour, in a steady order, so a list reads at a glance. */
 const HUES = ["var(--c-water)", "var(--c-sleep)", "var(--c-food)", "var(--c-mood)", "var(--c-body)", "var(--c-move)", "var(--c-mind)"];
@@ -34,7 +34,8 @@ export function ToolList({ title, tools, grid }: { title?: string; tools: Tool[]
               className="tool-row press"
               onClick={() => {
                 vibrate("tap");
-                setOpen(x.id);
+                if (x.go) x.go();
+                else setOpen(x.id);
               }}
             >
               <span className="tool-emoji" data-icon={icon ? "1" : undefined} style={{ "--hue": x.hue ?? HUES[i % HUES.length] } as CSSProperties} aria-hidden>

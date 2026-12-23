@@ -1,7 +1,7 @@
 // What a push says. It names what happened and never what is still sealed.
 export type Ping = {
   kind: string;
-  info?: { kind?: string; slot?: string; metric?: string; game?: string; face?: string; you?: boolean };
+  info?: { kind?: string; slot?: string; metric?: string; game?: string; face?: string; you?: boolean; job?: string; both?: boolean };
   lang?: string;
   from?: string | null;
   role?: string | null;
@@ -27,6 +27,9 @@ export function words(p: Ping): { title: string; body: string } {
       case "text": case "photo": case "todo": case "workout":
         return p.body || (p.kind === "photo" ? "Sent a photo" : p.kind === "workout" ? "Finished a workout" : p.kind === "todo" ? "Sent a to-do" : "Sent a message");
       case "sticker": return "Sent a sticker";
+      case "voice": return "Sent a voice message";
+      case "job_new": return `${i.both ? "For you both" : "For you"}: ${i.job ?? ""}`;
+      case "job_done": return `Done: ${i.job ?? ""}`;
       case "react": return "Reacted to your post";
       case "sealed": return i.kind === "question" ? "Answered today's question. Yours opens both." : `Hid ${EN_SLOT[i.slot ?? ""] ?? "a meal"} from you. Yours opens both.`;
       case "opened": return i.kind === "question" ? "Both answers are open" : `Both plates are open: ${EN_SLOT[i.slot ?? ""] ?? "a meal"}`;
@@ -47,6 +50,9 @@ export function words(p: Ping): { title: string; body: string } {
     switch (p.kind) {
       case "text": case "photo": case "todo": case "workout":
         return p.body || (p.kind === "photo" ? (f ? "أرسلت صورة" : "أرسل صورة") : p.kind === "workout" ? (f ? "أنهت تمرينًا" : "أنهى تمرينًا") : p.kind === "todo" ? (f ? "أرسلت مهمة" : "أرسل مهمة") : f ? "أرسلت رسالة" : "أرسل رسالة");
+      case "voice": return f ? "أرسلت رسالة صوتية" : "أرسل رسالة صوتية";
+      case "job_new": return `${i.both ? "مهمة لكما" : "مهمة لك"}: ${i.job ?? ""}`;
+      case "job_done": return `${f ? "أنجزت" : "أنجز"}: ${i.job ?? ""}`;
       case "sticker": return f ? "أرسلت ملصقًا" : "أرسل ملصقًا";
       case "react": return f ? "تفاعلت مع منشورك" : "تفاعل مع منشورك";
       case "sealed": return i.kind === "question"
@@ -74,5 +80,6 @@ export function place(kind: string, ref: string | null, game?: string): string {
   if (kind === "sealed" || kind === "opened") return `/?go=reveal${ref ? `&r=${ref}` : ""}`;
   if (kind.startsWith("duel")) return "/?go=duel";
   if (kind.startsWith("goal")) return "/?go=goal";
+  if (kind.startsWith("job")) return "/?go=jobs";
   return "/?go=chat";
 }

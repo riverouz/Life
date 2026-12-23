@@ -58,7 +58,7 @@ type Key = keyof Tables;
 const TABLE_KEY: Record<string, Key[]> = {
   duo_couples: ["couple"], duo_members: ["members"], duo_posts: ["posts"], duo_reacts: ["reacts"],
   duo_reveals: ["reveals", "parts", "blooms"], duo_duels: ["duels"], duo_duel_days: ["duelDays"], duo_goals: ["goals"],
-  duo_goal_adds: ["adds"], duo_days: ["days"], duo_blooms: ["blooms"], duo_marks: ["marks"], duo_album: ["chatYes"], duo_album_out: ["albumOut"], duo_games: ["games", "blooms"], duo_moves: ["moves", "games"], duo_seals: ["seals"],
+  duo_goal_adds: ["adds"], duo_days: ["days"], duo_blooms: ["blooms"], duo_marks: ["marks"], duo_album: ["chatYes"], duo_album_out: ["albumOut"], duo_games: ["games", "blooms"], duo_moves: ["moves", "games"], duo_seals: ["seals"], duo_jobs: ["jobs"],
 };
 const ALL = Object.keys(EMPTY) as Key[];
 const since = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
@@ -95,6 +95,7 @@ async function read(key: Key): Promise<Partial<Tables>> {
     case "albumOut": return { albumOut: (await get<{ post_id: string }[]>(sb.from("duo_album_out").select("post_id").limit(1000))).map((x) => x.post_id) };
     case "games": return { games: await get(sb.from("duo_games").select("*").order("created_at", { ascending: false }).limit(120)) };
     case "moves": return { moves: await get(sb.from("duo_moves").select("game_id,n,user_id,move,at").gte("at", since(14)).order("at", { ascending: false }).limit(900)) };
+    case "jobs": return { jobs: await get(sb.from("duo_jobs").select("id,title,who,day,done_at,done_by,gone_at").limit(300)) };
     case "seals": return { seals: await get(sb.from("duo_seals").select("game_id,round,user_id,body,opened_at").limit(500)) };
   }
 }
@@ -135,6 +136,7 @@ async function pull(): Promise<void> {
       if (state.me !== data.session.user.id) set({ me: data.session.user.id });
       const parts = await Promise.all(keys.map(read));
       const next = Object.assign({}, ...parts) as Partial<Tables>;
+      if (next.posts) void forget(state.posts, next.posts);
       const members = next.members ?? state.members;
       const mine = members.some((m) => m.user_id === state.me);
       set({ ...next, online: true, phase: !mine ? "none" : members.length > 1 ? "paired" : "alone" });
@@ -362,11 +364,26 @@ export async function flush(): Promise<void> {
 const PHOTOS = "duo-photos";
 const localPhotos = new Map<string, string>();
 const urls = new Map<string, Promise<string | null>>();
+/** Voice messages travel the same way as photos, in the same private box. */
+const ENDS: Record<string, string> = { "audio/webm": "webm", "audio/mp4": "m4a", "audio/ogg": "ogg" };
+
+/** Unsent on either phone: the copy kept here goes too. */
+async function forget(was: Post[], now: Post[]): Promise<void> {
+  const gone = new Set(now.filter((p) => p.gone_at).map((p) => p.id));
+  const paths = was.flatMap((p) => (p.photo && !p.photo.startsWith("local:") && gone.has(p.id) ? [p.photo] : []));
+  if (!paths.length || !("caches" in window)) return;
+  const box = await caches.open(PHOTOS).catch(() => null);
+  for (const path of paths) {
+    urls.delete(path);
+    await box?.delete(`/duo/${path}`).catch(() => {});
+  }
+}
 
 export async function upload(blob: Blob, id: string = crypto.randomUUID()): Promise<string> {
-  const path = `${state.couple?.id}/${state.me}/${id}.jpg`;
+  const type = blob.type.split(";")[0] || "image/jpeg";
+  const path = `${state.couple?.id}/${state.me}/${id}.${ENDS[type] ?? "jpg"}`;
   const sb = await duoClient();
-  const { error } = await sb.storage.from("duo-photos").upload(path, blob, { contentType: "image/jpeg" });
+  const { error } = await sb.storage.from("duo-photos").upload(path, blob, { contentType: ENDS[type] ? type : "image/jpeg" });
   // The same photo again after a lost answer is fine; it's the same file.
   if (error && !/exists/i.test(error.message)) throw new DuoError("offline");
   if ("caches" in window) await (await caches.open(PHOTOS)).put(`/duo/${path}`, new Response(blob)).catch(() => {});

@@ -9,6 +9,7 @@ import { flowerAt, gardenOf } from "@/lib/duo/garden";
 import { questionFor } from "@/lib/duo/questions";
 import { amount, duelScore, goalSum, revealState, slotAt } from "@/lib/duo/rules";
 import type { Post } from "@/lib/duo/types";
+import { clockOf, readMeta } from "@/lib/duo/voice";
 import { useAskOnce, usePush } from "@/lib/duo/usePush";
 import { useDayCheckin, useSettings } from "@/lib/hooks";
 import { toast } from "@/lib/toast";
@@ -19,6 +20,7 @@ import { Bean, Duo, isFace, type Face } from "./Bean";
 import { Both } from "./Both";
 import { ArchArt, Blooms, gridPoint, unpack, useGarden } from "./Garden";
 import { goalText } from "./goals";
+import { NextJob } from "./Jobs";
 import { unread } from "./news";
 import { GameTile, PlateLead, PlateTile, QuestionLead, QuestionTile, SleepLead } from "./Now";
 import { Count, Photo } from "./parts";
@@ -73,6 +75,8 @@ export function Home() {
           <button className="u-btn u-btn-soft" style={{ marginTop: 12 }} onClick={() => void push.ask().then((r) => r !== "settings" && toast("", w(r === "on" ? "me.pushOn" : "me.pushNo")))}><Icon name="bell" className="size-6" />{w("me.push")}</button>
         )}
 
+        <NextJob us={us} />
+
         <Both us={us} />
 
         <section className="u-section">
@@ -119,7 +123,7 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
   const label = left === null ? "" : left === 0 ? w("days.today") : w(`${left < 0 ? "wed" : "days"}.${us.lang === "en" ? (count === 1 ? "one" : "many") : countForm(count ?? 0)}`);
   const part = partOf24(hour ?? 12);
   const late = hour !== null && (hour >= 22 || hour < 5);
-  const last = [...s.posts].reverse().find((p) => p.author !== s.me && !p.gone_at && ["text", "photo", "sticker"].includes(p.kind));
+  const last = [...s.posts].reverse().find((p) => p.author !== s.me && !p.gone_at && ["text", "photo", "sticker", "voice"].includes(p.kind));
   const waiting = unread(us);
   const fresh = waiting > 0 ? last : undefined;
 
@@ -173,6 +177,7 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
 function Preview({ post, us }: { post: Post; us: Us }) {
   if (post.kind === "photo") return <Photo path={post.photo} alt={us.w("chat.photo")} />;
   const face = post.meta.face;
+  if (post.kind === "voice") return <b className="v-said"><Icon name="mic" className="size-6" /><span className="u-num" dir="ltr">{clockOf(readMeta(post.meta).secs)}</span></b>;
   if (post.kind === "sticker" && isFace(face)) return <Bean role={us.theirRole} face={face} size={56} bust />;
   return <span>{post.body}</span>;
 }

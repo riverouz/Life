@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { DIRTY_EVENT, updateSettings } from "@/lib/actions";
 import { closeAll, layerCount, shellBack } from "@/lib/back";
 import { openGame, show } from "@/lib/duo/overlay";
+import { bringJobs } from "@/lib/duo/jobs";
 import { tellBlooms, tellDishes } from "@/lib/duo/bloom";
 import { shareNow } from "@/lib/duo/share";
 import { rpc } from "@/lib/duo/client";
@@ -83,6 +84,11 @@ export function DuoSync() {
     } else if (last !== local) localStorage.setItem(KEY, local);
   }, [paired, local, together]);
 
+  // The list each phone kept for itself becomes one, the first time the two are together here.
+  useEffect(() => {
+    if (paired) void bringJobs().catch(() => {});
+  }, [paired, together]);
+
   // Pushes arrive in the language this phone reads.
   useEffect(() => {
     if (me && me.lang !== lang) void rpc("me_set", { p: { lang } }).catch(() => {});
@@ -135,7 +141,7 @@ export function DuoSync() {
           router.push("/play");
         } else if (to === "camera") openLog("food");
         else if (r) show(r.kind === "meal" ? { k: "plate", day: r.day, slot: r.slot as "lunch" } : { k: "question", day: r.day });
-        else if (to === "duel" || to === "goal") show({ k: to });
+        else if (to === "duel" || to === "goal" || to === "jobs") show({ k: to });
         else router.push("/");
       };
       // A browser takes the closed screens off its history first.

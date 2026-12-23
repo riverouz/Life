@@ -51,6 +51,14 @@
 - Sharing: `SHARE_KEYS` and `dayOf` in `lib/duo/share.ts`, numbers only, from the day this phone first shared (`life-share-since`). `share.asked` means the person has answered `AskShare`. Journal text, body photos and earlier days never leave.
 - The database accepts only the switches named in `duo.me_set` (last changed in `20261223000010_duo_share_more.sql`), so a new one needs a migration too.
 
+## The wedding list and voice messages (Dec 23)
+- One list for both. The sixteen ready-made jobs stay in `lib/checklist.ts`; table `duo_jobs` holds only what the two changed about them, and jobs of their own (id `j-...`). `lib/jobs.ts` turns either that or one phone's own list into the same `Job[]`, and every screen reads it through `useJobs()`. `putJob` writes (it waits for a signal like the chat does). Job names are nouns, so they fit whoever the job belongs to.
+- `who` is a seat (0, 1) or both, never an account, so moving to a new phone changes nothing.
+- Each phone's own list comes in once per pair (`bringJobs`, marked in the entry as `brought`); the same words on both phones make one job for both. `keepJobs` puts it back on unpairing. Haircuts, beard and fittings never leave the phone.
+- A voice message is a post of kind `voice` with its file path in `photo`, in the same private bucket, so the read rule, unsending and the daily tidy cover it. `lib/duo/voice.ts` records and plays, `us/Voice.tsx` is the button, the bar and the bubble. Android build 16 is the first that may ask for the microphone.
+- Tabs stay in memory when you leave them: an effect's cleanup must also put its state back.
+- `20261223000020_duo_jobs.sql` has to be in the database BEFORE a site that reads `duo_jobs` goes live, or every phone looks offline.
+
 ## The album and the garden (Dec 23)
 - Garden: `lib/duo/garden.ts` works out one spot per day from the first flower to the wedding, so both phones draw the same one; `components/us/Garden.tsx` draws it in the scene, behind the characters. A flower is a day in `duo_blooms`, which either phone can read only once both have said "I logged" (`lib/duo/bloom.ts`, never what; what the watch filled in doesn't count).
 - Album: `lib/duo/album.ts` gathers opened plates, opened answers and drawings whose word is out, straight from what both may read. Nothing sealed, no journal, no body photos. Chat photos only while both have said yes. Overlays `album` and `week` in `components/us/Album.tsx`, styles in `app/album.css`.
@@ -74,7 +82,7 @@
 - `e2e/` plays the real shell on an Android emulator in GitHub Actions ("On a phone", runs on a branch when `e2e/` changes). It uses one kept pair of test accounts, because the server allows 12 new phones a day.
 
 ## Left for later
-- Wedding prep checklist (user said later), prayer-time anchors (skipped on purpose).
+- Prayer-time anchors (skipped on purpose).
 
 ## Plan
 Everything in the overnight list is done (see above). Only the two items under "Left for later" remain.

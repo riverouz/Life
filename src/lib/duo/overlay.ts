@@ -7,6 +7,7 @@ export type Over =
   | { k: "question"; day: string }
   | { k: "duel" }
   | { k: "goal" }
+  | { k: "jobs" }
   | { k: "share" }
   | { k: "album" }
   | { k: "day"; day: string }

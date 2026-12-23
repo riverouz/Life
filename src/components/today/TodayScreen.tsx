@@ -22,6 +22,7 @@ import { isDue, scheduleOf } from "@/lib/schedule";
 import { dayIsAway, habitStats, type HabitStats } from "@/lib/streaks";
 import { countWords, displayName, greetingKey, MOOD_KEYS, type Key } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
+import { useJobs } from "../us/useJobs";
 import { WidgetSync } from "@/lib/widget";
 import { ChallengeCard } from "./ChallengeCard";
 import { RamadanCard } from "./RamadanCard";
@@ -48,7 +49,7 @@ import { lastDays, TodayGrid } from "./TodayGrid";
 import { TASK_KIND, tasksFor, tasksOf, type Task } from "@/lib/brainDump";
 import { whatNeedsYou } from "@/lib/needsYou";
 import { weekStartOf } from "@/lib/insights";
-import { CHECK_ID, CHECK_KIND, checklistRows, cleanCheckState } from "@/lib/checklist";
+import { jobName } from "@/lib/duo/jobs";
 import { putEntry } from "@/lib/entries";
 import { AppUpdateCard } from "./AppUpdateCard";
 import { WatchCard } from "./WatchCard";
@@ -110,7 +111,7 @@ export function TodayScreen() {
   const journal = useEntries(JOURNAL_KIND);
   const suitRows = useEntries("suit");
   const taskRows = useEntries(TASK_KIND);
-  const checkRows = useEntries(CHECK_KIND);
+  const jobs = useJobs();
   const calm = useCalm(today);
   const [calmOpen, setCalmOpen] = useState(false);
   const water = useWater(today);
@@ -389,8 +390,7 @@ export function TodayScreen() {
   const nowClock = clockNow(settings.timezone || DEFAULT_TZ);
   const upNext = nextUp(todos, dayClock, nowClock);
   // The line under the greeting: how many things need you today, and the first few by name.
-  const weddingDue = checklistRows(settings.weddingDate, prefs.role, cleanCheckState(checkRows?.find((e) => e.id === CHECK_ID)?.data), [])
-    .flatMap((r) => (r.kind !== "linked" && !r.done && r.day <= today ? [{ id: r.id, day: r.day, title: r.kind === "custom" ? r.title : t(`ck.${r.id}` as Key) }] : []));
+  const weddingDue = (jobs?.mine ?? []).flatMap((j) => (!j.done && j.day <= today ? [{ id: j.id, day: j.day, title: jobName(j, lang) }] : []));
   const needs = whatNeedsYou({
     today,
     now: nowClock,
@@ -477,10 +477,8 @@ export function TodayScreen() {
   const trendKg = weighPoints.at(-1)?.avg ?? latest?.weightKg ?? settings.startWeightKg;
   const weekAgoKg = [...weighPoints].reverse().find((pt) => pt.day <= addDays(today, -7))?.avg ?? null;
   const nextMilestone = (() => {
-    const r = checklistRows(settings.weddingDate, prefs.role, cleanCheckState(checkRows?.find((e) => e.id === CHECK_ID)?.data), []).find(
-      (x) => x.kind !== "linked" && !x.done && x.day >= today,
-    );
-    return r && r.kind !== "linked" ? { title: r.kind === "custom" ? r.title : t(`ck.${r.id}` as Key), day: r.day } : null;
+    const j = jobs?.mine.find((x) => !x.done && x.day >= today);
+    return j ? { title: jobName(j, lang), day: j.day } : null;
   })();
 
   return (

@@ -11,7 +11,9 @@ import type { Key } from "@/lib/i18n";
 import { daysBetween, type Day } from "@/lib/dates";
 import type { ReactNode } from "react";
 import { useSettings, useToday } from "@/lib/hooks";
+import { show } from "@/lib/duo/overlay";
 import { useI18n } from "@/lib/useI18n";
+import { useJobs } from "../us/useJobs";
 import { Skeleton } from "../ui";
 import { usePrefs } from "@/lib/hooks";
 import { ShareCountdownCard } from "./ShareCountdown";
@@ -95,6 +97,7 @@ export function PlanScreen() {
   const role = usePrefs().role;
   const today = useToday();
   const settings = useSettings();
+  const shared = useJobs()?.shared;
   const [tab, setTab] = useSegment<Tab | "hub">("plan", "hub", ["hub", ...PLAN_TABS]);
   // One area at a time: back leads to the five of them, then out.
   useEffect(() => (tab === "hub" ? undefined : addLayer({ within: null }, () => setTab("hub"))));
@@ -118,7 +121,7 @@ export function PlanScreen() {
               grid
               tools={CARDS[tab].map((c) => {
                 const b = role === "bride" ? c.bride : undefined;
-                return { id: c.id, emoji: b?.emoji ?? c.emoji ?? "•", title: b ? t(b.title) : c.title ? t(c.title) : c.id, hue: AREA_HUE[tab], render: () => c.render(ctx) };
+                return { id: c.id, emoji: b?.emoji ?? c.emoji ?? "•", title: b ? t(b.title) : c.title ? t(c.title) : c.id, hue: AREA_HUE[tab], render: () => c.render(ctx), go: c.id === "checklist" && shared ? () => show({ k: "jobs" }) : undefined };
               })}
             />
           ) : (

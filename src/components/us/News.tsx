@@ -14,7 +14,7 @@ export function News() {
   const router = useRouter();
   const [post, setPost] = useState<Post | null>(null);
   const seen = useRef<string | null>(null);
-  const last = s.posts.filter((p) => p.author !== s.me && !p.gone_at && ["text", "photo", "sticker"].includes(p.kind)).at(-1);
+  const last = s.posts.filter((p) => p.author !== s.me && !p.gone_at && ["text", "photo", "sticker", "voice"].includes(p.kind)).at(-1);
 
   useEffect(() => {
     if (s.phase !== "paired" || !s.online) return;
@@ -49,7 +49,7 @@ export function News() {
         setTimeout(() => router.push("/chat"), open && !shellBack() ? 350 : 0);
       }}>
         <Bean role={theirRole} face={isFace(face) ? face : "happy"} size={48} bust />
-        <span className="u-grow"><b>{name}</b><span dir="auto">{post.body || w(post.kind === "photo" ? "chat.photo" : "chat.stickers")}</span></span>
+        <span className="u-grow"><b>{name}</b><span dir="auto">{post.body || w(post.kind === "photo" ? "chat.photo" : post.kind === "voice" ? "voice" : "chat.stickers")}</span></span>
       </button>
     </div>
   );
