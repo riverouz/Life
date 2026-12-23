@@ -19,8 +19,17 @@ jobs:
   phone:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: "35", part: "back en,back:,place" }
+          - { api: "35", part: "back ar,open" }
+          - { api: "35", part: "ask,push,offline,update" }
     env:
-      API: "35"
+      API: ${{ matrix.api }}
+      ONLY: ${{ matrix.part }}
+      ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,16 +59,24 @@ jobs:
           (LIFE_SITE=http://localhost:3000 npx cap sync android > cap.log 2>&1 && cd android && LIFE_VERSION=16 ./gradlew assembleDebug --no-daemon -q > ../app.log 2>&1 || { tail -40 ../app.log cap.log; exit 1; }) & APP=$!
           IMG="system-images;android-$API;google_apis;x86_64"
           (yes | sdkmanager --install "$IMG" emulator platform-tools > /dev/null
-           echo no | avdmanager create avd -n phone -k "$IMG" -d pixel_6 --force > /dev/null) & AVD=$!
+           mkdir -p "$ANDROID_AVD_HOME"; echo no | avdmanager create avd -n phone -k "$IMG" -d pixel_6 --force > /dev/null) & AVD=$!
           wait $SITE; wait $APP; wait $AVD
+      - name: Start the phone
+        timeout-minutes: 6
+        run: |
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          ls "$ANDROID_AVD_HOME"; free -g | head -2; ls -l /dev/kvm
+          nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emu.log 2>&1 &
+          sleep 15; tail -5 emu.log
+          pgrep -f qemu-system > /dev/null || { cat emu.log; exit 1; }
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { tail -40 emu.log; exit 1; }
       - name: Try it
+        timeout-minutes: 14
         run: |
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           mkdir -p e2e/out
-          which convert || sudo apt-get install -y -q imagemagick > /dev/null
+          which convert || sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get install -y -q imagemagick > /dev/null 2>&1
           node e2e/site.mjs > serve.log 2>&1 &
-          nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emu.log 2>&1 &
-          adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
           adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0
           adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural || true
           adb reverse tcp:3000 tcp:3000

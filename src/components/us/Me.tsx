@@ -67,8 +67,6 @@ export function Me() {
       </div>
       {watch?.steps ? <Link href="/journey" className="u-row" style={{ marginTop: 8, paddingInline: 6 }}><Icon name="trend" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{w("me.steps")}</span><b className="u-num u-h2">{Math.round(watch.steps).toLocaleString("en-US")}</b></Link> : null}
 
-      <Backup us={us} />
-
       {next && next.kind !== "linked" && (
         <section className="u-section">
           <h2 className="u-h2">{w("me.next")}</h2>
@@ -102,6 +100,8 @@ export function Me() {
         {paired && <button className="u-row" onClick={() => { setPan("phone"); setCode(null); void us.tryIt(async () => setCode(await newCode("me"))); }}><Icon name="repeat" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{w("me.phone")}</span></button>}
         {s.phase !== "none" && s.phase !== "loading" && <button className="u-row" style={{ color: "var(--u-coral)" }} onClick={() => setPan("leave")}><Icon name="close" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{w("me.leave")}</span></button>}
       </section>
+
+      <Backup us={us} />
 
       {pan === "share" && <Pan title={wt("me.sees")} onClose={() => setPan(null)}><ShareList us={us} /></Pan>}
       {pan === "name" && (

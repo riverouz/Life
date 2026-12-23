@@ -72,6 +72,7 @@ export function words(p: Ping): { title: string; body: string } {
 export function place(kind: string, ref: string | null, game?: string): string {
   if (kind.startsWith("game")) return `/?go=game${game ? `&g=${game}` : ""}`;
   if (kind === "sealed" || kind === "opened") return `/?go=reveal${ref ? `&r=${ref}` : ""}`;
-  if (kind.startsWith("duel") || kind.startsWith("goal")) return "/?go=us";
+  if (kind.startsWith("duel")) return "/?go=duel";
+  if (kind.startsWith("goal")) return "/?go=goal";
   return "/?go=chat";
 }

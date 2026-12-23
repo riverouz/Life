@@ -71,8 +71,10 @@ const shot = (name) => {
 
 // ------------------------------------------------------------------ checks
 const results = [];
+const began = Date.now();
 async function check(name, f) {
   if (only.length && !only.some((o) => name.startsWith(o))) return;
+  if (Date.now() - began > 12 * 60_000) return void results.push([false, `${name} (out of time)`]);
   const t0 = Date.now();
   try { await f(); results.push([true, name]); console.log(`ok    ${name} (${Date.now() - t0} ms)`); }
   catch (e) { results.push([false, name]); console.log(`FAIL  ${name}: ${e.message.slice(0, 500)}`); shot(`fail-${results.length}`); }
@@ -128,6 +130,7 @@ await sleep(3000);
 await connect();
 
 for (const lang of ["en", "ar"]) {
+  if (only.length && !only.some((o) => o.startsWith(`back ${lang}`) || (lang === "ar" && o === "back"))) continue;
   if (lang === "ar") { await fresh(); await js(`localStorage.setItem('life-lang','ar');location.reload()`).catch(() => {}); await sleep(2500); await connect(); expect((await state()).lang === "ar", "not Arabic"); }
   how = lang === "en" ? "key" : "left";
   const T = `back ${lang} ${how}`;
