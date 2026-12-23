@@ -43,6 +43,14 @@
 - His phone has animations turned off, so the characters ignore `prefers-reduced-motion`; `lib/peas.ts` (Settings, "The two characters move", kept on the phone) is their only switch. Mark anything that belongs to them with `u-live`: the reduce-motion rules skip it.
 - `app/motion.css` holds how the screens move and nothing about how they look. Only transform and opacity, about a third of a second at most.
 
+## The log (Dec 23)
+- Everything is entered on one screen: the plus in the bar, `components/us/log/Log.tsx`, opened with `openLog(at?, day?)` from `lib/log.ts`. Me, the full day, reminders, the widget and links only show numbers and lead there. Never add a second form for something the log takes; a new number is one more `Num`.
+- `Num` (`log/Stepper.tsx`): big minus and plus, hold to run, saved at once. A number that isn't logged yet is the last one, shown faintly; tapping it keeps it. One Undo takes back the whole run of taps (`undoable`).
+- Rare things (tape, workout, journal, other drinks, craving, feast, body photos) sit at its foot (`log/More.tsx`). Plan's gym tab sets up machines and shows past sessions; sets are entered in the log.
+- A meal is a photo (`lib/plates.ts`): kept on the phone and, when `share.food` is on, sent under the lid after the six seconds Undo has. With no signal it goes at the next open. A photo alone counts as a logged meal (`useMealsLogged`).
+- Sharing: `SHARE_KEYS` and `dayOf` in `lib/duo/share.ts`, numbers only, from the day this phone first shared (`life-share-since`). `share.asked` means the person has answered `AskShare`. Journal text, body photos and earlier days never leave.
+- The database accepts only the switches named in `duo.me_set` (last changed in `20261223000010_duo_share_more.sql`), so a new one needs a migration too.
+
 ## Left for later
 - Wedding prep checklist (user said later), prayer-time anchors (skipped on purpose).
 

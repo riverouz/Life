@@ -11,7 +11,8 @@ import { countWords, displayName } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Sheet, vibrate } from "../ui";
 import { RestRing } from "./RestRing";
-import { readNum } from "@/lib/num";
+import { step } from "@/lib/log";
+import { Num } from "../us/log/Stepper";
 
 export function SetSheet({
   machine,
@@ -117,7 +118,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
         <Stepper label={t("work.minutes")} value={minutes} step={5} min={1} max={600} onChange={setMinutes} />
       ) : (
         <>
-          <Stepper label={t("work.weight")} unit={t("unit.kg")} value={weight} step={2.5} min={0} max={500} onChange={setWeight} decimals />
+          <Stepper label={t("work.weight")} unit={t("unit.kg")} value={weight} step={2.5} min={0} max={500} onChange={setWeight} />
           {weight === 0 && <p className="-mt-2 text-center text-sm text-ink-3">{t("work.body")}</p>}
           <Stepper label={t("work.reps")} value={reps} step={1} min={1} max={500} onChange={setReps} />
         </>
@@ -181,7 +182,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
       {sessions.length >= 2 && <Progress sessions={sessions.slice(0, 10).reverse()} cardio={cardio} />}
 
       <Button variant="ghost" className="w-full" onClick={onEdit}>
-        Edit machine
+        {t("work.editMachine")}
       </Button>
     </div>
   );
@@ -229,61 +230,11 @@ function ProgressChart({ vals, cardio }: { vals: number[]; cardio: boolean }) {
   );
 }
 
-function Stepper({
-  label,
-  unit,
-  value,
-  step,
-  min,
-  max,
-  decimals = false,
-  onChange,
-}: {
-  label: string;
-  unit?: string;
-  value: number;
-  step: number;
-  min: number;
-  max: number;
-  decimals?: boolean;
-  onChange: (v: number) => void;
-}) {
-  const [text, setText] = useState<string | null>(null); // non-null while typing
-  const clamp = (v: number) => Math.min(max, Math.max(min, Number(v.toFixed(2))));
-  const bump = (d: number) => {
-    vibrate("tick");
-    setText(null);
-    onChange(clamp(value + d));
-  };
+/** The same plus and minus as the rest of the log. */
+function Stepper({ label, unit, value, step: by, min, max, onChange }: { label: string; unit?: string; value: number; step: number; min: number; max: number; onChange: (v: number) => void }) {
   return (
-    <div className="flex items-center gap-3">
-      <span className="w-16 shrink-0 font-medium text-ink-2">{label}</span>
-      <button onClick={() => bump(-step)} aria-label={`${label} −${step}`} className="grid size-14 shrink-0 place-items-center rounded-2xl bg-sunken press">
-        <Icon name="minus" className="size-6" />
-      </button>
-      <label className="flex flex-1 items-baseline justify-center gap-1">
-        <span className="sr-only">{label}</span>
-        <input
-          inputMode={decimals ? "decimal" : "numeric"}
-          value={text ?? kg(value)}
-          onFocus={(e) => {
-            setText(kg(value));
-            e.target.select();
-          }}
-          onChange={(e) => setText(e.target.value)}
-          onBlur={() => {
-            const n = readNum(text ?? "");
-            if (text != null && Number.isFinite(n)) onChange(clamp(decimals ? n : Math.round(n)));
-            setText(null);
-          }}
-          className="figure w-24 bg-transparent text-center text-4xl font-bold outline-none"
-          style={{ fontSize: 36 }}
-        />
-        {unit && <span className="text-lg font-semibold text-ink-2">{unit}</span>}
-      </label>
-      <button onClick={() => bump(step)} aria-label={`${label} +${step}`} className="grid size-14 shrink-0 place-items-center rounded-2xl bg-sunken press">
-        <Icon name="plus" className="size-6" />
-      </button>
+    <div className="u">
+      <Num icon={unit ? "scale" : "repeat"} title={label} value={kg(value)} unit={unit} tone="u-blue" wide onMinus={value > min ? () => onChange(step(value, by, -1, min, max)) : null} onPlus={value < max ? () => onChange(step(value, by, 1, min, max)) : null} />
     </div>
   );
 }
