@@ -93,7 +93,7 @@ async function check(name, f) {
   if (Date.now() - began > 12 * 60_000) return void results.push([false, `${name} (out of time)`]);
   const t0 = Date.now();
   try { await f(); results.push([true, name]); console.log(`ok    ${name} (${Date.now() - t0} ms)`); }
-  catch (e) { results.push([false, name]); console.log(`FAIL  ${name}: ${(e.message || e.stack || String(e)).slice(0, 500)}`); shot(`fail-${results.length}`); }
+  catch (e) { results.push([false, name]); console.log(`FAIL  ${name}: ${(e.message || e.stack || String(e)).slice(0, 500)}`); shot(`fail-${results.length}`); console.log('       ', sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|OnBackInvoked|mBackGesture' | sort -u | head -8").replace(/\s+/g, ' ')); console.log('       ', sh("logcat -d -t 400 | grep -iE 'BackNav|OnBack|not responding|ANR in|LifeBack|FATAL' | tail -6").replace(/\n\s*/g, ' | ')); }
 }
 const expect = (v, what) => { if (!v) throw new Error(what); };
 /** Home, nothing open, in front: every check starts here. */
