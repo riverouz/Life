@@ -89,7 +89,7 @@ public class MainActivity extends BridgeActivity {
         getOnBackPressedDispatcher().addCallback(this, back);
         WidgetPlugin.offerLaunch(getIntent());
         // Coming back from the recent apps list repeats the old intent: that isn't a new tap.
-        if (savedInstanceState == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) DuoPush.offerGo(getIntent());
+        if (savedInstanceState == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) DuoPush.offerFirst(this);
     }
 
     @Override
