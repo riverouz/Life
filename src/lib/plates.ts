@@ -1,6 +1,6 @@
-import type { Day } from "./dates";
+import { addDays, type Day } from "./dates";
 import { db, type Photo } from "./db";
-import { rpc } from "./duo/client";
+import { DuoError, rpc } from "./duo/client";
 import { partOf } from "./duo/rules";
 import { peekDuo, refresh, upload } from "./duo/store";
 import type { MealSlot, Member, Reveal } from "./duo/types";
@@ -50,15 +50,20 @@ export async function sendPlates(today: Day): Promise<Opened | null> {
   busy = true;
   let opened: Opened | null = null;
   try {
-    for (const p of (await db.photos.where("day").equals(today).toArray()).filter((x) => x.kind === "meal" && x.plate === "send" && Date.now() - Date.parse(x.at) >= HOLD_MS)) {
+    // Yesterday's too: a dinner photographed with no signal, or just before midnight, still goes under its lid.
+    for (const p of (await db.photos.where("day").anyOf([addDays(today, -1), today]).toArray()).filter((x) => x.kind === "meal" && x.plate === "send" && Date.now() - Date.parse(x.at) >= HOLD_MS)) {
       const s = peekDuo();
       const slot = p.tag as MealSlot;
-      const r = s.reveals.find((x) => x.kind === "meal" && x.day === today && x.slot === slot);
+      const r = s.reveals.find((x) => x.kind === "meal" && x.day === p.day && x.slot === slot);
       // Both lids are already up: the photo is kept as my meal and nothing more is sent.
       if (!r?.opened_at && !r?.eaten_at) {
         const theirsIn = !!r && !!partOf(s.parts, r, s.members.find((m) => m.user_id !== s.me)?.user_id);
-        const now = await seal(today, slot, p.blob);
-        if (now.opened_at && (theirsIn || r?.done.length)) opened = { day: today, slot };
+        const now = await seal(p.day, slot, p.blob).catch((e: unknown) => {
+          // Refused for good: it stays my meal, and the ones after it still go.
+          if (e instanceof DuoError && e.code !== "offline") return null;
+          throw e;
+        });
+        if (now?.opened_at && (theirsIn || r?.done.length)) opened = { day: p.day, slot };
       }
       await db.photos.update(p.id, { plate: "sent" });
     }

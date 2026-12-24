@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { WORDS, countForm, say } from "./copy";
 import { QUESTIONS, questionFor } from "./questions";
-import { amount, duelScore, revealState, slotAt, streak } from "./rules";
+import { amount, duelScore, mealNow, revealState, slotAt, streak } from "./rules";
 import type { Duel, Reveal } from "./types";
 
 const reveal = (p: Partial<Reveal>): Reveal => ({ id: "r", kind: "meal", day: "2026-12-23", slot: "dinner", done: [], opened_at: null, created_at: "", ...p });
@@ -44,6 +44,10 @@ describe("question of the day", () => {
 describe("rules", () => {
   it("offers the plate of the hour", () => {
     expect([5, 12, 20, 1, 3].map(slotAt)).toEqual(["breakfast", "lunch", "dinner", "dinner", "snack"]);
+    // Past midnight the dinner still belongs to the evening it was eaten in, so tonight's plate stays free.
+    expect(mealNow("2026-12-25", 0)).toEqual({ day: "2026-12-24", slot: "dinner" });
+    expect(mealNow("2026-12-25", 23)).toEqual({ day: "2026-12-25", slot: "dinner" });
+    expect(mealNow("2026-12-25", 2)).toEqual({ day: "2026-12-25", slot: "snack" });
   });
   it("knows who is in", () => {
     expect(revealState(undefined, "me")).toBe("empty");

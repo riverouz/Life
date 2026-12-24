@@ -22,16 +22,17 @@ import type { Us } from "../useUs";
 const SLOTS: MealSlot[] = ["breakfast", "lunch", "dinner", "snack"];
 
 /** The day's meals as plates. An empty one opens the camera; a full one opens what was on it. */
-export function Food({ us, day, today, now, lit }: { us: Us; day: Day; today: Day; now: MealSlot | null; lit: boolean }) {
+export function Food({ us, day, today, now: meal, lit }: { us: Us; day: Day; today: Day; /** The meal of the hour. */ now: { day: Day; slot: MealSlot }; lit: boolean }) {
+  const now = meal.day === day ? meal.slot : null, live = day === today || day === meal.day;
   const { w, s } = us;
   const photos = usePhotos("meal");
   const [open, setOpen] = useState<MealSlot | null>(null);
   const label = (x: MealSlot) => w(x === "snack" ? "log.snack" : `slot.${x}`);
   const take = async (slot: MealSlot, file: Blob) => {
     vibrate("done");
-    const back = await keepMeal(day, slot, file, day === today && platesShared(us.me));
+    const back = await keepMeal(day, slot, file, live && platesShared(us.me));
     offerUndo("", back);
-    if (day === today) sendSoon(today);
+    if (live) sendSoon(today);
   };
   const rowOf = (x: MealSlot) => photos?.filter((p) => p.day === day && p.tag === x).at(-1);
   const sentOf = (x: MealSlot) => partOf(s.parts, s.reveals.find((r) => r.kind === "meal" && r.day === day && r.slot === x), s.me)?.photo;

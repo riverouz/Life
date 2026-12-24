@@ -9,6 +9,9 @@ export function slotAt(hour: number): MealSlot {
   return "snack";
 }
 
+/** The meal of the hour and the day it belongs to: a dinner at half past midnight is still last evening's. */
+export const mealNow = (today: string, hour: number): { day: string; slot: MealSlot } => ({ day: hour < 2 ? addDays(today, -1) : today, slot: slotAt(hour) });
+
 export type RevealState = "empty" | "theirs" | "mine" | "open" | "eaten";
 /** Who is in: nobody, only them, only me, or both. Or one was in for so long that it was eaten. */
 export function revealState(r: Reveal | undefined, me: string | null): RevealState {

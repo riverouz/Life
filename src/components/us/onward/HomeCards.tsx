@@ -6,7 +6,7 @@ import { localDay } from "@/lib/dates";
 import { houseOf, markOf } from "@/lib/duo/marks";
 import { missionFor, missionState, missionText } from "@/lib/duo/mission";
 import { show } from "@/lib/duo/overlay";
-import { slotAt } from "@/lib/duo/rules";
+import { mealNow } from "@/lib/duo/rules";
 import { post } from "@/lib/duo/store";
 import { thingsOf } from "@/lib/duo/things";
 import { votesFor } from "@/lib/duo/vote";
@@ -35,7 +35,7 @@ export function MissionCard({ us }: { us: Us }) {
   const go = () => {
     vibrate("tap");
     if (m.go === "question") show({ k: "question", day: today });
-    else if (m.go === "plate") show({ k: "plate", day: today, slot: slotAt(new Date().getHours()) });
+    else if (m.go === "plate") show({ k: "plate", ...mealNow(today, new Date().getHours()) });
     else if (m.go === "night") show({ k: "night" });
     else router.push("/chat");
   };
