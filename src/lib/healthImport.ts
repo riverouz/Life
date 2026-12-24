@@ -144,7 +144,7 @@ export async function applyHealth(batch: HealthBatch, ctx: { tz: string; today: 
   }
 
   const night = nights(batch.sleep, ctx.tz).filter((x) => notFuture(x.wakeDay));
-  for (const x of night) await remember(x.wakeDay, { wake: x.wake, ...(x.deep != null ? { deep: x.deep } : {}) });
+  for (const x of night) await remember(x.wakeDay, { wake: x.wake, bed: x.bedMin, ...(x.deep != null ? { deep: x.deep } : {}) });
 
   const prefs = await getPrefs();
   const settings = await getSettings();

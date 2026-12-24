@@ -17,6 +17,9 @@ import { setSegment } from "../Segments";
 import { Bean } from "./Bean";
 import { Backup } from "./Backup";
 import { Board } from "./health/Board";
+import { Ease } from "./health/Ease";
+import { TogetherCard } from "./health/Together";
+import { MonthTell } from "./story/Month";
 import { LOOK, useMyDay, useSeries } from "./health/data";
 import { Rings } from "./health/Rings";
 import { MOOD_FACES, Tiles } from "./health/Tiles";
@@ -78,15 +81,18 @@ export function Me() {
 
       <Moments us={us} />
       {day && (day.away ? <Away us={us} until={day.settings.awayUntil} /> : <Board us={us} day={day} />)}
+      {day && !day.away && <Ease us={us} />}
       <TwoHabits us={us} />
       {day && !day.away && <Tasks us={us} />}
       {series && day && <Tiles us={us} series={series} skip={day.rings.map((r) => r.id)} />}
+      {series && <TogetherCard us={us} series={series} />}
 
       <Link href="/journey" className="p-card v-gap" onClick={() => setSegment("journey", "week")}>
         <span className="p-title"><h2 className="u-h2">{w("me.week")}</h2><Icon name="chevronRight" className="size-6" /></span>
         <WeekGrid week={week} today={today} />
       </Link>
-      {tale && <button className="u-btn u-btn-soft m-tell" onClick={() => { vibrate("tap"); show({ k: "story" }); }}><Icon name="spark" className="size-6" />{w("tale")}</button>}
+      <div className="hh-tells">{tale && <button className="u-btn u-btn-soft m-tell" onClick={() => { vibrate("tap"); show({ k: "story" }); }}><Icon name="spark" className="size-6" />{w("tale")}</button>}
+      <MonthTell us={us} /></div>
 
       <div className="p-doors">
         <Link href="/journey" className="u-tile u-mist" onClick={() => setSegment("journey", "week")}>

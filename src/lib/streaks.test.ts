@@ -34,22 +34,34 @@ describe("habitStats", () => {
     expect(s).toMatchObject({ status: "on-track", current: 3, missedInARow: 0 });
   });
 
-  it("ends the streak when a due day is missed", () => {
+  it("forgives one missed day when there was a run to save", () => {
     const s = habitStats(set(2, 3, 4), start, T);
-    expect(s.status).toBe("missed-once");
-    expect(s.current).toBe(0);
-    expect(s.chain).toBe(0);
+    expect(s).toMatchObject({ status: "missed-once", current: 3 });
+    expect([...s.spares]).toEqual([ago(1)]);
+    expect(habitStats(set(0, 2, 3, 4), start, T)).toMatchObject({ status: "done-today", current: 4, best: 4 });
+    // Two days aren't a run yet.
+    expect(habitStats(set(2, 3), start, T).current).toBe(0);
+  });
+
+  it("forgives one in seven, never two in a row", () => {
+    // Missed 5 and 2 days ago: the second comes too soon.
+    expect(habitStats(set(0, 1, 3, 4, 6, 7, 8), start, T)).toMatchObject({ current: 2, best: 5 });
+    // Missed 9 and 2 days ago: both are forgiven.
+    const s = habitStats(set(0, 1, 3, 4, 5, 6, 7, 8, 10, 11, 12), start, T);
+    expect(s.current).toBe(11);
+    expect(s.spares.size).toBe(2);
+    expect(habitStats(set(0, 3, 4, 5, 6), start, T)).toMatchObject({ current: 1, best: 4 });
+    expect(habitStats(set(0, 3, 4, 5, 6), start, T).spares.size).toBe(0);
   });
 
   it("stays at zero after two missed days", () => {
     const s = habitStats(set(3, 4), start, T);
-    expect(s).toMatchObject({ status: "missed-twice", missedInARow: 2, chain: 0, current: 0 });
+    expect(s).toMatchObject({ status: "missed-twice", missedInARow: 2, current: 0 });
   });
 
   it("counts only the days in a row, so a miss in the middle starts over", () => {
     const s = habitStats(set(0, 1, 3, 4, 6), start, T);
     expect(s.current).toBe(2);
-    expect(s.chain).toBe(2);
   });
 
   it("never counts days before the habit existed as misses", () => {

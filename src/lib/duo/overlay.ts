@@ -24,6 +24,8 @@ export type Over =
   | { k: "habits"; /** One habit, or "new" to add one. */ id?: string }
   | { k: "evening"; /** Another evening than this one. */ day?: string }
   | { k: "story"; /** A day of the week to tell, when it isn't the last one. */ day?: string }
+  | { k: "month"; /** The first day of the month to tell. */ start?: string }
+  | { k: "links" }
   | { k: "stat"; /** Which number about the body or the day. */ id: StatId };
 let over: Over | null = null;
 const subs = new Set<() => void>();

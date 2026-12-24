@@ -1,26 +1,32 @@
 import { addDays, type Day } from "./dates";
 import { t, type Lang } from "./i18n";
+import { walk } from "./run";
 import { isDue, previousDue, type Schedule } from "./schedule";
 
 export type HabitStatus =
   | "done-today" // checked today
   | "new" // started today, nothing to judge yet
   | "on-track" // yesterday was done
-  | "missed-once" // the last due day was missed: streak is 0
-  | "missed-twice" // more than one due day missed: streak is 0
+  | "missed-once" // the last due day was missed
+  | "missed-twice" // more than one due day missed: the run starts over
   | "rest"; // not scheduled today
 
 export interface HabitStats {
   status: HabitStatus;
-  /** Consecutive done days ending today (or yesterday if today isn't done yet). A missed due day makes this 0. */
+  /** Kept days in the run that is going. One missed day in seven doesn't end it (see run.ts). */
   current: number;
   best: number;
-  /** Same as current. A missed due day ends it. An off day does not. */
-  chain: number;
+  /** Missed days that a run got over. */
+  spares: ReadonlySet<Day>;
   /** Missed days in a row, ending yesterday. Today never counts: it isn't over. */
   missedInARow: number;
   /** Share of the last 30 days done (0..1). Today only counts once it's done. */
   last30: number;
+}
+
+/** Every day from `start` to `end` that counts, and whether it was kept. */
+function* counted(start: Day, end: Day, has: (d: Day) => boolean, counts: (d: Day) => boolean) {
+  for (let d = start; d <= end; d = addDays(d, 1)) if (counts(d)) yield { day: d, on: has(d) };
 }
 
 /**
@@ -57,12 +63,6 @@ export function habitStats(
 
   const end = doneToday ? today : openOnOrBefore(addDays(today, -1));
 
-  let current = 0;
-  for (let d: Day | null = end; d && d >= start; d = openOnOrBefore(addDays(d, -1))) {
-    if (!has(d)) break;
-    current++;
-  }
-
   let missedInARow = 0;
   if (!doneToday && !paused(today)) {
     for (let d = openOnOrBefore(addDays(today, -1)); d && d >= start; d = openOnOrBefore(addDays(d, -1))) {
@@ -71,25 +71,7 @@ export function habitStats(
     }
   }
 
-  const sorted = [...done].filter((d) => d >= start && d <= today && !paused(d)).sort();
-  let best = 0;
-  let run = 0;
-  let prev: Day | null = null;
-  for (const d of sorted) {
-    let bridge = false;
-    if (prev) {
-      bridge = true;
-      for (let x = addDays(prev, 1); x < d; x = addDays(x, 1)) {
-        if (!paused(x)) {
-          bridge = false;
-          break;
-        }
-      }
-    }
-    run = prev && bridge ? run + 1 : 1;
-    best = Math.max(best, run);
-    prev = d;
-  }
+  const { current, best, spares } = walk(counted(start, doneToday ? today : addDays(today, -1), has, (d) => !paused(d)));
 
   const windowStart = [addDays(today, -29), start].sort()[1];
   const lastCounted = end ?? today;
@@ -114,7 +96,7 @@ export function habitStats(
     status,
     current,
     best,
-    chain: current,
+    spares,
     missedInARow,
     last30: eligible ? hits / eligible : 0,
   };
@@ -129,30 +111,11 @@ export function reachedMilestones(
   today: Day,
   skip?: (day: Day) => boolean,
 ): { day: Day; streak: number }[] {
-  const paused = (d: Day) => Boolean(skip?.(d));
-  const sorted = [...done].filter((d) => d >= start && d <= today && !paused(d)).sort();
-  const out: { day: Day; streak: number }[] = [];
-  let run = 0;
-  let prev: Day | null = null;
-  for (const d of sorted) {
-    let bridge = false;
-    if (prev) {
-      bridge = true;
-      for (let x = addDays(prev, 1); x < d; x = addDays(x, 1)) {
-        if (!paused(x)) {
-          bridge = false;
-          break;
-        }
-      }
-    }
-    run = prev && bridge ? run + 1 : 1;
-    if (MILESTONE_LENGTHS.includes(run)) out.push({ day: d, streak: run });
-    prev = d;
-  }
-  return out;
+  const { reached } = walk(counted(start, done.has(today) ? today : addDays(today, -1), (d) => done.has(d), (d) => !skip?.(d)));
+  return reached.filter((x) => MILESTONE_LENGTHS.includes(x.run)).map((x) => ({ day: x.day, streak: x.run }));
 }
 
-/** Short line under a habit. A miss is a zero, said plainly. */
+/** Short line under a habit. A run that is over is a zero, said plainly. */
 export function statusLine(s: HabitStats, lang: Lang = "en"): string {
   switch (s.status) {
     case "done-today":
@@ -163,7 +126,7 @@ export function statusLine(s: HabitStats, lang: Lang = "en"): string {
       return s.current > 0 ? t(lang, "streak.keep", { n: s.current }) : t(lang, "streak.ready");
     case "missed-once":
     case "missed-twice":
-      return t(lang, "streak.zero");
+      return s.current > 0 ? t(lang, "streak.keep", { n: s.current }) : t(lang, "streak.zero");
     case "rest":
       return s.current > 0 ? t(lang, "streak.rest", { n: s.current }) : t(lang, "streak.off");
   }
@@ -189,25 +152,12 @@ function scheduledStats(
   const doneToday = dueToday && has(today);
   const end = doneToday ? today : previousCounted(today);
 
-  let current = 0;
-  for (let d = end; d && has(d); d = previousCounted(d)) current++;
-
   let missedInARow = 0;
   if (!doneToday && !paused(today)) {
     for (let d = previousCounted(today); d && !has(d); d = previousCounted(d)) missedInARow++;
   }
 
-  let best = 0;
-  let run = 0;
-  for (let d = start; d <= today; d = addDays(d, 1)) {
-    if (!isDue(schedule, d) || paused(d)) continue;
-    if (has(d)) {
-      run++;
-      best = Math.max(best, run);
-    } else if (d < today) {
-      run = 0;
-    }
-  }
+  const { current, best, spares } = walk(counted(start, doneToday ? today : addDays(today, -1), has, (d) => isDue(schedule, d) && !paused(d)));
 
   const windowStart = [addDays(today, -29), start].sort()[1];
   let eligible = 0;
@@ -232,7 +182,7 @@ function scheduledStats(
     status,
     current,
     best,
-    chain: current,
+    spares,
     missedInARow,
     last30: eligible ? hits / eligible : 0,
   };
