@@ -22,7 +22,7 @@ html[data-theme="light"] .u-scene[data-part="night"] { --on-wall: #dcd6f5; }
 .u-over-in > .w-tabs { margin-inline: 1.125rem; }
 .w-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; padding: 0.875rem 1.125rem 1rem; }
 .u .w-list button { position: relative; display: grid; align-content: space-between; justify-items: center; min-height: 8.25rem; padding: 0.5rem 0.25rem 0.625rem; border-radius: 1.625rem; background: var(--u-mist); text-align: center; transition: background 0.16s, color 0.16s, transform 0.36s var(--u-spring); }
-.w-list svg:first-child { width: 100%; height: 5.5rem; }
+.w-list button > svg:first-child { width: 100%; height: 5.5rem; }
 .w-list b { font-size: calc(1rem * var(--zt)); font-weight: 700; line-height: 1.15; }
 .u .w-list [aria-pressed="true"] { background: var(--u-dock); color: #fff; }
 .w-list [data-shut] > svg:first-child { opacity: 0.32; }
@@ -155,3 +155,5 @@ html[dir="rtl"] .u :is(.j-what, .v-row, .hb-what, .l-wait) :is(b, small, span[di
 html[data-moves] .o-hello > span > * { animation: o-up 0.46s var(--u-spring) backwards; } html[data-moves] .o-hello > span > :last-child { animation-delay: 0.09s; }
 @keyframes o-up { from { transform: translateY(105%); } }
 .u-msg.u-live .bean { margin-bottom: 1.25rem; }
+/* On a narrow phone the count makes room for the hanger beside it. */
+@media (max-width: 359px) { .v-day-top > svg:last-child { display: none; } .n-field > .u-count { padding-inline: 0.75rem 4.25rem; } .n-field > .u-count b { font-size: calc(2.75rem * var(--zh)); } .n-field > .u-count span { font-size: calc(1.125rem * var(--zh)); line-height: 1.15; } }

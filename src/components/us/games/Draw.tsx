@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { draft, setDraft, useDraft } from "@/lib/drafts";
 import { rpc } from "@/lib/duo/client";
 import { markOpen, sawOpen } from "@/lib/duo/lifted";
@@ -25,20 +25,20 @@ const lengthOf = (p: number[]): number => {
   for (let k = 2; k < p.length; k += 2) n += Math.hypot(p[k] - p[k - 2], p[k + 1] - p[k - 1]);
   return n;
 };
-/** A drawing. With `draws` it draws itself, line after line, in at most that many milliseconds. */
+const Line = memo(function Line({ s, ms, after }: { s: Stroke; ms?: number; after?: number }) {
+  const style = ms === undefined ? undefined : { animationDuration: `${ms}ms`, animationDelay: `${after}ms` };
+  if (s.p.length === 2) return <circle className={style && "x-dot u-live"} style={style} cx={s.p[0]} cy={s.p[1]} r={s.w / 2} fill={COLORS[s.c]} />;
+  return <path className={style && "x-line u-live"} style={style} pathLength={style && 1} d={pathOf(s.p)} stroke={COLORS[s.c]} strokeWidth={s.w} fill="none" strokeLinecap="round" strokeLinejoin="round" />;
+});
+/**
+ * A drawing. Every line keeps itself, so a long one costs no more per move of the finger than its last line.
+ * With `draws` it draws itself, line after line, in at most that many milliseconds.
+ */
 export function Strokes({ list, draws }: { list: Stroke[]; draws?: number }) {
-  const long = draws ? list.map((s) => lengthOf(s.p)) : [], all = long.reduce((a, b) => a + b, 0);
-  const time = draws ? Math.min(draws, 350 + all * 0.45) / Math.max(1, all) : 0;
-  const before = long.map((_, i) => long.slice(0, i).reduce((a, b) => a + b, 0));
-  return (
-    <>
-      {list.map((s, i) => {
-        const style = draws ? { animationDuration: `${Math.round(long[i] * time)}ms`, animationDelay: `${Math.round(before[i] * time)}ms` } : undefined;
-        if (s.p.length === 2) return <circle key={i} className={draws ? "x-dot u-live" : undefined} style={style} cx={s.p[0]} cy={s.p[1]} r={s.w / 2} fill={COLORS[s.c]} />;
-        return <path key={i} className={draws ? "x-line u-live" : undefined} style={style} pathLength={draws ? 1 : undefined} d={pathOf(s.p)} stroke={COLORS[s.c]} strokeWidth={s.w} fill="none" strokeLinecap="round" strokeLinejoin="round" />;
-      })}
-    </>
-  );
+  if (!draws) return <>{list.map((s, i) => <Line key={i} s={s} />)}</>;
+  const long = list.map((s) => lengthOf(s.p)), sum = (n: number) => long.slice(0, n).reduce((a, b) => a + b, 0), all = sum(long.length);
+  const time = Math.min(draws, 350 + all * 0.45) / Math.max(1, all);
+  return <>{list.map((s, i) => <Line key={i} s={s} ms={Math.round(long[i] * time)} after={Math.round(sum(i) * time)} />)}</>;
 }
 
 /** A drawing that wasn't sent yet. */
@@ -92,7 +92,8 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play, over, bean }: Boa
     const c = (n: number) => Math.max(0, Math.min(1000, Math.round(n)));
     return [c(((e.clientX - r.left) / r.width) * 1000), c(((e.clientY - r.top) / r.height) * 1000)];
   };
-  const size = JSON.stringify(list).length;
+  // At most: a number and its comma are five letters.
+  const size = list.reduce((a, s) => a + 30 + s.p.length * 5, 0);
   const dots = <span className="g-dots" role="img" aria-label={w("draw.of", { n: Math.min(v.round + 1, DRAW_ROUNDS), of: DRAW_ROUNDS })}>{[...Array(DRAW_ROUNDS)].map((_, i) => <i key={i} data-is={v.results[i] ? (v.results[i].ok ? "yes" : "no") : i === v.round ? "now" : undefined} />)}</span>;
 
   if (reveal) return <Reveal us={us} g={g} setup={setup} moves={moves} round={past} onNext={() => { vibrate("tap"); markOpen(key); setShut(past); }} />;

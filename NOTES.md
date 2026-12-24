@@ -173,6 +173,17 @@ No change to the database. Styles: the end of `chat.css`, and `src/app/games.css
 - **Closing a game**: whichever phone sees by the rules that a game is finished while the server doesn't know tells it (`Play.tsx`). A drawing game never closed by itself before.
 - **The board never moves** with the turn: `Table` keeps the line's place.
 
+## Faster, and fewer bugs (Dec 25)
+- **Dates**: `Intl.DateTimeFormat` is costly to make on a phone. Take one from `dateFormat(locale, opts)` (`lib/dates.ts`), which keeps them. A day out of a timestamp is `localDay(iso)`, never `iso.slice(0, 10)`: until 3 AM in Baghdad that is still yesterday.
+- **Duo store**: `asBefore` hands back the old rows when nothing changed, so a refresh that brings nothing new draws nothing. Keep rows immutable. The first read on the live channel isn't repeated.
+- **Nothing on `<html>` per scroll or per pause**: an attribute there restyles the whole page. `MotionCalm` marks only what loops, with `data-paused`.
+- **The characters nap**: at rest the stage waits with a timer until the next change instead of asking for every frame. It measures nothing while the page comes up.
+- **Chat**: the last 24 lines are drawn first, the rest a moment later; `Line` is a `memo` with its own comparison (`same`), so a new thing a line shows must go in there.
+- **Going back** (`lib/back.ts`): a step back takes a moment, and a tab tapped in it used to be lost. `afterStep` runs a thing once the step has landed; `Nav` clicks again by itself.
+- **Around midnight**: `mealNow(today, hour)` in `duo/rules.ts` says which day and meal a photo belongs to. Never put `today` next to `slotNow` by hand.
+- **Signing out**: only `leaveOnPurpose()` (the button) lets `Boot` empty the phone. A sign-in that the server ends leaves everything where it is.
+- **Narrow phones**: look at 320 px too. Under 360 px the countdown makes room for the hanger.
+
 ## Left for later
 - Prayer-time anchors (skipped on purpose).
 

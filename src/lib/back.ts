@@ -61,6 +61,16 @@ let home: () => void = () => {};
 export const setHome = (f: () => void): void => void (home = f);
 
 let going = 0;
+let moving: Promise<unknown> | null = null;
+/**
+ * Runs `f` once the step back under way has arrived, and says whether there is one. A page opened in the
+ * middle of it is lost: the arrival comes in after the tap and puts the older page back.
+ */
+export function afterStep(f: () => void): boolean {
+  if (!moving) return false;
+  void moving.then(f);
+  return true;
+}
 /** One step back. False when there's nothing left to go back to, so the phone may leave Life. */
 export function goBack(): boolean {
   const top = layers[layers.length - 1];
@@ -88,7 +98,10 @@ export function goBack(): boolean {
     const r = nav.traverseTo(list[to].key);
     // Overtaken by a tap on something else: that tap wins.
     r.committed.catch(() => window.location.pathname === path && home());
-    r.finished.catch(() => {});
+    // The page is told of it (`popstate`) up to a tenth of a second after the browser calls it finished, and Next goes by that.
+    const told = new Promise((ok) => window.addEventListener("popstate", () => setTimeout(ok, 0), { once: true }));
+    const step = Promise.race([told, r.finished.then(() => told, () => {}), new Promise((ok) => setTimeout(ok, 1000))]).then(() => void (moving === step && (moving = null)));
+    moving = step;
   } else home();
   return true;
 }

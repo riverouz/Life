@@ -97,3 +97,4 @@ html[dir="rtl"] .a-plates > em { transform: translateX(50%); }
 .a-bookwait { margin: auto; display: flex; gap: 0.5rem; }
 .a-bookfoot { display: grid; gap: 0.75rem; text-align: center; padding: 1rem 1.25rem calc(env(safe-area-inset-bottom) + 1.5rem); font-weight: 600; }
 .a-bar { height: 0.75rem; border-radius: 0.5rem; background: var(--u-paper); overflow: hidden; } .a-bar i { display: block; height: 100%; border-radius: inherit; background: var(--u-blue); transition: width 0.2s; }
+.a-cap { display: inline-block; } .a-cap::first-letter { text-transform: uppercase; }
