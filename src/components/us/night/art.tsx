@@ -17,6 +17,8 @@ export function House({ x, y, size = 1, role, face, lit }: { x: number; y: numbe
   );
 }
 export const Moon = ({ x, y, r }: { x: number; y: number; r: number }) => <path d={`M${x + r * 0.3} ${y - r}a${r} ${r} 0 1 0 ${r * 0.7} ${r * 1.35}a${r * 0.86} ${r * 0.86} 0 0 1 ${-r * 0.7} ${-r * 1.35}Z`} fill="#fff1c2" />;
+/** Stars over a picture that stays on the page: two sheets that dim in turn, which the phone does without drawing anything again. */
+export const StarSheets = ({ at, view }: { at: readonly (readonly [number, number])[]; view: string }) => <>{[0, 1].map((k) => <svg key={k} viewBox={view} className="u-live nt-star nt-sheet" style={{ animationDelay: `${k * -1.5}s` }} aria-hidden>{at.map(([x, y], i) => (i % 2 === k ? <circle key={x} cx={x} cy={y} r={i % 3 ? 2 : 3} fill="#fff1c2" /> : null))}</svg>)}</>;
 export const Stars = ({ at }: { at: readonly (readonly [number, number])[] }) => <>{at.map(([x, y], i) => <circle key={x} className="u-live nt-star" style={{ animationDelay: `${(i * 0.7) % 3}s` }} cx={x} cy={y} r={i % 3 ? 2 : 3} fill="#fff1c2" />)}</>;
 export function Letter({ role, size }: { role: Role; size: number }) {
   const [a, b] = role === "bride" ? ["#ffc531", "#ffd563"] : ["#3f7bf6", "#5c90ff"];

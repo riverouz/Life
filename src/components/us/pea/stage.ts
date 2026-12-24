@@ -16,11 +16,11 @@ export interface Show {
   tapped?(at: P2): void;
   readonly busy: boolean;
 }
-type Slot = { canvas: HTMLCanvasElement; g: CanvasRenderingContext2D; show: Show; on: boolean; rect: DOMRect; cw: number; ch: number; late: number; shown: boolean };
+type Slot = { canvas: HTMLCanvasElement; g: CanvasRenderingContext2D; show: Show; on: boolean; rect: DOMRect; cw: number; ch: number; at: number; shown: boolean };
 
 const slots = new Map<HTMLCanvasElement, Slot>();
 const NOWHERE = { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0 } as DOMRect;
-let raf = 0, nap: ReturnType<typeof setTimeout> | undefined, last = 0, lastTouch = 0, slow = 0, sharp = 3, moved = true, ready = false;
+let raf = 0, nap: ReturnType<typeof setTimeout> | undefined, last = 0, lastTouch = 0, rolled = -1e4, slow = 0, sharp = 3, moved = true, ready = false, quick = false;
 let seen: IntersectionObserver | null = null, sized: ResizeObserver | null = null;
 export const isStill = () => !peasMove();
 
@@ -30,7 +30,7 @@ export function warm(): void {
   lastTouch = performance.now();
   const touch = (e: PointerEvent) => {
     lastTouch = performance.now();
-    if (isStill() || !slots.size) return;
+    if (isStill() || !slots.size || (e.type === "pointermove" && lastTouch - rolled < 160)) return;
     const down = e.type === "pointerdown";
     look(e.clientX, e.clientY, down ? 1.5 : 0.9);
     if (down) slots.forEach((s) => { const r = s.rect; if (s.on && s.show.tapped && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) s.show.tapped(toPic(s, e.clientX, e.clientY)); });
@@ -38,7 +38,7 @@ export function warm(): void {
   };
   window.addEventListener("pointerdown", touch, { passive: true });
   window.addEventListener("pointermove", touch, { passive: true });
-  window.addEventListener("scroll", () => { lastTouch = performance.now(); moved = true; }, { passive: true, capture: true });
+  window.addEventListener("scroll", () => { lastTouch = rolled = performance.now(); moved = true; }, { passive: true, capture: true });
   document.addEventListener("visibilitychange", () => { lastTouch = performance.now(); wake(); });
   onPeasMove(() => { slots.forEach((s) => hide(s)); wake(); });
 }
@@ -74,7 +74,7 @@ export function mount(canvas: HTMLCanvasElement, show: Show): () => void {
   if (!g) return () => {};
   // Its size and place come from the two watchers below, which report once by themselves. Asking the page here
   // would lay it out again for every character on it, a fifth of the time Home takes to open.
-  slots.set(canvas, { canvas, g, show, on: false, rect: NOWHERE, cw: 0, ch: 0, late: 0, shown: false });
+  slots.set(canvas, { canvas, g, show, on: false, rect: NOWHERE, cw: 0, ch: 0, at: 0, shown: false });
   seen ??= new IntersectionObserver((list) => {
     for (const e of list) { const s = slots.get(e.target as HTMLCanvasElement); if (s) { s.on = e.isIntersecting; s.rect = e.boundingClientRect as DOMRect; } }
     wake();
@@ -93,8 +93,6 @@ export function mount(canvas: HTMLCanvasElement, show: Show): () => void {
 export function wake(): void {
   if (raf || !slots.size || isStill()) return;
   clearTimeout(nap);
-  // Out of a nap the clock runs on; after a stop it starts anew.
-  if (!nap) last = 0;
   nap = undefined;
   raf = requestAnimationFrame(frame);
 }
@@ -103,25 +101,31 @@ function frame(now: number) {
   if (document.visibilityState === "hidden" || isStill()) return;
   const live = [...slots.values()].filter((s) => s.on && s.cw > 0);
   if (!live.length) return;
-  const idle = (now - lastTouch) / 1000, busy = idle < 1.2 || live.some((s) => s.show.busy);
-  const gap = busy ? 10.5 : idle > 60 ? 62 : idle > 25 ? 45 : 31, passed = last ? now - last : 16;
+  // While the page rolls under a finger the rolling comes first: the big scene goes at half speed and the small ones hold their breath until it stops.
+  const rolling = now - rolled < 160, idle = (now - lastTouch) / 1000, rest = idle > 60 ? 62 : idle > 25 ? 45 : 31;
+  // Each has its own pace. A face in a list or a sticker always feels something, and one of them at full speed used to take everybody along.
+  const gapOf = (s: Slot) => { if (rolling) return s.cw > 200 ? 31 : 240; const lively = s.show.busy || idle < 1.2; return s.cw <= 90 ? (lively ? rest : rest * 2) : lively ? 10.5 : rest; };
+  let next = Infinity;
+  const passed = now - last, was = quick;
+  for (const s of live) {
+    const gap = gapOf(s), gone = now - s.at;
+    if (s.shown && gone < gap - 2) { next = Math.min(next, gap - gone); continue; }
+    // A long wait is made up in short steps, so a slow pace is never slow motion.
+    for (let left = s.at ? Math.min(0.13, gone / 1000) : 0.016; left > 0.001; left -= 0.034) s.show.step(Math.min(0.034, left), idle);
+    s.at = now;
+    paint(s);
+    next = Math.min(next, gapOf(s));
+  }
+  quick = next < 20;
   // At rest the phone sleeps between two drawings instead of being asked at every refresh, 120 times a second on his.
-  if (busy) raf = requestAnimationFrame(frame);
-  else nap = setTimeout(() => { nap = undefined; if (!raf) raf = requestAnimationFrame(frame); }, Math.max(0, gap - 14 - (last && passed < gap ? passed : 0)));
-  if (last && passed < gap) return;
+  if (quick) raf = requestAnimationFrame(frame);
+  else nap = setTimeout(() => { nap = undefined; if (!raf) raf = requestAnimationFrame(frame); }, Math.max(0, next - 14));
   // A phone that can't keep up gets fewer pixels rather than fewer frames.
-  if (busy && last && idle < 6) {
+  if (quick && was && idle < 6) {
     slow = passed > 27 ? slow + 1 : Math.max(0, slow - 0.34);
     if (slow > 24 && sharp > 1.5) { sharp -= 0.5; slow = 0; }
   }
   last = now;
-  measure();
-  const dt = Math.min(0.05, passed / 1000);
-  for (const s of live) {
-    s.show.step(dt, idle);
-    // The small ones in lists take turns at rest.
-    if (!s.shown || busy || s.cw > 90 || (s.late = (s.late + 1) % 2) === 0) paint(s);
-  }
 }
 function paint(s: Slot) {
   const { g, canvas, show } = s, px = Math.min(window.devicePixelRatio || 1, sharp), w = Math.round(s.cw * px), h = Math.round(s.ch * px);
