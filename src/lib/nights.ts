@@ -1,0 +1,33 @@
+import type { Day } from "./dates";
+
+/** A night's place on the card, from 0 (top, falling asleep) to 1 (bottom, waking). */
+export type Bar = { from: number; to: number };
+export type Nights = { bars: (Bar | null)[]; marks: { at: number; label: string }[] };
+
+const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
+/** Fewer nights with a known hour than this and the clock would be mostly guesswork. */
+const KNOWN = 3;
+
+/**
+ * Nights laid on one clock: each hangs from the hour it began to the hour it ended. A night whose waking
+ * nobody noted lies where the others usually end. Where too few hours are known they all stand on one
+ * line instead, as long as they were, and no hours are named.
+ */
+export function nightsOf(days: readonly Day[], sleep: ReadonlyMap<Day, number>, wake: ReadonlyMap<Day, string>): Nights {
+  const hours = days.map((d) => sleep.get(d) ?? null);
+  const known = days.flatMap((d, i) => { const at = wake.get(d); return hours[i] && at ? [minutes(at)] : []; }).sort((a, b) => a - b);
+  if (known.length < KNOWN) {
+    const top = Math.max(8, ...hours.map((h) => h ?? 0));
+    return { bars: hours.map((h) => (h ? { from: 1 - h / top, to: 1 } : null)), marks: [] };
+  }
+  const usual = known[known.length >> 1];
+  const lie = days.map((d, i) => { const h = hours[i], at = wake.get(d); if (!h) return null; const to = at ? minutes(at) : usual; return { from: to - h * 60, to }; });
+  const got = lie.filter((x) => x !== null), lo = Math.min(...got.map((x) => x.from)) - 15, hi = Math.max(...got.map((x) => x.to)) + 15, all = hi - lo;
+  const marks: Nights["marks"] = [];
+  for (let m = Math.ceil(lo / 240) * 240; m <= hi; m += 240) {
+    const at = (m - lo) / all;
+    // One at the very edge would sit on the rim of the card.
+    if (at > 0.04 && at < 0.96) marks.push({ at, label: `${(((m / 60) % 24) + 24) % 24}:00` });
+  }
+  return { bars: lie.map((x) => x && { from: (x.from - lo) / all, to: (x.to - lo) / all }), marks };
+}

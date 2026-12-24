@@ -195,6 +195,15 @@ No change to the database. Styles: the end of `chat.css`, and `src/app/games.css
 - **Signing out**: only `leaveOnPurpose()` (the button) lets `Boot` empty the phone. A sign-in that the server ends leaves everything where it is.
 - **Narrow phones**: look at 320 px too. Under 360 px the countdown makes room for the hanger.
 
+## A shape for each thing (Dec 25)
+Asked for: better visuals, movement and layout. Styles in `src/app/look.css`, just before `feel.css`, prefix lk-.
+- **Habits** (`health/Board.tsx`): round buttons in a ring of their own last seven days. Three to a row, and `rowOf` never leaves one alone on a row. Nothing changes its place when it's ticked, and what was done earlier stays in the grid. The last tick sends a wave through all of them.
+- **The body** (`health/Tiles.tsx`): no equal tiles. The nights lie on one clock (`lib/nights.ts`: with fewer than three known hours they only stand as long as they were), the weight is a slope to the card's edge, moods are me on steps, the resting heart beats at its own pace six times. `RIDES` says which number sits on another one's card. A new number gets the small card with bars or a line until it has a shape.
+- **A card with more than one tap** is a `div[data-card]` with `.lk-cover` over it for the number itself and `.lk-ride` above that. Everything else in it lets the finger through.
+- **The small rings** (`health/Peek.tsx`) come down at the top edge once the big ones are scrolled away, on Home and on the health page.
+- **Home's deck** (`Deck` in `Home.tsx`): what takes both of them today, pushed sideways. The clothes are only on the hanger in the picture, not in the shelf or on the health page as well.
+- **What follows a finger** (the picture staying behind the sheet, the card leaning in) is `animation-timeline`, so no script runs while scrolling; an older WebView simply shows it at rest. In Arabic the inline view timeline runs from right to left, so the leading edge is `exit`. All of it follows the app's own movement switch (`data-moves`), not the phone's.
+
 ## Say it for me, and answering over a game (Dec 25)
 Asked for: better games. One of them had to work when the two are never online together.
 - **The game** (kind `lines`, `lib/duo/lines.ts`, `us/games/Lines.tsx`): one story of four scenes. Each writes, alone, what the *other one* says in every scene (a ready line or own words, and a face). Nobody sees a line until both are in; then the story plays and stays under "Your stories". Afterwards each stamps the lines that sound like them. Nobody wins.
@@ -203,6 +212,7 @@ Asked for: better games. One of them had to work when the two are never online t
 - **Kept** in `duo_quizzes`, told apart by `kind`, with `n` below zero (`20261225000020_duo_lines.sql`). `duo_quizzes()` hands out "Who knows who" alone, so an older Life never sees a story. `in_at` stays empty for a story, because `duo.nudge` would name the wrong game: a gentle reminder for it needs a new `duo.nudge`.
 - **Loaded when opened**: the game, its stories and `lines.css` are a piece of their own, fetched ahead by `lib/updates.ts` so it opens without a signal. Keep them out of anything Life starts with. His part goes through `later()`, so it can be written without a signal too.
 - **Answering over a game** (`us/chat/Answer.tsx`, opened by `News.tsx`): at a game a tap on the banner opens a box over it instead of the chat. It shares the chat's half-written words. Their words in it lead to the chat.
+
 
 ## Left for later
 - Prayer-time anchors (skipped on purpose).
