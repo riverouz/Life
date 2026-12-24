@@ -161,6 +161,18 @@ Asked for: the app more about habits and health, with better tracking. Styles in
 - **Ticks itself** (`lib/auto.ts` pure, `lib/autoRun.ts`, `health/AutoTicks.tsx`): kept in the preferences under `auto` by habit id. A hand always wins; its own tick is taken back when the number falls. It looks at today and the two days before, because a watch tells late. Such a habit is left out of the older rules by name in `healthImport.ts`.
 - **Runs** everywhere on these screens come from `statsOf` (it uses `trueStart`), so two screens can't disagree.
 
+## Evenings, a habit for two, the week as a story (Dec 25)
+Asked for: the day closed in one go, habits kept together, a weekly story, reminders ticked from the notification, one health page. Styles in `src/app/rhythm.css`, just before `feel.css`: k- evening and things to do, q- a habit for two, m- the story, z- Plan's food and calm.
+- **Closing the day** (`us/evening/Evening.tsx`, sums in `lib/evening.ts`): from 19:30 to 4 in the morning, which still belongs to the day before. Pages: what is open, the mood, tomorrow, the end. Which pages there are is settled when it opens. The entry `evening` marks the day as closed, and then neither the door on Home nor the reminder asks again.
+- **What comes first** (`prefs.first`: a habit or a thing to do, with the days it holds for): picked in the evening for tomorrow, or at the end of the story for the week. `inTurn` puts it on top of the pile.
+- **A habit for two** (`lib/duo/habits.ts`, `us/habits/Two.tsx`, `20261225000010_duo_habits.sql`): an ordinary habit on each phone under the same id. `keepShared` (called from `DuoSync`) carries ticks both ways and only what differs. Nothing of it leaves a phone before the other one said yes, and nothing about any other habit ever does. Resting it ends the sharing, unpairing too. Pings: `habit_ask`, `habit_yes`, and `habit_half` once a day at most.
+- **Things to do once** (kind `task`, `lib/tasks.ts`) lie in the same pile as the habits, but the ring counts habits only. Written in the evening or on the health page, where a day, an hour or "every Monday" in the line is understood (`lib/brainDump.ts`).
+- **The week's story** (`us/story/Story.tsx`, sums in `lib/weekStory.ts`): Saturday to Friday, told from Friday to Sunday on Home and any day on the health page. A page needs three days noted; fewer than two pages is no story.
+- **Done on a reminder** works for habits and for things to do, on the installed app (build 12 and later) and in a browser. It waits in a queue that `QuickLaunch` applies.
+- **The day page is gone.** `/day` leads to `/me`. What only a few days a year have to say (Ramadan, the new year, heavy days, the wedding day) is `us/me/Moments.tsx`, one at a time. The countdown widget is told from Home.
+- **Plan's food and calm** are pages (`care/FoodPage.tsx`, `care/CalmPage.tsx`), not lists of cards. The weekly challenge, wind-down mode and the final-week switch did nothing any more and are gone.
+- **Words**: `i18n.ts` holds only what is used. Keys built at run time need their beginning in the code (`t(`dish.${id}`)`).
+
 ## Left for later
 - Prayer-time anchors (skipped on purpose).
 
