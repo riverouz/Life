@@ -13,7 +13,7 @@ import { putEntry, removeEntry, restoreEntry } from "@/lib/entries";
 import { burst } from "@/lib/burst";
 import { vibrate } from "@/lib/haptics";
 import { useDayCheckin, useDoneDays, useEntries, useHabits, useImported, usePrefs, useSettings, useStand, useToday, useWaists, useWater, useWeights } from "@/lib/hooks";
-import { displayName, MOOD_KEYS } from "@/lib/i18n";
+import { MOOD_KEYS } from "@/lib/i18n";
 import { clock, closeLog, step, useLog, type LogAt, type LogOpen } from "@/lib/log";
 import { byUse, keptOpen, notedOn, REST, spans, usedLately, type Rest, type Used } from "@/lib/logUse";
 import { isDue, scheduleOf } from "@/lib/schedule";
