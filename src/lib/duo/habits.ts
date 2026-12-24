@@ -2,6 +2,7 @@ import { updateHabit } from "../actions";
 import { addDays, daysBetween, todayIn, type Day } from "../dates";
 import { db, logKey, type Habit } from "../db";
 import { displayName } from "../i18n";
+import { walk } from "../run";
 import { isDue, scheduleOf, type Schedule } from "../schedule";
 import { later, meOf, peekDuo, themOf, type State } from "./store";
 import type { HabitDay, SharedHabit } from "./types";
@@ -28,17 +29,12 @@ export const halfOn = (h: Halves, d: Day): Half => (h.mine.has(d) ? (h.theirs.ha
 
 /** The plan as the phone's own schedule. */
 export const planOf = (h: Pick<SharedHabit, "plan" | "start">): Schedule => scheduleOf({ frequency: h.plan.frequency, everyN: h.plan.everyN, days: h.plan.days, startDay: h.start } as Habit);
-/** Whole days in a row up to today. Today only counts once it is whole, and never breaks the row before it's over. */
+/** Whole days in a row up to today, one missed day in seven forgiven as for any habit. Today only counts once it is whole. */
 export function runOfTwo(h: Halves, plan: Schedule, today: Day): number {
-  let n = 0;
-  for (let i = 0; i < 400; i++) {
-    const d = addDays(today, -i);
-    if (d < plan.startDay && !(h.mine.has(d) || h.theirs.has(d))) break;
-    if (!isDue(plan, d)) continue;
-    if (halfOn(h, d) === "both") n++;
-    else if (i > 0) break;
-  }
-  return n;
+  const first = [...h.mine, ...h.theirs].reduce((a, d) => (d < a ? d : a), plan.startDay), from = first < addDays(today, -400) ? addDays(today, -400) : first;
+  const days: { day: Day; on: boolean }[] = [];
+  for (let d = from; d <= today; d = addDays(d, 1)) { const on = halfOn(h, d) === "both"; if (isDue({ ...plan, startDay: plan.frequency === "interval" ? plan.startDay : from }, d) && (on || d < today)) days.push({ day: d, on }); }
+  return walk(days).current;
 }
 
 const theirWord = (s: State, name: string) => displayName(name, themOf(s)?.lang ?? "en");

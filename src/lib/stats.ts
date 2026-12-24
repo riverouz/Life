@@ -12,6 +12,9 @@ export const GROWS: ReadonlySet<StatId> = new Set<StatId>(["habits", "steps", "w
 /** Numbers that move a little around a place of their own read better as a line. The others start at zero and are bars. */
 export const LINES: ReadonlySet<StatId> = new Set<StatId>(["weight", "heart", "waist", "oxygen", "fat"]);
 
+/** What a day aims for until a hand sets something else. */
+export const USUAL_GOAL = { steps: 8000, sleep: 7 } as const;
+
 export const RANGES = [7, 30, 90] as const;
 export type Range = (typeof RANGES)[number];
 
@@ -67,14 +70,16 @@ export function byWeekday(id: StatId, s: Series, today: Day): (number | null)[] 
 
 /** Something that was or wasn't so on a day. */
 export type Factor = { id: string; on: (d: Day) => boolean | null };
-export type Link = { id: string; withAvg: number; without: number; nWith: number; nWithout: number; strength: number };
+export type Link = { id: string; withAvg: number; without: number; nWith: number; nWithout: number; strength: number; /** How far it is from what chance would make: 2.4 is about 1 in 100, 3 about 1 in 1000. */ sure: number };
 
 export const LINK_DAYS = 60;
 export const LINK_EACH = 5;
 /** What a night shows the day before had made; the rest belongs to its own day. */
 const LAG: Partial<Record<StatId, number>> = { sleep: 1, deep: 1, heart: 1 };
-/** Numbers worth asking this about: how a person sleeps and feels, not what they did. */
-export const OUTCOMES: ReadonlySet<StatId> = new Set<StatId>(["sleep", "deep", "mood", "energy", "heart"]);
+/** Numbers worth asking this about: how a person sleeps and feels, and how much of the day's habits they keep. */
+export const OUTCOMES: ReadonlySet<StatId> = new Set<StatId>(["sleep", "deep", "mood", "energy", "heart", "habits"]);
+/** Two that measure the same thing, or where one is part of the other, have nothing to tell about each other. */
+const SAME: Partial<Record<StatId, readonly string[]>> = { deep: ["sleep"], sleep: ["deep"] };
 
 /**
  * Days with something beside days without it, only where the good side is clearly better: at least five of
@@ -85,6 +90,8 @@ export function links(id: StatId, s: Series, factors: readonly Factor[], today: 
   if (!OUTCOMES.has(id)) return [];
   const lag = LAG[id] ?? 0, out: Link[] = [];
   for (const f of factors) {
+    // A habit is a part of the habits themselves.
+    if (f.id === id || SAME[id]?.includes(f.id) || (id === "habits" && !(STAT_IDS as readonly string[]).includes(f.id))) continue;
     const yes: number[] = [], no: number[] = [];
     for (let i = 0; i < LINK_DAYS; i++) {
       const d = addDays(today, -i), v = s.get(d);
@@ -98,9 +105,25 @@ export function links(id: StatId, s: Series, factors: readonly Factor[], today: 
     const a = mean(yes)!, b = mean(no)!, spread = Math.sqrt(mean([...yes.map((v) => (v - a) ** 2), ...no.map((v) => (v - b) ** 2)])!);
     const strength = ((a - b) * (GOOD[id] || 1)) / Math.max(spread, 1e-6);
     const sure = strength / Math.sqrt(1 / yes.length + 1 / no.length);
-    if (strength >= 0.5 && sure >= 2.4) out.push({ id: f.id, withAvg: a, without: b, nWith: yes.length, nWithout: no.length, strength });
+    if (strength >= 0.5 && sure >= 2.4) out.push({ id: f.id, withAvg: a, without: b, nWith: yes.length, nWithout: no.length, strength, sure });
   }
   return out.sort((x, y) => y.strength - x.strength).slice(0, 3);
+}
+
+export type Finding = Link & { of: StatId };
+/** Asked of everything at once, some things would look related by chance alone, so this wants to be surer than one number's own page. */
+const SURE_OF_ALL = 3;
+/** The strongest of everything that went together, at most two about one number, so the list isn't all about sleep. */
+export function findings(series: Record<StatId, Series>, factors: readonly Factor[], today: Day, max = 6): Finding[] {
+  const all = [...OUTCOMES].flatMap((of) => links(of, series[of], factors, today).filter((l) => l.sure >= SURE_OF_ALL).slice(0, 2).map((l) => ({ ...l, of })));
+  return all.sort((a, b) => b.strength - a.strength).slice(0, max);
+}
+/** How many days a number has to be noted before it can be asked what goes with it. */
+export const TO_TELL = LINK_EACH * 2;
+/** What is noted, but not often enough yet to say anything about: how many days are still missing. */
+export function notYet(series: Record<StatId, Series>, today: Day, ids: readonly StatId[] = ["mood", "energy", "sleep"]): { id: StatId; left: number }[] {
+  const from = addDays(today, -LINK_DAYS + 1);
+  return ids.flatMap((id) => { const n = [...series[id].keys()].filter((d) => d >= from && d <= today).length; return n < TO_TELL ? [{ id, left: TO_TELL - n }] : []; });
 }
 
 /** Round limits for a chart of values: bars stand on zero, lines get a little air on both sides. */

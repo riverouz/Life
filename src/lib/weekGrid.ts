@@ -7,6 +7,8 @@ export type GridInput = {
   water: ReadonlyMap<Day, { count: number; goal: number }>;
   sleep: ReadonlyMap<Day, number>;
   gym: ReadonlySet<Day>;
+  /** Hours that make a full night, when a hand has set its own. */
+  night?: number;
 };
 
 /** Seven hours is a full night. */
@@ -21,7 +23,7 @@ export function weekGrid(end: Day, i: GridInput): { days: Day[]; rows: Record<Gr
     rows: {
       habits: days.map((d) => { const v = i.habits(d); return v === null ? null : cap(v); }),
       water: days.map((d) => { const w = i.water.get(d); return w && w.count > 0 ? cap(w.count / (w.goal || 8)) : null; }),
-      sleep: days.map((d) => { const h = i.sleep.get(d); return h ? cap(h / NIGHT) : null; }),
+      sleep: days.map((d) => { const h = i.sleep.get(d); return h ? cap(h / (i.night ?? NIGHT)) : null; }),
       gym: days.map((d) => (i.gym.has(d) ? 1 : null)),
     },
   };

@@ -66,7 +66,9 @@ export function Pan({ onClose, title, children }: { onClose: () => void; title?:
 }
 
 /** A full screen over the tabs, with its own way back. */
-export function Over({ onClose, title, right, head, tone = "", children }: { onClose: () => void; title: ReactNode; right?: ReactNode;
+export function Over({ onClose, title, right, head, tone = "", turn, children }: { onClose: () => void; title: ReactNode; right?: ReactNode;
+  /** For a screen of several pages, past its first one: back turns a page instead of closing it. */
+  turn?: (() => void) | null;
   /** A header of its own gets the way out to put on its button. */
   head?: ReactNode | ((leave: () => void) => ReactNode); tone?: string; children: ReactNode }) {
   const { w } = useUs();
@@ -78,7 +80,9 @@ export function Over({ onClose, title, right, head, tone = "", children }: { onC
     return () => way.drop();
   }, [way]);
   const leave = () => way.leave(onClose);
-  const layer = useBackClose(true, leave);
+  // Only a step back uses up its place in the page history, so only that one asks for a new place.
+  const [turned, setTurned] = useState(0);
+  const layer = useBackClose(true, () => { if (!turn) return leave(); setTurned((n) => n + 1); turn(); }, turned);
   useEffect(() => {
     document.documentElement.style.overflow = "hidden";
     return () => {
@@ -90,7 +94,7 @@ export function Over({ onClose, title, right, head, tone = "", children }: { onC
       <div className="u-over-in">
         {(typeof head === "function" ? head(leave) : head) ?? (
           <header className="u-head">
-            <button className="u-round" onClick={leave} aria-label={w("back")}><BackArrow /></button>
+            <button className="u-round" onClick={turn ?? leave} aria-label={w("back")}><BackArrow /></button>
             <h1 className="u-h">{title}</h1>
             <span>{right}</span>
           </header>

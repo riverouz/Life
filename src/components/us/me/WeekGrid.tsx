@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, type CSSProperties } from "react";
 import { addDays, formatDay, type Day } from "@/lib/dates";
-import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useSets, useSettings } from "@/lib/hooks";
+import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, usePrefs, useSets, useSettings } from "@/lib/hooks";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { dayIsAway } from "@/lib/streaks";
 import { weekGrid, type GridRow } from "@/lib/weekGrid";
@@ -19,6 +19,7 @@ export function useWeek(end: Day | null) {
   const done = useDoneDays();
   const checkins = useCheckins();
   const sets = useSets();
+  const night = usePrefs().goals.sleep;
   return useMemo(() => {
     if (!end || !settings || !lists || !done || !checkins || !sets) return null;
     const habits = (d: Day) => {
@@ -26,8 +27,8 @@ export function useWeek(end: Day | null) {
       const due = lists.habits.filter((h) => h.startDay <= d && isDue(scheduleOf(h), d));
       return due.length ? due.filter((h) => (done.get(h.id) ?? EMPTY_DAYS).has(d)).length / due.length : null;
     };
-    return weekGrid(end, { habits, water: checkins.water, sleep: checkins.sleep, gym: workoutDays(sets) });
-  }, [end, settings, lists, done, checkins, sets]);
+    return weekGrid(end, { habits, water: checkins.water, sleep: checkins.sleep, gym: workoutDays(sets), night });
+  }, [end, settings, lists, done, checkins, sets, night]);
 }
 
 /** Seven days across, four things down. Each dot fills as far as that day got, so the week reads in one look. */

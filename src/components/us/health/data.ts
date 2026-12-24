@@ -6,15 +6,14 @@ import { db, type Habit } from "@/lib/db";
 import { EMPTY_DAYS, useCheckins, useDoneDays, useEntries, useHabits, useImported, usePrefs, useSettings, useWaists, useWatchDays, useWater, useWeights, useDayCheckin } from "@/lib/hooks";
 import { clock, type LogAt } from "@/lib/log";
 import { isDue, scheduleOf } from "@/lib/schedule";
-import type { Factor, StatId } from "@/lib/stats";
+import { USUAL_GOAL, type Factor, type StatId } from "@/lib/stats";
 import { trueStart } from "@/lib/habitMonth";
 import { dayIsAway, habitStats, type HabitStats } from "@/lib/streaks";
 import { TASK_KIND, tasksFor, tasksOf, type Task } from "@/lib/brainDump";
-import { firstOn } from "@/lib/prefs";
+import { firstOn, type Prefs } from "@/lib/prefs";
 import type { IconName } from "../../Icon";
 
-export const STEP_GOAL = 8000;
-export const NIGHT_GOAL = 7;
+const goalsOf = (p: Pick<Prefs, "goals">) => ({ steps: p.goals.steps ?? USUAL_GOAL.steps, sleep: p.goals.sleep ?? USUAL_GOAL.sleep });
 
 /** How each number looks everywhere: its picture, its colour, and where it is entered, if a hand can. */
 export const LOOK: Record<StatId, { icon: IconName; hue: string; at?: LogAt }> = {
@@ -64,14 +63,17 @@ export function useSeries(today: Day): Record<StatId, Map<Day, number>> | null {
 
 /** What each number is measured against, where there is something to reach. */
 export function useGoals(): Partial<Record<StatId, number>> {
-  const s = useSettings();
-  return { habits: 100, sleep: NIGHT_GOAL, steps: STEP_GOAL, water: s?.waterGoal || 8, stand: s?.standGoal || 8, ...(s?.goalWeightKg ? { weight: s.goalWeightKg } : {}) };
+  const s = useSettings(), own = goalsOf(usePrefs());
+  return { habits: 100, ...own, water: s?.waterGoal || 8, stand: s?.standGoal || 8, ...(s?.goalWeightKg ? { weight: s.goalWeightKg } : {}) };
 }
 
+/** Up to this many cups of tea and coffee is a day with few of them. */
+export const FEW_CUPS = 2;
 /** Things a day had or hadn't: each habit, and the big numbers against their goal. */
 export function factorsOf(series: Record<StatId, Map<Day, number>>, goals: Partial<Record<StatId, number>>, habits: readonly Habit[], done: ReadonlyMap<string, ReadonlySet<Day>>): Factor[] {
   const over = (id: StatId): Factor => ({ id, on: (d) => { const v = series[id].get(d); return v === undefined ? null : v >= (goals[id] ?? 0); } });
-  return [over("steps"), over("water"), over("sleep"), ...habits.map((h): Factor => { const s = scheduleOf(h), mine = done.get(h.id) ?? EMPTY_DAYS; return { id: h.id, on: (d) => (d < h.startDay ? null : mine.has(d) ? true : isDue(s, d) ? false : null) }; })];
+  const cups: Factor = { id: "drinks", on: (d) => { const v = series.drinks.get(d); return v === undefined ? null : v <= FEW_CUPS; } };
+  return [over("steps"), over("water"), over("sleep"), cups, ...habits.map((h): Factor => { const s = scheduleOf(h), mine = done.get(h.id) ?? EMPTY_DAYS; return { id: h.id, on: (d) => (d < h.startDay ? null : mine.has(d) ? true : isDue(s, d) ? false : null) }; })];
 }
 
 /** A habit's run and rate, with days ticked before it was added counted in. */
@@ -112,11 +114,12 @@ export function useMyDay(today: Day) {
     const pile = tasks.length ? inTurn([...due, ...tasks.map(asHabit)], now, prefs.auto, firstOn(prefs.first, today)) : due;
     const yday = addDays(today, -1);
     const missed = dayIsAway(yday, settings.awayFrom, settings.awayUntil) ? [] : all.filter((h) => isDue(scheduleOf(h), yday) && !has(h, yday));
+    const aim = goalsOf(prefs);
     const glasses = water?.count ?? 0, goal = settings.waterGoal || 8, slept = checkin.sleep;
     const did = due.filter((h) => has(h, today)).length;
     const rings: { id: StatId; v: number; big: string; of: string }[] = [
       { id: "habits", v: due.length ? did / due.length : 0, big: String(did), of: String(due.length) },
-      watch.steps !== undefined ? { id: "steps", v: watch.steps / STEP_GOAL, big: watch.steps.toLocaleString("en-US"), of: STEP_GOAL.toLocaleString("en-US") } : { id: "sleep", v: (slept ?? 0) / NIGHT_GOAL, big: slept ? clock(slept) : "0", of: clock(NIGHT_GOAL) },
+      watch.steps !== undefined ? { id: "steps", v: watch.steps / aim.steps, big: watch.steps.toLocaleString("en-US"), of: aim.steps.toLocaleString("en-US") } : { id: "sleep", v: (slept ?? 0) / aim.sleep, big: slept ? clock(slept) : "0", of: clock(aim.sleep) },
       { id: "water", v: glasses / goal, big: String(glasses), of: String(goal) },
     ];
     return { away, due, pile, once, first: firstOn(prefs.first, today), did, missed, now, rings, isDone: (h: Habit) => once.get(h.id)?.done ?? has(h, today), days: (h: Habit) => done.get(h.id) ?? EMPTY_DAYS, settings };

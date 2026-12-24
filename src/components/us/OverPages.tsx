@@ -15,6 +15,8 @@ import { Habits } from "./habits/Habits";
 import { Evening } from "./evening/Evening";
 import { Story } from "./story/Story";
 import { Stat } from "./health/Stat";
+import { Links } from "./health/Together";
+import { Month } from "./story/Month";
 import { Letters } from "./onward/Letters";
 import { House, Trip } from "./onward/Things";
 import { Votes } from "./onward/Votes";
@@ -28,6 +30,8 @@ export function OverPage({ over, us }: { over: Over; us: Us }) {
   if (over.k === "habits") return <Habits key={over.id ?? "all"} us={us} id={over.id} close={close} />;
   if (over.k === "evening") return <Evening us={us} day={over.day} close={close} />;
   if (over.k === "story") return <Story us={us} day={over.day} close={close} />;
+  if (over.k === "month") return <Month us={us} start={over.start} close={close} />;
+  if (over.k === "links") return <Links us={us} close={close} />;
   if (over.k === "stat") return <Stat us={us} id={over.id} close={close} />;
   if (us.s.phase !== "paired") return null;
   switch (over.k) {

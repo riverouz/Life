@@ -199,6 +199,18 @@ No change to the database. Styles: the end of `chat.css`, and `src/app/games.css
 - **The chat's end**: a ResizeObserver keeps the newest message above the bar when something grows (`resting`). The bar grows back 120 ms after the keyboard is left, so a tap on a message lands on it.
 - **Narrow phones**: look at 320 px too. Under 360 px the countdown makes room for the hanger.
 
+## What the numbers are for (Dec 25)
+Asked for: better health tracking, more about habits and health. Styles in `src/app/learn.css`, just before `feel.css`, prefix hh-. Nothing here needs the database.
+- **A run** (`lib/run.ts`, used by `streaks.ts` and `runOfTwo`): one missed day in seven is forgiven, once there was a run of three. It isn't counted and doesn't end the run; two in a row, or a second one within the week, do. `spares` says which days, and the calendars draw them as a ring. Never count a run any other way.
+- **A hard habit** (`lib/ease.ts`, `health/Ease.tsx`): kept less than half of four weeks. The health page offers the three weekdays it goes best on, a rest, or to leave it; asked once a month (`ease-<id>-<month>` in `prefs.seen`).
+- **What goes together** (`findings` in `lib/stats.ts`, `health/Together.tsx`, overlay `links`): the same sums as "Better on days with", over everything at once and so asked to be surer (`SURE_OF_ALL`). Two bars and two numbers; it never says why. A habit is never explained by a habit.
+- **Goals of one's own** (`prefs.goals`, `health/Aim.tsx`): steps and sleep live there, water, weight and stand-ups stay in the settings. Read them with `useGoals`, never a number in the code.
+- **Putting a number right** (`health/Fix.tsx`): a tap on a bar holds that day; Edit leads to the log on it, Delete takes it out with Undo. What only the watch writes has neither.
+- **When the night was** (`lib/bedTimes.ts`, `health/BedTimes.tsx`): the import keeps `bed` beside `wake`, so nights read before this have none until the watch is read again (30 days).
+- **The month in pictures** (`lib/monthStory.ts`, `story/Month.tsx`, overlay `month`): on Home for the first five days of a month, before the week's story; from the health page and the journey's calendar at any time. Distances in `PLACES` are the longer way there, so "farther than" is never said too early.
+- **The shared habit on Home** (`habits/TwoStrip.tsx`) stands under the pile, and is left out of the pile.
+- **A screen of several pages** passes `turn` to `Over`: back then turns a page. Doing that in `onClose` leaves the screen shrunk away and still there.
+
 ## A shape for each thing (Dec 25)
 Asked for: better visuals, movement and layout. Styles in `src/app/look.css`, just before `feel.css`, prefix lk-.
 - **Habits** (`health/Board.tsx`): round buttons in a ring of their own last seven days. Three to a row, and `rowOf` never leaves one alone on a row. Nothing changes its place when it's ticked, and what was done earlier stays in the grid. The last tick sends a wave through all of them.
@@ -207,6 +219,16 @@ Asked for: better visuals, movement and layout. Styles in `src/app/look.css`, ju
 - **The small rings** (`health/Peek.tsx`) come down at the top edge once the big ones are scrolled away, on Home and on the health page.
 - **Home's deck** (`Deck` in `Home.tsx`): what takes both of them today, pushed sideways. The clothes are only on the hanger in the picture, not in the shelf or on the health page as well.
 - **What follows a finger** (the picture staying behind the sheet, the card leaning in) is `animation-timeline`, so no script runs while scrolling; an older WebView simply shows it at rest. In Arabic the inline view timeline runs from right to left, so the leading edge is `exit`. All of it follows the app's own movement switch (`data-moves`), not the phone's.
+
+## Say it for me, and answering over a game (Dec 25)
+Asked for: better games. One of them had to work when the two are never online together.
+- **The game** (kind `lines`, `lib/duo/lines.ts`, `us/games/Lines.tsx`): one story of four scenes. Each writes, alone, what the *other one* says in every scene (a ready line or own words, and a face). Nobody sees a line until both are in; then the story plays and stays under "Your stories". Afterwards each stamps the lines that sound like them. Nobody wins.
+- **Stories** (`lib/duo/stories.ts`): a line goes out by its number, so the order inside a scene never changes and new stories go at the end. Every line has to work in either mouth and after any other line. Arabic is formal, with its own form where the one spoken to is a woman.
+- **Pictures** (`us/games/scenes.tsx`): 360 by 250, the two stand on 232. `FRONT` props are drawn over them; in a car they sit lower.
+- **Kept** in `duo_quizzes`, told apart by `kind`, with `n` below zero (`20261225000020_duo_lines.sql`). `duo_quizzes()` hands out "Who knows who" alone, so an older Life never sees a story. `in_at` stays empty for a story, because `duo.nudge` would name the wrong game: a gentle reminder for it needs a new `duo.nudge`.
+- **Loaded when opened**: the game, its stories and `lines.css` are a piece of their own, fetched ahead by `lib/updates.ts` so it opens without a signal. Keep them out of anything Life starts with. His part goes through `later()`, so it can be written without a signal too.
+- **Answering over a game** (`us/chat/Answer.tsx`, opened by `News.tsx`): at a game a tap on the banner opens a box over it instead of the chat. It shares the chat's half-written words. Their words in it lead to the chat.
+
 
 ## Left for later
 - Prayer-time anchors (skipped on purpose).
