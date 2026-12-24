@@ -161,6 +161,18 @@ Asked for: the app more about habits and health, with better tracking. Styles in
 - **Ticks itself** (`lib/auto.ts` pure, `lib/autoRun.ts`, `health/AutoTicks.tsx`): kept in the preferences under `auto` by habit id. A hand always wins; its own tick is taken back when the number falls. It looks at today and the two days before, because a watch tells late. Such a habit is left out of the older rules by name in `healthImport.ts`.
 - **Runs** everywhere on these screens come from `statsOf` (it uses `trueStart`), so two screens can't disagree.
 
+## The chat and the games, third round (Dec 25)
+No change to the database. Styles: the end of `chat.css`, and `src/app/games.css` (prefix x-, right after it).
+- **Ahead of the server** (`lib/duo/live.ts`): a text, a sticker, a heart and a move go straight to the other phone over the live line and are marked `live`. The server's own row takes their place; one it never had is gone after 12 seconds. `live` rows are never told as read. Files and drawings don't travel that way. A phone on an older Life doesn't know these events and waits for the server as before.
+- **Doing** (`here.doing`): `typing` may carry `photo` or `voice`. Their message ends the typing at once.
+- **Rows** (`rowsOf` in `chat.ts`): photos sent in one go are one row, up to four shown. Every photo keeps its own id, reactions and menu. `chat/Viewer.tsx` shows one at a time with the rest to either side.
+- **Two taps** on a message put a heart on it, so one tap waits 240 ms before it opens the menu. Holding is still at once.
+- **Reactions with an emoji** were kept but never drawn until this round.
+- **Their aim** (`games/their.ts`, `useTheir`): the column, the first card, the letters being guessed, "my word is in". It belongs to one step of one game. **Faces** (`games/Throw.tsx`) fly only while both sit in the same game. Nothing of this is stored.
+- **Drawing** (`games/Draw.tsx`): hints are moves (`{ round, hint, of }`) sent quietly; an older Life skips them. The lines live in a ref while a finger draws, because a quick finger is ahead of the screen. A round that ended is shown once per phone (`lifted.ts`, `draw-<game>-<round>`), all six at the end.
+- **Closing a game**: whichever phone sees by the rules that a game is finished while the server doesn't know tells it (`Play.tsx`). A drawing game never closed by itself before.
+- **The board never moves** with the turn: `Table` keeps the line's place.
+
 ## Faster, and fewer bugs (Dec 25)
 - **Dates**: `Intl.DateTimeFormat` is costly to make on a phone. Take one from `dateFormat(locale, opts)` (`lib/dates.ts`), which keeps them. A day out of a timestamp is `localDay(iso)`, never `iso.slice(0, 10)`: until 3 AM in Baghdad that is still yesterday.
 - **Duo store**: `asBefore` hands back the old rows when nothing changed, so a refresh that brings nothing new draws nothing. Keep rows immutable. The first read on the live channel isn't repeated.

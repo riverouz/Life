@@ -7,7 +7,7 @@ import { playDots } from "@/lib/duo/games/dots";
 import { playPairs } from "@/lib/duo/games/pairs";
 import { playTug } from "@/lib/duo/games/tug";
 import { DRAW_ROUNDS, playDraw, playMeld } from "@/lib/duo/games/words";
-import { peekDuo, readMoves, refresh, setPlace, showAtOnce } from "@/lib/duo/store";
+import { peekDuo, readMoves, refresh, sendLive, setPlace, showAtOnce } from "@/lib/duo/store";
 import type { Game, GameKind, Move } from "@/lib/duo/types";
 import { vibrate } from "../ui";
 import { Icon } from "../Icon";
@@ -17,9 +17,11 @@ import { End, useEnded } from "./games/End";
 import { Preview } from "./games/Preview";
 import { Know } from "./games/Know";
 import { Table } from "./games/Table";
+import { useThrow } from "./games/Throw";
 import { PokeButton } from "./Meet";
-import { DotsBoard, DrawBoard, FourBoard, MeldBoard, PairsBoard, TugBoard } from "./games/boards";
-import { gameView, movesOf, setupOf } from "./games/view";
+import { DrawBoard, Wall } from "./games/Draw";
+import { DotsBoard, FourBoard, MeldBoard, PairsBoard, TugBoard } from "./games/boards";
+import { gameView, isKind, movesOf, setupOf } from "./games/view";
 import { Over } from "./parts";
 import { lookAt } from "./pea/stage";
 import { useUs, type Us } from "./useUs";
@@ -27,7 +29,6 @@ import { useUs, type Us } from "./useUs";
 const KINDS: { k: GameKind; tone: string }[] = [
   { k: "draw", tone: "u-coral" }, { k: "four", tone: "u-blue" }, { k: "tug", tone: "u-skybg" }, { k: "meld", tone: "u-sun" }, { k: "dots", tone: "u-mist" }, { k: "pairs", tone: "u-blue" }, { k: "know", tone: "u-coral" },
 ];
-export const isKind = (x: string | null): x is GameKind => KINDS.some(({ k }) => k === x);
 
 export function Play() {
   const us = useUs();
@@ -41,12 +42,14 @@ export function Play() {
   }, []);
   const live = (k: GameKind) => s.games.find((x) => x.kind === k && !x.over_at);
   const wins = (me: boolean, k?: GameKind) => s.games.filter((g) => (!k || g.kind === k) && g.winner && (g.winner === s.me) === me).length;
-  // First the game that waits for me, then the one that waits for them, then the last one played.
-  const rank = (k: GameKind) => { const g = live(k); return g ? (gameView(s, g).mine ? 2 : 1) : 0; };
+  // The game they are sitting at right now comes before everything.
+  const at = s.here.on && isKind(s.here.place) ? s.here.place : null;
+  // Then the game that waits for me, then the one that waits for them, then the last one played.
+  const rank = (k: GameKind) => { if (k === at) return 3; const g = live(k); return g ? (gameView(s, g).mine ? 2 : 1) : 0; };
   const last = (k: GameKind) => live(k)?.moved_at ?? s.games.find((x) => x.kind === k)?.moved_at ?? "";
   const [lead, ...rest] = KINDS.map((x) => x.k).sort((a, b) => rank(b) - rank(a) || last(b).localeCompare(last(a)));
   const g = live(lead);
-  const mine = rank(lead) === 2;
+  const join = lead === at, mine = join || rank(lead) === 2;
   const [theirWins, myWins] = [wins(false), wins(true)];
   const played = theirWins + myWins > 0;
   const mood = (d: number): Face => (!played ? "happy" : d > 0 ? "laugh" : d < 0 ? "grumpy" : "wink");
@@ -60,7 +63,8 @@ export function Play() {
       </div>
       <button className="y-lead" data-role={!g || mine ? myRole : theirRole} onClick={() => openGame(lead)}>
         <Preview us={us} kind={lead} g={g} />
-        <span className="y-foot"><span className="u-h">{w(`game.${lead}`)}</span><span className="y-go">{g ? (mine ? w("play.yours") : wt("play.theirs")) : w("play.start")}</span></span>
+        <span className="y-foot"><span className="u-h">{w(`game.${lead}`)}</span><span className="y-go">{join ? w("chat.join") : g ? (mine ? w("play.yours") : wt("play.theirs")) : w("play.start")}</span></span>
+        {join && <span className="y-here u-pop u-live"><Bean role={theirRole} face="happy" size={52} bust /></span>}
       </button>
       <div className="y-six">
         {rest.map((k) => {
@@ -101,6 +105,7 @@ function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know
     return () => clearTimeout(t);
   }, [played]);
 
+  const thrown = useThrow(us, s.here.on && s.here.place === kind);
   const [look, setLook] = useState(false); // back at the board after the end
   const begin = () => void tryIt(async () => {
     const made = await rpc<Game>("game_new", { p_kind: kind });
@@ -111,6 +116,14 @@ function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know
     setExtra([]);
     setLook(false);
   });
+  // The rules say it is finished and the server doesn't know: a last guess has nobody to say so, and a signal can go
+  // right after the winning move. Either phone may close it, the first one counts.
+  const settled = g && !g.over_at && extra.every((e) => s.moves.some((m) => m.game_id === e.game_id && m.n === e.n)) ? gameView(s, g) : null, open_ = settled?.over ? g!.id : null, wonBy = settled?.winner ?? null;
+  useEffect(() => {
+    if (!open_) return;
+    const id = setTimeout(() => void rpc("game_over", { p_game: open_, p_winner: wonBy }).then(() => refresh(["games", "posts"], 0)).catch(() => {}), 900);
+    return () => clearTimeout(id);
+  }, [open_, wonBy]);
   const ended = useEnded(g ? (g.over_at || gameView(extra.length ? { ...s, moves: [...s.moves, ...extra.filter((e) => !s.moves.some((m) => m.game_id === e.game_id && m.n === e.n))] } : s, g).over ? g.id : null) : null);
   if (!g) {
     return (
@@ -137,6 +150,8 @@ function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know
     const mine: Move = { game_id: g.id, n, user_id: s.me, move, at: new Date().toISOString() };
     setExtra((x) => [...x, mine]);
     vibrate("tap");
+    // Straight onto their board. A drawing they weren't watching is too long for that and comes from the server.
+    if (!("strokes" in move) && kind !== "tug") sendLive("move", { game: g.id, n, move });
     void tryIt(async () => {
       const put = (at: number) => rpc<boolean>("game_move", { p_game: g.id, p_n: at, p_move: move, p_quiet: quiet });
       let ok = await put(n);
@@ -145,6 +160,13 @@ function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know
       for (let i = 0; !ok && kind === "tug" && i < 5; i++) {
         seen = await readMoves(g.id);
         ok = await put(seen.length);
+      }
+      // Answered before their own move had reached the server: it gets there in a moment, and mine goes in behind it.
+      for (let i = 0; !ok && kind !== "tug" && i < 4; i++) {
+        const there = await readMoves(g.id);
+        if (there.length > n) break;
+        await new Promise((r) => setTimeout(r, 350));
+        ok = await put(n);
       }
       if (ok) {
         const mineNow = seen === state.moves ? mine : { ...mine, n: seen.length };
@@ -185,14 +207,16 @@ function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know
     const winRole = winner === null ? null : winner === s.me ? myRole : theirRole;
     const title = together ? (kind === "meld" ? w("meld.won", { n: playMeld(setup, moves).round + 1 }) : view.together ? w("post.game.both") : score) : winner === null ? w("play.level") : winner === s.me ? w("play.won") : wt("play.lost");
     return (
-      <Over title={w(`game.${kind}`)} tone={`f-over ${winRole ? `f-${winRole}` : ""}`} onClose={close}>
-        <End us={us} g={g} won={winRole} winner={winner} both={together ? view.together : null} title={title} sub={kind === "draw" && view.together ? score : null}
+      <Over title={w(`game.${kind}`)} tone={`f-over ${winRole ? `f-${winRole}` : ""}`} right={thrown.button} onClose={close}>
+        <End us={us} g={g} won={winRole} winner={winner} both={together ? view.together : null} title={title} sub={null}
+          wall={kind === "draw" ? <Wall us={us} g={g} setup={setup} moves={moves} /> : undefined}
           asked={!!live && live.id !== g.id} onAgain={rematch} onBoard={() => setLook(true)} />
+        {thrown.air}
       </Over>
     );
   }
   // Their turn: a bell for them, unless they're sitting here already.
-  const bell = !over && !view.mine && moves.length > 0 && !more.length && !s.here.on ? <PokeButton us={us} id={g.id} /> : undefined;
+  const bell = !over && !view.mine && moves.length > 0 && !more.length && !s.here.on ? <PokeButton us={us} id={g.id} /> : thrown.button ?? undefined;
   if (kind === "four" || kind === "dots" || kind === "pairs") {
     // At the end the winner's half stays lit; a level game lights both.
     const on = (mine: boolean) => (over ? winner === null || (winner === s.me) === mine : view.mine === mine);
@@ -203,6 +227,7 @@ function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know
           me={{ role: myRole, on: on(true), score: at(s.me), says: over ? (winner === null ? w("play.level") : winner === s.me ? w("play.won") : null) : view.mine ? w("play.yours") : null, bean: bean(true) }}>
           <Board {...props} />
         </Table>
+        {thrown.air}
       </Over>
     );
   }
@@ -217,6 +242,7 @@ function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know
           </div>
         )}
       </div>
+      {thrown.air}
     </Over>
   );
 }

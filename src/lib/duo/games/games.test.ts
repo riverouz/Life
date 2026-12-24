@@ -74,9 +74,16 @@ describe("draw and guess", () => {
       ["b", { sys: "guess", round: 0, text: "car", ok: false }],
       ["b", { sys: "guess", round: 0, text: "palm", ok: true }],
     ]));
-    expect(s.results).toEqual([{ ok: true, tries: 2 }]);
+    expect(s.results).toEqual([{ ok: true, tries: 2, strokes: p }]);
     expect(s.drawer).toBe(1);
     expect(s.sent).toBe(false);
+  });
+  it("lets the one who drew call a guess close or far off, and nobody else", () => {
+    const p = [{ c: 0, w: 8, p: [0, 0, 9, 9] }], start: [string, Record<string, unknown>][] = [["a", { round: 0, strokes: p }], ["b", { sys: "guess", round: 0, text: "car", ok: false }]];
+    const hint = (...more: [string, Record<string, unknown>][]) => playDraw(setup, rows([...start, ...more])).guesses.map((g) => g.hint);
+    expect(hint(["a", { round: 0, hint: "hot", of: 0 }])).toEqual(["hot"]);
+    expect(hint(["a", { round: 0, hint: "hot", of: 0 }], ["a", { round: 0, hint: "cold", of: 0 }])).toEqual(["cold"]);
+    expect(hint(["b", { round: 0, hint: "hot", of: 0 }], ["a", { round: 0, hint: "warm", of: 0 }], ["a", { round: 0, hint: "hot", of: 3 }], ["a", { round: 1, hint: "hot", of: 0 }])).toEqual([undefined]);
   });
   it("offers three different words a round without a repeat in one game", () => {
     const all = [...Array(DRAW_ROUNDS)].flatMap((_, r) => wordChoices(setup, r).map((w) => w[0]));

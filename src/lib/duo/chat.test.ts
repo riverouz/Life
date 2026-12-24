@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canEdit, findIn, firstNew, lastRead, likeOf, magicOf, onlyEmoji, pieces, together } from "./chat";
+import { canEdit, findIn, firstNew, lastRead, likeOf, magicOf, onlyEmoji, pieces, rowsOf, together } from "./chat";
 import type { Post } from "./types";
 
 const T0 = Date.parse("2026-12-24T12:00:00Z");
@@ -13,6 +13,21 @@ describe("what belongs together", () => {
     expect(together(a, p("b", "me", 11))).toBe(false);
     expect(together(a, p("b", "me", 3, { kind: "game" }))).toBe(false);
     expect(together(undefined, a)).toBe(false);
+  });
+});
+
+describe("photos sent in one go", () => {
+  const pic = (id: string, min: number, more: Partial<Post> = {}) => p(id, "me", min, { kind: "photo", body: null, ...more });
+  const ids = (list: Post[]) => rowsOf(list).map((r) => [r.p.id, ...r.more.map((m) => m.id)].join("+"));
+  it("stand together, the first one with its words", () => {
+    expect(ids([p("a", "you", 0), pic("b", 1, { body: "lunch" }), pic("c", 1.1), pic("d", 1.2), p("e", "me", 2)])).toEqual(["a", "b+c+d", "e"]);
+  });
+  it("stop at words, an answer, a pause, the other one and one taken back", () => {
+    expect(ids([pic("a", 0), pic("b", 0.1, { body: "and this" }), pic("c", 0.2, { reply_to: "a" }), pic("d", 5), { ...pic("e", 5.1), author: "you" }, pic("f", 5.2, { gone_at: "x" }), pic("g", 5.3)])).toEqual(["a", "b", "c", "d", "e", "f", "g"]);
+  });
+  it("know what came before the first and after the last", () => {
+    const [, row] = rowsOf([p("a", "you", 0), pic("b", 1), pic("c", 1.1), p("d", "you", 2)]);
+    expect([row.prev?.id, row.next?.id]).toEqual(["a", "d"]);
   });
 });
 

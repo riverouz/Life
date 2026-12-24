@@ -10,12 +10,13 @@ export type Seat = { role: Role; on: boolean; score: number | null; says: string
  * and the half whose turn it is lights up in its owner's colour. No reading needed.
  */
 export function Table({ them, me, slot, foot, children }: { them: Seat; me: Seat; slot?: Ref<HTMLDivElement>; foot?: ReactNode; children: ReactNode }) {
+  // The line about the turn keeps its place when it has nothing to say, so the board never moves under a finger.
   const side = (s: Seat, near: boolean) => (
     <section className={`g-side ${near ? "g-near" : "g-far"}`} data-role={s.role} data-on={s.on}>
       <Bean role={s.role} {...s.bean} look={near ? 3 : -3} touch />
       <div className="g-tell">
         {s.score !== null && <b className="u-big u-num">{s.score}</b>}
-        {s.says && <p className="u-h">{s.says}</p>}
+        <p className="u-h" data-quiet={!s.says || undefined}>{s.says ?? "\u00a0"}</p>
         {near && (foot ?? <div ref={slot} className="g-act" />)}
       </div>
     </section>

@@ -2,6 +2,9 @@ import { shuffled, sideOf, userOf, type MoveRow, type Setup, type Side } from ".
 
 /** Draw and guess: they take turns drawing, three pictures each. Found words score for both, because you win it together. */
 export const DRAW_ROUNDS = 6;
+/** How thick a line is, for the three pens. */
+export const PENS = [9, 22, 48] as const;
+export type Hint = "hot" | "cold";
 export type Stroke = { c: number; w: number; p: number[] };
 /** The pens, by the number a stroke carries. */
 export const COLORS = ["#1b2445", "#ff5d4d", "#ffc531", "#3fae62", "#3f7bf6", "#c98b4b"];
@@ -11,8 +14,8 @@ export type Draw = {
   /** Strokes of this round, points as x,y pairs from 0 to 1000. */
   strokes: Stroke[];
   sent: boolean;
-  guesses: { text: string; ok: boolean; up: boolean }[];
-  results: { ok: boolean; tries: number }[];
+  guesses: { text: string; ok: boolean; up: boolean; /** What the one who drew said to it: close, or nowhere near. */ hint?: Hint }[];
+  results: { ok: boolean; tries: number; /** The drawing of that round. */ strokes: Stroke[] }[];
   over: boolean;
 };
 
@@ -27,16 +30,18 @@ export function playDraw(setup: Setup, moves: MoveRow[]): Draw {
   const s: Draw = { round: 0, drawer: 0, strokes: [], sent: false, guesses: [], results: [], over: false };
   for (const m of moves) {
     if (s.over) break;
-    const mv = m.move as { sys?: string; round?: number; strokes?: unknown; text?: string; ok?: boolean; up?: boolean };
+    const mv = m.move as { sys?: string; round?: number; strokes?: unknown; text?: string; ok?: boolean; up?: boolean; hint?: unknown; of?: unknown };
     if (mv.round !== s.round) continue;
     const side = sideOf(setup, m.user_id);
     if (!mv.sys && side === s.drawer && !s.sent && Array.isArray(mv.strokes)) {
       s.strokes = mv.strokes.filter(isStroke);
       s.sent = true;
+    } else if (!mv.sys && side === s.drawer && s.sent && (mv.hint === "hot" || mv.hint === "cold") && typeof mv.of === "number" && s.guesses[mv.of]) {
+      s.guesses[mv.of] = { ...s.guesses[mv.of], hint: mv.hint };
     } else if (mv.sys === "guess" && side !== s.drawer && s.sent) {
       s.guesses.push({ text: String(mv.text ?? ""), ok: !!mv.ok, up: !!mv.up });
       if (mv.ok || mv.up) {
-        s.results.push({ ok: !!mv.ok, tries: s.guesses.length });
+        s.results.push({ ok: !!mv.ok, tries: s.guesses.length, strokes: s.strokes });
         s.round++;
         s.drawer = drawerOf(s.round);
         s.strokes = [];
