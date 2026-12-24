@@ -1,7 +1,7 @@
 // What a push says. It names what happened and never what is still sealed.
 export type Ping = {
   kind: string;
-  info?: { kind?: string; slot?: string; metric?: string; game?: string; face?: string; you?: boolean | string; job?: string; both?: boolean; note?: boolean; what?: string; id?: string };
+  info?: { kind?: string; slot?: string; metric?: string; game?: string; face?: string; you?: boolean | string; job?: string; both?: boolean; note?: boolean; what?: string; id?: string; title?: string; same?: boolean };
   lang?: string;
   from?: string | null;
   role?: string | null;
@@ -46,6 +46,10 @@ export function words(p: Ping): { title: string; body: string } {
       case "night_read": return "Read your good night note";
       case "cake_in": return `Baked a cake. The loser takes: ${i.job ?? "the job"}`;
       case "cake_over": return i.you === "won" ? `You won. ${name} takes: ${i.job ?? "the job"}` : i.you === "lost" ? `It's yours now: ${i.job ?? "the job"}` : `A draw, so it's for you both: ${i.job ?? "the job"}`;
+      case "dress": return "Changed your outfit. Better look in the mirror.";
+      case "vote_new": return `Asks you: ${i.title ?? ""}`;
+      case "vote_in": return `Has picked: ${i.title ?? ""}. Your pick opens both.`;
+      case "vote_over": return i.same ? `You both picked the same: ${i.title ?? ""}` : `Two different picks: ${i.title ?? ""}. Time to talk.`;
       case "poke": return `Your turn in ${EN_GAME[i.game ?? ""] ?? "the game"}. No hurry. Well, a little.`;
       case "nudge": return i.what === "plate" ? `A covered plate is getting cold: ${EN_SLOT[i.slot ?? ""] ?? "a meal"}. We're looking at it.` : i.what === "cake" ? "Your cake is still not baked. The other one is." : `Your turn in ${EN_GAME[i.game ?? ""] ?? "the game"} has been waiting a while`;
       case "joined": return "Joined you in life";
@@ -78,6 +82,10 @@ export function words(p: Ping): { title: string; body: string } {
       case "night_read": return f ? "قرأت رسالتك الليلية" : "قرأ رسالتك الليلية";
       case "cake_in": return `${f ? "أعدّت كعكتها" : "أعدّ كعكته"}. الخاسر يتولى: ${i.job ?? "المهمة"}`;
       case "cake_over": return i.you === "won" ? `فزت. المهمة على ${name}: ${i.job ?? ""}` : i.you === "lost" ? `المهمة عليك الآن: ${i.job ?? ""}` : `تعادل، فالمهمة لكما معًا: ${i.job ?? ""}`;
+      case "dress": return `${f ? "غيّرت" : "غيّر"} ملابسك. ألقِ نظرة في المرآة.`;
+      case "vote_new": return `${f ? "تسألك" : "يسألك"}: ${i.title ?? ""}`;
+      case "vote_in": return `${f ? "اختارت" : "اختار"}: ${i.title ?? ""}. اختيارك يكشف الاثنين.`;
+      case "vote_over": return i.same ? `اخترتما الشيء نفسه: ${i.title ?? ""}` : `اختلفتما: ${i.title ?? ""}. حان وقت النقاش.`;
       case "poke": return `ما زال دورك في ${g}. لا داعي للعجلة. أو ربما قليلًا.`;
       case "nudge": return i.what === "plate" ? `طبق مغطى يبرد: ${AR_SLOT[i.slot ?? ""] ?? "وجبة"}. ونحن ننظر إليه.` : i.what === "cake" ? "كعكتك لم تُخبز بعد، والأخرى جاهزة" : `دورك في ${g} ينتظر منذ مدة`;
       case "joined": return f ? "انضمّت إليك في life" : "انضمّ إليك في life";
@@ -98,6 +106,8 @@ export function place(kind: string, ref: string | null, game?: string, info: Pin
   if (kind === "sealed" || kind === "opened") return `/?go=reveal${ref ? `&r=${ref}` : ""}`;
   if (kind.startsWith("duel")) return "/?go=duel";
   if (kind.startsWith("goal")) return "/?go=goal";
+  if (kind.startsWith("vote")) return `/?go=vote${at(ref ?? undefined)}`;
+  if (kind === "dress") return "/?go=wear";
   if (kind.startsWith("job")) return "/?go=jobs";
   return "/?go=chat";
 }
