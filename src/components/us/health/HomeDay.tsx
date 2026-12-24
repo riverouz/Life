@@ -21,7 +21,7 @@ const RESCUE_UNTIL = 16 * 60;
 /** My day, first on Home: three rings, and the next habit on top of the pile, one tap from done. */
 export function HomeDay({ us }: { us: Us }) {
   const day = useMyDay(us.today);
-  if (!day) return <section className="v-day" aria-busy style={{ minHeight: "15rem" }} />;
+  if (!day) return <section className="v-day" aria-busy style={{ minHeight: "18.875rem" }} />;
   if (day.away) return null;
   return (
     <section className="v-day" data-card>
