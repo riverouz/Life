@@ -383,7 +383,8 @@ export async function upload(blob: Blob, id: string = crypto.randomUUID()): Prom
   const type = blob.type.split(";")[0] || "image/jpeg";
   const path = `${state.couple?.id}/${state.me}/${id}.${ENDS[type] ?? "jpg"}`;
   const sb = await duoClient();
-  const { error } = await sb.storage.from("duo-photos").upload(path, blob, { contentType: ENDS[type] ? type : "image/jpeg" });
+  // The phone keeps its own copy, so the browser needs none.
+  const { error } = await sb.storage.from("duo-photos").upload(path, blob, { contentType: ENDS[type] ? type : "image/jpeg", cacheControl: "0" });
   // The same photo again after a lost answer is fine; it's the same file.
   if (error && !/exists/i.test(error.message)) throw new DuoError("offline");
   if ("caches" in window) await (await caches.open(PHOTOS)).put(`/duo/${path}`, new Response(blob)).catch(() => {});
@@ -413,7 +414,9 @@ export function photoUrl(path: string): Promise<string | null> {
     const hit = await box?.match(`/duo/${path}`);
     if (hit) return URL.createObjectURL(await hit.blob());
     const sb = await duoClient();
-    const { data, error } = await sb.storage.from("duo-photos").download(path);
+    // Asked for under an address of its own: the server's delivery cache answers a known address by itself
+    // for up to an hour, also after an unsend.
+    const { data, error } = await sb.storage.from("duo-photos").download(path, { cacheNonce: crypto.randomUUID() });
     if (error || !data) {
       urls.delete(path); // try again next time it's on screen
       return null;
