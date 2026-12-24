@@ -32,7 +32,7 @@ export function Board({ us, day }: { us: Us; day: MyDay }) {
     was.current = all;
   }, [all]);
   const away = (d: string) => dayIsAway(d, day.settings.awayFrom, day.settings.awayUntil);
-    return (
+  return (
     <section className="v-sec">
       <header><h2 className="u-h">{w("me.habits")}</h2><button className="u-chip" onClick={() => { vibrate("tap"); show({ k: "habits" }); }}>{w("hd.all")}<Icon name="chevronRight" className="size-5" /></button></header>
       <div className="lk-habs" ref={grid} >
