@@ -111,7 +111,6 @@ html[data-role="bride"][data-theme="dark"] .u .l-tile.u-mist .l-plus { color: va
 .u .l-tile[data-wide]:not([data-main]) .l-btn { height: 3.5rem; }
 .l-tile[data-wide]:not([data-main]) .l-n { font-size: calc(2.25rem * var(--zh)); }
 .u .l-tile[data-wide] .l-value { flex-wrap: nowrap; }
-.l-food > .l-name button { margin-inline-start: auto; }
 
 .l > .l-mini:not([data-wide]) { grid-column: auto; }
 .u .l-mini { display: flex; align-items: center; gap: 0.5rem; min-width: 0; min-height: 3.5rem; padding: 0.25rem 0.75rem 0.25rem 0.625rem; border-radius: 1.75rem; font-weight: 700; scroll-margin-top: 6rem; transition: transform 0.36s var(--u-spring); }
@@ -124,8 +123,6 @@ html[dir="rtl"] .u .l-mini { padding: 0.25rem 0.625rem 0.25rem 0.75rem; }
 .l-mini > .u-grow { text-align: start; white-space: nowrap; }
 .l-mini[data-wide] > .u-grow { text-align: end; padding-inline-end: 0.25rem; }
 
-.l-did { display: flex; } .l-did .u-tick { width: 1.75rem; height: 1.75rem; border: 3px solid var(--u-mist); box-sizing: content-box; } .l-did .u-tick + .u-tick { margin-inline-start: -0.875rem; }
-.l-did .u-tick svg { width: 1rem; height: 1rem; }
 
 .l-more { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 0.5rem; }
 .u .l-more button { display: grid; justify-items: center; align-content: start; gap: 0.5rem; min-height: 0; padding: 0; background: none; border-radius: 1.5rem; font-size: calc(0.9375rem * var(--zt)); text-align: center; text-wrap: balance; }

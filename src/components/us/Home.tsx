@@ -125,7 +125,8 @@ export function Home() {
               );
             })}
           </div>
-          {!duel && <button className="u-btn u-btn-soft" style={{ marginTop: 20 }} onClick={() => show({ k: "duel" })}>{w("duel.new")}</button>}
+          {/* With numbers to show, the way to a duel stands right by them. */}
+          {!duel && !s.days.some((d) => d.day === today) && <button className="u-btn u-btn-soft" style={{ marginTop: 20 }} onClick={() => show({ k: "duel" })}>{w("duel.new")}</button>}
         </section>
       </div>
     </div>

@@ -2,7 +2,7 @@
  * The log: the one screen where things are entered. Same flat colours and type as us.css.
  * Buttons are at least 56px, and the whole screen reads at the largest text a phone offers.
  */
-.l { padding: 0.25rem 1.125rem calc(env(safe-area-inset-bottom) + 6rem); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; align-content: start; }
+.l { padding: 0.25rem 1.125rem calc(env(safe-area-inset-bottom) + 2.5rem); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; align-content: start; }
 .l > * { grid-column: 1 / -1; }
 .l > .l-tile:not([data-wide], .l-food) { grid-column: auto; }
 .l-head { position: sticky; top: 0; z-index: 3; background: var(--u-paper); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.5rem; padding: calc(env(safe-area-inset-top) + 0.75rem) 1.125rem 0.75rem; }
@@ -37,30 +37,78 @@ html[data-role="bride"] .u .l-plus { background: var(--u-sun); color: #1b2445; }
 .l-tile[data-wide] > .l-pm { grid-row: 1 / span 2; grid-column: 2; width: 9.5rem; }
 .l-tile[data-wide] .l-btn { height: 4.5rem; border-radius: 2.25rem; }
 
-/* Food: four plates in a row, the meal of the hour biggest. */
-.u .l-food { padding-bottom: 0.75rem; }
-.l-food > .l-name { justify-content: space-between; margin-bottom: -1.5rem; z-index: 1; pointer-events: none; } .l-food > .l-name button { pointer-events: auto; }
-.l-food:not(:has([data-now], .l-now)) > .l-name { margin-bottom: 0; }
-.l-plates { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.375rem; }
-.u .l-plate { display: grid; justify-items: center; gap: 0.375rem; flex: 1 1 0; min-width: 0; font-weight: 700; font-size: calc(0.9375rem * var(--zt)); line-height: 1.1; text-align: center; transition: transform 0.36s var(--u-spring); }
-.l-plate > i { display: grid; place-items: center; width: 3.75rem; height: 3.75rem; border-radius: 50%; background: var(--u-paper); color: var(--u-ink-2); overflow: hidden; border: 4px solid var(--u-paper); }
+/* Food: the plates in a row, the meal of the hour biggest, and under them the ways round a photo. */
+.l-food { border-radius: 1.875rem; padding: 0.75rem; scroll-margin-top: 6rem; }
+.l-plates { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.25rem; }
+.l-plates:has(.l-now, [data-now]) { align-items: flex-end; }
+.u .l-plate { display: grid; justify-items: center; gap: 0.25rem; flex: 1 1 auto; min-width: 0; font-weight: 700; font-size: calc(0.875rem * var(--zt)); line-height: 1.1; text-align: center; white-space: nowrap; }
+.l-plate > i { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: var(--u-paper); color: var(--u-ink-2); overflow: hidden; border: 4px solid var(--u-paper); }
 .l-plate img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
-.u .l-plate:is([data-now], .l-now) { flex: 1.7 1 0; font-size: calc(1.0625rem * var(--zt)); }
-.l-plate:is([data-now], .l-now) > i { width: 6rem; height: 6rem; background: var(--u-sun); border-color: var(--u-sun); color: #1b2445; }
-.l-plate[data-now][data-in] > i { border-color: var(--u-paper); }
+.u .l-plate:is([data-now], .l-now) { font-size: calc(1.0625rem * var(--zt)); }
+.l-plate:is([data-now], .l-now) > i { width: 5.25rem; height: 5.25rem; background: var(--u-sun); border-color: var(--u-sun); color: #1b2445; }
+.l-plate[data-in] > i { border-color: var(--u-paper); }
+.l-plate[data-in="told"] > i { background: var(--u-paper); border-color: var(--u-paper); color: var(--u-ink); }
+.l-plate[data-in="skip"] > i { background: none; border: 3px dashed color-mix(in srgb, var(--u-ink) 26%, transparent); color: var(--u-ink-2); }
+.l-pen > i { background: none; border-color: transparent; color: var(--u-ink); }
+.l-pen { align-self: flex-start; } .l-plates:has(.l-now, [data-now]) .l-pen { align-self: flex-end; padding-bottom: 1.25rem; }
+.l-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.75rem; transition: opacity 0.2s; }
+.u .l-ways button { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.25rem 0.75rem; border-radius: 1.375rem; background: color-mix(in srgb, var(--u-paper) 62%, transparent); font-weight: 700; font-size: calc(1rem * var(--zt)); line-height: 1.1; }
+.u .l-ways button[aria-pressed="true"] { background: var(--u-dock); color: #fff; }
+.l-ways[data-off] { opacity: 0.4; }
 
+/* Tea and coffee: a row each, half the screen wide. The picture says which. */
+.l-cups { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; }
+.u .l-cup { display: grid; grid-template-columns: auto minmax(0, 1fr) 2.25rem 3rem; align-items: center; min-height: 4rem; padding: 0.375rem 0.5rem 0.375rem 0.75rem; border-radius: 2rem; scroll-margin-top: 6rem; }
+html[dir="rtl"] .u .l-cup { padding: 0.375rem 0.75rem 0.375rem 0.5rem; }
+.l-cup > .u-roll { justify-content: center; font-weight: 800; font-size: calc(1.75rem * var(--zh)); line-height: 1; }
+.u .l-cup button { display: grid; place-items: center; height: 3rem; border-radius: 50%; color: var(--u-ink-2); touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.u .l-cup button:disabled { opacity: 0.3; } .u .l-cup .l-inc { background: var(--u-paper); color: var(--u-blue); } html[data-role="bride"] .u .l-cup .l-inc { color: var(--u-ink); }
+html[data-role="bride"][data-theme="dark"] .u .l-cup .l-inc { color: var(--u-sun); }
+html[data-moves] .l-cup > .l-art { animation: l-sip 0.36s var(--u-spring); transform-origin: 50% 90%; }
+@keyframes l-sip { 0% { transform: scale(0.9, 1.08) rotate(-5deg); } }
+.l-water { transition: transform 0.5s var(--u-spring); } html:not([data-moves]) .l-water { transition: none; }
+.l-drop { opacity: 0; } html[data-moves] .l-drop { animation: l-drop 0.34s ease-in; }
+@keyframes l-drop { 0% { opacity: 1; transform: translateY(-14px); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(46px); } }
+
+/* Habits: two to a row, the whole tile is the button. */
+.l-top { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.625rem; }
+.l-of { display: flex; align-items: center; gap: 0.625rem; flex: 1; min-width: 0; } .l-of b { font-weight: 800; color: var(--u-ink-2); font-size: calc(1.125rem * var(--zt)); }
+.l-of i { flex: 1; height: 0.5rem; border-radius: 0.25rem; background: var(--u-mist); overflow: hidden; } .l-of s { display: block; height: 100%; border-radius: inherit; background: var(--p-mine); transform-origin: 0 50%; transition: transform 0.36s var(--u-out); } html[dir="rtl"] .l-of s { transform-origin: 100% 50%; }
+.l-habs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem; }
+.u .l-hab { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 0.5rem; min-height: 4.25rem; padding: 0.5rem 0.75rem 0.5rem 0.5rem; border-radius: 1.5rem; background: var(--u-mist); text-align: start; }
+html[dir="rtl"] .u .l-hab { padding: 0.5rem 0.5rem 0.5rem 0.75rem; }
+.l-hab::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--p-mine); transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.3s var(--u-out); } html[dir="rtl"] .l-hab::before { transform-origin: 100% 50%; }
+.l-hab[aria-checked="true"]::before { transform: none; } html:not([data-moves]) .l-hab::before { transition: none; }
+.l-hab > i { position: relative; flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--u-paper); font-style: normal; font-size: calc(1.5rem * var(--zt)); line-height: 1; }
+.l-hab > i > span { position: absolute; bottom: -0.25rem; inset-inline-end: -0.25rem; display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border-radius: 50%; background: var(--u-dock); color: #fff; }
+.l-hab > b { flex: 1; min-width: 0; font-weight: 700; font-size: calc(1.0625rem * var(--zt)); line-height: 1.15; overflow-wrap: anywhere; transition: color 0.2s; }
+.l-hab[aria-checked="true"] > b { color: #fff; } html[data-role="bride"] .l-hab[aria-checked="true"] > b { color: #1b2445; }
+.l-hab > .bean { flex: none; align-self: flex-end; margin-block-end: -0.5rem; }
+.l-habs > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.u .l-early { background: none; box-shadow: inset 0 0 0 3px var(--u-mist); } .l-early > i { background: var(--p-mine); color: #fff; } html[data-role="bride"] .l-early > i { color: #1b2445; } .l-early > b { flex: none; } .l-early > b:first-child { flex: 1; font-size: calc(1.25rem * var(--zt)); font-weight: 800; padding-inline-start: 0.5rem; } .l-early em { font-style: normal; font-size: calc(1.375rem * var(--zt)); }
+
+/* A number on a ruler: push it, or use the minus and plus under it. */
+.l-ruler { height: 1.875rem; margin-inline: -0.75rem; touch-action: pan-y; cursor: grab; position: relative; color: color-mix(in srgb, var(--u-ink-2) 60%, transparent);
+  background-image: linear-gradient(90deg, currentColor 2.5px, transparent 2.5px), linear-gradient(90deg, currentColor 2px, transparent 2px); background-repeat: repeat-x; background-size: var(--long) 1.25rem, var(--mark) 0.625rem; background-position: calc(50% - 1px + var(--at)) 0, calc(50% - 1px + var(--at)) 0;
+  mask-image: linear-gradient(90deg, transparent, #000 28%, #000 72%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 28%, #000 72%, transparent); }
+.l-ruler::after { content: ""; position: absolute; inset-block: 0; left: calc(50% - 2px); width: 4px; border-radius: 2px; background: var(--p-mine); }
+html[data-moves] .l-ruler:not([data-held]) { transition: background-position 0.2s var(--u-out); }
+.u .l-tile[data-slide] { grid-template-columns: auto minmax(0, 1fr); align-items: center; row-gap: 0.5rem; }
+.l-tile[data-slide] > .l-name > span:not(.l-watch) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.l-tile[data-slide] > :is(.l-ruler, .l-pm) { grid-column: 1 / -1; }
+.l-tile[data-slide]:not([data-wide]) .l-btn { height: 3rem; }
+/* The number stands right over the needle, between its picture and its tick. */
+.u .l-tile[data-slide]:not([data-wide]) { grid-template-columns: 2.125rem minmax(0, 1fr) 2.125rem; column-gap: 0; }
+.l-tile[data-slide]:not([data-wide]) > .l-name { padding: 0; justify-content: center; color: var(--u-ink-2); } .l-tile[data-slide]:not([data-wide]) .l-watch { position: absolute; top: -0.25rem; inset-inline-start: 1.375rem; }
+.u .l-tile[data-slide]:not([data-wide]) > .l-value { justify-content: center; padding: 0; min-height: 2.125rem; align-items: center; } .l-tile[data-slide]:not([data-wide]) .l-n { font-size: calc(2rem * var(--zh)); } .l-tile[data-slide]:not([data-wide]) .l-unit { display: none; }
+.u .l-tile[data-slide]:not([data-wide]) > .l-keep { position: relative; inset: auto; }
+.u .l-tile[data-slide][data-wide] { grid-template-columns: auto minmax(0, 1fr) 9rem; } .l-tile[data-slide][data-wide] > .l-pm { grid-row: 1; grid-column: 3; width: auto; } .l-tile[data-slide][data-wide] > .l-ruler { grid-row: 2; }
 .u .l-moods { display: flex; justify-content: space-between; padding: 0.625rem 0.75rem; border-radius: 1.875rem; scroll-margin-top: 6rem; }
 .u .l-moods button { min-width: 3rem; min-height: 3rem; display: grid; place-items: center; transition: transform 0.36s var(--u-spring), opacity 0.2s; }
 .l-moods[data-set] button:not([aria-pressed="true"]) { opacity: 0.32; }
 
 .l-group { scroll-margin-top: 6rem; margin-top: 0.75rem; }
 .l-group > h2 { margin-bottom: 0.75rem; }
-.l-ticks { display: grid; gap: 0.5rem; }
-.u .l-tick { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 3.5rem; padding: 0.375rem 0.625rem 0.375rem 1.125rem; border-radius: 1.75rem; background: var(--u-mist); font-weight: 700; line-height: 1.2; transition: transform 0.36s var(--u-spring), background 0.16s; }
-html[dir="rtl"] .u .l-tick { padding: 0.375rem 1.125rem 0.375rem 0.625rem; }
-.l-tick .u-tick { background: var(--u-paper); }
-.l-tick .u-tick[data-on="true"] { background: var(--u-blue); } .l-tick .u-tick[data-on="true"][data-role="bride"] { background: var(--u-sun); }
-.u .l-tick[aria-checked="true"] > .u-grow { opacity: 0.5; }
 .l-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; margin-bottom: 0.75rem; }
 .l-pair > :is([data-wide], :only-child) { grid-column: 1 / -1; }
 .l-more { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem; }
@@ -72,3 +120,10 @@ html[dir="rtl"] .u .l-tick { padding: 0.375rem 1.125rem 0.375rem 0.625rem; }
 .u .l-undo { background: var(--u-dock); color: #fff; animation: u-pop 0.32s var(--u-spring); }
 /* A sheet taller than the screen scrolls to its end instead of being cut off. */
 .sheet > .sheet-panel { align-self: flex-start; min-height: 100%; }
+
+@media (max-width: 359px) {
+  .u .l-tile[data-main][data-wide] { column-gap: 0.5rem; } .l-tile[data-main] > .l-name > span { white-space: nowrap; } .l-tile[data-main][data-wide] > .l-pm { width: 7.5rem; } .u .l-tile[data-main][data-wide] .l-btn { height: 3.5rem; } .l-tile[data-main] .l-glass { width: 2.75rem; }
+  .u .l-cup { grid-template-columns: 1.875rem minmax(0, 1fr) 1.75rem 2.5rem; padding-inline: 0.5rem 0.25rem !important; } .l-cup .l-art svg { width: 1.875rem; } .u .l-cup button { height: 2.5rem; }
+  .l-hab > i { width: 2.25rem; height: 2.25rem; font-size: calc(1.25rem * var(--zt)); } .u .l-hab { gap: 0.375rem; } .l-hab > b { font-size: calc(0.9375rem * var(--zt)); }
+  .u .l-tile[data-slide]:not([data-wide]) { grid-template-columns: 1.5rem minmax(0, 1fr) 1.5rem; } .l-tile[data-slide]:not([data-wide]) .l-n { font-size: calc(1.625rem * var(--zh)); } .u .l-tile[data-slide]:not([data-wide]) > .l-keep { width: 1.625rem; height: 1.625rem; }
+}

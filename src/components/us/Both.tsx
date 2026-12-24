@@ -8,6 +8,7 @@ import { openLog, type LogAt } from "@/lib/log";
 import { useSeen } from "@/lib/useSeen";
 import { Icon, type IconName } from "../Icon";
 import { Bean, type Face } from "./Bean";
+import { GameArt } from "./games/art";
 import type { Us } from "./useUs";
 
 const MOOD: Face[] = ["cry", "sad", "calm", "happy", "love"];
@@ -58,7 +59,7 @@ export function Both({ us }: { us: Us }) {
   const name = (k: ShareKey) => `${w(`m.${k}`)}: ${us.name} ${theirs[k] === undefined ? "-" : text(k, theirs[k])}, ${w("you")} ${mine[k] === undefined ? "-" : text(k, mine[k])}`;
   return (
     <section ref={box} className="u-section b-both" data-seen={seen || undefined}>
-      <h2 className="u-h2">{w("both")}</h2>
+      <header className="b-title"><h2 className="u-h2 u-grow">{w("both")}</h2>{!s.duels.some((d) => !d.closed_at) && <button className="u-btn u-btn-soft u-btn-sm" onClick={() => show({ k: "duel" })}><GameArt kind="tug" size={26} />{w("duel.short")}</button>}</header>
       {(bars.length > 0 || plain.length > 0 || has("mood")) && (
         <div className="b-day">
           <div className="b-row b-top">{head(theirs, theirRole)}<span />{head(mine, myRole)}</div>

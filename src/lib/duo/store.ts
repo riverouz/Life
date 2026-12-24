@@ -499,7 +499,9 @@ export async function flush(): Promise<void> {
 }
 
 // ------------------------------------------------------------------ photos
-const PHOTOS = "duo-photos";
+export const PHOTOS = "duo-photos";
+/** Where the small copy of a photo lies (thumbs.ts), in the same box so it goes when the photo goes. */
+export const smallKey = (path: string) => `/duo/small/${path}`;
 const localPhotos = new Map<string, string>();
 const urls = new Map<string, Promise<string | null>>();
 /** Voice messages travel the same way as photos, in the same private box. */
@@ -514,6 +516,7 @@ async function forget(was: Post[], now: Post[]): Promise<void> {
   for (const path of paths) {
     urls.delete(path);
     await box?.delete(`/duo/${path}`).catch(() => {});
+    await box?.delete(smallKey(path)).catch(() => {});
   }
 }
 

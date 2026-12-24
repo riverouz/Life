@@ -62,3 +62,6 @@ export function weekTale(i: { start: Day; today: Day; series: Record<StatId, Rea
     next,
   };
 }
+
+/** What marks a week as told, in the list of things seen. */
+export const tellId = (start: Day) => `tale-${start}`;
