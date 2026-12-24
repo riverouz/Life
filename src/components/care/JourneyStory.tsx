@@ -236,10 +236,10 @@ export function JourneyStoryCard({ today, wedding }: { today: Day; wedding: Day 
       </CardTitle>
       {unlocked ? (
         <Button className="w-full" onClick={() => setOpen(true)}>
-          ▶ {t("js.replay")}
+          {t("js.replay")}
         </Button>
       ) : (
-        <p className="text-[0.875rem] leading-snug text-ink-2">🔒 {t("js.locked")}</p>
+        <p className="text-[0.875rem] leading-snug text-ink-2">{t("js.locked")}</p>
       )}
       <JourneyStory open={open} onClose={() => setOpen(false)} today={today} />
     </Card>

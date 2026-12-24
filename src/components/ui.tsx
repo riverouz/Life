@@ -211,7 +211,7 @@ export function PageHeader({
   );
 }
 
-type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "soft" | "ghost" };
+type BtnProps = React.ComponentPropsWithRef<"button"> & { variant?: "primary" | "soft" | "ghost" };
 
 export function Button({ variant = "primary", className = "", ...props }: BtnProps) {
   const styles = {
@@ -222,7 +222,8 @@ export function Button({ variant = "primary", className = "", ...props }: BtnPro
   return (
     <button
       {...props}
-      className={`press inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 font-semibold disabled:opacity-40 ${styles} ${className}`}
+      data-kind={variant}
+      className={`i-btn press inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 font-semibold disabled:opacity-40 ${styles} ${className}`}
     />
   );
 }
@@ -388,7 +389,7 @@ export function Sheet({
       className={`sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 open:flex sm:mx-auto sm:max-w-md${inView ? " sheet-in" : ""}`}
     >
       <div ref={panel} className="sheet-panel pb-safe w-full overflow-hidden rounded-t-[30px] text-ink">
-        <div className="sheet-hero px-5 pt-2 pb-2">
+        <div className="sheet-hero px-5 pt-2 pb-2" data-bare={bare || undefined}>
           <div className="sheet-grab mx-auto mb-3" aria-hidden />
           <div className="flex items-center justify-between gap-3">
             <h2 id={titleId} className={bare ? "sr-only" : "min-w-0 text-xl font-bold"}>{title}</h2>

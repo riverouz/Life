@@ -1,0 +1,178 @@
+/* The rooms further in (sheets, gym, body, food, calm, letters): older cards and controls in the shapes of the rest.
+   Everything here hangs off the parts they share, so a card needs no style of its own. `.u` parts are left alone. */
+
+/* ---------- what lies on what: a page is paper, a card on it mist, what stands on the card paper again */
+html:root:not(#x) main .card { --sunken: var(--u-paper); --card: var(--u-paper); --card-2: var(--u-paper); }
+html:root:not(#x) .sheet { --sunken: var(--u-mist); --card: var(--u-mist); --card-2: var(--u-mist); --line: color-mix(in srgb, var(--u-ink) 10%, transparent); color: var(--u-ink); }
+/* Also for a sheet that opens from inside a card on the page. */
+html:root:not(#x) .sheet .card { --sunken: var(--u-mist); --card: var(--u-mist); --card-2: var(--u-mist); }
+html:root:not(#x) .sheet .bg-sunken { background-color: var(--sunken); }
+html:root:not(#x) .sheet > .sheet-panel, html:root:not(#x) .sheet .sheet-hero { background: var(--u-paper) !important; box-shadow: none; }
+.sheet .sheet-panel { border-radius: 2.125rem 2.125rem 0 0; }
+html:root:not(#x) .sheet .sheet-grab { width: 2.75rem; height: 0.3125rem; background: color-mix(in srgb, var(--u-ink) 18%, var(--u-paper)); }
+.sheet .sheet-hero h2 { font-weight: 800; font-size: calc(1.75rem * var(--zh)); line-height: 1.1; letter-spacing: -0.015em; }
+.sheet .sheet-hero button { background: var(--u-mist) !important; }
+/* A sheet is one card already, so a card inside it has no edge of its own. */
+html:root:not(#x) .sheet .card:not(.u *) { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.sheet .card + .card { margin-top: 1.75rem !important; }
+/* Two steps deep, the step on top is the other colour. */
+html:root:not(#x) :is(.sheet, main .card) :is(.bg-sunken, .bg-card:not(.card)) :is(.bg-card, .bg-sunken) { background-color: var(--u-paper); }
+html:root:not(#x) main .card :is(.bg-sunken, .bg-card:not(.card)) :is(.bg-card, .bg-sunken) { background-color: var(--u-mist); }
+
+/* ---------- type: nothing smaller than can be read at arm's length */
+:is(main, .sheet) .card-title { font-weight: 800; font-size: calc(1.3125rem * var(--zh)); line-height: 1.15; letter-spacing: -0.01em; text-wrap: balance; }
+:is(main, .sheet) .card-title + p { margin-top: 0.125rem; font-size: calc(1rem * var(--zb)); }
+:is(main, .sheet) :is(.text-\[0\.6562rem\], .text-\[0\.6875rem\], .text-\[0\.7188rem\], .text-\[0\.75rem\], .text-xs):not(.u *) { font-size: calc(0.875rem * var(--zt)); line-height: 1.3; }
+:is(main, .sheet) :is(.text-\[0\.8125rem\], .text-\[0\.8438rem\], .text-\[0\.875rem\], .text-sm):not(.u *) { font-size: calc(1rem * var(--zb)); line-height: 1.35; }
+:is(main, .sheet) :is(.text-\[0\.9062rem\], .text-\[0\.9375rem\], .text-\[0\.9688rem\], .text-\[1rem\], .text-base):not(.u *) { font-size: calc(1.0625rem * var(--zb)); line-height: 1.35; }
+:is(main, .sheet) .text-\[0\.7812rem\]:not(.u *) { font-size: calc(0.9375rem * var(--zh)); line-height: 1.3; }
+:is(main, .sheet) .uppercase { text-transform: none; letter-spacing: 0; }
+
+/* ---------- the picture before a title: one shape, in ink */
+:is(main, .sheet) .icon-tile:not(.u *) { width: 2.75rem; height: 2.75rem; border-radius: 50% !important; background: var(--sunken); color: var(--u-ink); }
+:is(main, .sheet) .icon-tile:not(.u *) svg { width: 1.5rem; height: 1.5rem; }
+
+/* ---------- buttons */
+html:root:not(#x) :is(main, .sheet) .i-btn { min-height: 3.5rem; border-radius: 1.875rem; font-weight: 800; font-size: calc(1.1875rem * var(--zh)); line-height: 1.15; box-shadow: none; }
+html:root:not(#x) :is(main, .sheet) .i-btn[data-kind="ghost"] { min-height: 3rem; font-weight: 700; font-size: calc(1.0625rem * var(--zb)); }
+html:root:not(#x) :is(main, .sheet) :is(.btn-gold, .chip, .todo-row, .shadow-sm):not(.u *) { box-shadow: none; }
+:is(main, .sheet) .btn-gold { background: var(--u-dock); color: #fff; font-weight: 800; }
+html[data-theme="dark"] :is(main, .sheet) .btn-gold { background: var(--u-sun); color: #1b2445; }
+:is(main, .sheet) button:not(.u *):is(.rounded-xl, .rounded-lg) { border-radius: 1.375rem; }
+:is(main, .sheet) button:not(.u *).rounded-2xl { border-radius: 1.75rem; }
+:is(main, .sheet) :is(p, div, li, ul):not(.u *):is(.rounded-xl, .rounded-2xl) { border-radius: 1.5rem; }
+/* What is chosen is dark, in every list of choices. */
+html:root:not(#x) :is(main, .sheet) :is([role="radio"][aria-checked="true"], [role="tab"][aria-selected="true"], button[aria-pressed="true"]):not(.u *, .seg-btn, .i-plain) { background: var(--u-dock); color: #fff; --tw-ring-shadow: 0 0 #0000; box-shadow: none; border-color: transparent; }
+html[data-theme="dark"]:root:not(#x) :is(main, .sheet) :is([role="radio"][aria-checked="true"], [role="tab"][aria-selected="true"], button[aria-pressed="true"]):not(.u *, .seg-btn) { background: #f2f5ff; color: #1b2445; }
+:is(main, .sheet) :is([role="radio"], [role="tab"], button[aria-pressed]):not(.u *) { transition: background-color 0.16s, color 0.16s; }
+/* The switch looks as it does in Settings. */
+html:root:not(#x) :is(main, .sheet) [role="switch"]:has(> .knob):not(.u *) { background: var(--p-off); } html:root:not(#x) :is(main, .sheet) [role="switch"][aria-checked="true"]:has(> .knob):not(.u *) { background: var(--p-mine); }
+
+/* ---------- somewhere to write */
+html:root:not(#x) :is(main, .sheet) :is(input:not([type="range"], [type="checkbox"], [type="radio"], [type="file"]), textarea, select):not(.u *) { border: 0; border-radius: 1.5rem; background-color: var(--sunken); color: var(--u-ink); font-weight: 500; font-size: calc(1.0625rem * var(--zb)); box-shadow: none; }
+:is(main, .sheet) :is(input, textarea):not(.u *)::placeholder { color: var(--u-ink-2); opacity: 1; }
+:is(main, .sheet) :is(input, textarea, select):not(.u *):focus { outline: 3px solid var(--u-blue); outline-offset: 0; }
+html[data-theme="dark"] :is(main, .sheet) :is(input, select):not(.u *) { color-scheme: dark; }
+:is(main, .sheet) :is(button, a, summary):not(.u *):focus-visible { outline: 3px solid var(--u-blue); outline-offset: 3px; }
+
+/* ---------- rows and small boxes */
+html:root:not(#x) :is(main, .sheet) .todo-row { border: 0; background: var(--sunken); }
+:is(main, .sheet) .stat-tile { background: var(--sunken); border-radius: 1.5rem; }
+:is(main, .sheet) .phase-step { border-radius: 1.375rem; background: var(--sunken); color: var(--u-ink-2); padding-block: 0.75rem; }
+:is(main, .sheet) .phase-step.phase-past { background: var(--p-off); color: var(--u-ink); }
+:is(main, .sheet) .phase-step.phase-now { background: var(--u-dock); color: #fff; box-shadow: none; }
+html[data-theme="dark"] :is(main, .sheet) .phase-step.phase-now { background: #f2f5ff; color: #1b2445; }
+
+/* ---------- the gym */
+:is(main, .sheet) .i-kit { display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; }
+.i-kit > li { display: grid; }
+html:root:not(#x) :is(main, .sheet) .i-kit button { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 0.1875rem; width: 100%; min-height: 9.25rem; padding: 0.875rem 1rem; border: 0; border-radius: 1.875rem; background: var(--sunken); text-align: start; }
+html:root:not(#x) :is(main, .sheet) .i-kit button > svg:first-child { margin-bottom: auto; }
+html:root:not(#x) :is(main, .sheet) .i-kit button[data-done] { background: var(--g-groom-on); } html[data-role="bride"]:root:not(#x) :is(main, .sheet) .i-kit button[data-done] { background: var(--g-bride-on); }
+.i-kit b { font-weight: 800; font-size: calc(1.125rem * var(--zt)); line-height: 1.15; }
+.i-kit small { font-weight: 600; font-size: calc(0.9375rem * var(--zt)); line-height: 1.25; color: var(--u-ink-2); }
+html:root:not(#x) :is(main, .sheet) .i-kit .i-new { align-items: center; justify-content: center; gap: 0.5rem; color: var(--u-ink-2); font-weight: 700; }
+html:root:not(#x) :is(main, .sheet) .i-kit .i-new > svg:first-child { margin: 0; }
+.i-kit > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+html:root:not(#x) :is(main, .sheet) .i-kit > li:last-child:nth-child(odd) .i-new { flex-direction: row; min-height: 4rem; }
+.i-best { position: absolute; top: 0.75rem; inset-inline-end: 0.75rem; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--u-sun); color: #1b2445; }
+.i-tick { position: absolute; top: 0.75rem; inset-inline-end: 0.75rem; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--u-blue); color: #fff; } html[data-role="bride"] .i-tick { background: var(--u-sun); color: #1b2445; }
+.i-kit-row { display: flex; align-items: center; gap: 0.75rem; }
+.i-kit-row > svg { flex: none; }
+.gym-dot-done { background: var(--p-gym); color: #1b2445; box-shadow: none; }
+.session { align-items: center; gap: 0.875rem; padding: 0.625rem 0; } .session:has(details[open]) { align-items: flex-start; }
+.session-date { width: 3.25rem; height: 3.25rem; border-radius: 50%; gap: 0.125rem; background: var(--sunken); color: var(--u-ink); }
+[dir="rtl"] .session-date { width: 4.25rem; border-radius: 1.625rem; }
+:is(main, .sheet) .session-date > span:last-child { font-size: calc(0.75rem * var(--zt)) !important; line-height: 1; }
+.session-kit { gap: 0.375rem; } .session-kit > span { width: auto; height: auto; margin: 0; border-radius: 0; background: none; box-shadow: none; }
+
+/* A rest between two sets: the time left empties the pill it stands in. */
+.sheet > .sheet-panel { overflow: clip; }
+.i-rest-top { position: sticky; top: calc(env(safe-area-inset-top) + 0.5rem); z-index: 6; }
+.i-rest { position: relative; display: flex; align-items: center; gap: 0.5rem; min-height: 4rem; padding: 0.375rem 0.375rem 0.375rem 1.25rem; border-radius: 2rem; background: var(--g-groom-on); color: var(--u-ink); overflow: hidden; }
+html[data-role="bride"] .i-rest { background: var(--g-bride-on); }
+html[dir="rtl"] .i-rest { padding: 0.375rem 1.25rem 0.375rem 0.375rem; }
+.i-rest > i { position: absolute; inset: 0; background: var(--u-mist); transform-origin: 100% 50%; transition: transform 0.2s linear; }
+html[dir="rtl"] .i-rest > i { transform-origin: 0 50%; }
+.i-rest > :not(i) { position: relative; }
+.i-rest b { flex: 1; font-weight: 800; font-size: calc(1.5rem * var(--zt)); font-variant-numeric: tabular-nums; }
+.i-rest button { min-height: 3.25rem; padding-inline: 1rem; border-radius: 1.625rem !important; background: var(--u-paper); font-weight: 800; font-size: calc(1.0625rem * var(--zt)); }
+.i-rest[data-last] b { animation: u-tock 0.4s var(--u-spring); }
+.i-sets li { animation: u-pop 0.32s var(--u-spring); }
+
+/* ---------- a tool in its sheet: its own title stands beside the close button */
+html:root:not(#x) .sheet .sheet-hero[data-bare] { position: relative; z-index: 2; margin-bottom: -2.75rem; padding-bottom: 0; pointer-events: none; background: none !important; }
+.sheet-hero[data-bare] + div { padding-top: 0; }
+.sheet-hero[data-bare] button { pointer-events: auto; }
+.tool-body > :first-child > :first-child:has(.card-title), .tool-body > :first-child:has(> .card-title) { min-height: 2.75rem; padding-inline-end: 3.375rem; }
+.tool-body:not(:has(.card-title))::before { content: attr(data-title); display: grid; align-items: center; min-height: 2.75rem; margin-bottom: 0.75rem; padding-inline-end: 3.375rem; font-weight: 800; font-size: calc(1.3125rem * var(--zh)); line-height: 1.15; }
+.sheet-hero[data-bare] + div .card-title { font-size: calc(1.4375rem * var(--zh)); }
+
+/* ---------- outlines become surfaces */
+:is(main, .sheet) .border:not(.u *) { border-color: transparent; }
+:is(main, .sheet) button.border:not(.u *):not([aria-pressed="true"], [aria-checked="true"]) { background: var(--sunken); }
+:is(main, .sheet) :is(.feast-step, .feast-say) { border: 0; border-radius: 1.5rem; background: var(--sunken); padding: 0.75rem 1rem; }
+:is(main, .sheet) .feast-say { background: var(--u-sun-soft); }
+:is(main, .sheet) .plan-list .plan-row > button { padding-inline: 0.625rem; gap: 0.75rem; }
+:is(main, .sheet) .plan-list .plan-emoji { border-radius: 50% !important; }
+:is(main, .sheet) .sound-tile { min-height: 6rem; gap: 0.375rem; border: 0; border-radius: 1.75rem; background: var(--sunken); box-shadow: none; }
+.sound-tile svg { width: 2rem; height: 2rem; }
+.sound-bars i { background: currentColor; }
+
+/* ---------- breathing: one of them does it with you */
+.breath-stage { height: 17rem; overflow: hidden; }
+.breath-orb { width: 16rem; height: 16rem; opacity: 1; box-shadow: none; background: radial-gradient(circle, var(--g-groom-on) 0 49%, color-mix(in srgb, var(--g-groom-on) 55%, var(--u-paper)) 49.5% 74%, color-mix(in srgb, var(--g-groom-on) 28%, var(--u-paper)) 74.5%); display: grid; place-items: center; }
+html[data-role="bride"] .breath-orb { background: radial-gradient(circle, var(--g-bride-on) 0 49%, color-mix(in srgb, var(--g-bride-on) 55%, var(--u-paper)) 49.5% 74%, color-mix(in srgb, var(--g-bride-on) 28%, var(--u-paper)) 74.5%); }
+.breath-say { display: grid; justify-items: center; gap: 0.125rem; min-height: 5.5rem; text-align: center; }
+.breath-say b { font-weight: 800; font-size: calc(2rem * var(--zh)); line-height: 1.1; } .breath-say span { color: var(--u-ink-2); font-weight: 600; }
+
+/* ---------- ten minutes with a craving */
+.i-wait { position: relative; display: grid; place-items: center; width: 14rem; height: 14rem; margin: 0 auto; }
+.i-wait > svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.i-wait circle { fill: none; stroke: var(--u-mist); stroke-width: 9; } .i-wait circle + circle { stroke: var(--p-mine); stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.i-clock { text-align: center; font-weight: 800; font-size: calc(3rem * var(--zh)); line-height: 1; font-variant-numeric: tabular-nums; }
+.i-talk { padding: 1rem 1.25rem; border-radius: 1.75rem; background: var(--u-sun-soft); text-align: center; font-weight: 700; font-size: calc(1.125rem * var(--zb)); text-wrap: balance; }
+
+/* ---------- the day page: buttons on the top line, the greeting under it with the whole width */
+.dy-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 0 0.625rem; }
+.dy-top > * { grid-row: 1; } .dy-top > a:first-child { grid-column: 1; } .dy-top > button { grid-column: 3; } .dy-top > a:last-child { grid-column: 4; }
+.dy-top > .u-grow { display: contents; }
+.dy-top .dy-date { grid-row: 1; grid-column: 2; align-self: center; text-align: center; }
+.dy-top h1 { grid-row: 2; grid-column: 1 / -1; margin-top: 0.75rem; font-size: calc(2.125rem * var(--zh)); line-height: 1.1; }
+.dy-top .dy-needs { grid-row: 3; grid-column: 1 / -1; margin-top: 0.25rem; }
+html:root:not(#x) .dy-page .i-btn { min-height: 3.25rem; padding-inline: 1.25rem; border-radius: 1.75rem; text-align: center; font-weight: 800; font-size: calc(1.125rem * var(--zh)); }
+html:root:not(#x) .dy-page .i-btn[data-kind="primary"] { background: var(--accent); color: var(--accent-ink); }
+html:root:not(#x) .dy-page .i-btn[data-kind="soft"] { background: var(--u-paper); color: var(--u-ink); }
+.dy-page .icon-tile { width: 2.75rem; height: 2.75rem; border-radius: 50% !important; background: var(--u-paper); color: var(--u-ink); }
+html:root:not(#x) .dy-page .dump { padding: 1.125rem; border: 0; border-radius: 2.125rem; background: var(--u-mist); box-shadow: none; }
+.dump .tg-ico { width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--u-paper); color: var(--u-ink); } .dump .tg-ico svg { width: 1.5rem; height: 1.5rem; }
+.dump .tg-label { font-weight: 800; font-size: calc(1.25rem * var(--zh)) !important; color: var(--u-ink); } .dump .tg-right { font-size: calc(0.9375rem * var(--zt)); color: var(--u-ink-2); }
+.dump :is(p, .text-\[0\.8125rem\], .text-\[0\.75rem\]) { font-size: calc(0.9375rem * var(--zb)); line-height: 1.3; }
+.dump-box, .dump-box:focus { margin-top: 0.75rem; border-radius: 1.5rem; background: var(--u-paper); box-shadow: none; font-size: calc(1.0625rem * var(--zb)); resize: none; }
+.dump-box:focus { outline: 3px solid var(--u-blue); }
+.dump-row { border-radius: 1.5rem; background: var(--u-paper); }
+.dump .dump-go { min-height: 3.25rem; padding-inline: 1.5rem; border-radius: 1.75rem; background: var(--u-dock); color: #fff; text-align: center; font-weight: 800; font-size: calc(1.0625rem * var(--zb)); }
+html[data-theme="dark"] .dump .dump-go { background: var(--u-sun); color: #1b2445; }
+
+/* ---------- single rooms */
+.i-range { display: flex; gap: 0.375rem; margin-inline: -1.125rem; padding-inline: 1.125rem; overflow-x: auto; scrollbar-width: none; }
+.i-range > button { flex: none; white-space: nowrap; }
+html:root:not(#x) :is(main, .sheet) .envelope { border: 0; border-radius: 1.25rem; background: var(--u-coral-soft); box-shadow: none; overflow: hidden; }
+.envelope::before { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--u-ink) 9%, transparent); clip-path: polygon(0 0, 100% 0, 50% 58%); }
+.envelope > span { position: relative; z-index: 1; } .envelope > i { position: relative; z-index: 1; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--u-paper); color: var(--u-ink); }
+.envelope > .absolute { position: absolute; }
+:is(main, .sheet) .nerves-line { border: 0; border-radius: 1.75rem; background: var(--u-sun-soft); }
+:is(main, .sheet) .worry-lid { background: var(--sunken); box-shadow: none; }
+.i-wind { padding: 1rem; border-radius: 1.75rem; background: color-mix(in srgb, var(--p-sleep) 20%, var(--u-paper)); }
+.i-wind svg { width: 1.75rem; height: 1.75rem; margin-bottom: 0.5rem; } .i-wind b { display: block; font-weight: 800; font-size: calc(1.875rem * var(--zh)); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.i-wind span { display: block; font-weight: 600; font-size: calc(1rem * var(--zb)); line-height: 1.3; } .i-wind small { font-size: calc(0.9375rem * var(--zb)); color: var(--u-ink-2); }
+:is(main, .sheet) .care-switch { flex: none; background: var(--p-off); } :is(main, .sheet) .care-switch.on { background: var(--p-mine); }
+:is(main, .sheet) .bg-food-soft\/60 { background: var(--sunken); }
+:is(main, .sheet) button .text-food { color: var(--u-ink-2); }
+.i-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(2.375rem * var(--zt)), 1fr)); gap: 0.25rem; }
+html[lang="ar"] .i-days { grid-template-columns: repeat(auto-fit, minmax(calc(4.25rem * var(--zt)), 1fr)); gap: 0.375rem; }
+/* Two to a row: the name keeps its drawn size, so a phone with large text does not push it out. */
+:is(main, .sheet) .grid-cols-2 > button.todo-row, .dy-tile-title { font-size: calc(1.0625rem * var(--zt)); line-height: 1.2; }
+.bf-row { border: 0 !important; border-radius: 1.5rem; background: var(--sunken) !important; }
+.dy-page .chal-slim button { min-height: 3rem; padding-inline: 1.125rem; border-radius: 1.5rem; background: var(--u-paper); font-weight: 800; font-size: calc(1.0625rem * var(--zt)); }
+.dy-page .chal-slim .chal-emoji { border: 0; border-radius: 50%; background: var(--u-paper); box-shadow: none; }

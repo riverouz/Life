@@ -12,6 +12,7 @@ const DONE_HOLD_MS = 220;
 let endsAt: number | null = null;
 let totalMs = DEFAULT_REST_S * 1000;
 let doneUntil: number | null = null;
+let counted = 0;
 let ticker: ReturnType<typeof setInterval> | null = null;
 let cached: RestView | null = null;
 const listeners = new Set<() => void>();
@@ -43,6 +44,10 @@ function tick() {
     doneUntil = now + DONE_HOLD_MS;
     vibrate("done");
   }
+  // The last three seconds are counted down in the hand, so nobody has to look.
+  const left = endsAt == null ? 0 : Math.ceil((endsAt - now) / 1000);
+  if (left && left <= 3 && left !== counted) vibrate("tick");
+  counted = left;
   if (doneUntil != null && now >= doneUntil) doneUntil = null;
   if (endsAt == null && doneUntil == null && ticker) {
     clearInterval(ticker);

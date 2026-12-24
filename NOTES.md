@@ -71,7 +71,7 @@
 - All of this needs migration `20261223000031` in place first: a missing table stops every refresh.
 
 ## The screens (Dec 23)
-- Order of the stylesheets matters: `us.css`, `log.css`, `album.css`, `screens.css`, `motion.css`, the later ones named below, and `feel.css` last. Prefixes in `screens.css`: `n-` home, `b-` the two of them in bars, `l-` log, `p-` Me, progress and plan, `g-` games.
+- Order of the stylesheets matters: `us.css`, `log.css`, `album.css`, `screens.css`, `inner.css`, `motion.css`, the later ones named below, and `feel.css` last. Prefixes in `screens.css`: `n-` home, `b-` the two of them in bars, `l-` log, `p-` Me, progress and plan, `g-` games.
 - Home follows the day: `lib/duo/now.ts` picks what leads (sleep, the plate, the question); `us/Now.tsx` draws it. The sky has four parts of the day.
 - `us/Both.tsx`: her bars in yellow, his in blue, mirrored. Weight and waist are plain numbers, never a race.
 - Log: what is done before it opens is small, and nothing moves under a finger. `lib/logUse.ts` keeps what is used most in reach.
@@ -119,6 +119,14 @@ Styles in `src/app/feel.css` (last stylesheet, prefix f-). Android build 17.
 - **Chat**: push a message towards the end of the line to reply (`lib/useSwipe.ts`).
 - **Tabs** (`lib/tabs.ts`): the mark in the bar slides, and a page comes in from the side its tab is on.
 - Small ones: `Roll` (numbers that turn over), `burst` (goal reached, habit ticked, job done), `useSeen` (bars grow when you get to them), pull to refresh with a character at the top edge, undo with the time left.
+
+## The inner rooms (Dec 24)
+Sheets, gym, body, food, calm, wedding tools and the day page in the shapes of the main screens. Styles in `src/app/inner.css` (just before `motion.css`, prefix i-).
+- **It hangs off shared parts** (`.card`, `.bg-sunken`, `.icon-tile`, `.card-title`, `.i-btn`, inputs, `aria-pressed`, `role="switch"`), so a card needs no style of its own. Parts inside `.u` are left alone, except the older cards on the day page.
+- **What lies on what**: a page is paper, a card on it mist, what stands on the card paper. In a sheet the sheet is the card: paper, with mist boxes, and `Card` has no edge. No thin borders, no gradients, no shadows. What is chosen is dark (light at night).
+- **Gym**: `workout/Kit.tsx` draws the machines by their emoji (an unknown one shows the emoji). `workout/Rest.tsx` is the rest between sets: the pill empties, +30s, skip, and the last three seconds tick. It stands in the set sheet, or on top of the page once that is closed. A new best bursts.
+- **Breathing and cravings** have one of the two characters in them. In, out and hold buzz differently, so it works with closed eyes.
+- **Large text**: test with `text-size-adjust: 150%` on `<html>`, which is what his phone does (`--tz` reads 1.5). A bigger root font size also grows every box and shows faults he does not have.
 
 ## Left for later
 - Prayer-time anchors (skipped on purpose).

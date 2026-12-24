@@ -8,6 +8,7 @@ import { vibrate } from "@/lib/haptics";
 import { useEntries } from "@/lib/hooks";
 import { falconReact } from "@/lib/mascot";
 import { useI18n } from "@/lib/useI18n";
+import { Icon } from "../Icon";
 import { Button, Card, CardTitle } from "../ui";
 
 type Worry = { text: string };
@@ -70,7 +71,7 @@ export function WorryBox({ today }: { today: Day }) {
 
       {locked.length > 0 && (
         <div className="worry-lid mt-3 flex items-center gap-3 rounded-2xl px-3 py-3">
-          <span className="text-2xl" aria-hidden>🔒</span>
+          <Icon name="box" className="size-7 shrink-0" />
           <p className="text-[0.875rem] text-ink-2">{t("worry.locked", { n: locked.length })}</p>
         </div>
       )}

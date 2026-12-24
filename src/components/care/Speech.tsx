@@ -9,6 +9,7 @@ import { useEntries } from "@/lib/hooks";
 import { falconReact } from "@/lib/mascot";
 import { clock, paceOf, practiceSummary, readingSeconds, speechFit, type Practice, wordCount } from "@/lib/speech";
 import { useI18n } from "@/lib/useI18n";
+import { Icon } from "../Icon";
 import { Button, Card, CardTitle, Sheet } from "../ui";
 
 const ID = "speech";
@@ -81,7 +82,7 @@ export function SpeechCard({ today }: { today: Day }) {
         <div className="flex items-center gap-3">
           <p className="min-w-0 flex-1 text-[0.875rem] leading-snug text-ink-2">{t("sp.empty")}</p>
           <Button className="btn-gold shrink-0" onClick={startEdit}>
-            ✍️ {t("sp.write")}
+            <Icon name="pen" className="size-6 shrink-0" /> {t("sp.write")}
           </Button>
         </div>
       ) : (

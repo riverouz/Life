@@ -29,6 +29,7 @@ import "./screens.css";
 import "./rooms.css";
 import "./moments.css";
 import "./together.css";
+import "./inner.css";
 import "./motion.css";
 import "./feel.css";
 

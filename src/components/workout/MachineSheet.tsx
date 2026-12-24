@@ -6,6 +6,7 @@ import type { Machine, MachineKind } from "@/lib/db";
 import { displayName } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Sheet } from "../ui";
+import { Kit } from "./Kit";
 
 export type MachineSheetState = { mode: "add" } | { mode: "edit"; machine: Machine } | null;
 
@@ -37,9 +38,7 @@ export function MachineSuggestions({ existing, onAdded }: { existing: Machine[];
           }}
           className="todo-row flex min-h-16 items-center gap-2 rounded-2xl px-3 text-start font-semibold press"
         >
-          <span className="text-2xl" aria-hidden>
-            {s.emoji}
-          </span>
+          <Kit emoji={s.emoji} size={32} />
           <bdi>{displayName(s.name, lang)}</bdi>
         </button>
       ))}

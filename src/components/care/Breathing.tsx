@@ -8,12 +8,14 @@ import { vibrate } from "@/lib/haptics";
 import type { Day } from "@/lib/dates";
 import type { Key } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
+import { Bean, type Face } from "../us/Bean";
+import { useUs } from "../us/useUs";
 import { Button, Card, CardTitle } from "../ui";
 
 const IDS: BreathPatternId[] = ["calm", "box", "sleep"];
 const MINUTES = [1, 3, 5];
 
-/** A circle that breathes with you. Logs the session when it finishes. */
+/** One of the two breathes with you. Logs the session when it finishes. */
 export function Breathing({ today }: { today: Day }) {
   const { t } = useI18n();
   const [pattern, setPattern] = useState<BreathPatternId>("calm");
@@ -52,12 +54,15 @@ export function Breathing({ today }: { today: Day }) {
   useEffect(() => {
     if (state && state.kind !== lastKind.current) {
       lastKind.current = state.kind;
-      vibrate("tick");
+      // In, hold and out feel different, so it can be done with closed eyes.
+      vibrate(state.kind === "in" ? "on" : state.kind === "out" ? "off" : "tick");
     }
     if (!state) lastKind.current = "";
   }, [state]);
 
-  const scale = state?.scale ?? 0.7;
+  const { myRole } = useUs();
+  const scale = state?.scale ?? 0.8;
+  const face: Face = !state ? (finished ? "love" : "calm") : state.kind === "in" ? "look" : state.kind === "out" ? "kiss" : "sleep";
   const label = state ? t(state.kind === "in" ? "breathe.in" : state.kind === "out" ? "breathe.out" : "breathe.hold") : null;
   const left = Math.max(0, Math.ceil(total - elapsed));
 
@@ -67,20 +72,21 @@ export function Breathing({ today }: { today: Day }) {
         {t("breathe.title")}
       </CardTitle>
 
-      <div className="breath-stage" aria-live="polite">
-        <div className="breath-orb" style={{ transform: `scale(${scale})`, transition: running ? "transform 120ms linear" : "transform 600ms var(--ease-settle)" }} />
-        <div className="breath-label">
-          {state ? (
-            <>
-              <span className="text-xl font-extrabold">{label}</span>
-              <span className="figure text-3xl font-extrabold">{state.remaining}</span>
-              <span className="text-sm opacity-80">{t("breathe.left", { n: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` })}</span>
-            </>
-          ) : finished ? (
-            <span className="px-6 text-center text-base font-bold">{t("breathe.done")}</span>
-          ) : null}
+      <div className="breath-stage">
+        <div className="breath-orb" style={{ transform: `scale(${scale})`, transition: running ? "transform 120ms linear" : "transform 600ms var(--ease-settle)" }}>
+          <Bean role={myRole} face={face} size={104} bust />
         </div>
       </div>
+      {(state || finished) && (
+        <div className="breath-say" aria-live="polite">
+          {state ? (
+            <>
+              <b>{label} <span className="u-num">{state.remaining}</span></b>
+              <span className="u-num">{t("breathe.left", { n: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` })}</span>
+            </>
+          ) : <b style={{ fontSize: "1.25rem" }}>{t("breathe.done")}</b>}
+        </div>
+      )}
 
       {!running && (
         <>
@@ -90,7 +96,7 @@ export function Breathing({ today }: { today: Day }) {
                 key={id}
                 onClick={() => setPattern(id)}
                 aria-pressed={pattern === id}
-                className={`press min-h-11 rounded-xl px-3 text-start text-[0.9375rem] font-semibold ${pattern === id ? "bg-mind text-white on-fill" : "bg-sunken text-ink-2"}`}
+                className={`press min-h-11 rounded-xl px-3 text-center text-[0.9375rem] font-semibold ${pattern === id ? "bg-mind text-white on-fill" : "bg-sunken text-ink-2"}`}
               >
                 {t(`breathe.${id}` as Key)}
               </button>

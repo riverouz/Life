@@ -7,6 +7,7 @@ import { falconReact } from "@/lib/mascot";
 import { putEntry } from "@/lib/entries";
 import type { Day } from "@/lib/dates";
 import { useI18n } from "@/lib/useI18n";
+import { Icon } from "../Icon";
 import { Button, Card, CardTitle } from "../ui";
 
 export const POSTURE_CUES: Key[] = ["posture.c1", "posture.c2", "posture.c3", "posture.c4"];
@@ -51,7 +52,7 @@ export function PostureCard({ today }: { today: Day }) {
               vibrate("tap");
               setLeft(WALL_SECONDS);
             }}>
-            🧱 {t("posture.wall")}
+            <Icon name="stand" className="size-6 shrink-0" /> {t("posture.wall")}
           </Button>
         ) : left > 0 ? (
           <button type="button" className="press flex w-full items-center gap-3 text-start" onClick={() => setLeft(null)} role="timer">

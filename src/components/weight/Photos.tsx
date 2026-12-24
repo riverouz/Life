@@ -11,6 +11,7 @@ import { beforeAfter } from "@/lib/photoSize";
 import { addPhoto, removePhoto, useBlobUrl, usePhotos } from "@/lib/photos";
 import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
+import { Icon } from "../Icon";
 import { Button, Card, CardTitle, Sheet } from "../ui";
 
 const POSES = ["front", "side", "back"] as const;
@@ -158,7 +159,7 @@ export function ProgressPhotos({ today, kgOn, mode = "view" }: { today: Day; kgO
         {log && <input ref={input} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />}
         {log && (
           <Button className="btn-gold w-full" disabled={busy} onClick={() => input.current?.click()}>
-            📷 {takenToday ? t("photo.again") : t("photo.take", { pose: t(`photo.${pose}` as Key) })}
+            <Icon name="camera" className="size-6 shrink-0" /> {takenToday ? t("photo.again") : t("photo.take", { pose: t(`photo.${pose}` as Key) })}
           </Button>
         )}
         <p className={`mt-2 text-[0.7812rem] ${since != null && since >= 7 ? "font-semibold text-gold" : "text-ink-3"}`}>

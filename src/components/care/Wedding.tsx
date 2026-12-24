@@ -13,6 +13,7 @@ import { countWords, unitFor, type Key } from "@/lib/i18n";
 import { falconReact } from "@/lib/mascot";
 import { useI18n } from "@/lib/useI18n";
 import { Falcon } from "../mascot/Falcon";
+import { Icon } from "../Icon";
 import { Button, Card, CardTitle } from "../ui";
 
 // --- Daily grooming routine -----------------------------------------------------------
@@ -274,7 +275,7 @@ export function LetterCard({ today }: { today: Day }) {
               aria-label={unlocked ? t("letter.read") : t("letter.sealed")}
               style={{ animationDelay: `${i * 60}ms` }}
             >
-              <span className="text-2xl" aria-hidden>{unlocked ? "💌" : "🔒"}</span>
+              <i aria-hidden><Icon name={unlocked ? "mail" : "heart"} className="size-5" /></i>
               <span className="absolute bottom-1 text-[0.625rem] font-semibold text-ink-3 tabular">{l.day ? formatDay(l.day, { day: "numeric", month: "short" }) : ""}</span>
             </button>
           ))}
@@ -304,7 +305,7 @@ export function LetterCard({ today }: { today: Day }) {
                 {t("letter.cancel")}
               </Button>
               <Button className="btn-gold flex-1" disabled={!draft.trim()} onClick={seal}>
-                🔒 {t("letter.seal")}
+                <Icon name="mail" className="size-6 shrink-0" /> {t("letter.seal")}
               </Button>
             </div>
             <p className="mt-2 text-[0.75rem] text-ink-3">{t("letter.warn")}</p>
@@ -314,7 +315,7 @@ export function LetterCard({ today }: { today: Day }) {
             <Falcon mood="proud" size={56} />
             <p className="min-w-0 flex-1 text-[0.875rem] leading-snug text-ink-2">{letters.length ? t("letter.more", { n: letters.length }) : t("letter.empty")}</p>
             <Button className="btn-gold shrink-0" onClick={() => setWriting(true)}>
-              ✍️ {t("letter.write")}
+              <Icon name="pen" className="size-6 shrink-0" /> {t("letter.write")}
             </Button>
           </div>
         ))}

@@ -49,7 +49,7 @@ export function ToolList({ title, tools, grid }: { title?: string; tools: Tool[]
         })}
       </ul>
       <Sheet open={current != null} onClose={() => setOpen(null)} title={current?.title ?? ""} bare>
-        <div className="tool-body" data-empty={t("tool.empty")}>{current && <Safe name={current.id}>{current.render()}</Safe>}</div>
+        <div className="tool-body" data-title={current?.title} data-empty={t("tool.empty")}>{current && <Safe name={current.id}>{current.render()}</Safe>}</div>
       </Sheet>
     </section>
   );

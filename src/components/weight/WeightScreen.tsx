@@ -144,7 +144,7 @@ export function BodyPanel() {
           {all.length > 0 && (
             <Card>
               <CardTitle>{t("wt.trend")}</CardTitle>
-              <div className="mb-3 flex gap-2" role="tablist" aria-label={t("wt.range")}>
+              <div className="i-range mb-3" role="tablist" aria-label={t("wt.range")}>
                 {RANGES.map((r) => (
                   <button
                     key={r.id}

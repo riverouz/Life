@@ -30,7 +30,7 @@ export function GymDays({ value, onChange }: { value: string; onChange: (days: s
     });
   };
   return (
-    <div className="flex justify-between gap-1" role="group" aria-label={t("gym.pick")}>
+    <div className="i-days" role="group" aria-label={t("gym.pick")}>
       {ORDER.map((digit) => {
         const on = picked.has(String(digit));
         return (

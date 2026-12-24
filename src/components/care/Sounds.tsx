@@ -5,8 +5,10 @@ import { vibrate } from "@/lib/haptics";
 import type { Key } from "@/lib/i18n";
 import { clock, onSound, playSound, SOUNDS, soundState, stopSound, TIMERS, type SoundId } from "@/lib/sounds";
 import { useI18n } from "@/lib/useI18n";
+import { Icon, type IconName } from "../Icon";
 import { Card, CardTitle } from "../ui";
 
+const PICTURE: Record<SoundId, IconName> = { rain: "rain", waves: "waves", brown: "hum", fan: "fan" };
 const SERVER = { sound: null, endsAt: null };
 
 /** Rain, waves, deep noise or a fan, with a timer that fades out as you fall asleep. */
@@ -48,9 +50,7 @@ export function SoundsCard() {
               onClick={() => void pick(s.id)}
               className={`sound-tile press${on ? " sound-on" : ""}`}
             >
-              <span className="text-2xl" aria-hidden>
-                {s.emoji}
-              </span>
+              <Icon name={PICTURE[s.id]} />
               <span className="text-[0.75rem] font-bold">{t(`snd.${s.id}` as Key)}</span>
               {on && (
                 <span className="sound-bars" aria-hidden>

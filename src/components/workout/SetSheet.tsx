@@ -1,16 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { addSet, deleteSet, updateSet } from "@/lib/actions";
 import type { Machine, WorkoutSet } from "@/lib/db";
 import { formatDay, type Day } from "@/lib/dates";
-import { addRest, mmss, startRest, stopRest, useRest } from "@/lib/restTimer";
+import { burst } from "@/lib/burst";
+import { startRest } from "@/lib/restTimer";
 import { kg, prefill, sessionsFor, summarize, topWeight, weightLabel } from "@/lib/workouts";
 import { Icon } from "../Icon";
 import { countWords, displayName } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Sheet, vibrate } from "../ui";
-import { RestRing } from "./RestRing";
+import { useUs } from "../us/useUs";
+import { Kit } from "./Kit";
+import { Rest } from "./Rest";
 import { step } from "@/lib/log";
 import { Num } from "../us/log/Stepper";
 
@@ -29,7 +32,7 @@ export function SetSheet({
 }) {
   const { lang } = useI18n();
   return (
-    <Sheet open={!!machine} onClose={onClose} title={machine ? `${machine.emoji} ${displayName(machine.name, lang)}` : ""}>
+    <Sheet open={!!machine} onClose={onClose} title={machine ? displayName(machine.name, lang) : ""}>
       {machine && <SetForm key={machine.id} machine={machine} sets={sets} today={today} onEdit={() => onEdit(machine)} />}
     </Sheet>
   );
@@ -46,7 +49,8 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
   const [newBest, setNewBest] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const { lang, t } = useI18n();
-  const rest = useRest();
+  const { myRole } = useUs();
+  const go = useRef<HTMLButtonElement>(null);
 
   const todays = sessions.find((s) => s.day === today)?.sets ?? [];
   const last = sessions.find((s) => s.day < today);
@@ -65,7 +69,11 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
       await addSet(today, machine.id, { reps, weightKg: weight });
       startRest();
       // A personal best only counts once there's a past to beat.
-      if (best > 0 && weight > best) setNewBest(weight);
+      if (best > 0 && weight > best) {
+        setNewBest(weight);
+        vibrate("done");
+        burst(go.current, myRole, 18);
+      }
     }
   };
 
@@ -82,23 +90,26 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
   return (
     <div className="space-y-4">
       {newBest != null && (
-        <p role="status" className="animate-rise btn-gold rounded-2xl px-4 py-3 font-semibold">
+        <p role="status" className="animate-rise btn-gold rounded-2xl px-4 py-3">
           {t("work.pr", { n: kg(newBest) })}
         </p>
       )}
-      {last ? (
+      <div className="i-kit-row">
+        <Kit emoji={machine.emoji} size={64} />
+        {last ? (
         <p className="tabular text-[0.9375rem] text-ink-2">
           {t("work.lastTime", { date: formatDay(last.day, { weekday: "short", day: "numeric", month: "short" }) })}{" "}
           <span className="font-semibold text-ink">{summarize(last.sets, machine.kind, lang)}</span>
           {!cardio && best > 0 && <span className="text-ink-3"> · {t("work.best", { n: kg(best) })}</span>}
         </p>
-      ) : (
+        ) : (
         <p className="text-[0.9375rem] text-ink-2">{t("work.first")}</p>
-      )}
+        )}
+      </div>
 
       {start.hint && !hintUsed && (
         <div className="flex items-center gap-3 rounded-2xl bg-accent-soft px-3 py-2.5">
-          <p className="flex-1 text-[0.9375rem]">💡 {t(start.hint.key, start.hint.vars)}</p>
+          <p className="flex-1 text-[0.9375rem] font-semibold">{t(start.hint.key, start.hint.vars)}</p>
           {(start.hint.weightKg != null || start.hint.minutes != null) && (
             <button
               onClick={() => {
@@ -106,7 +117,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
                 if (start.hint!.minutes != null) setMinutes(start.hint!.minutes);
                 setHintUsed(true);
               }}
-              className="min-h-11 shrink-0 rounded-xl bg-accent px-3 text-sm font-semibold text-accent-ink"
+              className="press min-h-11 shrink-0 rounded-xl bg-accent px-4 text-sm font-bold text-accent-ink"
             >
               {t("work.use")}
             </button>
@@ -124,7 +135,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
         </>
       )}
 
-      <Button onClick={add} className="w-full text-lg">
+      <Button ref={go} onClick={add} className="w-full">
         <Icon name="plus" />{" "}
         {editingId
           ? t("work.saveFix")
@@ -138,23 +149,12 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
         </Button>
       )}
 
-      {rest != null && (
-        <div className="flex items-center gap-2 rounded-2xl bg-sunken px-3 py-2 text-accent" role="timer" aria-live="off">
-          <RestRing progress={rest.progress} />
-          <span className="tabular flex-1 text-lg font-bold text-ink">{rest.left === 0 ? t("work.go") : t("work.rest", { time: mmss(rest.left) })}</span>
-          <button onClick={() => addRest(30)} className="press min-h-11 rounded-xl px-3 font-semibold text-ink-2">
-            +30s
-          </button>
-          <button onClick={stopRest} className="press min-h-11 rounded-xl px-3 font-semibold text-accent">
-            {t("work.skip")}
-          </button>
-        </div>
-      )}
+      <Rest />
 
       {todays.length > 0 && (
         <div>
           <p className="mb-1 text-sm font-semibold tracking-wide text-ink-2 uppercase">{t("hist.today")}</p>
-          <ul className="divide-y divide-line">
+          <ul className="i-sets divide-y divide-line">
             {todays.map((s, i) => (
               <li key={s.id} className="tabular flex min-h-12 items-center justify-between gap-2">
                 <button
@@ -209,7 +209,7 @@ function ProgressChart({ vals, cardio }: { vals: number[]; cardio: boolean }) {
       <p className="mb-1 text-sm font-semibold tracking-wide text-ink-2 uppercase">
         {cardio ? t("work.minPer") : t("work.topPer")}
       </p>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={t("work.sparkAria", { n: vals.length, v: kg(vals[last]) })}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ direction: "ltr" }} role="img" aria-label={t("work.sparkAria", { n: vals.length, v: kg(vals[last]) })}>
         <path
           d={vals.map((v, i) => `${i ? "L" : "M"}${x(i)},${y(v)}`).join("")}
           fill="none"
@@ -222,8 +222,7 @@ function ProgressChart({ vals, cardio }: { vals: number[]; cardio: boolean }) {
           <circle key={i} cx={x(i)} cy={y(v)} r={i === last ? 4.5 : 3} fill="var(--accent)" stroke="var(--card)" strokeWidth={2} />
         ))}
         <text x={x(last) + 9} y={y(vals[last])} dy="0.35em" fontSize={13} fontWeight={700} fill="var(--ink)">
-          {kg(vals[last])}
-          {" "}{t(cardio ? "unit.min" : "unit.kg")}
+          {kg(vals[last])} {t(cardio ? "unit.min" : "unit.kg")}
         </text>
       </svg>
     </div>

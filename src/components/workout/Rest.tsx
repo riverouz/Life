@@ -1,0 +1,20 @@
+"use client";
+import { addRest, mmss, stopRest, useRest } from "@/lib/restTimer";
+import { useI18n } from "@/lib/useI18n";
+
+/** The rest between two sets. The pill empties as it runs out, and the last three seconds are felt. */
+export function Rest({ top }: { /** Stays in view while the page moves under it. */ top?: boolean }) {
+  const { t } = useI18n();
+  const rest = useRest();
+  if (!rest) return null;
+  return (
+    <div className={top ? "i-rest-top" : undefined}>
+      <div className="i-rest" role="timer" aria-live="off" data-last={rest.left <= 3 || undefined}>
+        <i aria-hidden style={{ transform: `scaleX(${rest.progress.toFixed(3)})` }} />
+        <b key={rest.left <= 3 ? rest.left : "run"}>{rest.left === 0 ? t("work.go") : t("work.rest", { time: mmss(rest.left) })}</b>
+        <button onClick={() => addRest(30)} aria-label="+30s"><bdi dir="ltr">+30s</bdi></button>
+        <button onClick={stopRest}>{t("work.skip")}</button>
+      </div>
+    </div>
+  );
+}

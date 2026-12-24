@@ -10,6 +10,9 @@ import { falconReact } from "@/lib/mascot";
 import { vibrate } from "@/lib/haptics";
 import type { Key } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
+import { Bean } from "../us/Bean";
+import { useUs } from "../us/useUs";
+import { Icon } from "../Icon";
 import { Button, Card, CardTitle, Sheet } from "../ui";
 
 const WAIT = 10 * 60;
@@ -17,6 +20,7 @@ const WAIT = 10 * 60;
 /** "I want something" gets a 10-minute wait, a glass of water and a pep talk before it gets a snack. */
 export function Craving({ today }: { today: Day }) {
   const { t } = useI18n();
+  const { myRole } = useUs();
   const cravings = useEntries("craving");
   const [open, setOpen] = useState(false);
   const [secs, setSecs] = useState(WAIT);
@@ -62,6 +66,7 @@ export function Craving({ today }: { today: Day }) {
       <Sheet open={open} onClose={() => setOpen(false)} title={t("crave.title")}>
         {done ? (
           <div className="space-y-4 text-center">
+            <div className="grid place-items-center"><Bean role={myRole} face={done === "won" ? "strong" : "wink"} size={132} bust /></div>
             <p className="text-[1.0625rem] font-semibold">{t(done === "won" ? "crave.wonMsg" : "crave.ateMsg")}</p>
             <Button className="w-full" onClick={() => setOpen(false)}>
               {t("crave.skip")}
@@ -69,12 +74,13 @@ export function Craving({ today }: { today: Day }) {
           </div>
         ) : (
           <div className="space-y-4">
-            <p className="figure text-center text-6xl font-extrabold tabular">{t("crave.left", { m: Math.floor(secs / 60), s: String(secs % 60).padStart(2, "0") })}</p>
-            <div className="h-2 overflow-hidden rounded-full bg-sunken">
-              <div className="h-full rounded-full bg-food transition-[width] duration-1000 ease-linear" style={{ width: `${((WAIT - secs) / WAIT) * 100}%` }} />
+            <div className="i-wait">
+              <svg viewBox="0 0 120 120" aria-hidden><circle cx="60" cy="60" r="54" /><circle cx="60" cy="60" r="54" pathLength={1} strokeDasharray={1} strokeDashoffset={secs / WAIT} style={{ opacity: secs < WAIT ? 1 : 0 }} /></svg>
+              <Bean role={myRole} face={drank ? "happy" : secs > WAIT / 2 ? "grit" : "strong"} size={96} bust />
             </div>
+            <p className="i-clock">{t("crave.left", { m: Math.floor(secs / 60), s: String(secs % 60).padStart(2, "0") })}</p>
             <p className="text-center text-[1rem] leading-relaxed text-ink-2">{t("crave.wait")}</p>
-            <p className="rounded-2xl bg-food-soft p-3 text-center text-[0.9375rem] font-semibold text-food">{t(talk)}</p>
+            <p className="i-talk">{t(talk)}</p>
             <button
               disabled={drank}
               onClick={() => {
@@ -82,9 +88,9 @@ export function Craving({ today }: { today: Day }) {
                 falconReact("water");
                 void addWater(today, 1);
               }}
-              className="press min-h-12 w-full rounded-2xl bg-water-soft font-semibold text-water disabled:opacity-60"
+              className="press flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-sunken font-bold"
             >
-              💧 {t("crave.water")}
+              <Icon name={drank ? "check" : "drop"} className="size-6 shrink-0" /> {t("crave.water")}
             </button>
             <div className="grid grid-cols-2 gap-2">
               <Button onClick={() => void finish("won")}>{t("crave.won")}</Button>

@@ -22,6 +22,7 @@ import { falconReact } from "@/lib/mascot";
 import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
 import { LOW, readStock, servingsLeft } from "@/lib/supply";
+import { Icon } from "../Icon";
 import { Button, Card, CardTitle, Sheet } from "../ui";
 import { readNum } from "@/lib/num";
 import { SegRing } from "../SegRing";
@@ -139,15 +140,17 @@ export function WindDownCard({ today, left }: { today: Day; left: number }) {
         {t("wind.title")}
       </CardTitle>
       <div className="grid grid-cols-2 gap-2">
-        <div className="rounded-2xl bg-sleep-soft p-3">
-          <p className="text-[0.8125rem] font-semibold text-ink-3">📵 {t("wind.phone")}</p>
-          <p className="figure text-2xl font-extrabold text-sleep tabular">{w.phoneAway}</p>
-          <p className="text-[0.8125rem] text-ink-3">{inLabel(w.untilPhone, t)}</p>
+        <div className="i-wind">
+          <Icon name="vibrate" />
+          <span>{t("wind.phone")}</span>
+          <b>{w.phoneAway}</b>
+          <small>{inLabel(w.untilPhone, t)}</small>
         </div>
-        <div className="rounded-2xl bg-sleep-soft p-3">
-          <p className="text-[0.8125rem] font-semibold text-ink-3">🛏️ {t("wind.bed")}</p>
-          <p className="figure text-2xl font-extrabold text-sleep tabular">{w.bedtime}</p>
-          <p className="text-[0.8125rem] text-ink-3">{inLabel(w.untilBed, t)}</p>
+        <div className="i-wind">
+          <Icon name="moon" />
+          <span>{t("wind.bed")}</span>
+          <b>{w.bedtime}</b>
+          <small>{inLabel(w.untilBed, t)}</small>
         </div>
       </div>
       {early && <p className="mt-2 text-[0.8125rem] text-ink-3">{t("wind.earlier")}</p>}
@@ -172,7 +175,7 @@ export function WindDownCard({ today, left }: { today: Day; left: number }) {
         }}
         className="press mt-3 flex w-full items-center gap-3 rounded-2xl bg-sunken px-3 py-2.5 text-start"
       >
-        <span className="text-xl" aria-hidden>🕯️</span>
+        <Icon name="sunset" className="size-6 shrink-0" />
         <span className="min-w-0 flex-1">
           <span className="block text-[0.875rem] font-semibold">{t("tint.title")}</span>
           <span className="block text-[0.7812rem] text-ink-3">{t("tint.sub")}</span>

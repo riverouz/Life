@@ -5,7 +5,6 @@ import type { Machine, WorkoutSet } from "@/lib/db";
 import { daysBetween, formatDay, weekday } from "@/lib/dates";
 import { repeatSession, updateSettings } from "@/lib/actions";
 import { useMachines, usePrefs, useSets, useSettings, useToday } from "@/lib/hooks";
-import { mmss, stopRest, useRest } from "@/lib/restTimer";
 import { isRecordToday, kg, lastSessionBefore, sessionsFor, summarize, topWeight, volumeKg, weekGym, workoutDays } from "@/lib/workouts";
 import { GymDays } from "../GymDays";
 import { Icon } from "../Icon";
@@ -14,7 +13,8 @@ import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, PageHeader, Skeleton } from "../ui";
 import { PhaseCard } from "./PhaseCard";
 import { MachineSheet, MachineSuggestions, type MachineSheetState } from "./MachineSheet";
-import { RestRing } from "./RestRing";
+import { Kit } from "./Kit";
+import { Rest } from "./Rest";
 import { SetSheet } from "./SetSheet";
 
 const DAY_LETTERS = { en: ["S", "S", "M", "T", "W", "T", "F"], ar: ["س", "ح", "ن", "ث", "ر", "خ", "ج"] }; // Sat-first
@@ -27,7 +27,6 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
   const prefs = usePrefs();
   const machines = useMachines();
   const sets = useSets();
-  const rest = useRest();
   const [openId, setOpenId] = useState<string | null>(null);
   const [machineSheet, setMachineSheet] = useState<MachineSheetState>(null);
   // First-time setup stays open while you tap every machine you own.
@@ -58,6 +57,7 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
 
   return (
     <div className={embedded ? "space-y-4" : "stage space-y-4"}>
+      {!open && <Rest top />}
       {!embedded && <PageHeader
         title={t("work.title")}
         figure={plan.done}
@@ -128,7 +128,7 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
             {formatDay(previous.day, { weekday: "long", day: "numeric", month: "short" })}
             {[...new Set(previousSets.map((s) => s.machineId))].map((id) => {
               const m = byId.get(id);
-              return m ? ` · ${m.emoji} ${displayName(m.name, lang)}` : "";
+              return m ? ` · ${displayName(m.name, lang)}` : "";
             })}
           </p>
           <Button
@@ -152,9 +152,7 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
               if (!m) return null;
               return (
                 <li key={id} className="todo-row flex min-h-14 items-center gap-3 rounded-2xl px-3">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sunken text-xl" aria-hidden>
-                    {m.emoji}
-                  </span>
+                  <Kit emoji={m.emoji} size={36} />
                   <span className="min-w-0 flex-1 font-semibold"><bdi>{displayName(m.name, lang)}</bdi></span>
                   <span className="tabular text-end text-sm font-semibold">{summarize(todaySets.filter((s) => s.machineId === id), m.kind, lang)}</span>
                 </li>
@@ -184,14 +182,14 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
             </div>
           </div>
         ) : (
-          <ul className="grid grid-cols-2 gap-2">
+          <ul className="i-kit">
             {active.map((m) => (
               <MachineTile key={m.id} machine={m} sets={sets} today={today} onOpen={() => (logging ? setOpenId(m.id) : setMachineSheet({ mode: "edit", machine: m }))} />
             ))}
             <li>
               <button
                 onClick={() => setMachineSheet({ mode: "add" })}
-                className="flex min-h-32 w-full flex-col items-center justify-center gap-1 rounded-3xl bg-sunken font-semibold text-ink-2 press"
+                className="i-new"
               >
                 <Icon name="plus" /> {t("work.add")}
               </button>
@@ -220,14 +218,14 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[0.9375rem] font-semibold text-ink">{formatDay(d, { weekday: "long" })}</span>
                         <span className="block truncate text-[0.75rem] text-ink-3 tabular">
-                          {[minutes ? countWords(`${minutes} ${t("unit.min")}`, lang) : null, lifted ? `${Math.round(lifted).toLocaleString(lang === "ar" ? "ar-IQ-u-nu-latn" : "en")} ${t("unit.kg")}` : null, t("work.sets", { n: daySets.length })]
+                          {[minutes ? countWords(`${minutes} ${t("unit.min")}`, lang) : null, lifted ? `${Math.round(lifted).toLocaleString(lang === "ar" ? "ar-IQ-u-nu-latn" : "en")} ${t("unit.kg")}` : null, !minutes && !lifted ? t("work.sets", { n: daySets.length }) : null]
                             .filter(Boolean)
                             .join(" · ")}
                         </span>
                       </span>
                       <span className="session-kit" aria-hidden>
-                        {ids.slice(0, 4).map((id) => (
-                          <span key={id}>{byId.get(id)?.emoji}</span>
+                        {ids.slice(0, 3).map((id) => (
+                          <span key={id}><Kit emoji={byId.get(id)?.emoji ?? ""} size={22} /></span>
                         ))}
                       </span>
                     </summary>
@@ -236,7 +234,7 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
                         const m = byId.get(id);
                         return m ? (
                           <p key={id} className="tabular text-[0.8125rem] text-ink-2">
-                            {m.emoji} <bdi>{displayName(m.name, lang)}</bdi>: {summarize(daySets.filter((s) => s.machineId === id), m.kind, lang)}
+                            <bdi>{displayName(m.name, lang)}</bdi>: {summarize(daySets.filter((s) => s.machineId === id), m.kind, lang)}
                           </p>
                         ) : null;
                       })}
@@ -247,16 +245,6 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
             })}
           </ul>
         </Card>
-      )}
-
-      {rest != null && !open && (
-        <div className="above-dock night fixed inset-x-0 z-20 mx-auto flex w-fit items-center gap-3 rounded-full border border-[rgb(255_227_155_/_0.3)] py-2 ps-2 pe-2 text-hero-ink shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]" role="timer">
-          <RestRing progress={rest.progress} />
-          <span className="tabular font-bold">{rest.left === 0 ? t("work.go") : t("work.rest", { time: mmss(rest.left) })}</span>
-          <button onClick={stopRest} className="press min-h-10 rounded-full bg-white/15 px-3 text-sm font-semibold">
-            {t("work.skip")}
-          </button>
-        </div>
       )}
 
       <SetSheet
@@ -300,20 +288,11 @@ function MachineTile({ machine, sets, today, onOpen }: { machine: Machine; sets:
   const record = machine.kind === "strength" && isRecordToday(sessions, today);
   return (
     <li>
-      <button
-        onClick={onOpen}
-        className={`lift flex min-h-32 w-full flex-col items-start justify-between gap-1 rounded-3xl border p-4 text-start press ${
-          todays ? "machine-on border-transparent" : "border-line bg-card"
-        }`}
-      >
-        <span className="flex w-full items-start justify-between gap-2">
-          <span className="text-4xl" aria-hidden>
-            {machine.emoji}
-          </span>
-          {record && <span className="btn-gold rounded-full px-2 py-1 text-xs font-bold">🏆 {t("gym.pr")}</span>}
-        </span>
-        <span className="leading-tight font-semibold"><bdi>{displayName(machine.name, lang)}</bdi></span>
-        <span className="tabular text-xs text-ink-2">
+      <button onClick={onOpen} data-done={todays ? "" : undefined}>
+        <Kit emoji={machine.emoji} />
+        {record ? <span className="i-best" role="img" aria-label={t("gym.pr")}><Icon name="trophy" className="size-5" /></span> : todays && <span className="i-tick" aria-hidden><Icon name="check" className="size-5" /></span>}
+        <b><bdi>{displayName(machine.name, lang)}</bdi></b>
+        <small className="tabular">
           {todays
             ? machine.kind === "cardio"
               ? t("work.todaySets", { n: todays.sets.length })
@@ -323,7 +302,7 @@ function MachineTile({ machine, sets, today, onOpen }: { machine: Machine; sets:
               : best > 0
                 ? t("work.best", { n: kg(best) })
                 : t("work.notYet")}
-        </span>
+        </small>
       </button>
     </li>
   );
