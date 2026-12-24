@@ -1,0 +1,76 @@
+"use client";
+import { useState } from "react";
+import { burst } from "@/lib/burst";
+import { addDays } from "@/lib/dates";
+import { canEdit, canKeep } from "@/lib/duo/chat";
+import { putJob } from "@/lib/duo/jobs";
+import { keepPost, photoUrl, reactTo, unsendPost } from "@/lib/duo/store";
+import type { Post } from "@/lib/duo/types";
+import { canSaveFile, saveFile } from "@/lib/saveFile";
+import { toast } from "@/lib/toast";
+import { Icon, type IconName } from "../../Icon";
+import { vibrate } from "../../ui";
+import { Bean, FACES, type Face } from "../Bean";
+import { Pan } from "../parts";
+import type { Us } from "../useUs";
+import { timeOf } from "./Line";
+
+/** Hands a photo from the chat to the phone's own gallery or to another app. */
+export async function savePhoto(us: Us, p: Post): Promise<void> {
+  try {
+    const url = p.photo ? await photoUrl(p.photo) : null;
+    if (!url) throw 0;
+    const blob = await (await fetch(url)).blob();
+    const did = await saveFile(new File([blob], "", { type: blob.type || "image/jpeg" }), `life-${p.created_at.slice(0, 10)}-${p.id.slice(0, 4)}.jpg`);
+    if (did === "failed") throw 0;
+    if (did === "saved") toast("", us.w("chat.saved"));
+  } catch {
+    toast("", us.w("err.offline"), 3500);
+  }
+}
+
+/** Held or tapped: a face for it, and what else can be done with it. */
+export function Menu({ us, p, quick, onClose, onReply, onEdit }: { us: Us; p: Post; /** The faces I use most. */ quick: Face[]; onClose: () => void; onReply: () => void; onEdit: () => void }) {
+  const { s, w, myRole, today, them } = us;
+  const [all, setAll] = useState(false);
+  /** Taking a message back can't be undone, so it takes two taps. */
+  const [sure, setSure] = useState(false);
+  const [now] = useState(() => Date.now());
+  const mine = p.author === s.me, kept = !!p.meta.kept;
+  const face = s.reacts.find((r) => r.post_id === p.id && r.user_id === s.me)?.face;
+  const read = mine && !!them?.read_at && Date.parse(p.created_at) <= Date.parse(them.read_at);
+  const words = p.kind === "text" || p.kind === "todo" || p.kind === "photo" ? p.body : null;
+  const does: { icon: IconName; label: string; go: () => void; bad?: boolean; on?: boolean }[] = [
+    { icon: "reply", label: w("chat.reply"), go: onReply },
+    ...(canKeep(p) ? [{ icon: "star" as const, label: w(kept ? "chat.unkeep" : "chat.keep"), on: kept, go: () => { vibrate(kept ? "off" : "on"); void keepPost(p.id, !kept); } }] : []),
+    ...(words ? [{ icon: "copy" as const, label: w("chat.copy"), go: () => { void navigator.clipboard?.writeText(words).then(() => toast("", w("chat.copied"))).catch(() => {}); } }] : []),
+    ...(canEdit(p, s.me, now) ? [{ icon: "pen" as const, label: w("chat.edit"), go: onEdit }] : []),
+    ...(p.kind === "text" && words && !p.meta.night ? [{ icon: "list" as const, label: w("chat.list"), go: () => {
+      const title = words.replace(/\s+/g, " ").trim().slice(0, 80);
+      void putJob({ id: `j-${crypto.randomUUID()}`, title }, { title, who: "both", day: addDays(today, 7) });
+      vibrate("confirm");
+      toast("", w("chat.listed"));
+    } }] : []),
+    ...(p.kind === "photo" && canSaveFile() ? [{ icon: "save" as const, label: w("chat.save"), go: () => void savePhoto(us, p) }] : []),
+    ...(mine ? [{ icon: "trash" as const, label: w(sure ? "chat.sure" : "chat.unsend"), bad: true, on: sure, go: () => void unsendPost(p.id) }] : []),
+  ];
+  return (
+    <Pan onClose={onClose}>
+      <div className="c-faces" data-all={all || undefined}>
+        {(all ? FACES : quick).map((f) => (
+          <button key={f} aria-label={f} aria-pressed={face === f} onClick={() => {
+            vibrate(face === f ? "off" : "confirm");
+            reactTo(p.id, f);
+            onClose();
+            if (face !== f) setTimeout(() => burst(document.getElementById(`m-${p.id}`)?.querySelector(".u-react") ?? document.getElementById(`m-${p.id}`), myRole, 8), 60);
+          }}><Bean role={myRole} face={f} size={52} bust /></button>
+        ))}
+        {!all && <button className="c-more" aria-label={w("chat.faces")} onClick={() => { vibrate("tick"); setAll(true); }}><Icon name="plus" className="size-6" /></button>}
+      </div>
+      <div className="c-does">
+        {does.map((d) => <button key={d.icon} data-bad={d.bad} data-on={d.on} onClick={() => { if (d.bad) vibrate("warn"); if (d.bad && !sure) return setSure(true); onClose(); d.go(); }}><i><Icon name={d.icon} className="size-6" /></i><b>{d.label}</b></button>)}
+      </div>
+      <p className="c-when">{timeOf(us, p.created_at)}{mine && !p.waiting && ` · ${w(read ? "chat.read" : "chat.sent")}`}</p>
+    </Pan>
+  );
+}

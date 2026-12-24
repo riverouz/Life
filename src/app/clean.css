@@ -365,7 +365,7 @@ body::before {
 }
 .seg-btn[aria-selected="true"] svg {
   opacity: 1;
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
 }
 
 /* ---------- Section labels and small type ---------- */
@@ -459,7 +459,7 @@ body::before {
   color: var(--ink-3);
 }
 .dock-link[aria-current="page"] {
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
 }
 .dock-label {
   font-size: 0.6875rem;
@@ -680,7 +680,7 @@ body::before {
   box-shadow: 0 8px 16px -10px var(--hue, var(--accent));
 }
 .ico-soft {
-  color: var(--hue, var(--accent));
+  color: var(--hue, var(--accent-text, var(--accent)));
   background: color-mix(in srgb, var(--hue, var(--accent)) 14%, transparent);
   box-shadow: none;
 }
@@ -725,7 +725,7 @@ body::before {
   flex-shrink: 0;
   place-items: center;
   border-radius: 999px;
-  color: var(--hue, var(--accent));
+  color: var(--hue, var(--accent-text, var(--accent)));
   background: color-mix(in srgb, var(--hue, var(--accent)) 12%, transparent);
 }
 .task-done .task-title {
@@ -1233,7 +1233,7 @@ html[data-scrolling] :is(.wh-art *, .falcon *, .falcon, .qa-wave svg, .ph-float,
 .wl .welcome-pill.is-on {
   border-color: transparent;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
 }
 .wl .welcome-field > span:first-child {
   color: var(--ink-3);
@@ -1274,7 +1274,7 @@ html[data-scrolling] :is(.wh-art *, .falcon *, .falcon, .qa-wave svg, .ph-float,
   color: var(--ink);
 }
 .wl-big {
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
 }
 
 /* Milestone cheer, light: a white card on a soft veil, like the rest of the app. */
@@ -1410,7 +1410,7 @@ html:has(.welcome) .dock { visibility: hidden; }
   padding: 0.3rem 0.6rem;
   font-size: 0.7812rem;
   font-weight: 700;
-  color: var(--hue, var(--accent));
+  color: var(--hue, var(--accent-text, var(--accent)));
   background: color-mix(in srgb, var(--hue, var(--accent)) 13%, transparent);
 }
 .plan-time-off {
@@ -1431,7 +1431,7 @@ html:has(.welcome) .dock { visibility: hidden; }
   color: var(--ink);
   background: color-mix(in srgb, var(--accent) 5%, transparent);
 }
-.plan-chip svg { color: var(--accent); }
+.plan-chip svg { color: var(--accent-text, var(--accent)); }
 @keyframes plan-in {
   from { opacity: 0; transform: translateY(6px); }
 }
@@ -1995,7 +1995,7 @@ html:has(.welcome) .dock { visibility: hidden; }
   border-radius: 31% !important;
 }
 .tool-emoji[data-icon] {
-  color: var(--hue, var(--accent));
+  color: var(--hue, var(--accent-text, var(--accent)));
   background: color-mix(in srgb, var(--hue, var(--accent)) 13%, transparent);
 }
 [data-theme="dark"] .tool-emoji[data-icon] {
@@ -2106,7 +2106,7 @@ html:has(.welcome) .dock { visibility: hidden; }
 }
 .supp-chip[data-on="1"] {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
 }
 .supp-chip[data-on="1"] svg {
   stroke-width: 2.6;
@@ -2230,7 +2230,7 @@ button.tl-note { display: flex; width: 100%; align-items: center; gap: 6px; text
 
 /* The next thing up. */
 .tl-next .tl-time {
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
   font-weight: 800;
 }
 .tl-next .task {
@@ -2249,7 +2249,7 @@ button.tl-note { display: flex; width: 100%; align-items: center; gap: 6px; text
   gap: 10px;
   padding: 6px 0;
 }
-.tl-now .tl-time { color: var(--accent); font-weight: 800; }
+.tl-now .tl-time { color: var(--accent-text, var(--accent)); font-weight: 800; }
 .tl-now-dot {
   width: 9px;
   height: 9px;
@@ -2263,7 +2263,7 @@ button.tl-note { display: flex; width: 100%; align-items: center; gap: 6px; text
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
 }
 :lang(ar) .tl-now-label { letter-spacing: 0; text-transform: none; font-size: 0.8125rem; }
 .tl-now-rule {
@@ -2412,7 +2412,7 @@ button.tl-note { display: flex; width: 100%; align-items: center; gap: 6px; text
   color: var(--ink-2);
 }
 .hb-dots {
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
 }
 .hb-ring {
   flex-shrink: 0;
@@ -2833,7 +2833,7 @@ html[data-role="bride"][data-theme="dark"] .hb-num {
   border-radius: 12px;
   font-size: 0.8125rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
 }
 
 /* ---------- The week at a glance: big figure, small label, tiny trend ---------- */
@@ -3013,7 +3013,7 @@ html[data-role="bride"][data-theme="dark"] .hb-num {
   height: 40px;
   place-items: center;
   border-radius: 999px;
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
   box-shadow: inset 0 0 0 1.75px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
@@ -3155,7 +3155,7 @@ html[data-role="bride"][data-theme="dark"] .hb-num {
   border-radius: 14px;
   font-size: 0.875rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
 }
 .dump-todo { min-height: 50px; }
 .dump-todo[data-done="1"] bdi { color: var(--ink-3); text-decoration: line-through; }

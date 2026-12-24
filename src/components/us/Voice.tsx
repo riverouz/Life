@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
-import { clockOf, MAX_SECS, pauseVoice, playVoice, readMeta, record, useVoice, type Recording, type Take } from "@/lib/duo/voice";
+import { clockOf, MAX_SECS, nextRate, pauseVoice, playVoice, readMeta, record, useVoice, voiceRate, type Recording, type Take } from "@/lib/duo/voice";
 import type { Post } from "@/lib/duo/types";
 import { toast } from "@/lib/toast";
 import { vibrate } from "@/lib/haptics";
@@ -174,7 +174,8 @@ export function VoiceBody({ us, p, held }: { us: Us; p: Post; /** The finger sta
           const r = e.currentTarget.getBoundingClientRect(), f = (e.clientX - r.left) / r.width;
           void go(Math.max(0, Math.min(0.98, dir === "rtl" ? 1 - f : f)) * secs);
         }}>{bars.map((b, i) => <i key={i} data-on={!here || i / bars.length <= at / Math.max(0.1, secs)} style={{ height: `${b}%` }} />)}</span>
-        <small className="u-num" dir="ltr">{clockOf(here ? at : secs)}</small>
+        <span className="v-foot"><small className="u-num" dir="ltr">{clockOf(here ? at : secs)}</small>
+          {here && <button className="v-rate u-num" dir="ltr" aria-label={w("voice.speed")} onPointerDown={(e) => e.stopPropagation()} onClick={() => { vibrate("tick"); nextRate(); }}>{voiceRate()}×</button>}</span>
       </span>
     </span>
   );

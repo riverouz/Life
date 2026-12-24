@@ -1,0 +1,143 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { burst } from "@/lib/burst";
+import { formatDay, toDay } from "@/lib/dates";
+import { EVENTS, magicOf, onlyEmoji, pieces, together } from "@/lib/duo/chat";
+import { show } from "@/lib/duo/overlay";
+import type { Bloom, Post } from "@/lib/duo/types";
+import { useSwipe } from "@/lib/useSwipe";
+import { Icon } from "../../Icon";
+import { vibrate } from "../../ui";
+import { Bean, isFace } from "../Bean";
+import { DayFlower } from "../Garden";
+import { Letter } from "../night/art";
+import { Photo } from "../parts";
+import { lookAt } from "../pea/stage";
+import type { Us } from "../useUs";
+import { VoiceBody } from "../Voice";
+import { Event } from "./Event";
+
+const KIND_NAMES = { "kind.agreed": 1, "kind.game": 1, "kind.plates": 1, "kind.kebab": 1 } as const;
+export const localDay = (iso: string) => toDay(new Date(Date.parse(iso) - new Date(iso).getTimezoneOffset() * 60_000));
+
+export const timeOf = (us: Us, iso: string): string => new Date(iso).toLocaleTimeString(us.lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", { hour: "2-digit", minute: "2-digit" });
+/** A time for today, a date for anything older. */
+export function when(us: Us, iso: string): string {
+  const day = localDay(iso);
+  return day === us.today ? timeOf(us, iso) : formatDay(day, { day: "numeric", month: "short" });
+}
+
+export function gist(us: Us, p: Post): string {
+  if (p.gone_at) return us.w("chat.gone");
+  return p.body ?? (p.kind === "photo" ? us.w("chat.photo") : p.kind === "sticker" ? us.w("chat.stickers") : p.kind === "voice" ? us.w("voice") : "");
+}
+
+/** What was written, with its web addresses to tap. */
+function Words({ text, held }: { text: string; held: () => boolean }) {
+  return pieces(text).map((x, i) => (x.href
+    ? <a key={i} href={x.href} target="_blank" rel="noopener noreferrer" dir="ltr" onClick={(e) => { e.stopPropagation(); if (held()) e.preventDefault(); }}>{x.text.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}</a>
+    : x.text));
+}
+
+type Props = {
+  us: Us; p: Post; prev?: Post; next?: Post; day: string | null;
+  /** The flower this day grew, under its last message. */ bloom?: Bloom;
+  /** Everything from here on came in since I last looked. */ fresh: boolean;
+  /** They have read up to and including this one. */ theyAreHere: boolean;
+  onMenu: () => void; onZoom: () => void; onReply: () => void; onJump: (id: string) => void;
+};
+
+export function Line({ us, p, prev, next, day, bloom, fresh, theyAreHere, onMenu, onZoom, onReply, onJump }: Props) {
+  const { s, w, them } = us;
+  const mine = p.author === s.me;
+  const role = s.members.find((m) => m.user_id === p.author)?.role ?? us.theirRole;
+  const react = p.gone_at ? [] : s.reacts.filter((r) => r.post_id === p.id && isFace(r.face));
+  const quoted = p.reply_to ? s.posts.find((x) => x.id === p.reply_to) : undefined;
+  const event = EVENTS.has(p.kind);
+  const before = !day && !fresh && together(prev, p), after = together(p, next);
+  // Only what arrives while you watch makes an entrance; what was already there just stands there.
+  const [born] = useState(() => Date.now() - Date.parse(p.created_at) < 5000);
+  const row = useRef<HTMLDivElement>(null);
+  const magic = born && p.kind === "text" && !p.gone_at ? magicOf(p.body) : null;
+  useEffect(() => {
+    if (!born) return;
+    lookAt(row.current, 1.6);
+    if (!magic) return;
+    const id = setTimeout(() => { burst(row.current?.querySelector(".u-bub, .c-emoji"), role, 18, magic); if (!mine) vibrate("done"); }, 260);
+    return () => clearTimeout(id);
+    // Once, as it lands.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [born]);
+  const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const held = useRef(false);
+  useSwipe(row, event || p.gone_at ? null : onReply, () => { clearTimeout(hold.current); held.current = true; });
+  const press = {
+    onPointerDown: () => { held.current = false; hold.current = setTimeout(() => { held.current = true; onMenu(); }, 380); },
+    onPointerUp: () => clearTimeout(hold.current),
+    onPointerLeave: () => clearTimeout(hold.current),
+    onPointerCancel: () => clearTimeout(hold.current),
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+  };
+  const tap = (go: () => void) => ({
+    ...press, role: "button", tabIndex: 0,
+    onClick: () => { if (!held.current) go(); },
+    onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" && e.target === e.currentTarget) go(); },
+  });
+  const quote = quoted && (
+    <span className="u-quote c-to" data-role={s.members.find((m) => m.user_id === quoted.author)?.role} onClick={(e) => { e.stopPropagation(); if (!held.current) onJump(quoted.id); }}>
+      {quoted.kind === "photo" && !quoted.gone_at && <Photo path={quoted.photo} />}
+      <span dir="auto">{gist(us, quoted)}</span>
+    </span>
+  );
+  const body = () => {
+    if (p.gone_at) return <div className="u-bub u-bub-gone">{w("chat.gone")}</div>;
+    if (p.kind === "photo") {
+      const [pw, ph] = [Number(p.meta.w), Number(p.meta.h)];
+      const pic = <button className="u-pic" style={pw > 0 && ph > 0 ? { aspectRatio: String(Math.min(1.6, Math.max(0.75, pw / ph))) } : undefined} {...press} onClick={() => !held.current && onZoom()} aria-label={w("chat.photo")}><Photo path={p.photo} /></button>;
+      if (!p.body && !quote) return pic;
+      return <div className={`u-bub u-bub-${role} c-shot`}>{quote}{pic}{p.body && <span className="c-cap" dir="auto" {...tap(onMenu)}><Words text={p.body} held={() => held.current} /></span>}</div>;
+    }
+    if (p.kind === "voice") return <div className={`u-bub u-bub-${role}`} {...press}>{quote}<VoiceBody us={us} p={p} held={() => held.current} /></div>;
+    if (p.kind === "sticker" && isFace(p.meta.face)) return <>{quote && <div className={`u-bub u-bub-${role} c-only`}>{quote}</div>}<button {...press} onClick={() => !held.current && onMenu()} aria-label={String(p.meta.face)}><Bean role={role} face={p.meta.face} size={112} bust className={born ? "" : "u-pop"} /></button></>;
+    const big = p.kind === "text" && !quote && !p.meta.night ? onlyEmoji(p.body) : 0;
+    if (big) return <button className="c-emoji" data-n={big} {...press} onClick={() => !held.current && onMenu()}>{p.body}</button>;
+    return (
+      <div className={`u-bub u-bub-${role}`} {...tap(onMenu)}>
+        {quote}
+        {!!p.meta.night && <span className="u-quote nt-quote"><Letter role={role} size={26} />{w("night.from")}</span>}
+        {(p.kind === "todo" || p.kind === "workout") && <span className="u-quote" style={{ fontWeight: 700 }}>{w(p.kind === "todo" ? "post.todo" : "post.workout")}</span>}
+        <span className="c-text" dir="auto"><Words text={p.body ?? ""} held={() => held.current} /></span>
+      </div>
+    );
+  };
+  const kept = !!p.meta.kept, edited = !!p.meta.edited;
+  const read = mine && !!them?.read_at && Date.parse(p.created_at) <= Date.parse(them.read_at);
+  const foot = !p.gone_at && (!after || kept || edited || theyAreHere || react.length > 0);
+  return (
+    <>
+      {day && <p className="u-day">{day}</p>}
+      {fresh && <p id="c-new" className="c-new">{w("chat.new")}</p>}
+      {event ? <Event us={us} p={p} /> : (
+        <div ref={row} id={`m-${p.id}`} data-before={before || undefined} data-after={after || undefined} className={`u-msg ${p.kind === "sticker" ? "u-live" : ""} ${born ? "u-born" : ""} ${mine ? "u-msg-me" : ""} ${before ? "" : "u-turn"} ${p.waiting ? "u-wait" : ""}`}>
+          <span className="c-swipe" aria-hidden><Icon name="reply" className="size-5" /></span>
+          {body()}
+          {foot && (
+            <span className="c-under">
+              {react.map((r) => isFace(r.face) && <span key={r.user_id + r.face} className="u-react u-pop u-live"><Bean role={s.members.find((m) => m.user_id === r.user_id)?.role ?? role} face={r.face} size={34} bust /></span>)}
+              {(!after || kept || edited || theyAreHere) && (
+                <small className="c-time">
+                  {kept && <Icon name="star" className="c-star" />}
+                  {edited && <span>{w("chat.edited")}</span>}
+                  {p.waiting && !s.online ? <span>{w("chat.waiting")}</span> : <bdi className="u-num">{timeOf(us, p.created_at)}</bdi>}
+                  {mine && !read && !p.waiting && <Icon name="check" className="c-sent" />}
+                  {theyAreHere && <span key={p.id} className="c-eyes u-live" role="img" aria-label={w("chat.read")}><Bean role={us.theirRole} face="calm" size={24} bust /></span>}
+                </small>
+              )}
+            </span>
+          )}
+        </div>
+      )}
+      {bloom && <button className="c-bloom" onClick={() => show({ k: "day", day: bloom.day })}><DayFlower day={bloom.day} kind={bloom.kind} size={40} />{bloom.kind && `kind.${bloom.kind}` in KIND_NAMES ? w(`kind.${bloom.kind}` as keyof typeof KIND_NAMES) : w("flower.new")}</button>}
+    </>
+  );
+}

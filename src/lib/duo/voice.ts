@@ -95,10 +95,25 @@ function tell(next: Playing) {
 export function whenEnded(f: ((id: string) => void) | null): void {
   onEnd = f;
 }
+const RATES = [1, 1.5, 2] as const;
+const RATE = "life-voice-rate";
+let rate: number | undefined;
+/** How fast voice messages play on this phone. */
+export const voiceRate = (): number => {
+  if (rate === undefined) try { rate = RATES.find((r) => String(r) === localStorage.getItem(RATE)) ?? 1; } catch { rate = 1; }
+  return rate;
+};
+export function nextRate(): void {
+  rate = RATES[(RATES.findIndex((r) => r === voiceRate()) + 1) % RATES.length];
+  try { localStorage.setItem(RATE, String(rate)); } catch {}
+  if (audio) audio.defaultPlaybackRate = audio.playbackRate = rate;
+  tell({ ...now });
+}
 function player(): HTMLAudioElement {
   if (audio) return audio;
   audio = new Audio();
   audio.preload = "auto";
+  audio.defaultPlaybackRate = voiceRate();
   audio.onended = () => {
     clearInterval(tick);
     const { id } = now;

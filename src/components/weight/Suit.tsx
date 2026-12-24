@@ -30,6 +30,7 @@ export function SuitCard({ today, wedding }: { today: Day; wedding: Day }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   if (!rows || !weights || !settings) return null;
 
+  const bride = prefs.role === "bride";
   const fittings = fittingsOf(rows);
   const proj = projectWeight(withAverage(weights), today, wedding, settings.goalWeightKg ?? 0);
   const check = suitCheck({
@@ -69,8 +70,8 @@ export function SuitCard({ today, wedding }: { today: Day; wedding: Day }) {
 
   return (
     <Card>
-      <CardTitle icon="🤵" tone="gold" sub={sub}>
-        {t("suit.title")}
+      <CardTitle icon={bride ? "👗" : "🤵"} tone="gold" sub={sub}>
+        {t(bride ? "dress.title" : "suit.title")}
       </CardTitle>
 
       {fittings.length > 0 && (
@@ -98,10 +99,10 @@ export function SuitCard({ today, wedding }: { today: Day; wedding: Day }) {
       ) : null}
       {check.drift && (
         <p className={`text-[0.875rem] leading-snug text-ink-2 ${check.fit ? "mt-3" : ""}`}>
-          {t(check.drift.ok ? "suit.driftOk" : "suit.drift", { kg: Math.abs(check.drift.kg).toFixed(1) })}
+          {t(check.drift.ok ? (bride ? "dress.driftOk" : "suit.driftOk") : "suit.drift", { kg: Math.abs(check.drift.kg).toFixed(1) })}
         </p>
       )}
-      {check.next && check.next.day === today && <p className="mt-3 text-[0.875rem] leading-snug text-ink-2">{t(prefs.role === "bride" ? "dress.today" : "suit.today")}</p>}
+      {check.next && check.next.day === today && <p className="mt-3 text-[0.875rem] leading-snug text-ink-2">{t(bride ? "dress.today" : "suit.today")}</p>}
       {check.waist && Math.abs(check.waist.delta) >= 2 && (
         <p className="mt-3 text-[0.875rem] leading-snug text-ink-2">{t("suit.waist", { now: check.waist.nowCm, d: sign(check.waist.delta) })}</p>
       )}

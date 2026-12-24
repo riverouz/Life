@@ -128,6 +128,17 @@ Sheets, gym, body, food, calm, wedding tools and the day page in the shapes of t
 - **Breathing and cravings** have one of the two characters in them. In, out and hold buzz differently, so it works with closed eyes.
 - **Large text**: test with `text-size-adjust: 150%` on `<html>`, which is what his phone does (`--tz` reads 1.5). A bigger root font size also grows every box and shows faults he does not have.
 
+## The chat, second round (Dec 24)
+`components/us/Chat.tsx` is the page; its parts are in `components/us/chat/` (Line, Menu, Plus, Room, Event). What needs thinking and no screen is in `lib/duo/chat.ts`, with tests. Styles in `src/app/chat.css`, prefix c-, just before `feel.css`.
+- **Database**: `20261224000010_duo_chat.sql` adds `duo_members.read_at` and `duo_read`, `duo_edit`, `duo_keep`. Life also runs without it: then there are no read marks, and edit and keep don't go through.
+- **Read**: the other's small character stands at the last of my messages they have seen; a tick means sent. It is told only while the chat is on the screen. Both see it, there is no switch.
+- **Edit** (`meta.edited`): own text, for a day, not night notes. The draft being written waits untouched. **Keep** (`meta.kept`): either of the two, for both. **Unsend** takes two taps.
+- **The room** (tap the name or the glass): search in everything ever said (Arabic letters are folded: أ/ا, ة/ه, ى/ي), what was kept, all photos. A tap goes to the message, loading back if needed.
+- **The end of the page is the newest message**: the writing line is sticky and last in the page, so scrolling to the end is always right, whatever its height.
+- **Photos** wait in a tray (up to 10) with one line for the first. `meta.w/h` keeps their place while they load.
+- **Who is who**: the pair in the database says who is the bride. `DuoSync` keeps `prefs.role` the same, so a new phone or a restore can't give her half his app.
+- **Her colours**: `--accent` is her yellow for surfaces and lines, always with ink on it. `--accent-text` is for words, and is ink for her in the light. Never darken the yellow for text: that's brown. `--p-mine` is "my colour" in a chart.
+
 ## Left for later
 - Prayer-time anchors (skipped on purpose).
 

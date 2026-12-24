@@ -14,9 +14,8 @@ import { toast } from "@/lib/toast";
 import { readNum } from "@/lib/num";
 import { SegRing } from "../SegRing";
 
-const EMOJI: Record<Measure, string> = { chest: "🫁", shoulders: "🤵", hips: "🍑", arm: "💪", thigh: "🦵", neck: "👔" };
+const EMOJI: Record<Measure, string> = { chest: "🫁", shoulders: "🧍", hips: "🍑", arm: "💪", thigh: "🦵", neck: "📏" };
 
-/** Tape-measure numbers. The suit fits the cm, not the kg. */
 /** The tape numbers and body fat, to read. Logging them lives on Today (MeasureForm). */
 export function Measurements({ heightCm, waists }: { heightCm: number; waists: readonly { day: Day; cm: number }[] }) {
   const { t } = useI18n();

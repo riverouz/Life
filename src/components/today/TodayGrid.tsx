@@ -96,7 +96,7 @@ export function TodayGrid(p: {
         {p.left > 0 && (
           <>
             <div className="u-bar dy-road" aria-hidden>
-              <i style={{ width: `${gone * 100}%`, background: "var(--u-blue-body)" }} />
+              <i style={{ width: `${gone * 100}%`, background: "var(--p-mine)" }} />
             </div>
             <div className="dy-ends">
               <span>{t("tg.started", { d: formatDay(p.start, { day: "numeric", month: "short" }) })}</span>
@@ -123,7 +123,7 @@ export function TodayGrid(p: {
               <span>{r.label}</span>
               <b className="u-num" dir="ltr">{r.text}</b>
               <span className="u-bar" aria-hidden>
-                <i style={{ width: `${Math.min(1, r.v) * 100}%`, background: r.id === "water" ? "#6db8f2" : r.id === "sleep" ? "#8577f0" : "var(--u-blue-body)" }} />
+                <i style={{ width: `${Math.min(1, r.v) * 100}%`, background: r.id === "water" ? "#6db8f2" : r.id === "sleep" ? "#8577f0" : "var(--p-mine)" }} />
               </span>
             </li>
           ))}

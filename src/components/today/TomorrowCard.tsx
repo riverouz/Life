@@ -12,6 +12,7 @@ export function TomorrowCard({ today, left, gymDay, count }: { today: Day; left:
   const { t } = useI18n();
   const prefs = usePrefs();
   const suit = useEntries("suit");
+  const bride = prefs.role === "bride";
   const tomorrow = addDays(today, 1);
   const items = tomorrowItems({
     left: left - 1,
@@ -31,7 +32,7 @@ export function TomorrowCard({ today, left, gymDay, count }: { today: Day; left:
       <ul className="flex flex-wrap gap-2">
         {items.map((it, i) => (
           <li key={i} className={`tomorrow-chip${i === 0 && it.kind !== "list" ? " lead" : ""}`}>
-            <span aria-hidden>{emojiOf(it)}</span> {labelOf(it, t)}
+            <span aria-hidden>{emojiOf(it, bride)}</span> {labelOf(it, t, bride)}
           </li>
         ))}
       </ul>
@@ -39,7 +40,7 @@ export function TomorrowCard({ today, left, gymDay, count }: { today: Day; left:
   );
 }
 
-function emojiOf(it: TomorrowItem): string {
+function emojiOf(it: TomorrowItem, bride: boolean): string {
   switch (it.kind) {
     case "wedding":
       return "💍";
@@ -48,7 +49,7 @@ function emojiOf(it: TomorrowItem): string {
     case "groom":
       return it.emoji;
     case "suit":
-      return "🤵";
+      return bride ? "👗" : "🤵";
     case "gym":
       return "🏋️";
     case "rest":
@@ -60,7 +61,7 @@ function emojiOf(it: TomorrowItem): string {
   }
 }
 
-function labelOf(it: TomorrowItem, t: (k: Key, v?: Record<string, string | number>) => string): string {
+function labelOf(it: TomorrowItem, t: (k: Key, v?: Record<string, string | number>) => string, bride: boolean): string {
   switch (it.kind) {
     case "wedding":
       return t("tmr.wedding");
@@ -69,7 +70,7 @@ function labelOf(it: TomorrowItem, t: (k: Key, v?: Record<string, string | numbe
     case "groom":
       return t(`groom.s.${it.id}` as Key);
     case "suit":
-      return t("tmr.suit");
+      return t(bride ? "ck.l.dress" : "tmr.suit");
     case "gym":
       return t("tmr.gym");
     case "rest":

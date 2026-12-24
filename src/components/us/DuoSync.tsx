@@ -11,6 +11,7 @@ import { tellBlooms, tellDishes } from "@/lib/duo/bloom";
 import { shareNow } from "@/lib/duo/share";
 import { rpc } from "@/lib/duo/client";
 import { closeLog, openLog } from "@/lib/log";
+import { getPrefs, updatePrefs } from "@/lib/entries";
 import { onPlatesOpen, sendPlates } from "@/lib/plates";
 import { photoData, refresh } from "@/lib/duo/store";
 import { nativePush } from "@/lib/duo/usePush";
@@ -22,6 +23,7 @@ import { useUs } from "./useUs";
 /** Runs behind every page: sends what's shared, keeps the wording right, and follows a tapped notification. */
 export function DuoSync() {
   const us = useUs();
+  const prefRole = usePrefs().role;
   const { s, me, lang, theirRole } = us;
   const paired = s.phase === "paired";
   const router = useRouter();
@@ -91,6 +93,14 @@ export function DuoSync() {
   useEffect(() => {
     if (paired) void bringJobs().catch(() => {});
   }, [paired, together]);
+
+  // The pair knows who is the bride and who is the groom. A phone that was restored, or paired again with a code
+  // for the same person, may still say otherwise, and would then speak and look wrong everywhere outside these screens.
+  const myRole = me?.role;
+  useEffect(() => {
+    if (!myRole) return;
+    void getPrefs().then((p) => (p.role === myRole ? undefined : updatePrefs({ role: myRole })));
+  }, [myRole, prefRole]);
 
   // Pushes arrive in the language this phone reads.
   useEffect(() => {

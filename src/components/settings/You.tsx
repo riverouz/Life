@@ -2,6 +2,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { updateSettings } from "@/lib/actions";
 import { daysBetween, formatDay } from "@/lib/dates";
+import { meOf, peekDuo, setRole } from "@/lib/duo/store";
 import { updatePrefs } from "@/lib/entries";
 import { feels, onFeel, setFeel } from "@/lib/feel";
 import { vibrate } from "@/lib/haptics";
@@ -42,7 +43,7 @@ export function You() {
     <div className="u s-you">
       <div className="s-who" role="radiogroup" aria-label={t("wel.who")}>
         {(["groom", "bride"] as const).map((r) => (
-          <button key={r} role="radio" aria-checked={prefs.role === r} data-role={r} onClick={() => { vibrate("tick"); setFem(r === "bride"); void updatePrefs({ role: r }); }}>
+          <button key={r} role="radio" aria-checked={prefs.role === r} data-role={r} onClick={() => { vibrate("tick"); if (prefs.role === r) return; if (meOf(peekDuo())) return void setRole(r); setFem(r === "bride"); void updatePrefs({ role: r }); }}>
             <Bean role={r} face={prefs.role === r ? "happy" : "calm"} size={96} bust /><b>{t(r === "bride" ? "wel.bride" : "wel.groom")}</b>
           </button>
         ))}

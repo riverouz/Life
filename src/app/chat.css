@@ -1,0 +1,102 @@
+/*
+ * The chat, second round (c-, like the chat's moments in rooms.css): who read what, what a message can do,
+ * photos on their way out, and the room to look things up in. Same flat colours and type as us.css.
+ */
+
+/* ---------- the top: them, and two ways in */
+.u .u-chat-head .c-who { flex: 1; min-width: 0; padding: 0 0 0.75rem; text-align: start; }
+.c-who .u-h { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-who p { min-height: 1.35em; font-size: calc(0.9375rem * var(--zb)); font-weight: 600; color: var(--u-ink-2); }
+html[data-theme="dark"] .c-who p { color: #dfe5f8; }
+.c-who p[data-here] { font-weight: 800; color: var(--u-ink); }
+.u .c-look { align-self: center; background: var(--u-paper); }
+.u-chat-head > .mt-two[data-one] { position: static; align-self: center; padding: 0; }
+.u .u-chat-head .mt-two > button { width: 2.75rem; height: 2.75rem; } .u-chat-head .mt-two svg { width: 1.625rem; height: 1.625rem; }
+
+/* ---------- a run of messages reads as one: the corners in between close up */
+.u-feed { gap: 0.1875rem; }
+.u-msg:not(.u-msg-me)[data-after] .u-bub { border-end-start-radius: 0.5rem; } .u-msg:not(.u-msg-me)[data-before] .u-bub { border-start-start-radius: 0.5rem; }
+.u-msg-me[data-after] .u-bub { border-end-end-radius: 0.5rem; } .u-msg-me[data-before] .u-bub { border-start-end-radius: 0.5rem; }
+.u-bub { max-width: 100%; }
+.c-text { display: block; text-align: start; }
+.u-bub a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 0.15em; text-decoration-thickness: 2px; }
+.u .c-emoji { font-size: calc(3.25rem * var(--zt)); line-height: 1.15; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .u .c-emoji[data-n="1"] { font-size: calc(4.25rem * var(--zt)); }
+.u .c-shot { display: flex; flex-direction: column; padding: 0.3125rem; border-radius: 1.875rem; width: min(74vw, 19.125rem); } .u .c-shot > .u-pic { width: 100%; border-radius: 1.5625rem; }
+.c-shot > .c-cap { display: block; padding: 0.4375rem 0.8125rem 0.3125rem; text-align: start; } .c-shot > .u-quote { margin: 0 0 0.3125rem; border-radius: 1.5625rem; }
+.u .c-only { padding: 0.375rem 0.75rem; } .c-only > .u-quote { margin: 0 -0.375rem; }
+
+/* what is answered: a tap goes there */
+.u-quote.c-to { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; text-align: start; } .c-to > span[dir] { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.c-to > :is(img, span:not([dir])) { width: 2.25rem; height: 2.25rem; flex: none; border-radius: 0.625rem; object-fit: cover; }
+.u-bub-groom .u-quote { background: rgb(255 255 255 / 0.2); }
+.u-msg::before { content: ""; position: absolute; z-index: -1; inset: -0.375rem -100vw; background: transparent; transition: background 0.3s; pointer-events: none; }
+.u-msg[data-hit]::before { background: var(--p-green); }
+html[data-theme="dark"] .u-msg[data-hit]::before { background: #2f3b72; }
+.u-feed { overflow-x: clip; position: relative; z-index: 0; }
+
+/* under a run: when, and how far they have read. Their own character stands at the last thing they saw. */
+.c-under { display: flex; align-items: center; gap: 0.375rem; max-width: 100%; }
+.c-under > .u-react { margin-inline: 0.125rem; align-self: flex-start; }
+.c-time { display: flex; align-items: center; gap: 0.3125rem; min-height: 1.5rem; padding-inline: 0.5rem; color: var(--u-ink-2); font-size: calc(0.8125rem * var(--zb)); font-weight: 600; white-space: nowrap; }
+.c-time > .c-sent { width: 1rem; height: 1rem; } .c-time > .c-star { width: 1rem; height: 1rem; color: var(--u-sun-deep); fill: var(--u-sun); }
+.c-eyes { display: grid; place-items: end center; width: 1.75rem; height: 1.625rem; animation: c-stand 0.42s var(--u-spring); } .c-eyes .bean { margin-bottom: -0.125rem; }
+@keyframes c-stand { from { transform: translateY(-1.25rem) scale(0.7); opacity: 0; } }
+.c-new { align-self: center; margin: 0.875rem 0 0.25rem; padding: 0.1875rem 1.125rem; border-radius: 1.25rem; background: var(--u-coral-soft); font-weight: 800; font-size: calc(0.9375rem * var(--zb)); }
+
+/* ---------- the foot */
+.c-foot { padding-top: 0.125rem; }
+.u .c-down { position: absolute; bottom: calc(100% + 0.625rem); inset-inline-end: 0.875rem; display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 50%; background: var(--u-dock); color: #fff; }
+.c-down > b { position: absolute; top: -0.375rem; inset-inline-start: -0.25rem; min-width: 1.5rem; height: 1.5rem; padding-inline: 0.375rem; display: grid; place-items: center; border-radius: 0.75rem; background: #ff5d4d; color: #fff; font-size: 0.875rem; font-weight: 800; }
+.u .c-quick button { width: 3.375rem; height: 3.375rem; } .u .c-quick .c-all, html[data-role="bride"] .u .c-quick .c-all { place-items: center; background: var(--u-mist); color: var(--u-ink-2); }
+.c-type { position: relative; } .c-type > textarea { width: 100%; }
+.c-one { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: start; }
+.c-pics { display: flex; gap: 0.5rem; margin-bottom: 0.375rem; padding: 0.375rem; border-radius: 1.5rem; background: var(--u-mist); overflow-x: auto; scrollbar-width: none; }
+.c-pics > span { position: relative; flex: none; width: 5rem; height: 5rem; border-radius: 1.125rem; overflow: hidden; } .c-pics img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.u .c-pics button { position: absolute; top: 0; inset-inline-end: 0; width: 2.25rem; height: 2.25rem; display: grid; place-items: center; } .c-pics button::before { content: ""; position: absolute; z-index: -1; inset: 0.3125rem; border-radius: 50%; background: #1b2445; } .c-pics button { color: #fff; z-index: 0; }
+/* The caret says enough here; the ring made a box of it. */
+.u .u-compose textarea:focus-visible { outline: none; border-radius: 1.625rem; }
+
+/* ---------- held: a face for it, and what else */
+.c-faces { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.375rem; margin-bottom: 1.125rem; }
+.u .c-faces button { display: grid; place-items: end center; width: 100%; max-width: 3.75rem; justify-self: center; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: var(--g-groom-on); transition: transform 0.36s var(--u-spring); } html[data-role="bride"] .u .c-faces button { background: var(--g-bride-on); }
+.u .c-faces button[aria-pressed="true"], html[data-role="bride"] .u .c-faces button[aria-pressed="true"] { background: var(--u-dock); }
+html[data-theme="dark"] .u .c-faces button[aria-pressed="true"] { background: #f2f5ff; }
+.u .c-faces .c-more, html[data-role="bride"] .u .c-faces .c-more { place-items: center; background: var(--u-mist); color: var(--u-ink-2); }
+.c-faces .bean { margin-bottom: -0.25rem; }
+.c-faces > button { animation: u-land 0.36s var(--u-spring) backwards; } .c-faces > :nth-child(2) { animation-delay: 25ms; } .c-faces > :nth-child(3) { animation-delay: 50ms; } .c-faces > :nth-child(4) { animation-delay: 75ms; } .c-faces > :nth-child(5) { animation-delay: 100ms; } .c-faces > :nth-child(n + 6) { animation-delay: 125ms; }
+.c-does { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.625rem; }
+.u .c-does > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.375rem; min-width: 0; min-height: 5.75rem; padding: 0.75rem 0.375rem 0.625rem; border-radius: 1.625rem; background: var(--u-mist); text-align: center; transition: transform 0.36s var(--u-spring); }
+.c-does b { max-width: 100%; font-weight: 700; font-size: calc(1rem * var(--zt)); line-height: 1.15; text-wrap: balance; overflow-wrap: anywhere; }
+.c-does [data-bad="true"] { color: var(--u-coral); } .u .c-does > [data-on="true"] { background: var(--u-sun); color: #1b2445; }
+.u .c-when { margin-top: 1rem; text-align: center; color: var(--u-ink-2); font-weight: 600; font-size: calc(0.9375rem * var(--zb)); }
+
+.u .c-does > [data-bad="true"][data-on="true"] { background: #d8402f; color: #fff; animation: u-tock 0.3s var(--u-spring); }
+
+/* ---------- everything there is to send */
+.c-plus { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.625rem; }
+.u .c-plus > button { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 0.375rem; min-width: 0; min-height: 7.25rem; padding: 0.875rem 0.375rem 0.75rem; border-radius: 1.75rem; text-align: center; overflow: hidden; animation: u-land 0.4s var(--u-spring) backwards; transition: transform 0.36s var(--u-spring); }
+.c-plus i { flex: 1; display: grid; place-items: center; min-height: 3.25rem; }
+.c-plus b { max-width: 100%; font-weight: 700; font-size: calc(1rem * var(--zt)); line-height: 1.15; text-wrap: balance; overflow-wrap: anywhere; }
+.c-plus > button:nth-of-type(3n + 2) { animation-delay: 30ms; } .c-plus > button:nth-of-type(3n) { animation-delay: 60ms; }
+
+/* ---------- the room: what was said, by words, by photo, and what was kept */
+.c-room { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding: 0.25rem 1.125rem 3rem; }
+.c-find { position: relative; display: flex; align-items: center; gap: 0.625rem; min-height: 3.5rem; padding-inline: 1.125rem 0.375rem; border-radius: 1.75rem; background: var(--u-mist); color: var(--u-ink-2); } .c-find:focus-within { outline: 3px solid var(--u-focus, var(--u-blue)); }
+.c-find > svg { flex: none; }
+.c-find input { flex: 1; min-width: 0; min-height: 3.5rem; border: 0; background: none; outline: none !important; color: var(--u-ink); font: inherit; font-weight: 600; font-size: calc(1.125rem * var(--zb)); } .c-find input::placeholder { color: var(--u-ink-2); opacity: 1; font-weight: 500; } .c-find input::-webkit-search-cancel-button { display: none; }
+.u .c-find button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; flex: none; }
+.c-room section > .u-h2 { margin-bottom: 0.625rem; }
+.u .c-row { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 4.25rem; margin-bottom: 0.5rem; padding: 0.5rem 0.875rem 0.5rem 0.625rem; border-radius: 1.625rem; background: var(--u-mist); text-align: start; overflow: hidden; transition: transform 0.36s var(--u-spring); } html[dir="rtl"] .u .c-row { padding: 0.5rem 0.625rem 0.5rem 0.875rem; }
+.c-row > .bean { flex: none; align-self: flex-end; margin-bottom: -0.5rem; } .c-row > .u-grow { min-width: 0; }
+.c-row small { display: flex; justify-content: space-between; gap: 0.5rem; color: var(--u-ink-2); font-weight: 600; font-size: calc(0.875rem * var(--zb)); }
+.c-said { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.c-row mark { border-radius: 0.375rem; padding-inline: 0.125rem; background: var(--u-sun); color: #1b2445; }
+.c-row > img { width: 3.25rem; height: 3.25rem; flex: none; border-radius: 0.875rem; object-fit: cover; }
+.u .c-hint { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 1.125rem; border-radius: 1.625rem; background: var(--u-mist); font-weight: 600; } .c-hint > svg { flex: none; color: var(--u-sun-deep); }
+.c-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.375rem; } .u .c-grid button { aspect-ratio: 1; border-radius: 1.125rem; overflow: hidden; background: var(--u-mist); } .c-grid :is(img, span) { width: 100%; height: 100%; object-fit: cover; display: block; }
+.c-nil { display: grid; justify-items: center; gap: 1rem; padding-block: 3rem; text-align: center; }
+.c-zoom { flex: 1; display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 0 0.75rem 3rem; } .c-zoom p { font-weight: 600; text-align: center; max-width: 34ch; }
+
+/* ---------- a voice message can go faster */
+.v-foot { display: flex; align-items: center; justify-content: space-between; min-height: 1.5rem; }
+.u .v-rate { position: relative; min-width: 2.75rem; padding: 0.0625rem 0.5rem; border-radius: 1rem; background: rgb(0 0 0 / 0.1); font-size: calc(0.8125rem * var(--zt)); font-weight: 800; text-align: center; animation: u-pop 0.3s var(--u-spring); } .u-bub-groom .v-rate { background: rgb(255 255 255 / 0.22); } .v-rate::after { content: ""; position: absolute; inset: -0.625rem -0.25rem; }

@@ -109,19 +109,19 @@ export function Photo({ path, alt = "", className }: { path: string | null | und
 }
 
 /** Opens the camera or the gallery and hands back a picture small enough to send. */
-export function PickPhoto({ camera, className, children, onPick, label }: { camera?: boolean; className?: string; children: ReactNode; onPick: (b: Blob) => void; label?: string }) {
+export function PickPhoto({ camera, many, className, children, onPick, label }: { camera?: boolean; /** Several at once; each is handed over by itself. */ many?: boolean; className?: string; children: ReactNode; onPick: (b: Blob) => void; label?: string }) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
       <button className={className} aria-label={label} onClick={() => input.current?.click()}>{children}</button>
       <input
-        ref={input} type="file" accept="image/*" hidden {...(camera ? { capture: "environment" as const } : {})}
+        ref={input} type="file" accept="image/*" hidden multiple={many} {...(camera ? { capture: "environment" as const } : {})}
         onChange={async (e) => {
-          const f = e.target.files?.[0];
+          const files = [...(e.target.files ?? [])];
           e.target.value = "";
-          if (!f) return;
+          if (!files.length) return;
           const { shrink } = await import("@/lib/photos");
-          onPick(await shrink(f));
+          for (const f of files) onPick(await shrink(f));
         }}
       />
     </>

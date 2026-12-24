@@ -42,7 +42,7 @@ export const HAND = <svg viewBox="0 0 48 48" aria-hidden><path d="M15 27V13a3.50
 export const HEART = <svg viewBox="0 0 48 48" aria-hidden><path d="M24 41C10 31 5 24 5 16.500A10.200 10.200 0 0 1 24 12a10.200 10.200 0 0 1 19 4.500C43 24 38 31 24 41Z" fill="#ff5d4d" /></svg>;
 
 /** While both have Life open: a hug on their side, to hold, and a hand on mine, to put up. */
-export function HereButtons({ us }: { us: Us }) {
+export function HereButtons({ us, hugOnly }: { us: Us; /** In the chat there is room for one. */ hugOnly?: boolean }) {
   const { s, w, wt, myRole, theirRole } = us;
   const meet = useMeet();
   const [t, setT] = useState(0);
@@ -61,15 +61,15 @@ export function HereButtons({ us }: { us: Us }) {
   const theirs = meet.theirs > t, mine = meet.mine > t, streak = meet.n > 1 && t - meet.last < 2500;
   return (
     <>
-      <div className="mt-two">
+      <div className="mt-two" data-one={hugOnly || undefined}>
         <button
           className="u-live" data-on={hug || undefined} aria-label={w("meet.hug")}
           onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); holdHug(); }} onPointerUp={letGo} onPointerCancel={letGo} onContextMenu={(e) => e.preventDefault()}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.repeat) { holdHug(); setTimeout(letGo, 900); } }}
         >{HEART}</button>
-        <button className="u-live" data-role={theirs ? theirRole : myRole} data-up={mine || undefined} data-call={theirs || undefined} aria-label={theirs ? wt("meet.up") : w("meet.hand")} onClick={() => { vibrate("tap"); putHandUp(); }}>{HAND}</button>
+        {!hugOnly && <button className="u-live" data-role={theirs ? theirRole : myRole} data-up={mine || undefined} data-call={theirs || undefined} aria-label={theirs ? wt("meet.up") : w("meet.hand")} onClick={() => { vibrate("tap"); putHandUp(); }}>{HAND}</button>}
       </div>
-      {streak && <b key={meet.n} className="mt-n u-big u-num u-live" dir="ltr">×{meet.n}</b>}
+      {streak && !hugOnly && <b key={meet.n} className="mt-n u-big u-num u-live" dir="ltr">×{meet.n}</b>}
     </>
   );
 }

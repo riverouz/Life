@@ -279,8 +279,11 @@ html:root:not(#x) {
   --aurora-1: transparent; --aurora-2: transparent; --aurora-3: transparent;
   --font-sans: "Baloo Bhaijaan 2 Variable", system-ui, sans-serif;
 }
-html[data-role="bride"]:root:not(#x) { --accent: #a86f00; --accent-soft: var(--u-sun-soft); --accent-grad: linear-gradient(#a86f00, #a86f00); }
-html[data-role="bride"][data-theme="dark"]:root:not(#x) { --accent: var(--u-sun); --accent-ink: #1b2445; --accent-grad: linear-gradient(var(--u-sun), var(--u-sun)); }
+/* Her yellow is for surfaces and lines, with ink on top. Yellow words can't be read, and darkened they turn brown, so her words are ink. */
+html[data-role="bride"]:root:not(#x) { --accent: var(--u-sun-deep); --accent-ink: #1b2445; --accent-text: var(--u-ink); --accent-soft: var(--u-sun-soft); --accent-grad: linear-gradient(var(--u-sun), var(--u-sun)); --u-focus: var(--u-sun-deep); }
+html[data-role="bride"] :is(main, .sheet) .bg-accent:not(#x, .btn-gold) { background: var(--u-sun); }
+html[data-role="bride"] :is(main, .sheet) .text-accent:not(#x) { color: var(--u-ink); }
+html[data-role="bride"][data-theme="dark"]:root:not(#x) { --accent: var(--u-sun); --u-focus: var(--u-sun); --accent-ink: #1b2445; --accent-grad: linear-gradient(var(--u-sun), var(--u-sun)); }
 html:root:not(#x) body { background: var(--u-paper); color: var(--u-ink); font-family: "Baloo Bhaijaan 2 Variable", system-ui, sans-serif; }
 html:root:not(#x) body::before, html:root:not(#x) body::after { content: none; }
 html:root:not(#x) main :is(.card, .tg-card, .glance-tile, .float-solid):not(.u *) { background: var(--u-mist); border: 0; box-shadow: none; backdrop-filter: none; }

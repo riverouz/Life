@@ -74,6 +74,11 @@ const PATHS = {
   user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9a7 7 0 0 1 14 0",
   list: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
   hand: "M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v5.5m0-3a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7L3.6 15a1.6 1.6 0 0 1 2.6-1.8L8 15",
+  dress: "M9 3v3c0 1.500-.6 2.500-1.300 3.700L4.500 20.500h15L16.300 9.700C15.600 8.500 15 7.500 15 6V3M9 5.500c1.800 1.500 4.200 1.500 6 0M7.700 9.700h8.600M10.500 13.500l-1 7M13.500 13.500l1 7",
+  copy: "M9 9h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1ZM4.500 15.500V4.500a1 1 0 0 1 1-1h11",
+  save: "M12 4v11m0 0-4.500-4.500M12 15l4.500-4.500M5 20h14",
+  image: "M5 4.500h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1ZM4.500 17l5-5.500 4 4 2.500-2.500 4 4M15.500 8.800h.01",
+  search: "M10.800 17.600a6.800 6.800 0 1 0 0-13.600 6.800 6.800 0 0 0 0 13.600Zm4.900-1.900L20.500 20.500",
   star: "m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1-4.5-4.3 6.1-.8L12 3Z",
 } as const;
 
@@ -100,7 +105,7 @@ export function Icon({ name, className = "size-5", draw = false }: { name: IconN
 const EMOJI_ICON: Record<string, IconName> = {
   "🔥": "flame", "🏠": "home", "🗓️": "calendar", "📅": "calendar", "🔁": "repeat", "📊": "chart", "📈": "trend", "🔗": "link",
   "🪺": "trophy", "🏆": "trophy", "🦅": "feather", "🐱": "paw", "🫧": "wind", "🌬️": "wind", "🧠": "brain", "🧘": "leaf", "🌿": "leaf",
-  "🥗": "leaf", "🤵": "tie", "💈": "scissors", "🙂": "smile", "😊": "smile", "🖐️": "hand", "🕰️": "clock", "⏳": "hourglass",
+  "🥗": "leaf", "🤵": "tie", "👗": "dress", "💈": "scissors", "🙂": "smile", "😊": "smile", "🖐️": "hand", "🕰️": "clock", "⏳": "hourglass",
   "🔔": "bell", "📸": "camera", "📷": "camera", "📦": "box", "📓": "book", "📝": "pen", "✍️": "pen", "📏": "ruler",
   "💧": "drop", "💍": "ring", "💌": "mail", "💊": "pill", "💃": "music", "🎧": "headphones", "🎤": "mic", "🎚️": "sliders",
   "🍫": "cookie", "🍖": "fork", "🍽️": "fork", "🥘": "fork", "🌙": "moon", "⏰": "clock", "🎞️": "camera", "💾": "cloud", "😴": "moon", "🌅": "sunrise", "🇮🇶": "flag",

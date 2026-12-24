@@ -5,7 +5,7 @@ export type ShareKey = (typeof SHARE_KEYS)[number];
 export type DayData = Partial<Record<ShareKey, number | boolean>>;
 
 export type Couple = { id: string; wedding_on: string | null };
-export type Member = { user_id: string; seat: 0 | 1; name: string; role: Role; lang: Lang; share: Partial<Record<ShareKey | "asked", true>>; seen_at: string };
+export type Member = { user_id: string; seat: 0 | 1; name: string; role: Role; lang: Lang; share: Partial<Record<ShareKey | "asked", true>>; seen_at: string; /** How far they have read in the chat. Not there on an older server. */ read_at?: string | null };
 export type PostKind = "text" | "photo" | "sticker" | "todo" | "workout" | "reveal" | "duel" | "goal" | "game" | "voice";
 export type Post = {
   id: string;

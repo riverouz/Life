@@ -64,6 +64,7 @@ const TABLE_KEY: Record<string, Key[]> = {
 };
 const ALL = Object.keys(EMPTY) as Key[];
 const since = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+const POST = "id,author,kind,body,photo,meta,reply_to,created_at,gone_at";
 let olderThan: string | null = null; // chat scrolled back further than the first page
 
 /** What a newer Life reads from an older server isn't there yet: that leaves it empty and stops nothing else. */
@@ -79,9 +80,13 @@ async function read(key: Key): Promise<Partial<Tables>> {
   const none = (e: unknown): [] => { if (missing(e)) return []; throw e; };
   switch (key) {
     case "couple": return { couple: (await get<Tables["couple"][]>(sb.from("duo_couples").select("id,wedding_on")))[0] ?? null };
-    case "members": return { members: await get(sb.from("duo_members").select("user_id,seat,name,role,lang,share,seen_at")) };
+    case "members": {
+      const some = (cols: string) => get<Tables["members"]>(sb.from("duo_members").select(cols));
+      const cols = "user_id,seat,name,role,lang,share,seen_at";
+      return { members: await some(`${cols},read_at`).catch((e) => { if (missing(e)) return some(cols); throw e; }) };
+    }
     case "posts": {
-      let q = sb.from("duo_posts").select("id,author,kind,body,photo,meta,reply_to,created_at,gone_at").order("created_at", { ascending: false });
+      let q = sb.from("duo_posts").select(POST).order("created_at", { ascending: false });
       q = olderThan ? q.gte("created_at", olderThan).limit(1000) : q.limit(80);
       const rows = (await get<Post[]>(q)).reverse();
       const known = new Set(rows.map((r) => r.id));
@@ -188,6 +193,46 @@ export async function loadOlder(): Promise<boolean> {
   await pull();
   return true;
 }
+
+/** Reads back as far as the message sent at `at`, so it can be shown where it was said. */
+export async function loadBackTo(at: string): Promise<void> {
+  const first = state.posts.find((p) => !p.waiting);
+  if (first && Date.parse(first.created_at) <= Date.parse(at)) return;
+  olderThan = at;
+  wanted.add("posts");
+  await pull();
+}
+
+/** Messages picked out of the whole chat, newest first: by their words, only photos, or the ones kept. */
+export async function pickPosts(what: { like: string } | "photo" | "kept", n = 60): Promise<Post[]> {
+  const sb = await duoClient();
+  const all = sb.from("duo_posts").select(POST).is("gone_at", null);
+  const q = what === "photo" ? all.eq("kind", "photo") : what === "kept" ? all.contains("meta", { kept: true }) : all.in("kind", ["text", "photo", "todo", "workout"]).ilike("body", what.like);
+  const { data, error } = await q.order("created_at", { ascending: false }).limit(n);
+  if (error) throw new DuoError("offline");
+  return data as Post[];
+}
+
+let toldRead = 0;
+/** They can see that I got this far. Said once for each new message, and never for an old one. */
+export function tellRead(at: string): void {
+  const t = Date.parse(at), mine = meOf(state)?.read_at;
+  if (!state.online || t <= toldRead || (mine && Date.parse(mine) >= t)) return;
+  toldRead = t;
+  void rpc("read", { p_at: at }).catch(() => { toldRead = 0; });
+}
+
+const change = (id: string, f: (p: Post) => Post) => ({ posts: state.posts.map((p) => (p.id === id ? f(p) : p)) });
+export const editPost = (id: string, body: string): Promise<void> => later("edit", { p_id: id, p_body: body }, ["posts"], change(id, (p) => ({ ...p, body, meta: { ...p.meta, edited: true } })));
+export const keepPost = (id: string, on: boolean): Promise<void> => later("keep", { p_id: id, p_on: on }, ["posts"], change(id, (p) => ({ ...p, meta: { ...p.meta, kept: on || undefined } })));
+export const unsendPost = (id: string): Promise<void> => later("unsend", { p_id: id }, ["posts"], change(id, (p) => ({ ...p, gone_at: new Date().toISOString() })));
+export function reactTo(id: string, face: string): void {
+  const now = state.reacts.find((r) => r.post_id === id && r.user_id === state.me)?.face;
+  const rest = state.reacts.filter((r) => !(r.post_id === id && r.user_id === state.me));
+  void later("react", { p_post: id, p_face: now === face ? null : face }, ["reacts"], { reacts: now === face ? rest : [{ post_id: id, user_id: state.me ?? "", face }, ...rest] });
+}
+/** Says who I am to the pair, and so to this whole phone: DuoSync takes it from there. */
+export const setRole = (role: Role): Promise<void> => later("me_set", { p: { role } }, ["members"], { members: state.members.map((m) => (m.user_id === state.me ? { ...m, role } : m)) });
 
 // ------------------------------------------------------------------ live
 let channel: RealtimeChannel | null = null;
