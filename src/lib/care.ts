@@ -1,3 +1,4 @@
+import { dateFormat } from "./dates";
 import { minutesOf, shiftTime, type Prefs } from "./prefs";
 
 // Pure rules behind the Care tab: sleep, caffeine, fasting, stretching, grooming.
@@ -202,7 +203,7 @@ export function groomDue(left: number, done: ReadonlySet<string>, off: readonly 
 
 /** Minutes since local midnight in a time zone. */
 export function nowMinIn(tz: string, at: Date = new Date()): number {
-  const parts = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "numeric", hourCycle: "h23", timeZone: tz }).formatToParts(at);
+  const parts = dateFormat("en-GB", { hour: "numeric", minute: "numeric", hourCycle: "h23", timeZone: tz }).formatToParts(at);
   const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
   return get("hour") * 60 + get("minute");
 }

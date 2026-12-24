@@ -1,4 +1,5 @@
 import { onLive, peekDuo, sendLive, subscribeDuo, type State } from "@/lib/duo/store";
+import { localDay } from "@/lib/dates";
 import { duelScore } from "@/lib/duo/rules";
 import { fromThem } from "@/lib/duo/meet";
 import type { Role } from "@/lib/duo/types";
@@ -54,7 +55,7 @@ export function newsBetween(a: State, b: State, now = Date.now()): [Moment, stri
   if (a.duelDays !== b.duelDays && a.duelDays.length) {
     const d = b.duels.find((x) => x.accepted_at && !x.closed_at);
     if (d) {
-      const day = new Date(now).toISOString().slice(0, 10), [p, q] = [duelScore(d, a.duelDays, b.me, day), duelScore(d, b.duelDays, b.me, day)];
+      const day = localDay(new Date(now).toISOString()), [p, q] = [duelScore(d, a.duelDays, b.me, day), duelScore(d, b.duelDays, b.me, day)];
       if (Math.sign(p.pull) !== Math.sign(q.pull) && q.pull !== 0) return ["game", q.pull > 0 ? b.me : them];
     }
   }

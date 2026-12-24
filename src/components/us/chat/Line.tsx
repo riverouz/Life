@@ -1,7 +1,7 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { burst } from "@/lib/burst";
-import { formatDay, localDay } from "@/lib/dates";
+import { dateFormat, formatDay, localDay } from "@/lib/dates";
 import { EVENTS, magicOf, onlyEmoji, pieces, together } from "@/lib/duo/chat";
 import { show } from "@/lib/duo/overlay";
 import type { Bloom, Post } from "@/lib/duo/types";
@@ -19,7 +19,8 @@ import { Event } from "./Event";
 
 const KIND_NAMES = { "kind.agreed": 1, "kind.game": 1, "kind.plates": 1, "kind.kebab": 1 } as const;
 
-export const timeOf = (us: Us, iso: string): string => new Date(iso).toLocaleTimeString(us.lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", { hour: "2-digit", minute: "2-digit" });
+const CLOCK = { hour: "2-digit", minute: "2-digit" } as const;
+export const timeOf = (us: Us, iso: string): string => dateFormat(us.lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", CLOCK).format(new Date(iso));
 /** A time for today, a date for anything older. */
 export function when(us: Us, iso: string): string {
   const day = localDay(iso);
@@ -46,7 +47,18 @@ type Props = {
   onMenu: () => void; onZoom: () => void; onReply: () => void; onJump: (id: string) => void;
 };
 
-export function Line({ us, p, prev, next, day, bloom, fresh, theyAreHere, onMenu, onZoom, onReply, onJump }: Props) {
+/**
+ * A line is drawn again only when something it shows has changed. Without this every letter typed below
+ * draws all eighty again. What the two did together looks at much more, so that one always follows along.
+ */
+const same = (a: Props, b: Props): boolean => {
+  const x = a.us.s, y = b.us.s;
+  return a.p === b.p && a.prev === b.prev && a.next === b.next && a.day === b.day && a.bloom === b.bloom && a.fresh === b.fresh && a.theyAreHere === b.theyAreHere
+    && a.us.lang === b.us.lang && a.us.today === b.us.today && a.us.myRole === b.us.myRole && a.us.theirRole === b.us.theirRole && a.us.name === b.us.name
+    && (x === y || (!EVENTS.has(a.p.kind) && x.me === y.me && x.members === y.members && x.reacts === y.reacts && x.online === y.online && (!a.p.reply_to || x.posts === y.posts)));
+};
+
+export const Line = memo(function Line({ us, p, prev, next, day, bloom, fresh, theyAreHere, onMenu, onZoom, onReply, onJump }: Props) {
   const { s, w, them } = us;
   const mine = p.author === s.me;
   const role = s.members.find((m) => m.user_id === p.author)?.role ?? us.theirRole;
@@ -140,4 +152,4 @@ export function Line({ us, p, prev, next, day, bloom, fresh, theyAreHere, onMenu
       {bloom && <button className="c-bloom" onClick={() => show({ k: "day", day: bloom.day })}><DayFlower day={bloom.day} kind={bloom.kind} size={40} />{bloom.kind && `kind.${bloom.kind}` in KIND_NAMES ? w(`kind.${bloom.kind}` as keyof typeof KIND_NAMES) : w("flower.new")}</button>}
     </>
   );
-}
+}, same);

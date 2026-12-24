@@ -1163,8 +1163,8 @@ body::before {
 /* ---------- Round 3: calm mode ----------
    Decorative loops (the garden, Saqr's idle bob and blink, twinkles) pause while you scroll
    and after a stretch with no touch, so a mid-range phone spends its frames on what you do. */
-html[data-calm] :is(.wh-art *, .falcon *, .falcon, .qa-wave svg, .ph-float, .night::before, .wave),
-html[data-scrolling] :is(.wh-art *, .falcon *, .falcon, .qa-wave svg, .ph-float, .wave) {
+:is(.wh-art, .falcon, .qa-wave, .ph-float, .night, .wave)[data-paused],
+:is(.wh-art, .falcon)[data-paused] *, .qa-wave[data-paused] svg, .night[data-paused]::before {
   animation-play-state: paused !important;
 }
 

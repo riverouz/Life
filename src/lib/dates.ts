@@ -6,14 +6,21 @@ const DAY_MS = 86_400_000;
 
 export type Day = string; // YYYY-MM-DD
 
+const formats = new Map<string, Intl.DateTimeFormat>();
+/**
+ * A formatter, made once and kept. Making one costs a phone about a millisecond, a hundred times what
+ * using it does, and a page asks for hundreds. Use this instead of `toLocaleTimeString` and friends.
+ */
+export function dateFormat(locale: string, opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = locale + JSON.stringify(opts);
+  let f = formats.get(key);
+  if (!f) formats.set(key, (f = new Intl.DateTimeFormat(locale, opts)));
+  return f;
+}
+
 /** Today's calendar date in `tz` (default Baghdad). */
 export function todayIn(tz: string = DEFAULT_TZ, now: Date = new Date()): Day {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: tz,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
+  const parts = dateFormat("en-US", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
   const get = (type: string) => parts.find((p) => p.type === type)!.value;
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
@@ -52,7 +59,7 @@ export function setDateLocale(lang: "en" | "ar") {
 }
 
 export function formatDay(day: Day, opts: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat(dateLocale, { ...opts, timeZone: "UTC" }).format(parseDay(day));
+  return dateFormat(dateLocale, { ...opts, timeZone: "UTC" }).format(parseDay(day));
 }
 
 /** Inclusive list of days from `from` to `to`. */
@@ -80,7 +87,7 @@ export function zonedTime(day: Day, hhmm: string, tz: string): Date {
   const [y, m, d] = day.split("-").map(Number);
   const [hh, mm] = hhmm.split(":").map(Number);
   let utc = Date.UTC(y, m - 1, d, hh, mm);
-  const format = new Intl.DateTimeFormat("en-US", {
+  const format = dateFormat("en-US", {
     timeZone: tz,
     hourCycle: "h23",
     year: "numeric",

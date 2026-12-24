@@ -238,7 +238,7 @@ export function Chat() {
           const day = localDay(p.created_at);
           return (
             <Line key={p.id} us={us} p={p} prev={prev} next={next} fresh={p.id === newest} theyAreHere={p.id === here}
-              onMenu={() => { vibrate("confirm"); setMenu(p); }} onReply={() => { setEdit(null); setReply(p); focus(); }} onZoom={() => setZoom(p)} onJump={(id) => void jump(s.posts.find((x) => x.id === id) ?? { id })}
+              onMenu={() => { vibrate("confirm"); setMenu(p); }} onReply={() => { setEdit(null); setReply(p); focus(); }} onZoom={() => setZoom(p)} onJump={(id) => void jump(peekDuo().posts.find((x) => x.id === id) ?? { id })}
               bloom={(!next || localDay(next.created_at) !== day) ? s.blooms.find((b) => b.day === day) : undefined}
               day={!prev || localDay(prev.created_at) !== day ? (day === today ? w("me.today") : formatDay(day, { weekday: "long", day: "numeric", month: "long" })) : null} />
           );

@@ -19,6 +19,7 @@ export interface Show {
 type Slot = { canvas: HTMLCanvasElement; g: CanvasRenderingContext2D; show: Show; on: boolean; rect: DOMRect; cw: number; ch: number; late: number; shown: boolean };
 
 const slots = new Map<HTMLCanvasElement, Slot>();
+const NOWHERE = { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0 } as DOMRect;
 let raf = 0, last = 0, lastTouch = 0, slow = 0, sharp = 3, moved = true, ready = false;
 let seen: IntersectionObserver | null = null, sized: ResizeObserver | null = null;
 export const isStill = () => !peasMove();
@@ -71,7 +72,9 @@ export function mount(canvas: HTMLCanvasElement, show: Show): () => void {
   warm();
   const g = canvas.getContext("2d");
   if (!g) return () => {};
-  slots.set(canvas, { canvas, g, show, on: false, rect: canvas.getBoundingClientRect(), cw: canvas.clientWidth, ch: canvas.clientHeight, late: 0, shown: false });
+  // Its size and place come from the two watchers below, which report once by themselves. Asking the page here
+  // would lay it out again for every character on it, a fifth of the time Home takes to open.
+  slots.set(canvas, { canvas, g, show, on: false, rect: NOWHERE, cw: 0, ch: 0, late: 0, shown: false });
   seen ??= new IntersectionObserver((list) => {
     for (const e of list) { const s = slots.get(e.target as HTMLCanvasElement); if (s) { s.on = e.isIntersecting; s.rect = e.boundingClientRect as DOMRect; } }
     wake();

@@ -7,7 +7,7 @@ import { fittingsOf } from "@/lib/suit";
 
 import { useState } from "react";
 import { updateSettings } from "@/lib/actions";
-import { addDays, daysBetween, DEFAULT_TZ, formatDay, weekday, type Day } from "@/lib/dates";
+import { addDays, dateFormat, daysBetween, DEFAULT_TZ, formatDay, weekday, type Day } from "@/lib/dates";
 import { EMPTY_DAYS, useCheckins, useEntries, usePrefs, useDayCheckin, useDoneDays, useHabits, useImported, useMealsLogged, useNotes, useSets, useSettings, useStand, useToday, useWatchDays, useWater, useWaists, useWeights } from "@/lib/hooks";
 import { activeRun, MOODS } from "@/lib/insights";
 import { heroNudge, saqrHello } from "@/lib/mascot";
@@ -88,7 +88,7 @@ function withName(greeting: string, name: string, lang: string) {
 }
 
 function hourIn(tz: string) {
-  return Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: tz }).format(new Date()));
+  return Number(dateFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: tz }).format(new Date()));
 }
 
 export function TodayScreen() {
