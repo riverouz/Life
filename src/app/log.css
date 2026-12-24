@@ -85,7 +85,7 @@ html[dir="rtl"] .u .l-hab { padding: 0.5rem 0.5rem 0.5rem 0.75rem; }
 .l-hab[aria-checked="true"] > b { color: #fff; } html[data-role="bride"] .l-hab[aria-checked="true"] > b { color: #1b2445; }
 .l-hab > .bean { flex: none; align-self: flex-end; margin-block-end: -0.5rem; }
 .l-habs > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-.u .l-early { background: none; box-shadow: inset 0 0 0 3px var(--u-mist); } .l-early > i { background: var(--p-mine); color: #fff; } html[data-role="bride"] .l-early > i { color: #1b2445; } .l-early > b { flex: none; } .l-early > b:first-child { flex: 1; font-size: calc(1.25rem * var(--zt)); font-weight: 800; padding-inline-start: 0.5rem; } .l-early em { font-style: normal; font-size: calc(1.375rem * var(--zt)); }
+.u .l-early { background: none; box-shadow: inset 0 0 0 3px var(--u-mist); } .l-early > i { background: var(--p-mine); color: #fff; } html[data-role="bride"] .l-early > i { color: #1b2445; } .l-early > b.u-num { flex: none; } .l-early > b:first-child { flex: 1; font-size: calc(1.25rem * var(--zt)); font-weight: 800; padding-inline-start: 0.5rem; } .l-early em { font-style: normal; font-size: calc(1.375rem * var(--zt)); }
 
 /* A number on a ruler: push it, or use the minus and plus under it. */
 .l-ruler { height: 1.875rem; margin-inline: -0.75rem; touch-action: pan-y; cursor: grab; position: relative; color: color-mix(in srgb, var(--u-ink-2) 60%, transparent);
