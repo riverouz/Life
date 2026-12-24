@@ -33,7 +33,7 @@ export function Stat({ us, id, close }: { us: Us; id: StatId; close: () => void 
   const [range, setRange] = useState<Range>(7);
   const [held, setHeld] = useState<Day | null>(null), [aim, setAim] = useState(false);
   const tabs = useRef<HTMLDivElement>(null);
-  useEffect(() => { tabs.current?.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest", inline: "center" }); }, [id, !series]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { tabs.current?.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest", inline: "center" }); }, [id, !series || !lists || !done]); // eslint-disable-line react-hooks/exhaustive-deps
   const look = LOOK[id], unit = UNIT[id];
   const right = look.at ? <button className="u-round u-go" aria-label={w("log")} onClick={() => { vibrate("tap"); openLog(look.at); }}><Icon name="plus" className="size-7" /></button> : id === "calm" ? <button className="u-round u-go" aria-label={w("calm.go")} onClick={() => { vibrate("tap"); show({ k: "calm" }); }}><Icon name="wind" className="size-6" /></button> : undefined;
   if (!series || !lists || !done) return <Over title={w(`st.${id}`)} onClose={close} right={right}><span /></Over>;

@@ -1,11 +1,12 @@
 "use client";
-import { useMemo, type CSSProperties, type ReactNode } from "react";
+import { type CSSProperties, type ReactNode } from "react";
 import type { Day } from "@/lib/dates";
 import type { Habit } from "@/lib/db";
 import { show } from "@/lib/duo/overlay";
 import { vibrate } from "@/lib/haptics";
 import { useDoneDays, useHabits } from "@/lib/hooks";
 import { displayName } from "@/lib/i18n";
+import { keepLast } from "@/lib/keepLast";
 import { findings, notYet, TO_TELL, type Finding, type StatId } from "@/lib/stats";
 import { Icon } from "../../Icon";
 import { Bean } from "../Bean";
@@ -24,10 +25,14 @@ export function factorName(us: Us, id: string, goals: Partial<Record<StatId, num
 }
 
 /** Everything that went together lately, strongest first. */
+const find = keepLast((series: Series, habits: readonly Habit[], done: NonNullable<ReturnType<typeof useDoneDays>>, today: Day, goalsText: string) => {
+  const goals = JSON.parse(goalsText) as Partial<Record<StatId, number>>;
+  return { list: findings(series, factorsOf(series, goals, habits, done), today), goals, habits };
+});
 export function useFindings(today: Day, series: Series | null) {
-  const goals = useGoals(), lists = useHabits(), done = useDoneDays(), key = JSON.stringify(goals);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the goals are a new object each time; their text isn't
-  return useMemo(() => (series && lists && done ? { list: findings(series, factorsOf(series, goals, lists.habits, done), today), goals, habits: lists.habits } : null), [series, lists, done, today, key]);
+  // The goals are a new object each time; their text isn't.
+  const goals = JSON.stringify(useGoals()), lists = useHabits(), done = useDoneDays();
+  return series && lists && done ? find(series, lists.habits, done, today, goals) : null;
 }
 
 /** Days that had it above the days that didn't: two bars, two numbers, no verdict. */

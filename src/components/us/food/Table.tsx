@@ -86,7 +86,7 @@ export function Table({ us, close }: { us: Us; close: () => void }) {
     <Over title={w("table")} onClose={close} right={right}>
       <div className="v-page dd-table" style={{ "--hue": "var(--v-food)" } as CSSProperties}>
         <section className="v-hero dd-week">
-          <header><button className="u-round" aria-label={w("table.week")} disabled={end < addDays(today, -365)} onClick={() => go(-1)}><Icon name="chevronLeft" className="size-6" /></button><h2 className="u-h2">{formatDay(from, { day: "numeric", month: "short" })} – {formatDay(end, { day: "numeric", month: "short" })}<small>{n ? w("table.meals", { n }) : w("st.none")}</small></h2><button className="u-round" aria-label={w("table.next")} disabled={last} onClick={() => go(1)}><Icon name="chevronRight" className="size-6" /></button></header>
+          <header><button className="u-round" aria-label={w("table.week")} disabled={end < addDays(today, -365)} onClick={() => go(-1)}><Icon name="chevronLeft" className="size-6" /></button><h2 className="u-h2">{formatDay(from, from.slice(0, 7) === end.slice(0, 7) ? { day: "numeric" } : { day: "numeric", month: "short" })} – {formatDay(end, { day: "numeric", month: "short" })}<small>{n ? w("table.meals", { n }) : w("st.none")}</small></h2><button className="u-round" aria-label={w("table.next")} disabled={last} onClick={() => go(1)}><Icon name="chevronRight" className="size-6" /></button></header>
           <div className="dd-grid" key={end}>
             <span />{TABLE_SLOTS.map((x) => <small key={x}>{label(x)}</small>)}
             {days.map((d, i) => [

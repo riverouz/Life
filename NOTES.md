@@ -220,6 +220,16 @@ Asked for: better visuals, movement and layout. Styles in `src/app/look.css`, ju
 - **Home's deck** (`Deck` in `Home.tsx`): what takes both of them today, pushed sideways. The clothes are only on the hanger in the picture, not in the shelf or on the health page as well.
 - **What follows a finger** (the picture staying behind the sheet, the card leaning in) is `animation-timeline`, so no script runs while scrolling; an older WebView simply shows it at rest. In Arabic the inline view timeline runs from right to left, so the leading edge is `exit`. All of it follows the app's own movement switch (`data-moves`), not the phone's.
 
+## Progress and Plan, each thing in its own place (Dec 25)
+Also in `src/app/look.css`.
+- **Tabs** (`us/me/Page.tsx`) share one bar with a mark that slides; up to five short words fit at 320 px.
+- **Medals** (`us/me/Shelf.tsx`): won ones on boards, the three closest with how far along, the rest small. A tap opens what it takes. `HUES` gives a new badge its colour. The weekly challenge is gone, so its two show only for those who have them.
+- **The way to the wedding** (`us/me/Way.tsx`): the road is still `lib/flight.ts`; both characters stand on today.
+- **Reports**: `ToolList` with `grid` takes `pic`, `tone` and `note`. With `groups` it lays small rows under headings (Plan > Wedding, `WEDDING` in `CareScreen.tsx`); an id in no group is not shown.
+- **Charts of weight and waist** run the way the page reads: `X` in `WeightChart.tsx` turns a place in the plot into one on the screen.
+- **An entrance never keeps its last frame** (`backwards`, not `both`): a held `transform` traps whatever is fixed inside it, so a `Pan` opened from there sat low and shaded half the page.
+- **Tables are read once** (`shared` in `lib/hooks.ts`): `useHabits`, `useDoneDays`, `useWeights`, `useCheckins`, `useEntries(kind)` and the like hand every caller the same object, so never sort or change what they return. `useSeries` and `useFindings` keep their last answers with `keepLast`.
+
 ## Second pass over the earlier upgrades (Dec 25)
 Asked for: "keep upgrading the whole app including things you upgraded already". Fewer taps and one screen instead of three.
 - **The log** (`us/log/Log.tsx`): water, tea and coffee in one row, habits as tiles two to a row (`Ticks.tsx`, the whole tile is the button), food, mood, then sleep and weight. The order is frozen while it's open so nothing moves under a finger. Sleep and weight have a ruler (`Ruler` in `Stepper.tsx`): it saves once, when the finger lifts, with one undo.

@@ -23,9 +23,9 @@ export function Tonight({ us }: { us: Us }) {
   return (
     <>
       <button className="dd-tonight" onClick={() => { vibrate("tap"); setOpen(true); }}>
-        <svg viewBox="0 0 340 120" preserveAspectRatio="xMidYMin slice" aria-hidden><Stars at={[[30, 24], [96, 44], [150, 18], [206, 40]]} /><Moon x={292} y={44} r={22} /></svg>
+        <svg viewBox="0 0 120 96" aria-hidden><Stars at={[[14, 22], [34, 62], [48, 14]]} /><Moon x={84} y={38} r={24} /></svg>
         <span><small>{w("tonight.by")}</small><b className="u-big u-num" dir="ltr">{asleepBy(prefs.wake, goal)}</b></span>
-        <span className="dd-up"><Icon name="sunrise" className="size-6" /><b className="u-num" dir="ltr">{prefs.wake}</b><em className="u-num" dir="ltr">{clock(goal)}</em></span>
+        <span className="dd-up"><Icon name="sunrise" className="size-6" /><b className="u-num" dir="ltr">{prefs.wake}</b><em><Icon name="moon" className="size-5" /><span className="u-num" dir="ltr">{clock(goal)}</span></em></span>
       </button>
       {open && (
         <Pan title={w("tonight")} onClose={() => setOpen(false)}>

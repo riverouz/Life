@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { Habit, Machine, WorkoutSet } from "@/lib/db";
 import { addDays, addMonths, formatDay, monthStart, type Day } from "@/lib/dates";
-import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useEntries, useMachines, useNotes, useSets, useSettings, useToday, useWeights } from "@/lib/hooks";
+import { EMPTY_DAYS, useCheckins, usePrefs, useDoneDays, useHabits, useEntries, useMachines, useNotes, useSets, useSettings, useToday, useWeights } from "@/lib/hooks";
 import { moodByHabit, moodLabel } from "@/lib/insights";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { displayName } from "@/lib/i18n";
@@ -17,12 +17,13 @@ import { Card, CardTitle, Skeleton } from "../ui";
 import { weekPercent } from "@/lib/weekGrid";
 import { statsOf } from "../us/health/data";
 import { Nights } from "../us/me/Nights";
+import { Bean, BeanShape } from "../us/Bean";
+import { Way } from "../us/me/Way";
 import { PageTop, Tabs } from "../us/me/Page";
 import { Road } from "../us/me/Road";
 import { useWeek, WeekGrid } from "../us/me/WeekGrid";
 import { Heatmap, type HeatLevel } from "./Heatmap";
 import { MoodHabitsCard } from "./MoodHabitsCard";
-import { FlightPath } from "./FlightPath";
 import { WeeklyReport } from "../care/WeeklyReport";
 import { DrinksCard, MindCard } from "../care/Cards";
 import { MonthTell } from "../us/story/Month";
@@ -87,6 +88,7 @@ export function JourneyScreen() {
   const [tab, setTab] = useSegment("journey", "week", HIST_TABS);
   const segDir = useSegDir(tab, HIST_TABS);
   const grid = useWeek(today);
+  const role = usePrefs().role;
   const pct = grid && weekPercent(grid.rows.habits);
 
   if (!today || !settings || !lists || !doneDays || !checkins || !sets || !machines || !weightLogs) {
@@ -260,29 +262,8 @@ export function JourneyScreen() {
                   <p className="mb-2 text-sm text-ink-2">{describeDay(sel, { withHabits: false, withWorkout: false })}</p>
                 )}
                 {selWorkout && <p className="tabular mb-2 text-sm text-ink-2">{selWorkout}</p>}
-                <ul className="space-y-2">
-                  {selHabits.map((h) => {
-                    const done = daysFor(h.id).has(sel);
-                    return (
-                      <li key={h.id} className={`todo-row rounded-2xl${done ? " todo-row-done" : ""}`}>
-                        <div className="flex min-h-14 w-full items-center gap-3 px-3 text-start" aria-label={done ? `${displayName(h.name, lang)} ✓` : undefined}>
-                          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sunken text-xl" aria-hidden>
-                            {h.emoji}
-                          </span>
-                          <span className={`flex-1 font-semibold ${done ? "text-ink-3 line-through decoration-2 decoration-accent/60" : ""}`}>
-                            <bdi>{displayName(h.name, lang)}</bdi>
-                          </span>
-                          <span
-                            className={`grid size-8 shrink-0 place-items-center rounded-full border-2 ${
-                              done ? "border-accent bg-accent text-accent-ink" : "border-line text-transparent"
-                            }`}
-                          >
-                            <Icon name="check" className="size-5" />
-                          </span>
-                        </div>
-                      </li>
-                    );
-                  })}
+                <ul className="u lk-was">
+                  {selHabits.map((h) => { const done = daysFor(h.id).has(sel); return <li key={h.id} data-on={done || undefined} aria-label={`${displayName(h.name, lang)}${done ? " ✓" : ""}`}><i aria-hidden>{h.emoji}{done && <span><Icon name="check" className="size-4" /></span>}</i><b dir="auto">{displayName(h.name, lang)}</b></li>; })}
                 </ul>
               </>
             )}
@@ -294,14 +275,16 @@ export function JourneyScreen() {
         )}
         {tab === "reports" && (
           <ToolList
+            grid
             tools={[
-              { id: "report", hue: "var(--accent)", emoji: "🗒️", title: t("report.title"), render: () => <WeeklyReport today={today} /> },
-              { id: "mind", hue: "var(--c-mind)", emoji: "🧠", title: t("mind.title"), render: () => <MindCard today={today} /> },
-              { id: "drinks", hue: "var(--warm)", emoji: "☕", title: t("drink.title"), render: () => <DrinksCard today={today} /> },
+              { id: "report", tone: "u-blue", pic: <span className="lk-mini">{(grid?.rows.habits ?? []).map((v, i) => <i key={i} style={{ height: `${Math.max(12, 100 * (v ?? 0))}%` }} data-now={i === 6 || undefined} />)}</span>, note: pct === null ? null : `${pct}%`, emoji: "🗒️", title: t("report.title"), render: () => <WeeklyReport today={today} /> },
+              { id: "mind", tone: "lk-lilac", pic: <Bean role={role} face="calm" size={64} bust />, emoji: "🧠", title: t("mind.title"), render: () => <MindCard today={today} /> },
+              { id: "drinks", tone: "lk-clay", pic: <svg viewBox="0 0 44 40" width={58}><path d="M9 3c-3 4 3 5 0 9M19 3c-3 4 3 5 0 9" fill="none" stroke="var(--v-cup)" strokeWidth={3} strokeLinecap="round" opacity={0.5} /><path d="M2 16h28v12a10 10 0 0 1-10 10h-8A10 10 0 0 1 2 28Z" fill="var(--v-cup)" /><path d="M30 20h4a5 5 0 0 1 0 10h-4" fill="none" stroke="var(--v-cup)" strokeWidth={3.5} /></svg>, emoji: "☕", title: t("drink.title"), render: () => <DrinksCard today={today} /> },
               ...(settings.showMood
                 ? [{
                     id: "moodHabits",
-                    hue: "var(--c-mood)",
+                    tone: "u-sun",
+                    pic: <span className="lk-trio">{(["calm", "happy", "love"] as const).map((f) => <svg key={f} viewBox="-54 -152 108 124"><BeanShape role={role} face={f} legs={false} /></svg>)}</span>,
                     emoji: "🙂",
                     title: t("mh.title"),
                     render: () => (
@@ -309,14 +292,14 @@ export function JourneyScreen() {
                     ),
                   }]
                 : []),
-              { id: "journal", hue: "var(--c-mind)", emoji: "📓", title: t("rep.journal"), render: () => <JournalPanel /> },
+              { id: "journal", tone: "u-coral", pic: <svg viewBox="0 0 48 44" width={58}><rect x={7} y={6} width={36} height={36} rx={7} fill="var(--u-cloud)" /><rect x={3} y={2} width={36} height={36} rx={7} fill="#ff8a6b" /><path d="M12 13h18M12 20h18M12 27h11" stroke="#fff" strokeWidth={3} strokeLinecap="round" /></svg>, note: journal?.length || null, emoji: "📓", title: t("rep.journal"), render: () => <JournalPanel /> },
             ]}
           />
         )}
         {tab === "body" && <Safe name="BodyPanel"><BodyPanel /></Safe>}
         {tab === "badges" && (
           <>
-          <Safe name="FlightPath"><FlightPath start={settings.journeyStart} wedding={settings.weddingDate} today={today} /></Safe>
+          <Safe name="Way"><Way start={settings.journeyStart} wedding={settings.weddingDate} today={today} /></Safe>
           <Safe name="Nest"><Nest settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} /></Safe>
           <Card>
             <CardTitle sub={t("hist.streakNote")}>{t("hist.streaks")}</CardTitle>

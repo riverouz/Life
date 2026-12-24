@@ -25,6 +25,7 @@ import { vibrate } from "../../ui";
 import { Bean, type Face } from "../Bean";
 import { asHabit, LOOK } from "../health/data";
 import { Rings } from "../health/Rings";
+import { rowOf } from "../health/Board";
 import { MOOD_FACES } from "../health/Tiles";
 import { Glass } from "../log/art";
 import { WhyChips } from "../log/Mood";
@@ -91,10 +92,10 @@ export function Evening({ us, day: asked, close }: { us: Us; day?: Day; close: (
   if (step === "left") body = (
     <>
       <div className="k-say"><span className="u-grow"><h2 className="u-h">{w(left || (plan.water && glasses < goal) ? "eve.left" : "hab.alldone")}</h2>{left > 0 && <b className="u-big u-num">{left}</b>}</span><Bean role={myRole} face={left ? "calm" : "star"} size={112} bust touch act={{ key: left, do: left ? "hop" : ["party", "dance"] }} /></div>
-      <div className="v-board k-board">
-        {list.map((h) => { const on = isDone(h); return (
-          <button key={h.id} className="v-hab" role="checkbox" aria-checked={on} aria-label={displayName(h.name, lang)} onClick={(e) => tick(h, e.currentTarget)}>
-            <i aria-hidden>{h.emoji}</i><span className="v-dot">{on && <Icon name="check" className="size-5" draw />}</span><b dir="auto">{displayName(h.name, lang)}</b>
+      <div className="lk-habs k-board">
+        {list.map((h, i) => { const on = isDone(h); return (
+          <button key={h.id} className="lk-hab" data-of={rowOf(i, list.length)} role="checkbox" aria-checked={on} aria-label={displayName(h.name, lang)} onClick={(e) => tick(h, e.currentTarget.querySelector(".lk-disc") ?? e.currentTarget)}>
+            <span className="lk-disc" aria-hidden><i>{h.emoji}</i>{on && <span className="lk-yes"><Icon name="check" className="size-5" draw /></span>}</span><b dir="auto">{displayName(h.name, lang)}</b>
           </button>); })}
       </div>
       {plan.water && <Num wide main icon="drop" art={<Glass full={glasses / goal} />} title={w("log.water")} value={String(glasses)} unit={`/ ${goal}`} tone="k-paper" onMinus={glasses ? () => void addWater(day, -1) : null} onPlus={() => void addWater(day, 1)} />}
