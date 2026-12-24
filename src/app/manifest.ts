@@ -21,7 +21,7 @@ export default function manifest(): MetadataRoute.Manifest {
     shortcuts: [
       { name: "Chat", url: "/chat" },
       { name: "Play", url: "/play" },
-      { name: "My day", url: "/day" },
+      { name: "Health", url: "/me" },
       { name: "Journey", url: "/journey" },
       { name: "Plan", url: "/plan" },
     ],

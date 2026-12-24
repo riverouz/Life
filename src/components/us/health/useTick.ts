@@ -2,6 +2,7 @@
 import { toggleHabit } from "@/lib/actions";
 import { burst } from "@/lib/burst";
 import { celebrationFor } from "@/lib/celebrate";
+import { tickTask } from "@/lib/tasks";
 import { chime } from "@/lib/chime";
 import type { Habit } from "@/lib/db";
 import { vibrate } from "@/lib/haptics";
@@ -16,6 +17,8 @@ export function useTick(us: Us, day: MyDay | null) {
     const on = day.isDone(h);
     vibrate(on ? "off" : "done");
     if (!on) burst(from, us.myRole, 9);
+    const once = day.once.get(h.id);
+    if (once) return void (await tickTask(once));
     await toggleHabit(h.id, us.today);
     if (on || h.kind !== "habit") return;
     const mine = day.due.filter((x) => x.kind === "habit"), all = mine.every((x) => x.id === h.id || day.isDone(x));

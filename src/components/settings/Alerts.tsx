@@ -53,7 +53,6 @@ export function Alerts() {
         <label className="s-time"><b className="u-big u-num" dir="ltr">{prefs.notify.checkinAt}</b><input type="time" className="s-over" aria-label={t("rem.checkinAt")} value={prefs.notify.checkinAt} onChange={(e) => e.target.value && void updatePrefs((p) => ({ notify: { ...p.notify, checkinAt: e.target.value } }))} /></label>)}
       {row("waiting", "dice", t("rem.waiting"), prefs.notify.waiting, () => void flip("waiting"))}
       {row("bedtime", "moon", t("rem.bedtime"), prefs.notify.bedtime, () => void flip("bedtime"))}
-      {row("wind", "wind", t("rem.windMode"), prefs.windDownMode, () => void updatePrefs((p) => ({ windDownMode: !p.windDownMode })))}
     </div>
   );
 }

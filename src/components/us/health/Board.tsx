@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { Habit } from "@/lib/db";
+import { sharedNow } from "@/lib/duo/habits";
 import { show } from "@/lib/duo/overlay";
 import { displayName } from "@/lib/i18n";
 import { scheduleOf } from "@/lib/schedule";
@@ -25,7 +26,9 @@ export function Board({ us, day }: { us: Us; day: MyDay }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [today]);
   const was = (h: Habit) => !grown && early?.day === today && early.ids.has(h.id) && day.isDone(h);
-  const big = day.due.filter((h) => !was(h)), small = day.due.filter(was);
+  // A shared one has a card of its own right below.
+  const two = new Set(sharedNow(us.s).map((h) => h.id)), mine = day.due.filter((h) => !two.has(h.id));
+  const big = mine.filter((h) => !was(h)), small = mine.filter(was);
   const run = (h: Habit) => statsOf(h, day.days(h), today, day.settings).current;
   return (
     <section className="v-sec">
@@ -42,7 +45,7 @@ export function Board({ us, day }: { us: Us; day: MyDay }) {
             </button>
           );
         })}
-        {!day.due.length && <button className="v-hab v-new" onClick={() => { vibrate("tap"); show({ k: "habits", id: "new" }); }}><i><Icon name="plus" className="size-8" /></i><b>{w("hab.add")}</b></button>}
+        {!mine.length && <button className="v-hab v-new" onClick={() => { vibrate("tap"); show({ k: "habits", id: "new" }); }}><i><Icon name="plus" className="size-8" /></i><b>{w("hab.add")}</b></button>}
       </div>
       {small.length > 0 && (
         <button className="v-did" aria-label={`${w("log.did")}: ${small.length}`} onClick={() => { vibrate("tap"); setGrown(true); }}>

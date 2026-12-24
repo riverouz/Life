@@ -9,6 +9,8 @@ import { isDue, scheduleOf } from "@/lib/schedule";
 import type { Factor, StatId } from "@/lib/stats";
 import { trueStart } from "@/lib/habitMonth";
 import { dayIsAway, habitStats, type HabitStats } from "@/lib/streaks";
+import { TASK_KIND, tasksFor, tasksOf, type Task } from "@/lib/brainDump";
+import { firstOn } from "@/lib/prefs";
 import type { IconName } from "../../Icon";
 
 export const STEP_GOAL = 8000;
@@ -79,15 +81,18 @@ export function statsOf(h: Habit, mine: ReadonlySet<Day>, today: Day, off: { awa
 }
 
 const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
-/** Which open habit comes first: what's due by the clock, then what has no hour, then what is still ahead, and last what ticks itself. */
-export function inTurn(list: readonly Habit[], now: number, auto: Record<string, unknown> = {}): Habit[] {
-  const rank = (h: Habit) => { if (auto[h.id]) return 3e4; const at = scheduleOf(h).remindAt; if (!at) return 1e4; const m = minutes(at); return m <= now + 30 ? m : 2e4 + m; };
+/** Which open habit comes first: the one picked for it, then what's due by the clock, then what has no hour, then what is still ahead, and last what ticks itself. */
+export function inTurn(list: readonly Habit[], now: number, auto: Record<string, unknown> = {}, first: string | null = null): Habit[] {
+  const rank = (h: Habit) => { if (h.id === first) return -1; if (auto[h.id]) return 3e4; const at = scheduleOf(h).remindAt; if (!at) return 1e4; const m = minutes(at); return m <= now + 30 ? m : 2e4 + m; };
   return [...list].sort((a, b) => rank(a) - rank(b) || a.kind.localeCompare(b.kind) || a.sortOrder - b.sortOrder);
 }
 
+/** A thing to do once, in the shape of a habit, so it lies in the same pile. */
+export const asHabit = (x: Task): Habit => ({ id: x.id, name: x.title, emoji: x.emoji, kind: "habit", sortOrder: 1e3, startDay: x.day, archived: false, remindAt: x.time, frequency: "daily", everyN: 1, days: "", updatedAt: "", dirty: 0 });
+
 /** Today as three rings and a list: habits, moving (or the night, on a phone with no watch) and water. */
 export function useMyDay(today: Day) {
-  const settings = useSettings(), prefs = usePrefs(), lists = useHabits(), done = useDoneDays(), water = useWater(today), checkin = useDayCheckin(today), watch = useImported(today);
+  const settings = useSettings(), prefs = usePrefs(), lists = useHabits(), done = useDoneDays(), water = useWater(today), checkin = useDayCheckin(today), watch = useImported(today), rows = useEntries(TASK_KIND);
   // The clock, looked at when the page comes up: the order must not change under a finger.
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -97,11 +102,14 @@ export function useMyDay(today: Day) {
     return () => document.removeEventListener("visibilitychange", look);
   }, []);
   return useMemo(() => {
-    if (!settings || !lists || !done || water === undefined || !checkin || !watch || now === null) return null;
+    if (!settings || !lists || !done || water === undefined || !checkin || !watch || !rows || now === null) return null;
     const all = [...lists.habits, ...(settings.supplementsEnabled ? lists.supplements : [])];
     const has = (h: Habit, d: Day) => done.get(h.id)?.has(d) ?? false;
     const away = dayIsAway(today, settings.awayFrom, settings.awayUntil);
-    const due = inTurn(all.filter((h) => isDue(scheduleOf(h), today) || has(h, today)), now, prefs.auto);
+    const due = inTurn(all.filter((h) => isDue(scheduleOf(h), today) || has(h, today)), now, prefs.auto, firstOn(prefs.first, today));
+    // Things to do once lie in the pile too, but the ring is only about habits.
+    const tasks = tasksFor(tasksOf(rows), today), once = new Map(tasks.map((x) => [x.id, x]));
+    const pile = tasks.length ? inTurn([...due, ...tasks.map(asHabit)], now, prefs.auto, firstOn(prefs.first, today)) : due;
     const yday = addDays(today, -1);
     const missed = dayIsAway(yday, settings.awayFrom, settings.awayUntil) ? [] : all.filter((h) => isDue(scheduleOf(h), yday) && !has(h, yday));
     const glasses = water?.count ?? 0, goal = settings.waterGoal || 8, slept = checkin.sleep;
@@ -111,7 +119,7 @@ export function useMyDay(today: Day) {
       watch.steps !== undefined ? { id: "steps", v: watch.steps / STEP_GOAL, big: watch.steps.toLocaleString("en-US"), of: STEP_GOAL.toLocaleString("en-US") } : { id: "sleep", v: (slept ?? 0) / NIGHT_GOAL, big: slept ? clock(slept) : "0", of: clock(NIGHT_GOAL) },
       { id: "water", v: glasses / goal, big: String(glasses), of: String(goal) },
     ];
-    return { away, due, did, missed, now, rings, isDone: (h: Habit) => has(h, today), days: (h: Habit) => done.get(h.id) ?? EMPTY_DAYS, settings };
-  }, [settings, lists, done, water, checkin, watch, now, today, prefs]);
+    return { away, due, pile, once, first: firstOn(prefs.first, today), did, missed, now, rings, isDone: (h: Habit) => once.get(h.id)?.done ?? has(h, today), days: (h: Habit) => done.get(h.id) ?? EMPTY_DAYS, settings };
+  }, [settings, lists, done, water, checkin, watch, rows, now, today, prefs]);
 }
 export type MyDay = NonNullable<ReturnType<typeof useMyDay>>;

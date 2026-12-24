@@ -16,7 +16,7 @@ describe("where back leads", () => {
   });
   it("goes to the page before from the others, and never to the same one twice", () => {
     expect(go("/", "/me", "/settings")).toBe(1);
-    expect(go("/", "/me", "/day", "/plan")).toBe(2);
+    expect(go("/", "/me", "/journey", "/plan")).toBe(2);
     expect(go("/", "/me", "/settings", "/settings")).toBe(1);
     expect(go("/settings")).toBe("home");
   });

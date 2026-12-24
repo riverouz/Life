@@ -8,6 +8,7 @@ import { TASK_KIND, tasksOf } from "@/lib/brainDump";
 import { db } from "@/lib/db";
 import { daysBetween } from "@/lib/dates";
 import { bedtimeFor, nowMinIn, waterWindowOpen, windDown } from "@/lib/care";
+import { EVENING_KIND } from "@/lib/evening";
 import { savePushSubscription } from "@/lib/push";
 import { standDue } from "@/lib/stand";
 import { waterBehind } from "@/lib/waterGoal";
@@ -28,6 +29,7 @@ export function Reminders() {
   const lists = useHabits();
   const doneDays = useDoneDays();
   const prefs = usePrefs();
+  const evenings = useEntries(EVENING_KIND);
 
   useEffect(() => {
     if (!today || !settings?.remindersEnabled || !lists || !doneDays) return;
@@ -105,7 +107,7 @@ export function Reminders() {
       // The evening check-in, once a night at its time, and only while something's left to log.
       if (prefs.notify.checkin && !prefs.quiet && !prefs.travel) {
         const at = minutesOf(prefs.notify.checkinAt);
-        if (now >= at && now < at + 20 && once(`life-checkin-${today}`)) {
+        if (now >= at && now < at + 20 && !evenings?.some((e) => e.day === today) && once(`life-checkin-${today}`)) {
           void notify(t("eve.title"), t("eve.pingBody"), "life-checkin", { data: { open: "checkin", day: today } });
         }
       }
@@ -125,14 +127,14 @@ export function Reminders() {
       }
     }, 60_000);
     return () => window.clearInterval(id);
-  }, [today, settings, prefs, t]);
+  }, [today, settings, prefs, evenings, t]);
 
   // In the Android app (build 12+), the phone keeps the reminders itself, with their buttons.
   const { lang } = useI18n();
   const taskRows = useEntries(TASK_KIND);
   useEffect(() => {
     const p = nativePlugin();
-    if (!p || !today || !settings || !lists || !doneDays) return;
+    if (!p || !today || !settings || !lists || !doneDays || !evenings) return;
     const habits = [...lists.habits, ...(settings.supplementsEnabled && prefs.notify.supplements ? lists.supplements : [])];
     const items = nativeReminders({
       today,
@@ -144,6 +146,7 @@ export function Reminders() {
       doneDays,
       tasks: tasksOf(taskRows),
       prefs,
+      closed: new Set(evenings.flatMap((e) => (e.day ? [e.day] : []))),
       now: Date.now(),
     });
     const key = JSON.stringify(items);
@@ -159,7 +162,7 @@ export function Reminders() {
         void p.askNotify().catch(() => {});
       }
     } catch {}
-  }, [today, settings, lists, doneDays, prefs, lang, taskRows]);
+  }, [today, settings, lists, doneDays, prefs, lang, taskRows, evenings]);
 
   return null;
 }

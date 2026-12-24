@@ -7,7 +7,6 @@ import { BRIDE_STEPS, DRINKS, GROOM_STEPS, STRETCHES } from "./care";
 import { COUNT_UNITS, MILESTONES } from "./journey";
 import { MEASURES } from "./measures";
 import { ACCESSORIES } from "./prefs";
-import { JOURNAL_TAGS } from "./report";
 import { SOUNDS } from "./sounds";
 
 // Screens build these keys at run time, so the type checker can't see a missing one.
@@ -22,12 +21,9 @@ const keys: string[] = [
   ...MILESTONES.flatMap((m) => [`ms.${m}.t`, `ms.${m}.b`]),
   ...MEASURES.map((m) => `measure.${m}`),
   ...ACCESSORIES.map((a) => `hat.${a}`),
-  ...JOURNAL_TAGS.map((x) => `tag.${x}`),
   ...SOUNDS.map((s) => `snd.${s.id}`),
-  ...[1, 2, 3, 4, 5].map((v) => `energy.${v}`),
   ...[0, 1, 2, 3].map((v) => `dance.lvl${v}`),
   ...[1, 2, 3, 4, 5, 6].flatMap((n) => [`reframe.q${n}`, `reframe.a${n}`]),
-  ...[0, 1, 2, 3, 4, 5, 6].map((v) => `line.${v}`),
   ...["ahead", "on", "close", "behind", "early"].map((v) => `pace.v.${v}`),
   ...["say.run", "say.dayDone", "say.dayDoneRun", "say.dayDoneNight", "hello.fresh"],
   ...["build", "shape", "taper"].flatMap((p) => [`phase.${p}`, `phase.${p}.body`]),

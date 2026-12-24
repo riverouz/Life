@@ -23,6 +23,8 @@ import { Bean, Duo, isFace, type Face } from "./Bean";
 import { Both } from "./Both";
 import { ArchArt, Blooms, gridPoint, unpack, useGarden } from "./Garden";
 import { goalText } from "./goals";
+import { HabitCall } from "./habits/Two";
+import { StoryDoor } from "./story/Story";
 import { HomeDay } from "./health/HomeDay";
 import { NextJob } from "./Jobs";
 import { unread } from "./news";
@@ -71,6 +73,8 @@ export function Home() {
       <div className="u-sheet">
         <AppUpdateCard />
         <HomeDay us={us} />
+        <StoryDoor us={us} />
+        <HabitCall us={us} />
         <MarkCard us={us} />
         <VoteCall us={us} />
         {on && score ? (

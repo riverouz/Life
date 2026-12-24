@@ -61,6 +61,7 @@ const TABLE_KEY: Record<string, Key[]> = {
   duo_reveals: ["reveals", "parts", "blooms"], duo_duels: ["duels"], duo_duel_days: ["duelDays"], duo_goals: ["goals"],
   duo_goal_adds: ["adds"], duo_days: ["days"], duo_blooms: ["blooms"], duo_marks: ["marks"], duo_album: ["chatYes"], duo_album_out: ["albumOut"], duo_games: ["games", "blooms"], duo_moves: ["moves", "games"], duo_seals: ["seals"], duo_jobs: ["jobs"],
   duo_nights: ["nights"], duo_cakes: ["cakes", "jobs"], duo_quizzes: ["quizzes"], duo_votes: ["votes"], duo_things: ["things"],
+  duo_habits: ["shared"], duo_habit_days: ["halves"],
 };
 const ALL = Object.keys(EMPTY) as Key[];
 const since = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
@@ -120,6 +121,8 @@ async function read(key: Key): Promise<Partial<Tables>> {
     case "votes": return { votes: await get<Tables["votes"]>(sb.rpc("duo_votes")).catch(none) };
     case "letters": return { letters: await get<Tables["letters"]>(sb.rpc("duo_letters")).catch(none) };
     case "things": return { things: await get<Tables["things"]>(sb.from("duo_things").select("id,list,title,note,kind,who,day,done_at,done_by,at").is("gone_at", null).order("at").limit(400)).catch(none) };
+    case "shared": return { shared: await get<Tables["shared"]>(sb.from("duo_habits").select("id,name,emoji,plan,start,asked_by,yes_at,gone_at,at").order("at").limit(60)).catch(none) };
+    case "halves": return { halves: await get<Tables["halves"]>(sb.from("duo_habit_days").select("habit_id,day,seat").order("day", { ascending: false }).limit(1000)).catch(none) };
     case "quizzes": return { quizzes: await get<Tables["quizzes"]>(sb.rpc("duo_quizzes")).catch(none) };
   }
 }

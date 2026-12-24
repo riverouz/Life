@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { show } from "@/lib/duo/overlay";
 import { addDays, daysBetween, formatDay, type Day } from "@/lib/dates";
 import { useCheckins, useEntries, usePrefs, useSets, useSettings, useWeights } from "@/lib/hooks";
 import { drawReportCard, shareBlob } from "@/lib/shareCard";
@@ -11,7 +12,6 @@ import type { Key } from "@/lib/i18n";
 import { workoutDays } from "@/lib/workouts";
 import { useI18n } from "@/lib/useI18n";
 import { Card, CardTitle } from "../ui";
-import { WeekStory } from "./WeekStory";
 
 export type ReportRow = [emoji: string, label: string, value: string];
 
@@ -77,7 +77,6 @@ export function useWeek(today: Day, now: Day = today) {
 export function WeeklyReport({ today }: { today: Day }) {
   const { t } = useI18n();
   const week = useWeek(today);
-  const [story, setStory] = useState(false);
   if (!week) return null;
   const { rows, focus, share } = week;
   return (
@@ -97,7 +96,7 @@ export function WeeklyReport({ today }: { today: Day }) {
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
         <p className="text-[0.8125rem] text-ink-3">{t(focus ? (`report.next.${focus}` as Key) : "report.note")}</p>
         <div className="flex shrink-0 gap-1.5">
-          <button type="button" className="press min-h-10 rounded-full bg-accent px-3.5 text-[0.8125rem] font-bold on-fill" onClick={() => setStory(true)}>
+          <button type="button" className="press min-h-10 rounded-full bg-accent px-3.5 text-[0.8125rem] font-bold on-fill" onClick={() => show({ k: "story", day: today })}>
             ▶ {t("story.play")}
           </button>
           <button type="button" className="press min-h-10 rounded-full border border-line px-3 text-[0.8125rem] font-bold" onClick={() => void share()}>
@@ -105,7 +104,6 @@ export function WeeklyReport({ today }: { today: Day }) {
           </button>
         </div>
       </div>
-      <WeekStory open={story} onClose={() => setStory(false)} today={today} />
     </Card>
   );
 }

@@ -61,6 +61,11 @@ export type LaterNote = { id: string; body: string; at: string | null; created_a
 export type ThingList = "home" | "pack" | "trip";
 export type Thing = { id: string; list: ThingList; title: string; note: string | null; kind: string | null; who: "0" | "1" | "both" | null; day: string | null; done_at: string | null; done_by: 0 | 1 | null; at: string };
 
+/** A habit the two keep together (see habits.ts). It lives on each phone as an ordinary habit under the same id. */
+export type SharedHabit = { id: string; name: string; emoji: string; plan: { frequency: "daily" | "interval" | "days"; everyN: number; days: string }; start: string; asked_by: 0 | 1; yes_at: string | null; gone_at: string | null; at: string };
+/** One seat's tick on one day of a shared habit. */
+export type HabitDay = { habit_id: string; day: string; seat: 0 | 1 };
+
 export type Tables = {
   couple: Couple | null;
   members: Member[];
@@ -88,5 +93,7 @@ export type Tables = {
   nights: Night[];
   cakes: Cake[];
   quizzes: Quiz[];
+  shared: SharedHabit[];
+  halves: HabitDay[];
 };
-export const EMPTY: Tables = { votes: [], letters: [], things: [], couple: null, members: [], posts: [], reacts: [], reveals: [], parts: [], duels: [], duelDays: [], goals: [], adds: [], days: [], blooms: [], marks: [], chatYes: [], albumOut: [], games: [], moves: [], seals: [], jobs: [], nights: [], cakes: [], quizzes: [] };
+export const EMPTY: Tables = { votes: [], letters: [], things: [], couple: null, members: [], posts: [], reacts: [], reveals: [], parts: [], duels: [], duelDays: [], goals: [], adds: [], days: [], blooms: [], marks: [], chatYes: [], albumOut: [], games: [], moves: [], seals: [], jobs: [], nights: [], cakes: [], quizzes: [], shared: [], halves: [] };

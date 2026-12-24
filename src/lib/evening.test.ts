@@ -1,33 +1,38 @@
 import { describe, expect, it } from "vitest";
-import { eveningSteps, isEvening, openMeals, windingDown, type EveningInput } from "./evening";
+import { eveningOf, eveningRun, eveningSteps } from "./evening";
+import { firstOn, normalizePrefs } from "./prefs";
 
-const base: EveningInput = { showMood: true, mood: null, showMeals: true, mealsGoal: 2, meals: {}, skipped: [], openSupps: 2, showNotes: true, hasJournal: false };
-
-describe("the evening check-in", () => {
-  it("asks only what isn't logged yet, in a fixed order", () => {
-    expect(eveningSteps(base)).toEqual(["mood", "meals", "supps", "journal"]);
-    expect(eveningSteps({ ...base, mood: 4, openSupps: 0, hasJournal: true })).toEqual(["meals"]);
-    expect(eveningSteps({ ...base, showMood: false, showMeals: false, showNotes: false, openSupps: 0 })).toEqual([]);
+describe("closing the day", () => {
+  it("belongs to the day that was, also after midnight", () => {
+    expect(eveningOf("2026-12-24", 19 * 60 + 29)).toBeNull();
+    expect(eveningOf("2026-12-24", 19 * 60 + 30)).toBe("2026-12-24");
+    expect(eveningOf("2026-12-25", 40)).toBe("2026-12-24");
+    expect(eveningOf("2026-12-25", 4 * 60)).toBeNull();
   });
-  it("stops asking about meals once the day's meals are settled", () => {
-    expect(openMeals({ mealsGoal: 2, meals: { lunch: "ok" }, skipped: ["breakfast"] })).toEqual([]);
-    expect(openMeals({ mealsGoal: 2, meals: { lunch: "ok" }, skipped: [] })).toEqual(["breakfast", "dinner"]);
-    expect(openMeals({ mealsGoal: 0, meals: {}, skipped: [] })).toEqual(["breakfast", "lunch", "dinner"]);
+  it("asks only what isn't there yet", () => {
+    expect(eveningSteps({ open: 2, waterShort: false, showMood: true, mood: null })).toEqual(["left", "mood", "tomorrow", "end"]);
+    expect(eveningSteps({ open: 0, waterShort: true, showMood: true, mood: 4 })).toEqual(["left", "tomorrow", "end"]);
+    expect(eveningSteps({ open: 0, waterShort: false, showMood: false, mood: null })).toEqual(["tomorrow", "end"]);
   });
-  it("starts in the evening", () => {
-    expect(isEvening("19:29")).toBe(false);
-    expect(isEvening("19:30")).toBe(true);
-    expect(isEvening("23:50")).toBe(true);
+  it("counts evenings in a row and forgives the one still ahead", () => {
+    const on = (...days: string[]) => days.map((day) => ({ day, deleted: false }));
+    expect(eveningRun(on("2026-12-22", "2026-12-23"), "2026-12-24")).toBe(2);
+    expect(eveningRun(on("2026-12-22", "2026-12-23", "2026-12-24"), "2026-12-24")).toBe(3);
+    expect(eveningRun(on("2026-12-22"), "2026-12-24")).toBe(0);
   });
 });
 
-describe("wind-down mode", () => {
-  it("runs from an hour before bed until wake, across midnight", () => {
-    expect(windingDown("21:59", "23:00", "07:00")).toBe(false);
-    expect(windingDown("22:00", "23:00", "07:00")).toBe(true);
-    expect(windingDown("01:30", "23:00", "07:00")).toBe(true);
-    expect(windingDown("07:00", "23:00", "07:00")).toBe(false);
-    expect(windingDown("23:40", "00:30", "08:00")).toBe(true);
-    expect(windingDown("23:20", "00:30", "08:00")).toBe(false);
+describe("what comes first", () => {
+  it("leads from its first day to its last", () => {
+    const first = { id: "h1", from: "2026-12-25", to: "2026-12-31" };
+    expect(firstOn(first, "2026-12-24")).toBeNull();
+    expect(firstOn(first, "2026-12-25")).toBe("h1");
+    expect(firstOn(first, "2027-01-01")).toBeNull();
+    expect(firstOn(null, "2026-12-25")).toBeNull();
+  });
+  it("survives odd things in storage", () => {
+    expect(normalizePrefs({ first: { id: "a", from: "x", to: "2026-12-25" } }).first).toBeNull();
+    expect(normalizePrefs({ first: 3 }).first).toBeNull();
+    expect(normalizePrefs({ first: { id: "a", from: "2026-12-25", to: "2026-12-25" } }).first).toEqual({ id: "a", from: "2026-12-25", to: "2026-12-25" });
   });
 });

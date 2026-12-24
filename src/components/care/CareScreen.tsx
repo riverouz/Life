@@ -1,11 +1,8 @@
 "use client";
 
 import { Safe } from "@/components/Safe";
-import { BodyScanCard } from "./BodyScan";
-import { ReframeCard } from "./Reframe";
 import { PostureCard } from "./Posture";
 import { SpeechCard } from "./Speech";
-import { GroundingCard, WorryBox } from "./Worry";
 import { ToolList } from "../ToolList";
 import type { Key } from "@/lib/i18n";
 import { daysBetween, type Day } from "@/lib/dates";
@@ -18,11 +15,10 @@ import { Skeleton } from "../ui";
 import { usePrefs } from "@/lib/hooks";
 import { ShareCountdownCard } from "./ShareCountdown";
 import { ChecklistCard } from "./Checklist";
-import { Breathing } from "./Breathing";
-import { StretchCard, SupplementShelf, WindDownCard } from "./Cards";
-import { FastingCard, MealsPerDayCard, IraqiDishes, PortionGuide } from "./Food";
+import { CalmPage } from "./CalmPage";
+import { SupplementShelf } from "./Cards";
+import { FoodPage } from "./FoodPage";
 import { GroomingCard, DanceCard, LetterCard, NervesCard, TimelineCard } from "./Wedding";
-import { SoundsCard } from "./Sounds";
 import { SuitCard } from "../weight/Suit";
 import { BodyClockCard } from "./BodyClock";
 import { CalmCheckCard } from "./CalmCheck";
@@ -40,8 +36,8 @@ type Tab = (typeof PLAN_TABS)[number];
 type Ctx = { today: Day; left: number; wedding: Day };
 type PlanCard = { id: string; render: (c: Ctx) => ReactNode; emoji?: string; title?: Key; bride?: { emoji: string; title: Key } };
 
-/** Tabs whose cards fold into one quiet list, each opening on tap. Habits and Gym show their setup as is. */
-const FOLDED: ReadonlySet<Tab> = new Set(["food", "calm", "wedding"]);
+/** Tabs whose cards fold into one quiet list, each opening on tap. The others are pages of their own. */
+const FOLDED: ReadonlySet<Tab> = new Set(["wedding"]);
 
 /** One colour per area, used on every screen: food green, calm pink, wedding gold. */
 export const AREA_HUE: Record<Tab, string> = {
@@ -59,22 +55,8 @@ export const CARDS: Record<Tab, PlanCard[]> = {
     { id: "shelf", render: ({ today }) => <SupplementShelf today={today} /> },
   ],
   gym: [{ id: "gym", render: () => <WorkoutScreen embedded /> }],
-  food: [
-    { id: "mealsPerDay", emoji: "🍽️", title: "mpd.title", render: () => <MealsPerDayCard /> },
-    { id: "fasting", emoji: "⏳", title: "fast.title", render: () => <FastingCard /> },
-    { id: "portion", emoji: "🖐️", title: "portion.title", render: () => <PortionGuide /> },
-    { id: "dishes", emoji: "📓", title: "dish.title", render: () => <IraqiDishes /> },
-  ],
-  calm: [
-    { id: "breathe", emoji: "🫧", title: "breathe.title", render: ({ today }) => <Breathing today={today} /> },
-    { id: "winddown", emoji: "🌙", title: "wind.title", render: ({ today, left }) => <WindDownCard today={today} left={left} /> },
-    { id: "worry", emoji: "📦", title: "worry.title", render: ({ today }) => <WorryBox today={today} /> },
-    { id: "ground", emoji: "🌿", title: "ground.title", render: () => <GroundingCard /> },
-    { id: "reframe", emoji: "🔁", title: "reframe.title", render: () => <ReframeCard /> },
-    { id: "scan", emoji: "⭐", title: "scan.title", render: () => <BodyScanCard /> },
-    { id: "sounds", emoji: "🎧", title: "snd.title", render: () => <SoundsCard /> },
-    { id: "stretch", emoji: "🧍", title: "stretch.title", render: ({ today }) => <StretchCard today={today} /> },
-  ],
+  food: [{ id: "food", render: () => <FoodPage /> }],
+  calm: [{ id: "calm", render: ({ today, left }) => <CalmPage today={today} left={left} /> }],
   wedding: [
     { id: "checklist", emoji: "📋", title: "ck.title", render: ({ today, wedding }) => <ChecklistCard today={today} wedding={wedding} /> },
     { id: "timeline", emoji: "🗓️", title: "tl.title", render: ({ left }) => <TimelineCard left={left} /> },
