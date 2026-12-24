@@ -62,7 +62,7 @@ export function Habits({ us, id, close }: { us: Us; id?: string; close: () => vo
   if (page && alone) return <>{page}{form}</>;
 
   const row = (h: Habit, i: number, list: Habit[]) => {
-    const s = scheduleOf(h), mine = days(h), stats = habitStats(mine, h.startDay, today, s, away), on = mine.has(today), now = isDue(s, today);
+    const s = scheduleOf(h), mine = days(h), stats = habitStats(mine, trueStart(s, mine, away), today, s, away), on = mine.has(today), now = isDue(s, today);
     return (
       <li key={h.id} className="hb-row" data-done={on || undefined}>
         <button className="hb-tick" role="checkbox" aria-checked={on} disabled={!now && !on} aria-label={displayName(h.name, lang)} onClick={(e) => tick(h, today, e.currentTarget)}><i aria-hidden>{h.emoji}</i>{on && <span className="u-pop"><Icon name="check" className="size-4" /></span>}</button>
@@ -164,7 +164,7 @@ function Form({ us, draft, onClose }: { us: Us; draft: Draft; onClose: () => voi
 function One({ us, h, done, away, onTick, onEdit, close }: { us: Us; h: Habit; done: ReadonlySet<Day>; away: (d: Day) => boolean; onTick: (h: Habit, day: Day, el: Element) => void; onEdit: () => void; close: () => void }) {
   const { w, today, myRole, lang } = us;
   const [month, setMonth] = useState(today.slice(0, 7));
-  const s = scheduleOf(h), st = habitStats(done, h.startDay, today, s, away);
+  const s = scheduleOf(h), st = habitStats(done, trueStart(s, done, away), today, s, away);
   const name = displayName(h.name, lang), week = byWeekday(s, done, today, away);
   const first = [h.startDay, ...done].reduce((a, b) => (a < b ? a : b)).slice(0, 7);
   const cells = monthCells(month, 6), inMonth = cells.filter((d) => d && done.has(d)).length;
