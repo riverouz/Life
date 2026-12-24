@@ -10,7 +10,7 @@ import { Bean } from "./Bean";
 import { useUs } from "./useUs";
 import { myMoves, unread } from "./news";
 
-/** Home, chat, the log, play, me. The dot means something from them is waiting there. */
+/** Home, chat, the log, play, my health. The dot means something from them is waiting there. */
 export function Dock() {
   const path = usePathname();
   const us = useUs();
@@ -38,7 +38,7 @@ export function Dock() {
         {tab("/chat", "chat", w("tab.chat"), paired && waiting > 0, waiting)}
         <button className="u-shot" data-open={logging || undefined} aria-label={w("log")} onClick={() => { vibrate("tap"); openLog(); }}><Icon name="plus" className="size-9" /></button>
         {tab("/play", "dice", w("tab.play"), paired && myMoves(us).length > 0)}
-        {tab("/me", "user", w("tab.me"))}
+        {tab("/me", "pulse", w("tab.health"))}
       </div>
     </nav>
   );

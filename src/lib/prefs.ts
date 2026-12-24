@@ -1,3 +1,4 @@
+import { normalizeAuto, type Auto } from "./auto";
 import type { Day } from "./dates";
 
 /** Everything the newer features remember about how you like things. One synced entry. */
@@ -58,6 +59,8 @@ export interface Prefs {
   nightTint: boolean;
   /** How many meals a normal day has: 1, 2 or 3, or 0 when it varies. */
   mealsPerDay: number;
+  /** Habits that tick themselves once something noted anyway gets there, by habit id (see auto.ts). */
+  auto: Record<string, Auto>;
 }
 
 export const ACCESSORIES = ["none", "shades", "shemagh", "crown"] as const;
@@ -91,6 +94,7 @@ export const DEFAULT_PREFS: Prefs = {
   careHidden: [],
   nightTint: true,
   mealsPerDay: 3,
+  auto: {},
 };
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -152,6 +156,7 @@ export function normalizePrefs(raw: unknown): Prefs {
     careHidden: strs(r.careHidden, 40),
     nightTint: bool(r.nightTint, DEFAULT_PREFS.nightTint),
     mealsPerDay: num(r.mealsPerDay, 0, 3, d.mealsPerDay),
+    auto: normalizeAuto(r.auto),
   };
 }
 

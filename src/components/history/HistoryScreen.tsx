@@ -7,12 +7,15 @@ import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useEntries, useMachine
 import { moodByHabit, moodLabel } from "@/lib/insights";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { displayName } from "@/lib/i18n";
-import { dayIsAway, habitStats, reachedMilestones } from "@/lib/streaks";
+import { dayIsAway, reachedMilestones } from "@/lib/streaks";
 import { useI18n } from "@/lib/useI18n";
 import { summarize, workoutDays } from "@/lib/workouts";
+import { show } from "@/lib/duo/overlay";
+import { vibrate } from "@/lib/haptics";
 import { Icon } from "../Icon";
 import { Card, CardTitle, Skeleton } from "../ui";
 import { weekPercent } from "@/lib/weekGrid";
+import { statsOf } from "../us/health/data";
 import { Nights } from "../us/me/Nights";
 import { PageTop, Tabs } from "../us/me/Page";
 import { Road } from "../us/me/Road";
@@ -317,26 +320,17 @@ export function JourneyScreen() {
           <Safe name="Nest"><Nest settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} /></Safe>
           <Card>
             <CardTitle sub={t("hist.streakNote")}>{t("hist.streaks")}</CardTitle>
-            <div className="grid grid-cols-[1fr_3.25rem_3.25rem_3.5rem] items-center gap-x-2 text-[0.6875rem] font-semibold text-ink-3" aria-hidden>
-              <span />
-              <span className="text-center">{t("hist.current")}</span>
-              <span className="text-center">{t("hist.best")}</span>
-              <span className="text-center">{t("hist.d30")}</span>
-            </div>
-            <ul className="mt-1 divide-y divide-[var(--line)]">
+            <ul className="u v-runs">
               {tracked.map((h) => {
-                const s = habitStats(daysFor(h.id), h.startDay, today, scheduleOf(h), away);
+                const s = statsOf(h, daysFor(h.id), today, settings), rate = Math.round(s.last30 * 100);
                 const name = displayName(h.name, lang);
                 return (
-                  <li key={h.id} className="grid min-h-12 grid-cols-[1fr_3.25rem_3.25rem_3.5rem] items-center gap-x-2 py-2"
-                    aria-label={`${name}: ${t("hist.current")} ${s.current}, ${t("hist.best")} ${s.best}, ${t("hist.d30")} ${Math.round(s.last30 * 100)}%`}>
-                    <span className="flex min-w-0 items-center gap-2 font-semibold">
-                      <span aria-hidden>{h.emoji}</span>
-                      <bdi className="truncate">{name}</bdi>
-                    </span>
-                    <span className="figure tabular text-center font-bold" aria-hidden>{s.current > 0 ? <>🔥{s.current}</> : <span className="text-ink-3">0</span>}</span>
-                    <span className="figure tabular text-center font-bold text-ink-2" aria-hidden>{s.best}</span>
-                    <span className="figure tabular text-center text-[0.8125rem] font-bold" aria-hidden style={{ color: s.last30 >= 0.7 ? "var(--c-food)" : "var(--ink-2)" }}>{Math.round(s.last30 * 100)}%</span>
+                  <li key={h.id} aria-label={`${name}: ${t("hist.current")} ${s.current}, ${t("hist.best")} ${s.best}, ${t("hist.d30")} ${rate}%`}>
+                    <button onClick={() => { vibrate("tap"); show({ k: "habits", id: h.id }); }}>
+                      <i aria-hidden>{h.emoji}</i>
+                      <span className="u-grow" aria-hidden><b dir="auto">{name}</b><span className="u-bar"><i style={{ width: `${rate}%` }} /></span></span>
+                      <span className="v-run" aria-hidden><b className="u-num">{s.current > 0 ? `🔥${s.current}` : "0"}</b><small>{t("hist.best")} <span className="u-num">{s.best}</span></small></span>
+                    </button>
                   </li>
                 );
               })}
@@ -375,16 +369,10 @@ function Moments({
   return (
     <Card>
       <CardTitle>{t("hist.milestones")}</CardTitle>
-      <ul className="space-y-2">
+      <ul className="u v-wins">
         {rows.map((row) => (
-          <li key={`${row.name}-${row.day}-${row.streak}`} className="todo-row flex min-h-14 items-center gap-3 rounded-2xl px-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sunken text-xl" aria-hidden>
-              {row.emoji}
-            </span>
-            <span className="flex-1 font-semibold">
-              {t("hist.milestone", { name: displayName(row.name, lang), n: row.streak })}
-            </span>
-            <span className="text-sm text-ink-3">{formatDay(row.day, { day: "numeric", month: "short" })}</span>
+          <li key={`${row.name}-${row.day}-${row.streak}`} aria-label={`${t("hist.milestone", { name: displayName(row.name, lang), n: row.streak })}, ${formatDay(row.day, { day: "numeric", month: "long" })}`}>
+            <i aria-hidden>{row.emoji}</i><b className="u-num" aria-hidden>{row.streak}</b><small aria-hidden>{formatDay(row.day, { day: "numeric", month: "short" })}</small>
           </li>
         ))}
       </ul>

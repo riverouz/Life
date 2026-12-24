@@ -6,6 +6,7 @@ import { Hello } from "@/components/us/Hello";
 import { LogHost } from "@/components/us/log/Log";
 import { Overlays } from "@/components/us/Overlays";
 import { Alive } from "@/components/us/pea/Alive";
+import { AutoTicks } from "@/components/us/health/AutoTicks";
 import { DuoSync } from "@/components/us/DuoSync";
 import { Nav } from "@/components/Nav";
 import { News } from "@/components/us/News";
@@ -34,6 +35,7 @@ import "./inner.css";
 import "./motion.css";
 import "./chat.css";
 import "./onward.css";
+import "./health.css";
 import "./feel.css";
 
 const FIRST_PAINT_CSS = 'html{background:#ffffff;color:#1b2445}html[data-theme="dark"]{background:#141b36;color:#f2f5ff}';
@@ -115,6 +117,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </Safe>
         <Safe name="DuoSync">
           <DuoSync />
+        </Safe>
+        <Safe name="AutoTicks">
+          <AutoTicks />
         </Safe>
         <Safe name="News">
           <News />

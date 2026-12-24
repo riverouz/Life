@@ -23,6 +23,7 @@ import { Bean, Duo, isFace, type Face } from "./Bean";
 import { Both } from "./Both";
 import { ArchArt, Blooms, gridPoint, unpack, useGarden } from "./Garden";
 import { goalText } from "./goals";
+import { HomeDay } from "./health/HomeDay";
 import { NextJob } from "./Jobs";
 import { unread } from "./news";
 import { GameTile, PlateLead, PlateTile, QuestionLead, QuestionTile, SleepLead } from "./Now";
@@ -69,6 +70,7 @@ export function Home() {
       <Scene us={us} pull={score?.pull ?? null} hour={hour} />
       <div className="u-sheet">
         <AppUpdateCard />
+        <HomeDay us={us} />
         <MarkCard us={us} />
         <VoteCall us={us} />
         {on && score ? (
