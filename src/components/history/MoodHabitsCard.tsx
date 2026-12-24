@@ -42,7 +42,7 @@ export function MoodHabitsCard({
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setWidth(Math.round(e.contentRect.width)));
+    const ro = new ResizeObserver(([e]) => { if (e.contentRect.width) setWidth(Math.round(e.contentRect.width)); });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
