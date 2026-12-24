@@ -52,9 +52,9 @@ export function Event({ us, p }: { us: Us; p: Post }) {
   if (m.kind === "cake") return <CakeEvent us={us} p={p} />;
   const g = s.games.find((x) => x.id === m.game);
   const win = winner(g?.winner);
-  const kind = g?.kind ?? (m.kind === "know" ? "know" : "four");
+  const kind = g?.kind ?? (m.kind === "know" || m.kind === "lines" ? m.kind : "four");
   const both = g && (kind === "draw" || kind === "meld") && gameView(s, g).together;
-  return <Link className="u-event u-blue" href={`/play?g=${kind}`} style={{ color: "inherit", textDecoration: "none" }}><GameArt kind={kind} size={44} /><span className="u-grow">{w(`game.${kind}`)}<span className="u-quiet" style={{ display: "block", fontWeight: 600 }}>{win ? said(win.user_id, "post.game.won") : both ? w("post.game.both") : w("post.game.level")}</span></span></Link>;
+  return <Link className="u-event u-blue" href={`/play?g=${kind}`} style={{ color: "inherit", textDecoration: "none" }}><GameArt kind={kind} size={44} /><span className="u-grow">{w(`game.${kind}`)}<span className="u-quiet" style={{ display: "block", fontWeight: 600 }}>{kind === "lines" ? w("lines.opening") : win ? said(win.user_id, "post.game.won") : both ? w("post.game.both") : w("post.game.level")}</span></span></Link>;
 }
 
 /** A cake decided whose job it is. Who won is who posted it; a level cake has nobody. */

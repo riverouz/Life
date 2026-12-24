@@ -7,7 +7,7 @@ import { DRAW_ROUNDS, playDraw, playMeld } from "@/lib/duo/games/words";
 import type { State } from "@/lib/duo/store";
 import type { Game, GameKind } from "@/lib/duo/types";
 
-const KINDS: readonly string[] = ["draw", "four", "tug", "meld", "dots", "pairs", "know"] satisfies GameKind[];
+const KINDS: readonly string[] = ["draw", "four", "tug", "meld", "dots", "pairs", "know", "lines"] satisfies GameKind[];
 export const isKind = (x: string | null | undefined): x is GameKind => !!x && KINDS.includes(x);
 
 export function movesOf(s: State, g: Game): MoveRow[] {
@@ -21,7 +21,7 @@ export function setupOf(s: State, g: Game): Setup {
 /** The seats whose move it is, as far as this phone can tell; null when it can't. The database uses it for its gentle words. */
 export function waitsOf(s: State, g: Game): (0 | 1)[] | null {
   const moves = movesOf(s, g), me = s.members.find((m) => m.user_id === s.me)?.seat;
-  if (me === undefined || g.over_at || g.kind === "know" || g.kind === "meld" || moves.length !== g.moves) return null;
+  if (me === undefined || g.over_at || g.kind === "know" || g.kind === "lines" || g.kind === "meld" || moves.length !== g.moves) return null;
   const them = me === 0 ? 1 : 0, v = gameView(s, g);
   if (v.over) return [];
   if (g.kind !== "tug") return [v.mine ? me : them];
@@ -40,6 +40,8 @@ export function gameView(s: State, g: Game): { mine: boolean; over: boolean; win
       const q = s.quizzes.find((x) => x.id === g.id);
       return g.over_at ? { ...done, winner: g.winner } : { mine: !q?.mine, over: false, winner: null, together: false };
     }
+    case "lines":
+      return g.over_at ? { ...done, winner: null } : { mine: !s.strips.find((x) => x.id === g.id)?.mine, over: false, winner: null, together: false };
     case "four": {
       const v = playFour(setup, moves);
       return v.winner !== null || v.full ? { ...done, winner: side(v.winner) } : { mine: side(v.turn) === s.me, over: false, winner: null, together: false };

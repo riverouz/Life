@@ -143,7 +143,7 @@ export function GameTile({ us }: { us: Us }) {
     <Link href={open ? `/play?g=${open.kind}` : "/play"} data-mine={!!turn} data-news={!!turn || undefined} className="u-tile u-blue n-tile">
       <span className="n-art"><GameArt kind={open?.kind ?? "four"} size={62} /></span>
       <h2 className="u-h2">{open ? w(`game.${open.kind}`) : w("tab.play")}</h2>
-      <small>{open ? (turn ? w("play.yours") : wt("play.theirs")) : w("play.start")}</small>
+      <small>{open ? (turn ? w(turn.over_at ? "lines.read" : "play.yours") : wt("play.theirs")) : w("play.start")}</small>
     </Link>
   );
 }

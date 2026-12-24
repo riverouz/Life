@@ -10,6 +10,7 @@ export function GameArt({ kind, size = 56 }: { kind: GameKind; size?: number }) 
     meld: <><path d="M3 10h24v15H15l-6 6v-6H3Z" fill={Y} stroke={Y} strokeWidth={4} strokeLinejoin="round" /><path d="M45 18H23v15h11l5 6v-6h6Z" fill={B} stroke={B} strokeWidth={4} strokeLinejoin="round" /></>,
     tug: <><path d="M2 26h44" stroke="#c98b4b" strokeWidth={5} strokeDasharray="7 3" /><path d="m22 23-6 18 7-4 5 6 2-20Z" fill={R} /><circle cx={7} cy={24} r={7} fill={Y} /><circle cx={41} cy={24} r={7} fill={B} /></>,
     know: <><circle cx={15} cy={27} r={12} fill={Y} /><circle cx={33} cy={27} r={12} fill={B} /><path d="M10 27q2-3 4 0M17 27q2-3 4 0M28 27q2-3 4 0M35 27q2-3 4 0" stroke={N} strokeWidth={2.600} fill="none" strokeLinecap="round" /><path d="M20 9q0-5 4.500-5t4.500 4.500q0 3-4.500 5" stroke={R} strokeWidth={4} fill="none" strokeLinecap="round" /><circle cx={24.500} cy={19} r={2.400} fill={R} /></>,
+    lines: <><path d="M4 6h21q4 0 4 4v9q0 4-4 4H15l-7 6v-6H7q-4 0-4-4v-9q0-4 1-4Z" fill={Y} /><path d="M44 21H24q-4 0-4 4v8q0 4 4 4h9l7 6v-6h1q4 0 4-4v-8q0-4-1-4Z" fill={B} /><path d="M9 12.500h13M9 17h8" stroke={N} strokeWidth={2.800} strokeLinecap="round" /><path d="M26 27h13M31 31.500h8" stroke="#fff" strokeWidth={2.800} strokeLinecap="round" /></>,
   }[kind];
   return <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden>{art}</svg>;
 }

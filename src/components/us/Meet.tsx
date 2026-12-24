@@ -95,7 +95,7 @@ export function WaitsBubble({ us }: { us: Us }) {
     if (x.k === "eaten") markOpen(`eaten-${x.r.id}`);
     show({ k: "plate", day: x.r.day, slot: x.r.slot as MealSlot });
   };
-  const label = x.k === "game" ? `${w(`game.${x.g.kind}`)}: ${w("play.yours")}` : x.k === "cake" ? w("cake.theirs") : x.k === "eaten" ? w("plate.eaten") : wt("plate.theirs");
+  const label = x.k === "game" ? `${w(`game.${x.g.kind}`)}: ${w(x.g.over_at ? "lines.read" : "play.yours")}` : x.k === "cake" ? w("cake.theirs") : x.k === "eaten" ? w("plate.eaten") : wt("plate.theirs");
   return (
     <button className="u-say u-pop mt-waits" onClick={go} aria-label={label} style={{ insetInlineStart: "7%", bottom: "63.5%", ["--tail" as string]: dir === "rtl" ? "calc(100% - 48px)" : "30px" }}>
       {x.k === "game" ? <GameArt kind={x.g.kind} size={44} /> : x.k === "cake" ? <CakeArt size={48} /> : x.k === "eaten" ? <CrumbArt size={60} /> : <LidArt role={theirRole} size={60} />}

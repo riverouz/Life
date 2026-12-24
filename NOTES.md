@@ -220,6 +220,16 @@ Asked for: better visuals, movement and layout. Styles in `src/app/look.css`, ju
 - **Home's deck** (`Deck` in `Home.tsx`): what takes both of them today, pushed sideways. The clothes are only on the hanger in the picture, not in the shelf or on the health page as well.
 - **What follows a finger** (the picture staying behind the sheet, the card leaning in) is `animation-timeline`, so no script runs while scrolling; an older WebView simply shows it at rest. In Arabic the inline view timeline runs from right to left, so the leading edge is `exit`. All of it follows the app's own movement switch (`data-moves`), not the phone's.
 
+## Say it for me, and answering over a game (Dec 25)
+Asked for: better games. One of them had to work when the two are never online together.
+- **The game** (kind `lines`, `lib/duo/lines.ts`, `us/games/Lines.tsx`): one story of four scenes. Each writes, alone, what the *other one* says in every scene (a ready line or own words, and a face). Nobody sees a line until both are in; then the story plays and stays under "Your stories". Afterwards each stamps the lines that sound like them. Nobody wins.
+- **Stories** (`lib/duo/stories.ts`): a line goes out by its number, so the order inside a scene never changes and new stories go at the end. Every line has to work in either mouth and after any other line. Arabic is formal, with its own form where the one spoken to is a woman.
+- **Pictures** (`us/games/scenes.tsx`): 360 by 250, the two stand on 232. `FRONT` props are drawn over them; in a car they sit lower.
+- **Kept** in `duo_quizzes`, told apart by `kind`, with `n` below zero (`20261225000020_duo_lines.sql`). `duo_quizzes()` hands out "Who knows who" alone, so an older Life never sees a story. `in_at` stays empty for a story, because `duo.nudge` would name the wrong game: a gentle reminder for it needs a new `duo.nudge`.
+- **Loaded when opened**: the game, its stories and `lines.css` are a piece of their own, fetched ahead by `lib/updates.ts` so it opens without a signal. Keep them out of anything Life starts with. His part goes through `later()`, so it can be written without a signal too.
+- **Answering over a game** (`us/chat/Answer.tsx`, opened by `News.tsx`): at a game a tap on the banner opens a box over it instead of the chat. It shares the chat's half-written words. Their words in it lead to the chat.
+
+
 ## Left for later
 - Prayer-time anchors (skipped on purpose).
 
