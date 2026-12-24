@@ -18,7 +18,7 @@ html[data-role="bride"] :is(.k-over, .m-night, .z-night, .k-door) { --p-mine: #f
 @keyframes k-in { from { opacity: 0; transform: translateY(0.75rem); } } html:not([data-moves]) .k-page { animation-name: v-fade; }
 .k-foot { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 1rem); margin-top: auto; z-index: 3; } .k-foot::before { content: ""; position: absolute; z-index: -1; inset: -1.25rem -1.125rem calc(-1 * env(safe-area-inset-bottom) - 1.25rem); background: linear-gradient(transparent, #232c5c 1.75rem); pointer-events: none; } .k-end .k-foot::before { display: none; }
 .k-say { display: flex; align-items: flex-end; gap: 1rem; } .k-say > .u-grow { align-self: center; display: grid; gap: 0.25rem; } .k-say .u-big { font-size: calc(4.5rem * var(--zh)); } .k-say .bean { flex: none; margin-bottom: -1rem; }
-.u .k-over .v-hab, .u.k-over .v-hab { background: var(--u-mist); min-height: 8.25rem; } .k-over .v-hab i { background: var(--u-paper); } .k-over .v-hab[aria-checked="true"] .v-dot { background: #fff; color: #1b2445; }
+.k-over .lk-disc > svg { display: none; } .k-board { margin-block: 0.25rem; }
 .k-over .k-paper { background: var(--u-mist) !important; }
 .k-mood { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 1rem; text-align: center; } .k-mood > .u-h { font-size: calc(2.25rem * var(--zh)); }
 .k-faces { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.375rem; width: 100%; } .u .k-faces button { display: grid; place-items: end center; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: var(--u-mist); transition: opacity 0.2s; } .k-faces .bean { width: 82% !important; height: auto; margin-bottom: -6%; }
@@ -108,7 +108,7 @@ html[data-role="bride"] :is(.k-over, .m-night, .z-night, .k-door) { --p-mine: #f
 html:not([data-moves]) :is(.m-steps s, .m-medal, .z-dish > i) { animation: none; } html:not([data-moves]) .q-disc > i::before { transition: none; }
 @media (max-width: 21.5rem) { .z-clock > svg { width: 7.25rem; } .z-clock > .bean { inset-inline-start: 2rem; top: 1.75rem; width: 3.25rem !important; height: auto; } .z-clock .u-big { font-size: calc(2.25rem * var(--zh)); }  .k-mood > .bean { width: 11rem !important; height: auto; } .q-stage .bean { width: 4.25rem !important; height: auto; } .k-say .bean { width: 5rem !important; height: auto; } .z-hand ul { grid-template-columns: 1fr; } }
 /* Names keep the page's side, whichever language they were written in. */
-html[dir="rtl"] :is(.v-hab, .v-next, .k-pick, .k-tasks) b { text-align: right; } html[dir="ltr"] :is(.v-hab, .v-next, .k-pick, .k-tasks) b { text-align: left; }
+html[dir="rtl"] :is(.v-next, .k-pick, .k-tasks) b { text-align: right; } html[dir="ltr"] :is(.v-next, .k-pick, .k-tasks) b { text-align: left; }
 .q-yes { position: relative; z-index: 1; }
 .u .z-tabs [aria-checked="true"] { background: var(--u-dock); color: #fff; } html[data-theme="dark"] .u .z-tabs [aria-checked="true"] { background: #f2f5ff; color: #1b2445; }
 .p-hours { grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); }

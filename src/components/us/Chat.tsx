@@ -120,6 +120,15 @@ export function Chat() {
   useLayoutEffect(() => {
     if (near.current || (last?.author === s.me && last?.waiting)) toEnd();
   }, [last?.id, last?.created_at, last?.author, last?.waiting, s.me, s.here.typing, reply?.id, edit?.p.id, pics.length]);
+  // Whatever else grows below or inside the last message (the faces coming back with the bar, a heart, a photo
+  // that turned out taller) never covers the end of it either.
+  const page = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!page.current || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => { if (near.current) toEnd(); });
+    ro.observe(page.current);
+    return () => ro.disconnect();
+  }, []);
   // What is on the screen in front of me is read, and they can see that it is.
   const theirs = s.posts.findLast((p) => p.author !== s.me && p.author !== null && !p.waiting && !p.live)?.created_at;
   const lastAt = last?.created_at;
@@ -244,7 +253,7 @@ export function Chat() {
   const missed = away === null ? 0 : s.posts.filter((p) => p.author !== s.me && !p.gone_at && Date.parse(p.created_at) > away).length;
 
   return (
-    <div className={`u u-chat ${typing ? "u-kb" : ""}`}>
+    <div ref={page} className={`u u-chat ${typing ? "u-kb" : ""}`}>
       <header className={`u-chat-head ${theirRole === "bride" ? "u-sun" : "u-blue"}`}>
         <Bean role={theirRole} face={s.here.typing ? "look" : s.here.on ? "happy" : "calm"} size={64} bust touch talking={s.here.typing || speaks} act={heard ? { key: heard, do: heardFrom === s.me ? "nod" : "hop" } : undefined} />
         <button className="c-who" onClick={() => setOpen("room")}><h1 className="u-h" data-long={name.length > 5 || undefined}>{name}</h1><p data-here={s.here.on || undefined}>{status}</p></button>
