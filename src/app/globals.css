@@ -424,7 +424,7 @@ button {
   box-shadow: 0 24px 50px -24px rgb(20 12 60 / 0.6);
 }
 .hero-in {
-  animation: hero-in 640ms var(--ease-settle) both;
+  animation: hero-in 640ms var(--ease-settle) backwards;
 }
 @keyframes hero-in {
   from { opacity: 0; transform: translateY(14px) scale(0.98); }
@@ -626,7 +626,7 @@ button {
 
 /* Cards arrive one after another, once, when the page opens. */
 .stage > * {
-  animation: rise 520ms var(--ease-settle) both;
+  animation: rise 520ms var(--ease-settle) backwards;
 }
 .stage > *:nth-child(2) { animation-delay: 50ms; }
 .stage > *:nth-child(3) { animation-delay: 100ms; }
@@ -1295,7 +1295,7 @@ button {
     linear-gradient(160deg, var(--color-rose-soft), var(--color-gold-soft));
   border: 1px solid rgb(243 194 90 / 0.35);
   box-shadow: 0 6px 16px -8px rgb(0 0 0 / 0.5);
-  animation: rise 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  animation: rise 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
 }
 .envelope:disabled {
   opacity: 1;
@@ -1382,7 +1382,7 @@ button {
   background: var(--accent-grad);
   color: var(--accent-ink);
   box-shadow: 0 0 0 3px var(--accent-soft), 0 6px 16px -6px rgb(243 194 90 / 0.8);
-  animation: rise 0.45s var(--ease-settle, ease) both;
+  animation: rise 0.45s var(--ease-settle, ease) backwards;
 }
 .machine-on {
   background:
@@ -2120,7 +2120,7 @@ button {
   width: 100%;
   max-width: 22rem;
   margin-inline: auto;
-  animation: rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rise 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 .welcome-title {
   margin-top: 0.75rem;

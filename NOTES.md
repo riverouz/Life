@@ -229,6 +229,7 @@ Also in `src/app/look.css`.
 - **The way to the wedding** (`us/me/Way.tsx`): the road is still `lib/flight.ts`; both characters stand on today.
 - **Reports**: `ToolList` with `grid` takes `pic`, `tone` and `note`. With `groups` it lays small rows under headings (Plan > Wedding, `WEDDING` in `CareScreen.tsx`); an id in no group is not shown.
 - **Charts of weight and waist** run the way the page reads: `X` in `WeightChart.tsx` turns a place in the plot into one on the screen.
+- **An entrance never keeps its last frame** (`backwards`, not `both`): a held `transform` traps whatever is fixed inside it, so a `Pan` opened from there sat low and shaded half the page.
 - **Tables are read once** (`shared` in `lib/hooks.ts`): `useHabits`, `useDoneDays`, `useWeights`, `useCheckins`, `useEntries(kind)` and the like hand every caller the same object, so never sort or change what they return. `useSeries` and `useFindings` keep their last answers with `keepLast`.
 
 ## Second pass over the earlier upgrades (Dec 25)
