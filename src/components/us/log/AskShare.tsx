@@ -61,7 +61,7 @@ export function ShareList({ us }: { us: Us }) {
       <p className="u-quiet" style={{ marginBottom: 8 }}>{w("me.private")}</p>
       {SHARE_KEYS.map((k) => (
         <button key={k} role="switch" aria-checked={!!mine[k]} className="u-row" onClick={() => flip(k)}>
-          <span className="u-grow" style={{ fontWeight: 700, textTransform: "capitalize" }}>{w(`m.${k}`)}</span>
+          <span className="u-grow a-cap" style={{ fontWeight: 700 }}>{w(`m.${k}`)}</span>
           <span className="u-switch" data-on={!!mine[k]} />
         </button>
       ))}

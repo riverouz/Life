@@ -56,6 +56,14 @@ export function goalSum(g: Goal, adds: GoalAdd[], me: string | null): { mine: nu
   return { mine, theirs, share: Math.max(0, Math.min(1, (mine + theirs) / g.target)) };
 }
 
+/** What one tap adds: ones and fives or tens for small goals, and as much more as the goal is bigger. */
+export function goalSteps(target: number): number[] {
+  if (target < 20) return [1];
+  if (target < 100) return [1, 5];
+  const one = 10 ** (Math.floor(Math.log10(target)) - 2);
+  return [one, one * 10];
+}
+
 /** Days in a row, up to today or yesterday, on which both plates opened at least once. */
 export function streak(reveals: Reveal[], today: string): number {
   const days = new Set(reveals.filter((r) => r.kind === "meal" && r.opened_at).map((r) => r.day));
