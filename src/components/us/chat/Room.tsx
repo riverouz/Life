@@ -7,6 +7,9 @@ import { Icon } from "../../Icon";
 import { Bean, isFace } from "../Bean";
 import { Over, Photo } from "../parts";
 import type { Us } from "../useUs";
+import { vibrate } from "../../ui";
+import { NumsArt } from "../onward/art";
+import { Numbers } from "../onward/Numbers";
 import { gist, when } from "./Line";
 
 /** What `find` gave last, and what to show until the first answer: what is on this phone. */
@@ -26,6 +29,7 @@ function usePicked(key: string, here: () => Post[], find: () => Promise<Post[]>,
 export function Room({ us, onClose, onJump }: { us: Us; onClose: () => void; onJump: (p: Post) => void }) {
   const { s, w, name } = us;
   const [q, setQ] = useState("");
+  const [nums, setNums] = useState(false);
   const want = q.trim();
   const mine = (f: (p: Post) => boolean) => () => s.posts.filter((p) => !p.gone_at && f(p)).reverse();
   const moved = s.posts.filter((p) => p.meta.kept).length;
@@ -60,6 +64,7 @@ export function Room({ us, onClose, onJump }: { us: Us; onClose: () => void; onJ
           </section>
         ) : (
           <>
+            <button className="nm-door u-coral" onClick={() => { vibrate("tap"); setNums(true); }}><NumsArt size={44} /><b className="u-grow">{w("nums")}</b><Icon name="chevronRight" className="size-6" /></button>
             <section>
               <h2 className="u-h2">{w("chat.kept")}</h2>
               {kept.posts.length ? kept.posts.map((p) => row(p)) : <p className="u-quiet c-hint"><Icon name="star" className="size-6" />{w("chat.keptnone")}</p>}
@@ -73,6 +78,7 @@ export function Room({ us, onClose, onJump }: { us: Us; onClose: () => void; onJ
           </>
         )}
       </div>
+      {nums && <Numbers key="nums" us={us} close={() => setNums(false)} />}
     </Over>
   );
 }

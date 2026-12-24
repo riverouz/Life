@@ -1909,6 +1909,7 @@ const COPY = {
   "tl.subDay": { en: "Today's plan. One step at a time.", ar: "خطة اليوم، خطوة بخطوة." },
   "tl.empty": { en: "No plan yet.", ar: "لا توجد خطة بعد." },
   "tl.starter": { en: "Use a starter plan", ar: "استخدم خطة جاهزة" },
+  "tl.shared": { en: "Open the plan you share", ar: "عرض خطتكما المشتركة" },
   "tl.s.wake": { en: "Wake up, water, a short walk", ar: "استيقاظ، وماء، ومشي قصير" },
   "tl.s.breakfast": { en: "Real breakfast", ar: "فطور جيد" },
   "tl.s.barber": { en: "Barber", ar: "الحلاق" },

@@ -102,7 +102,7 @@ const ENTER: Partial<Record<Face, MoveName>> = { laugh: "giggle", love: "sway", 
 const AGAIN: Partial<Record<Face, [MoveName, number]>> = { laugh: ["giggle", 2.6], love: ["sway", 3.6], kiss: ["blow", 3], grumpy: ["stomp", 6], strong: ["flexing", 2.8], sad: ["sigh", 5], happy: ["sway", 5.5], star: ["bounce", 3], lol: ["giggle", 1.9], silly: ["wiggle", 2.6], shy: ["shy", 3.4], please: ["sway", 3.6], yum: ["nod", 3.4], dizzy: ["dizzy", 3] };
 /** What one of them gets up to when nothing is going on, and what its clothes put into its head. */
 const IDLE: MoveName[] = ["stretch", "bounce", "wiggle", "peek", "think", "sway", "tap", "yawn"];
-const WITH: Partial<Record<string, MoveName>> = { phones: "hum", tophat: "tip", sunhat: "tip", wizard: "tip", cap: "tip", crown: "tip", cape: "flexing", tutu: "dance", kit: "bounce", medal: "flexing", halo: "sway", frog: "hop" };
+const WITH: Partial<Record<string, MoveName>> = { phones: "hum", tophat: "tip", sunhat: "tip", wizard: "tip", cap: "tip", crown: "tip", cape: "flexing", tutu: "dance", kit: "bounce", medal: "flexing", halo: "sway", frog: "hop", bunny: "hop", chick: "nod", beret: "tip", bell: "shake", bee: "wiggle", wings: "bounce", camera: "peek", pyjamas: "yawn", patch: "stomp", sprout: "sway" };
 
 const G = 1500;
 export type PeaOptions = { legs?: boolean; face?: Face; look?: number; air?: Air; flip?: 1 | -1; x?: number; y?: number;
@@ -207,7 +207,7 @@ export class Pea implements Actor {
   wakeUp(): void { this.mood = null; }
   do(...names: MoveName[]): void { this.then = names.slice(1); this.begin(names[0]); }
   private whim(): MoveName {
-    const on = this.dress ?? wornBy(this.role), its = [on.hat, on.neck, on.body].flatMap((x) => (x && WITH[x]) || []);
+    const on = this.dress ?? wornBy(this.role), its = [on.hat, on.neck, on.body, on.face].flatMap((x) => (x && WITH[x]) || []);
     return its.length && Math.random() < 0.45 ? its[Math.floor(Math.random() * its.length)] : IDLE[Math.floor(Math.random() * IDLE.length)];
   }
   private begin(name: MoveName) { this.act = { m: MOVES[name], t: 0, done: 0 }; }

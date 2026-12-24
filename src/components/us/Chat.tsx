@@ -3,6 +3,7 @@ import { useDraft } from "@/lib/drafts";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { formatDay, localDay } from "@/lib/dates";
 import { firstNew, lastRead } from "@/lib/duo/chat";
+import { takeJump } from "@/lib/duo/overlay";
 import { editPost, loadBackTo, loadOlder, peekDuo, post, sendLive, setPlace, tellRead } from "@/lib/duo/store";
 import type { Post } from "@/lib/duo/types";
 import { playVoice, stopVoice, useVoice, whenEnded } from "@/lib/duo/voice";
@@ -159,6 +160,8 @@ export function Chat() {
     el.dataset.hit = "";
     setTimeout(() => delete el.dataset.hit, 1800);
   }, [w]);
+  // Sent here from a card about something said back then. Not before the page has found its way to the end (above).
+  useEffect(() => { const to = takeJump(); if (to) setTimeout(() => void jump(to), 640); }, [jump]);
 
   // The one at the top answers what comes in while the chat is open.
   const [opened] = useState(() => Date.now());

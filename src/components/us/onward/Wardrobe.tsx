@@ -2,18 +2,20 @@
 import { useEffect, useRef, useState } from "react";
 import { daysBetween } from "@/lib/dates";
 import { dress } from "@/lib/duo/store";
+import { bothDays } from "@/lib/duo/twos";
 import type { Role, Wear } from "@/lib/duo/types";
-import { isOpen, nextPiece, pieceOf, PIECES, piecesFor, SLOTS, type Have, type PieceId, type Slot } from "@/lib/duo/wear";
+import { BOTH_DAYS, isOpen, nextPiece, pieceOf, PIECES, piecesFor, SLOTS, type Have, type PieceId, type Slot } from "@/lib/duo/wear";
 import { burst } from "@/lib/burst";
 import { Icon } from "../../Icon";
 import { vibrate } from "../../ui";
 import { Bean, BeanShape } from "../Bean";
 import type { MoveName } from "../pea/pea";
 import { Over } from "../parts";
+import { TwoArt } from "./art";
 import type { Us } from "../useUs";
 
 /** What opens the pieces: flowers, how close the wedding is, and a honeymoon with a date. */
-export const haveOf = ({ s, wedding, today }: Us): Have => ({ flowers: s.blooms.length, daysLeft: wedding ? daysBetween(today, wedding) : 999, trip: !!s.couple?.trip_from });
+export const haveOf = ({ s, wedding, today }: Us): Have => ({ flowers: s.blooms.length, daysLeft: wedding ? daysBetween(today, wedding) : 999, trip: !!s.couple?.trip_from, both: bothDays(s.twos) });
 const FRAME: Record<Slot, string> = { hat: "-64 -168 128 118", face: "-50 -142 104 96", neck: "-56 -98 112 104", body: "-70 -108 140 118" };
 const LIKES: readonly MoveName[] = ["dance", "cheer", "nod", "bounce", "wiggle", "tip"];
 const same = (a: Wear, b: Wear) => SLOTS.every((s) => a[s] === b[s]);
@@ -92,14 +94,15 @@ export function Wardrobe({ us, them = false, close }: { us: Us; them?: boolean; 
         {piecesFor(slot).map((id) => {
           const p = pieceOf(id)!, open = isOpen(p.need, have);
           return (
-            <button key={id} aria-pressed={wear[slot] === id} data-shut={!open || undefined} onClick={(e) => { if (open) return pick(id, e.currentTarget); vibrate("warn"); }} aria-label={open ? undefined : `${p.name[lang === "ar" ? 1 : 0]}. ${p.need === "wedding" ? w("wear.wed") : p.need === "trip" ? w("wear.trip") : w("wear.more", { n: Number(p.need) - have.flowers })}`}>
+            <button key={id} aria-pressed={wear[slot] === id} data-shut={!open || undefined} onClick={(e) => { if (open) return pick(id, e.currentTarget); vibrate("warn"); }} aria-label={open ? undefined : `${p.name[lang === "ar" ? 1 : 0]}. ${p.need === "wedding" ? w("wear.wed") : p.need === "trip" ? w("wear.trip") : p.need === "two" ? w("wear.two", { n: BOTH_DAYS }) : w("wear.more", { n: Number(p.need) - have.flowers })}`}>
               <svg viewBox={FRAME[slot]} aria-hidden><BeanShape role={role} wear={{ [slot]: id }} legs={slot === "body"} /></svg>
-              <b>{open ? p.name[lang === "ar" ? 1 : 0] : p.need === "wedding" ? <Icon name="heart" className="size-5" /> : p.need === "trip" ? <Icon name="sun" className="size-5" /> : <span className="w-need u-num"><Petal />{Number(p.need) - have.flowers}</span>}</b>
+              <b>{open ? p.name[lang === "ar" ? 1 : 0] : p.need === "wedding" ? <Icon name="heart" className="size-5" /> : p.need === "trip" ? <Icon name="sun" className="size-5" /> : p.need === "two" ? <span className="w-need u-num"><TwoArt size={20} />{Math.min(have.both, BOTH_DAYS)}/{BOTH_DAYS}</span> : <span className="w-need u-num"><Petal />{Number(p.need) - have.flowers}</span>}</b>
             </button>
           );
         })}
       </div>
       {more && <p className="w-next">{w("garden.rule")}. <b>{more.name[lang === "ar" ? 1 : 0]}</b>: {w("wear.more", { n: news.more })}</p>}
+      {have.both < BOTH_DAYS && <p className="w-next">{w("wear.two", { n: BOTH_DAYS })}</p>}
       {!s.online && <p className="w-next">{w("offline")}</p>}
     </Over>
   );

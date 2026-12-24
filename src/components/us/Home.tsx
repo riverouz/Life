@@ -32,7 +32,10 @@ import { Meet } from "./pea/meet";
 import { sendPoke } from "./pea/moments";
 import { HereButtons, useMeetShow, WaitsBubble } from "./Meet";
 import { HillHouse, MarkCard, MissionCard, Shelf, TripCard, VoteCall } from "./onward/HomeCards";
+import { AskedCall, TwoStrip } from "./habits/Two";
 import { HangerArt } from "./onward/art";
+import { ThenCard } from "./onward/Numbers";
+import { DayCard } from "./onward/TheDay";
 import { daysToTrip, tripState } from "./onward/Things";
 import { useHour, useNight, useUs, type Us } from "./useUs";
 import { Furniture, Guests, Lights, Poles, useBuilt } from "./Wedding";
@@ -69,8 +72,10 @@ export function Home() {
       <Scene us={us} pull={score?.pull ?? null} hour={hour} />
       <div className="u-sheet">
         <AppUpdateCard />
+        <DayCard us={us} />
         <MarkCard us={us} />
         <VoteCall us={us} />
+        <AskedCall us={us} />
         {on && score ? (
           <button className="u-tugrow" onClick={() => show({ k: "duel" })}>
             <Count className="u-big u-num" n={score.theirs} show={(n) => amount(on.metric, n)} />
@@ -82,6 +87,7 @@ export function Home() {
         ) : null}
 
         {lead === "night" && night ? <NightLead us={us} n={night} /> : lead === "sleep" ? <SleepLead us={us} /> : lead === "question" && q ? <QuestionLead us={us} q={q} r={ask} /> : <PlateLead us={us} slot={slot} r={plate} />}
+        <TwoStrip us={us} />
         <Shelf us={us} />
         <div className="u-tiles n-rest" data-odd={rest.length % 2 || undefined}>
           {rest.map((c) => c === "plate" ? <PlateTile key={c} us={us} slot={slot} r={plate} /> : c === "question" && q ? <QuestionTile key={c} us={us} q={q} r={ask} /> : c === "game" ? <GameTile key={c} us={us} /> : c === "night" && night ? <NightTile key={c} us={us} n={night} /> : null)}
@@ -89,6 +95,7 @@ export function Home() {
         </div>
         <MissionCard us={us} />
         <TripCard us={us} />
+        <ThenCard us={us} />
         {push.can && !push.on && (
           <button className="u-btn u-btn-soft" style={{ marginTop: 12 }} onClick={() => void push.ask().then((r) => r !== "settings" && toast("", w(r === "on" ? "me.pushOn" : "me.pushNo")))}><Icon name="bell" className="size-6" />{w("me.push")}</button>
         )}

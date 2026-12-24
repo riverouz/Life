@@ -10,8 +10,9 @@ export type Slot = keyof Wear;
 export const SLOTS = ["hat", "face", "neck", "body"] as const satisfies readonly Slot[];
 /** A path, its colour, and a width when it is a line rather than a filled shape. */
 export type Bit = readonly [d: string, col: string, line?: number];
-/** What opens a piece: that many flowers in the garden, the last month before the wedding, or a honeymoon that has a date. */
-export type Need = number | "wedding" | "trip";
+/** What opens a piece: that many flowers in the garden, the last month before the wedding, a honeymoon that has a date,
+ *  or a week of days on which both did a habit they share. */
+export type Need = number | "wedding" | "trip" | "two";
 export type Piece = {
   slot: Slot; name: readonly [en: string, ar: string]; need: Need; bits: readonly Bit[];
   /** Behind the body. */
@@ -47,6 +48,11 @@ export const PIECES = {
   sunhat: { slot: "hat", name: ["Sun hat", "قبعة شمس"], need: "trip", tops: true, bits: [["M-26-116C-26-142-14-146 0-146S26-142 26-116Z", "#ffdf9e"], ["M-26-124Q0-132 26-124V-114Q0-122-26-114Z", RED], ["M-54-108Q0-130 54-108 44-98 0-108-44-98-54-108Z", "#f6c66f"]] },
   veil: { slot: "hat", name: ["Veil", "طرحة"], need: "wedding", back: [["M0-136C-46-134-70-70-66-8Q-40-16 0-8 40-16 66-8C70-70 46-134 0-136Z", "#f4f7ff"]], bits: [["M-34-109Q0-133 34-109L31-117Q0-143-31-117Z", SNOW], ...bloom(-20, -121, 5, ROSE), ...bloom(-4, -127, 5.5, SNOW), ...bloom(13, -125, 5, ROSE)] },
   tophat: { slot: "hat", name: ["Top hat", "قبعة رسمية"], need: "wedding", tops: true, bits: [["M-23-114L-26-156Q0-162 26-156L23-114Z", INK], ["M-24-128Q0-136 24-128L23-116Q0-124-23-116Z", RED], ["M-42-112Q0-128 42-112 34-104 0-110-34-104-42-112Z", INK]] },
+  sprout: { slot: "hat", name: ["Sprout", "برعم"], need: 0, bits: [["M1-128Q-2-138 1-147", LEAF, 5], ["M1-145C-6-160-22-160-27-154-22-143-10-140 1-145Z", "#7cc576"], ["M1-145C6-163 24-165 30-158 26-145 12-140 1-145Z", LEAF]] },
+  bunny: { slot: "hat", name: ["Bunny ears", "أذنا أرنب"], need: 6, bits: [["M-26-118C-36-140-34-164-24-165-12-165-8-142-8-126ZM8-126C8-142 14-165 25-165 35-163 36-140 26-118Z", SNOW], ["M-22-126C-27-142-27-156-23-157-17-156-15-142-14-129ZM14-129C15-142 18-156 23-157 28-155 27-141 22-126Z", ROSE]] },
+  chick: { slot: "hat", name: ["Chick on top", "كتكوت"], need: 10, bits: [["M-24-126C-26-134-16-138-12-134-4-131 14-131 24-138 28-128 20-117 0-117-14-117-22-119-24-126Z", WOOD], ["M-15-131C-19-147-8-157 3-157 15-157 22-147 18-131 8-127-6-127-15-131Z", SUN], ["M17-148L29-144 18-140Z", "#ff9f2e"], [dot(10, -147, 2.6), INK]] },
+  beret: { slot: "hat", name: ["Beret", "بيريه"], need: 19, tops: true, bits: [["M-34-112C-56-122-44-146-8-146 26-146 46-128 37-112Q0-126-34-112Z", RED], ["M-6-145Q-9-150-6-156", "#d8402f", 5], ["M-34-112Q0-128 37-112V-106Q0-120-34-106Z", "#d8402f"]] },
+  star2: { slot: "hat", name: ["Matching stars", "نجوم متطابقة"], need: "two", bits: [["M-20-122Q-24-138-26-146M20-122Q24-138 26-146", INK, 4], [star(-27, -152, 12) + star(27, -152, 12), SUN]] },
   nightcap: { slot: "hat", name: ["Nightcap", "قبعة النوم"], need: 2, tops: true, bits: [["M36-108C36-138 12-150-14-146-40-142-54-126-56-104-46-116-40-114-36-106Z", "#8fb4ff"], ["M-39-116Q0-127 39-116V-103Q0-114-39-103Z", SNOW], [dot(-56, -101, 7.5), SNOW]] },
 
   // ---------------------------------------------------------------- on the face
@@ -55,6 +61,8 @@ export const PIECES = {
   tash: { slot: "face", name: ["Moustache", "شارب"], need: 7, bits: [["M0-77C-6-83-18-81-24-71-16-69-6-68 0-73 6-68 16-69 24-71 18-81 6-83 0-77Z", INK]] },
   star: { slot: "face", name: ["Star glasses", "نظارة نجوم"], need: 18, bits: [[star(-15, -88, 17) + star(17, -88, 17) + "M-3-92h8", "#ff9f2e", 4]] },
   nose: { slot: "face", name: ["Red nose", "أنف أحمر"], need: 14, bits: [[dot(1, -78, 6), RED]] },
+  cheeks: { slot: "face", name: ["Heart cheeks", "خدود قلوب"], need: 3, bits: [[heart(-28, -72, 0.72) + heart(30, -72, 0.72), RED]] },
+  patch: { slot: "face", name: ["Eye patch", "عصابة قرصان"], need: 26, bits: [["M-43-104Q0-112 44-84", INK, 4], ["M-29-99Q-15-104-1-98C0-82-6-74-15-74S-30-82-29-99Z", INK]] },
   mask: { slot: "face", name: ["Snorkel", "نظارة غوص"], need: "trip", bits: [["M-34-104h70q4 0 4 5v16q0 12-13 12-9 0-13-7-3-6-13-6t-13 6q-4 7-13 7-13 0-13-12v-16q0-5 4-5Z", "#ff9f2e", 5], ["M41-70h8V-140", "#ff9f2e", 6]] },
 
   // ---------------------------------------------------------------- round the neck
@@ -63,6 +71,9 @@ export const PIECES = {
   pearls: { slot: "neck", name: ["Pearls", "لؤلؤ"], need: 6, bits: [[[-38, -29, -19.5, -9.8, 0, 9.8, 19.5, 29, 38].map((x) => dot(x, +(-39 - (x * x) / 105).toFixed(1), 4.7)).join(""), SNOW]] },
   tie: { slot: "neck", name: ["Tie", "ربطة عنق"], need: 10, bits: [["M-7-49H7L4-40 10-20 0-11-10-20-4-40Z", RED], ["M-7-49H7L4-40H-4Z", "#d8402f"]] },
   medal: { slot: "neck", name: ["Medal", "ميدالية"], need: 24, bits: [["M-34-51L-6-28 6-28 34-51", RED, 6], [dot(0, -26, 10.5), "#ff9f2e"], [star(0, -26, 7), SNOW]] },
+  bell: { slot: "neck", name: ["Bell collar", "طوق بجرس"], need: 17, bits: [["M-43-55Q0-29 43-55", RED, 8], [dot(0, -34, 8.5), SUN], ["M-6-33H6M0-33V-28", WOOD, 2.5]] },
+  locket: { slot: "neck", name: ["Matching hearts", "قلبان متطابقان"], need: "two", bits: [["M-38-54Q0-22 38-54", SUN, 3.5], [heart(-7, -32, 1.05), RED], [heart(8, -28, 1.05), SNOW]] },
+  camera: { slot: "neck", name: ["Camera", "كاميرا"], need: "trip", bits: [["M-38-55L-16-34M38-55L16-34", WOOD, 4], ["M-20-38h9l4-5h14l4 5h9q4 0 4 4v15q0 4-4 4h-40q-4 0-4-4v-15q0-4 4-4Z", INK], [dot(0, -26, 8.5), SNOW], [dot(0, -26, 5), "#8fb4ff"]] },
   lei: { slot: "neck", name: ["Flower garland", "عقد زهور"], need: "trip", bits: [["M-40-52Q0-24 40-52", LEAF, 5], ...bloom(-34, -49, 5, RED), ...bloom(-18, -42, 5, SNOW), ...bloom(0, -38, 5.5, ROSE), ...bloom(18, -42, 5, SNOW), ...bloom(34, -49, 5, RED)] },
 
   // ---------------------------------------------------------------- on the body
@@ -71,6 +82,9 @@ export const PIECES = {
   tutu: { slot: "body", name: ["Tutu", "تنورة باليه"], need: 9, bits: [["M-44-44Q0-28 44-44L62-22Q54-10 44-19 36-6 25-14 14-2 0-12-14-2-25-14-36-6-44-19-54-10-62-22Z", ROSE], ["M-45-47Q0-29 45-47L43-38Q0-21-43-38Z", "#ff7d97"]] },
   kit: { slot: "body", name: ["Football shirt", "قميص كرة"], need: 11, soft: true, bits: [[SHIRT, LEAF], ["M-13-40C-6-39 6-39 13-40C13-28 12-18 11-10.5 4-10-4-10-11-10.5-12-18-13-28-13-40Z", SNOW]] },
   hoodie: { slot: "body", name: ["Hoodie", "هودي"], need: 15, soft: true, bits: [["M-47-60C-30-42-14-38 0-38S30-42 47-60C47-21 31-9 0-9S-47-21-47-60Z", PLUM], ["M-20-24C-10-22 10-22 20-24C22-18 22-14 20-12 8-10-8-10-20-12-22-14-22-18-20-24Z", "#5b3ca3"], ["M-9-38C-9-33-10-30-9-28", SNOW, 3], ["M9-38C9-33 10-30 9-28", SNOW, 3]] },
+  pyjamas: { slot: "body", name: ["Pyjamas", "بيجاما"], need: 5, soft: true, bits: [[SHIRT, "#8fb4ff"], [[[-30, -36], [-20, -20], [22, -20], [31, -36], [-10, -31], [12, -31]].map(([x, y]) => `M${x - 3.5} ${y}C${x - 3.5} ${y - 4.7} ${x + 3.5} ${y - 4.7} ${x + 3.5} ${y}S${x - 3.5} ${y + 4.7} ${x - 3.5} ${y}Z`).join(""), SNOW], ["M0-38C0-30 0-20 0-10", SNOW, 3]] },
+  bee: { slot: "body", name: ["Bee", "نحلة"], need: 22, soft: true, back: [["M-34-60C-60-92-86-78-76-56-70-44-48-44-34-50ZM34-60C60-92 86-78 76-56 70-44 48-44 34-50Z", "#dfe9ff"]], bits: [[SHIRT, "#ffc531"], ["M-45-44C-30-34-14-31 0-31S30-34 45-44C44-39 43-36 41-33 28-25 14-23 0-23S-28-25-41-33C-43-36-44-39-45-44Z", INK], ["M-33-21C-22-17-12-16 0-16S22-17 33-21C24-12 12-10 0-10S-24-12-33-21Z", INK]] },
+  wings: { slot: "body", name: ["A wing each", "جناحان لاثنين"], need: "two", back: [["M-30-62C-54-98-92-88-88-66-94-54-84-46-78-46-74-34-52-32-32-42ZM30-62C54-98 92-88 88-66 94-54 84-46 78-46 74-34 52-32 32-42Z", SNOW], ["M-40-58C-56-74-72-72-76-64M40-58C56-74 72-72 76-64", "#cfdcf5", 4]], bits: [[heart(0, -28, 0.95), SNOW]] },
   cape: { slot: "body", name: ["Hero cape", "عباءة البطل"], need: 20, back: [["M-38-66Q-74-34-68-4-52-14-34-6-16-14 0-6 16-14 34-6 52-14 68-4 74-34 38-66Z", RED]], bits: [["M-46-60Q0-32 46-60L45-50Q0-22-45-50Z", RED], [dot(0, -40, 7), SUN]] },
   apron: { slot: "body", name: ["Apron", "مريلة"], need: 13, soft: true, bits: [["M-28-48C-14-43 14-43 28-48C30-40 36-34 42-32C36-16 22-10 0-10S-36-16-42-32C-36-34-30-40-28-48Z", CREAM], ["M-14-28C-6-26 6-26 14-28C14-20 10-16 0-16-10-16-14-20-14-28Z", MINT]] },
   aloha: { slot: "body", name: ["Holiday shirt", "قميص العطلة"], need: "trip", soft: true, bits: [[SHIRT, "#18a3b8"], ["M-7-39C-4-34-2-32 0-30C2-32 4-34 7-39Z", CREAM], [[[-30, -34], [-14, -22], [16, -26], [32, -36]].map(([x, y]) => `M${x - 6} ${y}C${x - 6} ${y - 8} ${x + 6} ${y - 8} ${x + 6} ${y}S${x - 6} ${y + 8} ${x - 6} ${y}Z`).join(""), SUN]] },
@@ -80,11 +94,12 @@ export const PIECES = {
 export type PieceId = keyof typeof PIECES;
 export const pieceOf = (id: string | undefined): Piece | undefined => (id && Object.hasOwn(PIECES, id) ? PIECES[id as PieceId] : undefined);
 export const piecesFor = (slot: Slot): PieceId[] => (Object.keys(PIECES) as PieceId[]).filter((id) => PIECES[id].slot === slot).sort((a, b) => order(PIECES[a].need) - order(PIECES[b].need));
-const order = (n: Need) => (n === "wedding" ? 1000 : n === "trip" ? 1001 : n);
+const order = (n: Need) => (n === "two" ? 999 : n === "wedding" ? 1000 : n === "trip" ? 1001 : n);
 
 /** Opens for good once it opened: flowers don't wilt, and the wedding only comes closer. */
-export type Have = { flowers: number; daysLeft: number; trip: boolean };
-export const isOpen = (need: Need, h: Have): boolean => (need === "wedding" ? h.daysLeft <= 30 : need === "trip" ? h.trip : h.flowers >= need);
+export type Have = { flowers: number; daysLeft: number; trip: boolean; /** Days on which both did a habit they share. */ both: number };
+export const BOTH_DAYS = 7;
+export const isOpen = (need: Need, h: Have): boolean => (need === "wedding" ? h.daysLeft <= 30 : need === "trip" ? h.trip : need === "two" ? h.both >= BOTH_DAYS : h.flowers >= need);
 /** How many pieces are open, and the next one the garden will bring. */
 export function nextPiece(h: Have): { open: number; all: number; next: PieceId | null; more: number } {
   const ids = Object.keys(PIECES) as PieceId[], open = ids.filter((id) => isOpen(PIECES[id].need, h)).length;

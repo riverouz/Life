@@ -7,13 +7,16 @@ import { inFront, nightOf, notesToOpen, wokeUp } from "@/lib/duo/night";
 import { nudgeHours } from "@/lib/duo/waiting";
 import { openGame, peekOver, show } from "@/lib/duo/overlay";
 import { bringJobs } from "@/lib/duo/jobs";
+import { mineFor, stepsOf } from "@/lib/duo/day";
+import { newThing } from "@/lib/duo/things";
+import { tellTwos } from "@/lib/duo/twos";
 import { tellBlooms, tellDishes } from "@/lib/duo/bloom";
 import { shareNow } from "@/lib/duo/share";
 import { rpc } from "@/lib/duo/client";
 import { closeLog, openLog } from "@/lib/log";
 import { getPrefs, updatePrefs } from "@/lib/entries";
 import { onPlatesOpen, sendPlates } from "@/lib/plates";
-import { photoData, refresh } from "@/lib/duo/store";
+import { peekDuo, photoData, refresh } from "@/lib/duo/store";
 import { nativePush } from "@/lib/duo/usePush";
 import { usePrefs, useSettings } from "@/lib/hooks";
 import { setWorn } from "@/lib/duo/wear";
@@ -37,6 +40,7 @@ export function DuoSync() {
     if (s.phase !== "loading") setWorn(JSON.parse(wears) as Parameters<typeof setWorn>[0]);
   }, [wears, s.phase]);
 
+  const today = us.today;
   useEffect(() => {
     if (!paired) return;
     let id: ReturnType<typeof setTimeout> | undefined;
@@ -46,6 +50,7 @@ export function DuoSync() {
         void shareNow().catch(() => {});
         void tellBlooms();
         void tellDishes().catch(() => {});
+        void tellTwos(today);
       }, 2500);
     };
     soon();
@@ -58,10 +63,9 @@ export function DuoSync() {
       window.removeEventListener(DIRTY_EVENT, soon);
       document.removeEventListener("visibilitychange", soon);
     };
-  }, [paired, shared, duel]);
+  }, [paired, shared, duel, today]);
 
   // Meal photos taken with no signal go under the lid as soon as there is one. When that fills the pair, both lids go up.
-  const today = us.today;
   useEffect(() => {
     if (!paired) return;
     onPlatesOpen((o) => {
@@ -100,6 +104,34 @@ export function DuoSync() {
   useEffect(() => {
     if (paired) void bringJobs().catch(() => {});
   }, [paired, together]);
+
+  // The plan of the wedding day: what each phone had for itself goes in once, and from then on the phone's own
+  // reminders and cards read my part of the shared one.
+  const settings = useSettings(), prefs = usePrefs();
+  const steps = s.things.filter((t) => t.list === "day"), plan = me ? JSON.stringify(mineFor(stepsOf(steps), me.seat)) : "", own = JSON.stringify(prefs.timeline);
+  useEffect(() => {
+    if (!paired || !settings || !me || !s.couple) return;
+    const id = setTimeout(() => {
+      const KEY = "life-duo-day", old = JSON.parse(own) as { id: string; time: string; label: string }[];
+      if (localStorage.getItem(KEY) !== s.couple!.id) {
+        // Only with a signal: by then this phone knows what the other one has put in already.
+        if (!s.online) return;
+        localStorage.setItem(KEY, s.couple!.id);
+        const have = new Set(peekDuo().things.filter((t) => t.list === "day").flatMap((t) => [t.id, t.title.trim().toLowerCase()]));
+        for (const x of old) {
+          const key = /^[A-Za-z0-9-]{1,58}$/.test(x.id) ? (x.id.startsWith("t-") ? x.id : `t-${x.id}`) : undefined;
+          if ((key && have.has(key)) || have.has(x.label.trim().toLowerCase())) continue;
+          void newThing("day", x.label, { clock: x.time, who: String(me.seat) as "0" | "1" }, key);
+        }
+        return;
+      }
+      if (plan === own) return;
+      // Nothing shared (yet): only what came from there goes, never what this phone wrote for itself.
+      const next = JSON.parse(plan) as typeof old, left = next.length ? next : old.filter((x) => !x.id.startsWith("t-"));
+      if (JSON.stringify(left) !== own) void updatePrefs({ timeline: left });
+    }, 1200);
+    return () => clearTimeout(id);
+  }, [paired, s.online, s.couple, settings, me, plan, own]);
 
   // The pair knows who is the bride and who is the groom. A phone that was restored, or paired again with a code
   // for the same person, may still say otherwise, and would then speak and look wrong everywhere outside these screens.
@@ -159,7 +191,6 @@ export function DuoSync() {
   }, [paired, s]);
 
   // When this phone may be nudged. Only sent when it changed.
-  const settings = useSettings(), prefs = usePrefs();
   const nudged = !!settings?.remindersEnabled && prefs.notify.waiting && !prefs.quiet;
   const [from, to] = nudgeHours(prefs.wake, prefs.bedtime);
   useEffect(() => {
@@ -219,6 +250,8 @@ export function DuoSync() {
         else if (to === "night") show({ k: "night" });
         else if (to === "vote") show({ k: "vote", id: id ?? undefined });
         else if (to === "wear") show({ k: "wear" });
+        else if (to === "day") show({ k: "theday" });
+        else if (to === "habits") show({ k: "habits" });
         else if (to === "cake" && id) show({ k: "cake", job: id });
         else if (r) show(r.kind === "meal" ? { k: "plate", day: r.day, slot: r.slot as "lunch" } : { k: "question", day: r.day });
         else if (to === "duel" || to === "goal" || to === "jobs") show({ k: to });

@@ -101,7 +101,7 @@ export function Me() {
       {paired && (
         <section className="u-section">
           <h2 className="u-h2">{w("me.two")}</h2>
-        {([["wear", "dress", { k: "wear" }], ["vote", "scale", { k: "vote" }], ["later", "mail", { k: "letters" }], ["trip", "sun", { k: "trip" }], ["house", "home", { k: "house" }]] as const).map(([k, icon, over]) => <button key={k} className="u-row" onClick={() => show(over)}><Icon name={icon} className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{w(k)}</span><Icon name="chevronRight" className="size-5" /></button>)}
+        {([["wear", "dress", { k: "wear" }], ["vote", "scale", { k: "vote" }], ["later", "mail", { k: "letters" }], ["theday", "ring", { k: "theday" }], ["trip", "sun", { k: "trip" }], ["house", "home", { k: "house" }], ["nums", "chart", { k: "numbers" }]] as const).map(([k, icon, over]) => <button key={k} className="u-row" onClick={() => show(over)}><Icon name={icon} className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{w(k)}</span><Icon name="chevronRight" className="size-5" /></button>)}
         <button className="u-row" onClick={() => setPan("share")}><Icon name="heart" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{wt("me.sees")}</span><Icon name="chevronRight" className="size-5" /></button>
         {push.can && <button className="u-row" disabled={push.on} onClick={() => void push.ask().then((r) => r !== "settings" && toast("", w(r === "on" ? "me.pushOn" : "me.pushNo")))}><Icon name="bell" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{push.on ? w("me.pushOn") : w("me.push")}</span></button>}
         </section>

@@ -65,7 +65,8 @@ function ThingsList({ us, list }: { us: Us; list: ThingList }) {
   );
 }
 
-function Edit({ us, list, t, kind, close }: { us: Us; list: ThingList; t: Thing | null; kind: string; close: () => void }) {
+/** One line of a shared list. A step of the wedding day has a time where the others have a date. */
+export function Edit({ us, list, t, kind, clock = "", close }: { us: Us; list: ThingList; t: Thing | null; kind: string; clock?: string; close: () => void }) {
   const { w, me, them, lang } = us;
   const [draft, setDraft] = useDraft(`thing-${list}`);
   const [title, setTitle] = useState(t?.title ?? "");
@@ -73,27 +74,30 @@ function Edit({ us, list, t, kind, close }: { us: Us; list: ThingList; t: Thing 
   const [part, setPart] = useState(kind);
   const [who, setWho] = useState<Who | null>(t ? whoOf(t) : null);
   const [day, setDay] = useState(t?.day ?? "");
+  const [at, setAt] = useState(t?.clock ?? clock);
+  const step = list === "day", hint = w(step ? "td.note" : "thing.note");
   const name = (t ? title : draft).trim();
   const save = () => {
     if (!name) return;
-    const p = { title: name, note: note.trim() || null, kind: part, who: who === null ? null : (String(who) as Thing["who"]), day: day || null };
+    const p = { title: name, note: note.trim() || null, kind: part, who: who === null ? null : (String(who) as Thing["who"]), ...(step ? { clock: at || null } : { day: day || null }) };
     if (t) void putThing(t, p);
     else { void newThing(list, name, p); setDraft(""); }
     vibrate("confirm");
     close();
   };
   return (
-    <Pan title={t ? t.title : w("thing.add")} onClose={close}>
+    <Pan title={t ? t.title : w(step ? "td.add" : "thing.add")} onClose={close}>
       <form className="u-stack" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <input className="u-field" dir="auto" maxLength={80} autoFocus={!t} value={t ? title : draft} placeholder={w("jobs.what")} aria-label={w("jobs.what")} onChange={(e) => (t ? setTitle : setDraft)(e.target.value)} />
-        <input className="u-field" dir="auto" maxLength={300} value={note} placeholder={w("thing.note")} aria-label={w("thing.note")} onChange={(e) => setNote(e.target.value)} />
+        <input className="u-field" dir="auto" maxLength={300} value={note} placeholder={hint} aria-label={hint} onChange={(e) => setNote(e.target.value)} />
         <div className="h-kinds" role="radiogroup">{KINDS[list].map((k) => <button key={k.id} type="button" role="radio" aria-checked={part === k.id} aria-label={sayIt(k.name, lang)} onClick={() => { vibrate("tick"); setPart(k.id); }}>{k.art}</button>)}</div>
         <div className="h-whos" role="radiogroup" aria-label={w("jobs.who")}>
           {([them?.seat, "both", me?.seat] as const).map((x) => x !== undefined && <button key={String(x)} type="button" role="radio" aria-checked={who === x} onClick={() => { vibrate("tick"); setWho(who === x ? null : x); }}><Faces us={us} who={x} size={44} happy={who === x} /><b dir="auto">{whoName(us, x)}</b></button>)}
         </div>
-        {list !== "pack" && <label className="j-day"><Icon name="calendar" className="size-6" /><span className="u-grow">{day ? formatDay(day, { weekday: "long", day: "numeric", month: "long" }) : w("thing.day")}</span><input type="date" value={day} aria-label={w("thing.day")} onChange={(e) => setDay(e.target.value)} /></label>}
+        {step && <label className="j-day"><Icon name="clock" className="size-6" /><span className="u-grow">{w("td.time")}</span><b className="u-num td-at" dir="ltr">{at}</b><input type="time" value={at} aria-label={w("td.time")} onChange={(e) => e.target.value && setAt(e.target.value)} /></label>}
+        {list !== "pack" && !step && <label className="j-day"><Icon name="calendar" className="size-6" /><span className="u-grow">{day ? formatDay(day, { weekday: "long", day: "numeric", month: "long" }) : w("thing.day")}</span><input type="date" value={day} aria-label={w("thing.day")} onChange={(e) => setDay(e.target.value)} /></label>}
         <button className="u-btn" disabled={!name}>{w("save")}</button>
-        {t && <button type="button" className="u-btn u-btn-soft" style={{ color: "var(--u-coral)" }} onClick={() => { vibrate("off"); void putThing(t, { gone: true }); offerUndo(t.title, () => putThing(t, { title: t.title, note: t.note, kind: t.kind, who: t.who, day: t.day, done: !!t.done_at, gone: false })); close(); }}>{w("delete")}</button>}
+        {t && <button type="button" className="u-btn u-btn-soft" style={{ color: "var(--u-coral)" }} onClick={() => { vibrate("off"); void putThing(t, { gone: true }); offerUndo(t.title, () => putThing(t, { title: t.title, note: t.note, kind: t.kind, who: t.who, day: t.day, ...(step ? { clock: t.clock } : null), done: !!t.done_at, gone: false })); close(); }}>{w("delete")}</button>}
       </form>
     </Pan>
   );

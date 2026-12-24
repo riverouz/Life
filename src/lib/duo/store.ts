@@ -60,7 +60,7 @@ const TABLE_KEY: Record<string, Key[]> = {
   duo_couples: ["couple"], duo_members: ["members"], duo_posts: ["posts"], duo_reacts: ["reacts"],
   duo_reveals: ["reveals", "parts", "blooms"], duo_duels: ["duels"], duo_duel_days: ["duelDays"], duo_goals: ["goals"],
   duo_goal_adds: ["adds"], duo_days: ["days"], duo_blooms: ["blooms"], duo_marks: ["marks"], duo_album: ["chatYes"], duo_album_out: ["albumOut"], duo_games: ["games", "blooms"], duo_moves: ["moves", "games"], duo_seals: ["seals"], duo_jobs: ["jobs"],
-  duo_nights: ["nights"], duo_cakes: ["cakes", "jobs"], duo_quizzes: ["quizzes"], duo_votes: ["votes"], duo_things: ["things"],
+  duo_nights: ["nights"], duo_cakes: ["cakes", "jobs"], duo_quizzes: ["quizzes"], duo_votes: ["votes"], duo_things: ["things"], duo_habits: ["twos"],
 };
 const ALL = Object.keys(EMPTY) as Key[];
 const since = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
@@ -119,7 +119,12 @@ async function read(key: Key): Promise<Partial<Tables>> {
     case "cakes": return { cakes: await get<Tables["cakes"]>(sb.rpc("duo_cakes")).catch(none) };
     case "votes": return { votes: await get<Tables["votes"]>(sb.rpc("duo_votes")).catch(none) };
     case "letters": return { letters: await get<Tables["letters"]>(sb.rpc("duo_letters")).catch(none) };
-    case "things": return { things: await get<Tables["things"]>(sb.from("duo_things").select("id,list,title,note,kind,who,day,done_at,done_by,at").is("gone_at", null).order("at").limit(400)).catch(none) };
+    case "things": {
+      const some = (cols: string) => get<Tables["things"]>(sb.from("duo_things").select(cols).is("gone_at", null).order("at").limit(400));
+      const cols = "id,list,title,note,kind,who,day,done_at,done_by,at";
+      return { things: await some(`${cols},clock`).catch((e) => { if (missing(e)) return some(cols); throw e; }).catch(none) };
+    }
+    case "twos": return { twos: await get<Tables["twos"]>(sb.from("duo_habits").select("id,title,art,plan,made_by,h0,h1,d0,d1,created_at").order("created_at").limit(20)).catch(none) };
     case "quizzes": return { quizzes: await get<Tables["quizzes"]>(sb.rpc("duo_quizzes")).catch(none) };
   }
 }
@@ -215,6 +220,14 @@ export async function pickPosts(what: { like: string } | "photo" | "kept", n = 6
   const all = sb.from("duo_posts").select(POST).is("gone_at", null);
   const q = what === "photo" ? all.eq("kind", "photo") : what === "kept" ? all.contains("meta", { kept: true }) : all.in("kind", ["text", "photo", "todo", "workout"]).ilike("body", what.like);
   const { data, error } = await q.order("created_at", { ascending: false }).limit(n);
+  if (error) throw new DuoError("offline");
+  return data as Post[];
+}
+
+/** What was said between two moments, oldest first. */
+export async function postsBetween(from: string, to: string): Promise<Post[]> {
+  const sb = await duoClient();
+  const { data, error } = await sb.from("duo_posts").select(POST).is("gone_at", null).in("kind", ["text", "photo"]).gte("created_at", from).lt("created_at", to).order("created_at").limit(200);
   if (error) throw new DuoError("offline");
   return data as Post[];
 }
@@ -398,9 +411,10 @@ export async function post(p: NewPost): Promise<string> {
  * Does something on the server now, or as soon as there's a signal, in the order it was done.
  * `seen` is how it looks here in the meantime.
  */
-export async function later(fn: string, args: Record<string, unknown>, then: Key[], seen: Partial<Tables>): Promise<void> {
+export async function later(fn: string, args: Record<string, unknown>, then: Key[], seen: Partial<Tables> | ((s: State) => Partial<Tables>)): Promise<void> {
   await disk().outbox.put({ id: crypto.randomUUID(), at: Date.now(), args, fn, then });
-  set(seen);
+  // Worked out only now: several asked for at once would otherwise each forget the others.
+  set(typeof seen === "function" ? seen(state) : seen);
   void save();
   void flush();
 }

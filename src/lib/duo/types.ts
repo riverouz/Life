@@ -57,9 +57,11 @@ export type Quiz = { id: string; n: number; by: 0 | 1; created_at: string; mine:
 export type Vote = { id: string; seat: 0 | 1; title: string; options: { t?: string; p?: string }[]; mine: number | null; theirs: number | null; theirs_in: boolean; created_at: string; done_at: string | null };
 /** A message written now that arrives later. Only ever my own. `at` null: on the wedding morning. */
 export type LaterNote = { id: string; body: string; at: string | null; created_at: string };
-/** One line of a list the two share: for the home, the suitcase, or a booking of the trip. */
-export type ThingList = "home" | "pack" | "trip";
-export type Thing = { id: string; list: ThingList; title: string; note: string | null; kind: string | null; who: "0" | "1" | "both" | null; day: string | null; done_at: string | null; done_by: 0 | 1 | null; at: string };
+/** One line of a list the two share: for the home, the suitcase, a booking of the trip, or a step of the wedding day. */
+export type ThingList = "home" | "pack" | "trip" | "day";
+export type Thing = { id: string; list: ThingList; title: string; note: string | null; kind: string | null; who: "0" | "1" | "both" | null; day: string | null; done_at: string | null; done_by: 0 | 1 | null; at: string; /** "HH:MM", for a step of the day. */ clock?: string | null };
+/** A habit both of them keep. Each has it on their own phone as `h0` or `h1`; here are the days each of them did it. */
+export type HabitTwo = { id: string; title: string; art: string; plan: { frequency: "daily" | "interval" | "days"; everyN: number; days: string }; made_by: 0 | 1; h0: string | null; h1: string | null; d0: string[]; d1: string[]; created_at: string };
 
 export type Tables = {
   couple: Couple | null;
@@ -67,6 +69,7 @@ export type Tables = {
   votes: Vote[];
   letters: LaterNote[];
   things: Thing[];
+  twos: HabitTwo[];
   posts: Post[];
   reacts: React_[];
   reveals: Reveal[];
@@ -89,4 +92,4 @@ export type Tables = {
   cakes: Cake[];
   quizzes: Quiz[];
 };
-export const EMPTY: Tables = { votes: [], letters: [], things: [], couple: null, members: [], posts: [], reacts: [], reveals: [], parts: [], duels: [], duelDays: [], goals: [], adds: [], days: [], blooms: [], marks: [], chatYes: [], albumOut: [], games: [], moves: [], seals: [], jobs: [], nights: [], cakes: [], quizzes: [] };
+export const EMPTY: Tables = { votes: [], letters: [], things: [], twos: [], couple: null, members: [], posts: [], reacts: [], reveals: [], parts: [], duels: [], duelDays: [], goals: [], adds: [], days: [], blooms: [], marks: [], chatYes: [], albumOut: [], games: [], moves: [], seals: [], jobs: [], nights: [], cakes: [], quizzes: [] };

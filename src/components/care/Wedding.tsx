@@ -4,6 +4,8 @@ import { useDraft } from "@/lib/drafts";
 import { useState } from "react";
 import { stepsFor } from "@/lib/care";
 import { danceSummary } from "@/lib/dance";
+import { show } from "@/lib/duo/overlay";
+import { useDuo } from "@/lib/duo/useDuo";
 import { addDays, daysBetween, formatDay, type Day } from "@/lib/dates";
 import { cutPlan, LAST_CUT } from "@/lib/bigDay";
 import { entriesOn, newId, putEntry, removeEntry, updatePrefs } from "@/lib/entries";
@@ -176,6 +178,7 @@ export function TimelineCard({ left }: { left: number }) {
   const prefs = usePrefs();
   const [time, setTime] = useState("09:00");
   const [label, setLabel] = useState("");
+  const shared = useDuo().phase === "paired";
   const items = [...prefs.timeline].sort((a, b) => a.time.localeCompare(b.time));
   const add = (tm: string, lb: string) => {
     if (!lb.trim()) return;
@@ -191,6 +194,8 @@ export function TimelineCard({ left }: { left: number }) {
       <CardTitle icon="🕰️" tone="gold" sub={left > 0 ? t("tl.sub", { n: left }) : t("tl.subDay")}>
         {t("tl.title")}
       </CardTitle>
+      {/* Two phones, one plan: it is changed where both see it. */}
+      {shared ? <Button className="btn-gold w-full" onClick={() => { vibrate("tap"); show({ k: "theday" }); }}>{t("tl.shared")}</Button> : <>
       {items.length === 0 ? (
         <div className="rounded-2xl bg-sunken p-3 text-center">
           <p className="text-[0.875rem] text-ink-2">{t("tl.empty")}</p>
@@ -234,6 +239,7 @@ export function TimelineCard({ left }: { left: number }) {
           +
         </button>
       </form>
+      </>}
     </Card>
   );
 }

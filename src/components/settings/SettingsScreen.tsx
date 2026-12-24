@@ -1,17 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import { updateSettings } from "@/lib/actions";
-import type { Habit, HabitKind } from "@/lib/db";
 import { show } from "@/lib/duo/overlay";
-import { vibrate } from "@/lib/haptics";
 import { usePrefs, useSettings, useToday, useWeights } from "@/lib/hooks";
 import { updatePrefs } from "@/lib/entries";
 import type { Prefs } from "@/lib/prefs";
 import { suggestedLitres, unitsFor } from "@/lib/waterGoal";
-import { formatSchedule, scheduleOf } from "@/lib/schedule";
 import { DEFAULT_TZ } from "@/lib/dates";
-import { displayName } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { Icon } from "../Icon";
 import { Card, CardTitle, Skeleton } from "../ui";

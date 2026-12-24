@@ -14,6 +14,8 @@ import { Morning, Night } from "./night/Night";
 import { Habits } from "./habits/Habits";
 import { Letters } from "./onward/Letters";
 import { House, Trip } from "./onward/Things";
+import { Numbers } from "./onward/Numbers";
+import { TheDay } from "./onward/TheDay";
 import { Votes } from "./onward/Votes";
 import { Wardrobe } from "./onward/Wardrobe";
 import { useUs } from "./useUs";
@@ -43,6 +45,8 @@ export function Overlays() {
     case "letters": return <Letters us={us} close={close} />;
     case "trip": return <Trip us={us} first={over.list} close={close} />;
     case "house": return <House us={us} close={close} />;
+    case "theday": return <TheDay us={us} close={close} />;
+    case "numbers": return <Numbers us={us} close={close} />;
     case "share": return <Pan title={us.wt("me.sees")} onClose={close}><ShareList us={us} /></Pan>;
   }
 }

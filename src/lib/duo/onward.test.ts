@@ -24,11 +24,11 @@ describe("clothes", () => {
     for (const s of SLOTS) expect(piecesFor(s).length).toBeGreaterThan(2);
   });
   it("open with flowers, the wedding coming close, and the trip", () => {
-    const have = { flowers: 5, daysLeft: 40, trip: false };
-    expect([isOpen(5, have), isOpen(6, have), isOpen("wedding", have), isOpen("wedding", { ...have, daysLeft: -3 }), isOpen("trip", have)]).toEqual([true, false, false, true, false]);
-    const all = nextPiece({ flowers: 9999, daysLeft: 0, trip: true });
+    const have = { flowers: 5, daysLeft: 40, trip: false, both: 6 };
+    expect([isOpen(5, have), isOpen(6, have), isOpen("wedding", have), isOpen("wedding", { ...have, daysLeft: -3 }), isOpen("trip", have), isOpen("two", have), isOpen("two", { ...have, both: 7 })]).toEqual([true, false, false, true, false, false, true]);
+    const all = nextPiece({ flowers: 9999, daysLeft: 0, trip: true, both: 7 });
     expect([all.open, all.next, all.more]).toEqual([ids.length, null, 0]);
-    const none = nextPiece({ flowers: 0, daysLeft: 400, trip: false });
+    const none = nextPiece({ flowers: 0, daysLeft: 400, trip: false, both: 0 });
     expect(none.next && PIECES[none.next].need).toBe(none.more);
   });
   it("swap the hat for a nightcap in bed and leave the rest on", () => {

@@ -2,19 +2,20 @@
 import { useRouter } from "next/navigation";
 import { memo, useEffect, useRef, type ReactNode } from "react";
 import { burst } from "@/lib/burst";
-import { localDay } from "@/lib/dates";
+import { daysBetween, localDay } from "@/lib/dates";
 import { houseOf, markOf } from "@/lib/duo/marks";
 import { missionFor, missionState, missionText } from "@/lib/duo/mission";
 import { show } from "@/lib/duo/overlay";
 import { slotAt } from "@/lib/duo/rules";
 import { post } from "@/lib/duo/store";
 import { thingsOf } from "@/lib/duo/things";
+import { askedOf } from "@/lib/duo/twos";
 import { votesFor } from "@/lib/duo/vote";
 import { Icon } from "../../Icon";
 import { vibrate } from "../../ui";
 import { Bean } from "../Bean";
 import type { Us } from "../useUs";
-import { HangerArt, HouseArt, SailArt, TimeArt, VoteArt } from "./art";
+import { FlagArt, HangerArt, HouseArt, NumsArt, RingsArt, SailArt, TimeArt, TwoArt, VoteArt } from "./art";
 import { daysToTrip, tripState } from "./Things";
 import { VoteRow } from "./Votes";
 
@@ -84,9 +85,14 @@ export function Shelf({ us }: { us: Us }) {
     { id: "later", art: <TimeArt size={42} />, label: w("later.short"), go: () => show({ k: "letters" }) },
     { id: "trip", art: <SailArt size={42} />, label: w("trip.short"), n: t.left !== null && t.left > 0 && t.left < 100 ? t.left : 0, go: () => show({ k: "trip" }) },
     { id: "house", art: <HouseArt size={50} />, label: w("house"), n: need, go: () => show({ k: "house" }) },
+    { id: "two", art: <TwoArt size={42} />, label: w("two.short"), n: askedOf(s.twos, us.me?.seat).length, go: () => show({ k: "habits" }) },
+    { id: "nums", art: <NumsArt size={42} />, label: w("nums.short"), go: () => show({ k: "numbers" }) },
+    // The plan of the day makes room for the goals once the day has been.
+    wedding && !wed ? { id: "day", art: <RingsArt size={44} />, label: w("theday"), go: () => show({ k: "theday" }) } : { id: "goal", art: <FlagArt size={42} />, label: w("goals.short"), go: () => show({ k: "goal" }) },
   ];
   // After the wedding the home comes first; the trip leads while it is near.
-  const first = t.on || (t.left !== null && t.left >= 0 && t.left <= 21) ? "trip" : wed ? "house" : "wear";
+  const days = wedding ? daysBetween(today, wedding) : 99;
+  const first = days >= 0 && days <= 14 ? "day" : t.on || (t.left !== null && t.left >= 0 && t.left <= 21) ? "trip" : wed ? "house" : "wear";
   list.sort((a, b) => +(b.id === first) - +(a.id === first));
   return <nav className="o-shelf" aria-label={w("me.two")}>{list.map((x) => <button key={x.id} onClick={() => { vibrate("tap"); x.go(); }}><i>{x.art}{!!x.n && <b className="u-num">{x.n}</b>}</i><span>{x.label}</span></button>)}</nav>;
 }

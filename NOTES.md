@@ -151,6 +151,15 @@ Asked for: votes, messages for later, life after the wedding, the honeymoon, clo
 - **Habits** (`us/habits/Habits.tsx`, `lib/habitMonth.ts`, `lib/habitIdeas.ts`): the one place to add, change, sort and rest a habit; the plan, the log and Me lead there, and it opens without a pair. Past days are ticked right in the month: the one exception to "what is entered goes in the log". `trueStart` moves a habit's start back over filled days, never across a gap. An idea is stored under its English name so it reads right in both languages. There is no delete, only rest.
 - **The opening** (`us/Hello.tsx`, `HELLO_SCRIPT`): once per start and only to Home, in the colour of the phone's own launch screen. The script takes it away after 2.6 s whatever happens.
 
+## The day itself, habits for two, looking back (Dec 24, later)
+Chosen by us after "upgrade further". Styles in `src/app/onward.css`, prefixes td- (the day), tw- (habits for two), nm- (numbers), th- (back then).
+- **Database**: `20261225000000_duo_the_day.sql`: a time on `duo_things` and the list `day`, `duo_habits`, `duo_numbers`, cron `life-duo-day` (every five minutes). Life also runs without it. Going live: migration, then the `duo-push` function (`day_next`, `habit_*` have words and a place to land), then main.
+- **The wedding day** (`lib/duo/day.ts`, `onward/TheDay.tsx`): one plan on both phones, from five in the morning to five the next, so what comes after midnight comes last. Each step is told 15 minutes before, to the one it is for or to both. "Running late" moves only what is still ahead. `DuoSync` brings what a phone had in `prefs.timeline` into the shared plan once, then keeps my part of it there, so the older reminders and cards still work: change the plan only through `duo_things`.
+- **Habits for two** (`lib/duo/twos.ts`, `habits/Two.tsx`): each keeps an ordinary habit on their own phone; the server only knows the name and the days of both. A day counts once both did it. Ending it leaves both with their own habit and days. The partner's half always stands on the side where they stand.
+- **Matching clothes** (`need: "two"`) open after seven such days.
+- **Back then and numbers** (`lib/duo/then.ts`, `onward/Numbers.tsx`): the card looks for a year first, then half a year, a hundred days, a month, once a day. The numbers are counted on the server and the last answer is kept on the phone.
+- **Several changes in one go**: `later()` takes a function for what is shown meanwhile. Give it one whenever a list is changed in a loop, or each change forgets the others.
+
 ## Left for later
 - Prayer-time anchors (skipped on purpose).
 
