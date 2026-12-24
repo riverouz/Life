@@ -19,6 +19,7 @@ import { Disc } from "../habits/Two";
 import { Glass } from "../log/art";
 import { Over } from "../parts";
 import type { Us } from "../useUs";
+import { MonthDoor, offersMonth } from "./Month";
 
 /** The week that is told now: this one from Monday on, the one before it on its first two days. */
 export function useTale(us: Us, day: Day): { tale: WeekTale; start: Day } | null {
@@ -86,7 +87,7 @@ export function Story({ us, day, close }: { us: Us; day?: Day; close: () => void
   const both = !day && us.s.phase === "paired" && !!weekOf(us, album);
   const done = (on = false) => { void markSeen(tellId(start)); if (on && both) show({ k: "week" }); else close(); };
   return (
-    <Over title={<span className="m-title">{w("tale")}<small>{range}</small></span>} tone={`${TONE[page]} m-over`} onClose={() => (at ? go(at - 1) : done())}>
+    <Over title={<span className="m-title">{w("tale")}<small>{range}</small></span>} tone={`${TONE[page]} m-over`} turn={at ? () => go(at - 1) : null} onClose={done}>
       <div ref={top} className="a-dots" aria-label={`${at + 1} / ${x.pages.length}`}>{x.pages.map((p, i) => <i key={p} data-on={i <= at || undefined} />)}</div>
       <div key={page} className="m-page">{body[page]()}</div>
       <div className="u-foot"><button className="u-btn" onClick={() => { vibrate("tap"); if (last) done(true); else go(at + 1); }}>{w(!last ? "pair.next" : both ? "week" : "done")}</button></div>
@@ -118,9 +119,9 @@ function MoonOf({ v }: { v: number }) {
 export function StoryDoor({ us }: { us: Us }) {
   const prefs = usePrefs();
   const wd = new Date(`${us.today}T00:00:00Z`).getUTCDay();
-  if (wd !== 5 && wd !== 6 && wd !== 0) return null;
-  if (prefs.seen.includes(tellId(weekStartOf(storyWeekDay(us.today))))) return null;
-  return <Door us={us} />;
+  const week = (wd === 5 || wd === 6 || wd === 0) && !prefs.seen.includes(tellId(weekStartOf(storyWeekDay(us.today)))) ? <Door us={us} /> : null;
+  // One story at a time: a new month tells the last one first.
+  return offersMonth(us.today, prefs.seen) ? <MonthDoor us={us} instead={week} /> : week;
 }
 function Door({ us }: { us: Us }) {
   const got = useTale(us, storyWeekDay(us.today));

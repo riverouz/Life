@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { rpc } from "@/lib/duo/client";
 import { openGame, useGame } from "@/lib/duo/overlay";
@@ -24,10 +25,14 @@ import { DotsBoard, FourBoard, MeldBoard, PairsBoard, TugBoard } from "./games/b
 import { gameView, isKind, movesOf, setupOf } from "./games/view";
 import { Over } from "./parts";
 import { lookAt } from "./pea/stage";
+import { toRead } from "./news";
 import { useUs, type Us } from "./useUs";
 
+/** Its stories and pictures come when they're wanted, not with the rest of Life. */
+const Lines = dynamic(() => import("./games/Lines").then((m) => m.Lines), { ssr: false });
+
 const KINDS: { k: GameKind; tone: string }[] = [
-  { k: "draw", tone: "u-coral" }, { k: "four", tone: "u-blue" }, { k: "tug", tone: "u-skybg" }, { k: "meld", tone: "u-sun" }, { k: "dots", tone: "u-mist" }, { k: "pairs", tone: "u-blue" }, { k: "know", tone: "u-coral" },
+  { k: "draw", tone: "u-coral" }, { k: "four", tone: "u-blue" }, { k: "tug", tone: "u-skybg" }, { k: "meld", tone: "u-sun" }, { k: "dots", tone: "u-mist" }, { k: "pairs", tone: "u-blue" }, { k: "know", tone: "u-coral" }, { k: "lines", tone: "u-sun" },
 ];
 
 export function Play() {
@@ -40,14 +45,17 @@ export function Play() {
     if (isKind(g)) openGame(g);
     if (g) window.history.replaceState(window.history.state, "", "/play");
   }, []);
-  const live = (k: GameKind) => s.games.find((x) => x.kind === k && !x.over_at);
+  // A story that is ready to be read waits like a move does.
+  const live = (k: GameKind) => s.games.find((x) => x.kind === k && !x.over_at) ?? s.games.find((x) => x.kind === k && toRead(x));
   const wins = (me: boolean, k?: GameKind) => s.games.filter((g) => (!k || g.kind === k) && g.winner && (g.winner === s.me) === me).length;
   // The game they are sitting at right now comes before everything.
   const at = s.here.on && isKind(s.here.place) ? s.here.place : null;
   // Then the game that waits for me, then the one that waits for them, then the last one played.
-  const rank = (k: GameKind) => { if (k === at) return 3; const g = live(k); return g ? (gameView(s, g).mine ? 2 : 1) : 0; };
+  const rank = (k: GameKind) => { if (k === at) return 3; const g = live(k); return g ? (g.over_at || gameView(s, g).mine ? 2 : 1) : 0; };
+  // A game neither has ever opened stands right after those, with a word that says so.
+  const isNew = (k: GameKind) => k === "lines" && !s.games.some((x) => x.kind === k);
   const last = (k: GameKind) => live(k)?.moved_at ?? s.games.find((x) => x.kind === k)?.moved_at ?? "";
-  const [lead, ...rest] = KINDS.map((x) => x.k).sort((a, b) => rank(b) - rank(a) || last(b).localeCompare(last(a)));
+  const [lead, ...rest] = KINDS.map((x) => x.k).sort((a, b) => rank(b) - rank(a) || Number(isNew(b)) - Number(isNew(a)) || last(b).localeCompare(last(a)));
   const g = live(lead);
   const join = lead === at, mine = join || rank(lead) === 2;
   const [theirWins, myWins] = [wins(false), wins(true)];
@@ -63,7 +71,7 @@ export function Play() {
       </div>
       <button className="y-lead" data-role={!g || mine ? myRole : theirRole} onClick={() => openGame(lead)}>
         <Preview us={us} kind={lead} g={g} />
-        <span className="y-foot"><span className="u-h">{w(`game.${lead}`)}</span><span className="y-go">{join ? w("chat.join") : g ? (mine ? w("play.yours") : wt("play.theirs")) : w("play.start")}</span></span>
+        <span className="y-foot"><span className="u-h">{w(`game.${lead}`)}</span><span className="y-go">{join ? w("chat.join") : g ? (mine ? w(g.over_at ? "lines.read" : "play.yours") : wt("play.theirs")) : w("play.start")}</span></span>
         {join && <span className="y-here u-pop u-live"><Bean role={theirRole} face="happy" size={52} bust /></span>}
       </button>
       <div className="y-six">
@@ -72,18 +80,19 @@ export function Play() {
           return (
             <button key={k} className={KINDS.find((x) => x.k === k)!.tone} onClick={() => openGame(k)}>
               <GameArt kind={k} size={54} /><b>{w(`game.${k}`)}</b>
-              {rank(k) > 0 && <small data-role={waits ? myRole : theirRole}>{waits ? w("play.yours") : wt("play.theirs")}</small>}
+              {isNew(k) && <small data-role={myRole}>{w("chat.new")}</small>}
+              {rank(k) > 0 && <small data-role={waits ? myRole : theirRole}>{waits ? w(live(k)?.over_at ? "lines.read" : "play.yours") : wt("play.theirs")}</small>}
             </button>
           );
         })}
         <button className="u-mist y-any" onClick={() => { vibrate("confirm"); const free = rest.filter((k) => !live(k)); const from = free.length ? free : rest; openGame(from[Math.floor(Math.random() * from.length)]); }}><Icon name="dice" className="size-12" /><b>{w("play.any")}</b></button>
       </div>
-      {open && s.phase === "paired" && (open === "know" ? <Know us={us} close={() => openGame(null)} /> : <GameScreen key={open} us={us} kind={open} close={() => openGame(null)} />)}
+      {open && s.phase === "paired" && (open === "know" ? <Know us={us} close={() => openGame(null)} /> : open === "lines" ? <Lines us={us} close={() => openGame(null)} /> : <GameScreen key={open} us={us} kind={open} close={() => openGame(null)} />)}
     </div>
   );
 }
 
-function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know">; close: () => void }) {
+function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know" | "lines">; close: () => void }) {
   const { s, w, wt, myRole, theirRole, tryIt } = us;
   // Stays on the game that was open when it ended, so the result can be seen.
   const [id, setId] = useState<string | null>(() => (s.games.find((g) => g.kind === kind && !g.over_at) ?? null)?.id ?? null);

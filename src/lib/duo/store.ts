@@ -3,6 +3,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { clearDrafts } from "../drafts";
 import { DuoError, duoClient, phoneAccount, rpc, signedInBefore } from "./client";
 import { quizGames } from "./know";
+import { stripGames } from "./lines";
 import { movesWithLive, postLive, reactLive, readMove, readPost, withLive } from "./live";
 import { EMPTY, type Lang, type Member, type Post, type PostKind, type Role, type Tables, type Wear } from "./types";
 
@@ -75,7 +76,7 @@ const TABLE_KEY: Record<string, Key[]> = {
   duo_couples: ["couple"], duo_members: ["members"], duo_posts: ["posts"], duo_reacts: ["reacts"],
   duo_reveals: ["reveals", "parts", "blooms"], duo_duels: ["duels"], duo_duel_days: ["duelDays"], duo_goals: ["goals"],
   duo_goal_adds: ["adds"], duo_days: ["days"], duo_blooms: ["blooms"], duo_marks: ["marks"], duo_album: ["chatYes"], duo_album_out: ["albumOut"], duo_games: ["games", "blooms"], duo_moves: ["moves", "games"], duo_seals: ["seals"], duo_jobs: ["jobs"],
-  duo_nights: ["nights"], duo_cakes: ["cakes", "jobs"], duo_quizzes: ["quizzes"], duo_votes: ["votes"], duo_things: ["things"],
+  duo_nights: ["nights"], duo_cakes: ["cakes", "jobs"], duo_quizzes: ["quizzes", "strips"], duo_votes: ["votes"], duo_things: ["things"],
   duo_habits: ["shared"], duo_habit_days: ["halves"],
 };
 const ALL = Object.keys(EMPTY) as Key[];
@@ -138,6 +139,7 @@ async function read(key: Key): Promise<Partial<Tables>> {
     case "shared": return { shared: await get<Tables["shared"]>(sb.from("duo_habits").select("id,name,emoji,plan,start,asked_by,yes_at,gone_at,at").order("at").limit(60)).catch(none) };
     case "halves": return { halves: await get<Tables["halves"]>(sb.from("duo_habit_days").select("habit_id,day,seat").order("day", { ascending: false }).limit(1000)).catch(none) };
     case "quizzes": return { quizzes: await get<Tables["quizzes"]>(sb.rpc("duo_quizzes")).catch(none) };
+    case "strips": return { strips: await get<Tables["strips"]>(sb.rpc("duo_lines")).catch(none) };
   }
 }
 
@@ -184,8 +186,8 @@ async function pull(): Promise<void> {
       if (next.posts) void forget(state.posts, next.posts);
       const members = next.members ?? state.members;
       const mine = members.some((m) => m.user_id === state.me);
-      // "Who knows who" keeps a table of its own and stands among the games like any other.
-      if (next.games || next.quizzes || next.members) next.games = [...quizGames(next.quizzes ?? state.quizzes, members), ...(next.games ?? state.games).filter((g) => g.kind !== "know")];
+      // "Who knows who" and "Say it for me" are kept apart from the moves and stand among the games like any other.
+      if (next.games || next.quizzes || next.strips || next.members) next.games = [...quizGames(next.quizzes ?? state.quizzes, members), ...stripGames(next.strips ?? state.strips, members), ...(next.games ?? state.games).filter((g) => g.kind !== "know" && g.kind !== "lines")];
       const phase: Phase = !mine ? "none" : members.length > 1 ? "paired" : "alone";
       const news = Object.fromEntries(Object.entries(next).flatMap(([k, v]) => {
         const row = asBefore<unknown>(state[k as Key], v);

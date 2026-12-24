@@ -10,8 +10,8 @@ export type Ping = {
 
 const EN_SLOT: Record<string, string> = { breakfast: "breakfast", lunch: "lunch", dinner: "dinner", snack: "a snack" };
 const AR_SLOT: Record<string, string> = { breakfast: "الفطور", lunch: "الغداء", dinner: "العشاء", snack: "وجبة خفيفة" };
-const EN_GAME: Record<string, string> = { four: "Four in a row", dots: "Dots and boxes", pairs: "Pairs", draw: "Draw and guess", meld: "Same word", tug: "Tug of war", know: "Who knows who" };
-const AR_GAME: Record<string, string> = { four: "أربعة على خط", dots: "النقاط والمربعات", pairs: "الأزواج", draw: "ارسم وخمّن", meld: "الكلمة نفسها", tug: "شدّ الحبل", know: "من يعرف الآخر؟" };
+const EN_GAME: Record<string, string> = { four: "Four in a row", dots: "Dots and boxes", pairs: "Pairs", draw: "Draw and guess", meld: "Same word", tug: "Tug of war", know: "Who knows who", lines: "Say it for me" };
+const AR_GAME: Record<string, string> = { four: "أربعة على خط", dots: "النقاط والمربعات", pairs: "الأزواج", draw: "ارسم وخمّن", meld: "الكلمة نفسها", tug: "شدّ الحبل", know: "من يعرف الآخر؟", lines: "على لساني" };
 const EN_METRIC: Record<string, string> = { steps: "steps", sleep: "sleep", water: "water" };
 const AR_METRIC: Record<string, string> = { steps: "الخطوات", sleep: "النوم", water: "الماء" };
 
@@ -40,8 +40,8 @@ export function words(p: Ping): { title: string; body: string } {
       case "goal_new": return "Added a goal for you two";
       case "goal_done": return "You two reached a goal";
       case "game_new": return `Started ${EN_GAME[i.game ?? ""] ?? "a game"}`;
-      case "game_move": return `Your move in ${EN_GAME[i.game ?? ""] ?? "the game"}`;
-      case "game_over": return i.you ? `You won ${EN_GAME[i.game ?? ""] ?? "the game"}` : `${EN_GAME[i.game ?? ""] ?? "The game"} is over`;
+      case "game_move": if (i.game === "lines") return "Put words in your mouth. Your turn to do the same."; return `Your move in ${EN_GAME[i.game ?? ""] ?? "the game"}`;
+      case "game_over": if (i.game === "lines") return "Your story is ready to read"; return i.you ? `You won ${EN_GAME[i.game ?? ""] ?? "the game"}` : `${EN_GAME[i.game ?? ""] ?? "The game"} is over`;
       case "night": return i.note ? "Good night. A note is waiting for your morning." : "Says good night";
       case "night_read": return "Read your good night note";
       case "cake_in": return `Baked a cake. The loser takes: ${i.job ?? "the job"}`;
@@ -79,8 +79,8 @@ export function words(p: Ping): { title: string; body: string } {
       case "goal_new": return f ? "أضافت هدفًا لكما" : "أضاف هدفًا لكما";
       case "goal_done": return "بلغتما هدفًا معًا";
       case "game_new": return `${f ? "بدأت" : "بدأ"} ${g}`;
-      case "game_move": return `حان دورك في ${g}`;
-      case "game_over": return i.you ? `فزت في ${g}` : `انتهت ${g}`;
+      case "game_move": if (i.game === "lines") return f ? "كتبت كلامًا على لسانك. الدور عليك." : "كتب كلامًا على لسانك. الدور عليك."; return `حان دورك في ${g}`;
+      case "game_over": if (i.game === "lines") return "قصتكما جاهزة للقراءة"; return i.you ? `فزت في ${g}` : `انتهت ${g}`;
       case "night": return i.note ? (f ? "تصبح على خير. تركت لك رسالة للصباح." : "تصبحين على خير. ترك لك رسالة للصباح.") : f ? "تتمنى لك ليلة سعيدة" : "يتمنى لك ليلة سعيدة";
       case "night_read": return f ? "قرأت رسالتك الليلية" : "قرأ رسالتك الليلية";
       case "cake_in": return `${f ? "أعدّت كعكتها" : "أعدّ كعكته"}. الخاسر يتولى: ${i.job ?? "المهمة"}`;

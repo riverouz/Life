@@ -352,6 +352,8 @@ export interface Imported {
   standHours?: number;
   /** "HH:MM" you woke, from the watch. */
   wake?: string;
+  /** When you fell asleep the evening before: minutes after that evening's midnight, over 1440 once past it. */
+  bed?: number;
   /** Deep sleep minutes for the night that ended this morning. */
   deep?: number;
   /** The weekly challenge was ticked from the watch (so an untick stays). */
