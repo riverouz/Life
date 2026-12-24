@@ -3,9 +3,6 @@ import { describe, expect, it } from "vitest";
 import { PageHeader } from "./ui";
 import { CountUp } from "./cinema/CountUp";
 import { litCount, partHues, ringSegments, SegRing } from "./SegRing";
-import { heroSkyAt } from "./today/clean/HeroArt";
-import { heroCount } from "./today/clean/WeddingHero";
-import { orderTasks } from "./today/clean/TodayCards";
 import { statRows, weekScore } from "./history/StatsCard";
 import { t as tr, type Key } from "@/lib/i18n";
 import type { WeekStats } from "@/lib/insights";
@@ -61,34 +58,6 @@ describe("segmented ring", () => {
   });
 });
 
-describe("wedding hero", () => {
-  it("follows the clock: day, golden hour, night", () => {
-    expect(heroSkyAt(10)).toBe("day");
-    expect(heroSkyAt(17)).toBe("dusk");
-    expect(heroSkyAt(6)).toBe("dusk");
-    expect(heroSkyAt(23)).toBe("night");
-    expect(heroSkyAt(2)).toBe("night");
-  });
-  it("counts days first, then other units, and gives a word on the last day", () => {
-    expect(heroCount(105, 0, "2026-12-12", "2027-03-27", 3)).toEqual({ unit: "days", big: "105" });
-    const next = heroCount(105, 1, "2026-12-12", "2027-03-27", 3);
-    expect(next.unit).not.toBe("days");
-    expect(Number(next.big)).toBeGreaterThan(0);
-    expect(heroCount(1, 0, "2027-03-26", "2027-03-27", 3).big).toBeNull();
-  });
-});
-
-describe("task list order", () => {
-  it("puts open items first and keeps their order", () => {
-    const out = orderTasks([
-      { k: "a", done: true },
-      { k: "b", done: false },
-      { k: "c", done: false },
-    ]);
-    expect(out.map((x) => x.k)).toEqual(["b", "c", "a"]);
-  });
-});
-
 describe("week stats rows", () => {
   const week: WeekStats = {
     from: "2026-12-07",
@@ -128,17 +97,5 @@ describe("week stats rows", () => {
     const rows = statRows(week, 3, (k: Key, v) => tr("en", k, v));
     const avg = Math.round((rows.reduce((s, r) => s + r.frac, 0) / 4) * 100);
     expect(weekScore(week, 3, (k: Key, v) => tr("en", k, v))).toBe(avg);
-  });
-});
-
-describe("wedding readiness pill", () => {
-  it("shows the score and the change on the countdown", async () => {
-    const { ReadyPill } = await import("./today/clean/Readiness");
-    const html = renderToStaticMarkup(
-      <ReadyPill ready={{ score: 72, change: 5, lift: "sleep", parts: [{ id: "sleep", value: 0.8, avg: 6.4, n: 6 }, { id: "habits", value: 0.6, avg: 0.6, n: 7 }] }} />,
-    );
-    expect(html).toContain("wh-ready");
-    expect(html).toContain(">72<");
-    expect(html).toContain('data-up="1"');
   });
 });

@@ -9,6 +9,7 @@ import { byWeekday, monthCells, moveMonth, stateOf, trueStart } from "@/lib/habi
 import { AUTO_KINDS, AUTO_STEP, autoFor, type Auto, type AutoKind } from "@/lib/auto";
 import { settleAuto } from "@/lib/autoRun";
 import type { Word } from "@/lib/duo/copy";
+import { askHabit, endShared, sharedNow, waitingFor } from "@/lib/duo/habits";
 import { updatePrefs } from "@/lib/entries";
 import { EMPTY_DAYS, useDoneDays, useHabits, usePrefs, useSettings } from "@/lib/hooks";
 import { clock } from "@/lib/log";
@@ -24,12 +25,13 @@ import { Bean } from "../Bean";
 import { EmojiPad } from "../chat/Emoji";
 import { Count, Over, Pan } from "../parts";
 import type { Us } from "../useUs";
+import { TwoCard, TwoHabits } from "./Two";
 
 /** 13 December 2026 was a Sunday. The week starts on Saturday, as it does on every calendar here. */
 const WEEK = [6, 0, 1, 2, 3, 4, 5].map((n) => ({ n, day: `2026-12-${13 + n}` as Day }));
-type Draft = { id?: string; /** What a ready-made one is called in the book, so it reads right in either language. */ known?: string; name: string; emoji: string; kind: HabitKind; at: string; frequency: "daily" | "interval" | "days"; everyN: number; days: string; auto?: Auto };
+type Draft = { id?: string; /** What a ready-made one is called in the book, so it reads right in either language. */ known?: string; name: string; emoji: string; kind: HabitKind; at: string; frequency: "daily" | "interval" | "days"; everyN: number; days: string; auto?: Auto; /** Asked of the other one too, once it is added. */ two?: boolean };
 const blank = (kind: HabitKind): Draft => ({ name: "", emoji: kind === "supplement" ? "💊" : "⭐", kind, at: "", frequency: "daily", everyN: 2, days: "135" });
-const fromIdea = (i: Idea, name: string): Draft => ({ ...blank(i.kind ?? "habit"), known: i.name[0], name, emoji: i.art, at: i.at ?? "", frequency: i.days ? "days" : i.everyN ? "interval" : "daily", everyN: i.everyN ?? 2, days: i.days ?? "135", auto: autoFor(i.name[0]) });
+const fromIdea = (i: Idea, name: string): Draft => ({ ...blank(i.kind ?? "habit"), known: i.name[0], name, emoji: i.art, at: i.at ?? "", frequency: i.days ? "days" : i.everyN ? "interval" : "daily", everyN: i.everyN ?? 2, days: i.days ?? "135", auto: autoFor(i.name[0]), two: IDEAS.find((g) => g.id === "two")?.ideas.includes(i) });
 const fromHabit = (h: Habit, name: string, auto?: Auto): Draft => { const s = scheduleOf(h); return { id: h.id, name, emoji: h.emoji, kind: h.kind, at: s.remindAt ?? "", frequency: s.frequency, everyN: s.frequency === "interval" ? s.everyN : 2, days: s.frequency === "days" ? s.days : "135", auto }; };
 
 /** Everything about habits in one place: what is due, how it's going, and a way to add, change and sort them. */
@@ -55,6 +57,8 @@ export function Habits({ us, id, close }: { us: Us; id?: string; close: () => vo
     if (from < h.startDay) void updateHabit(h.id, { startDay: from });
   };
   const live = (list: Habit[]) => list.filter((h) => !h.archived);
+  // The shared ones have a card of their own on top.
+  const two = new Set(sharedNow(us.s).map((h) => h.id));
   const habits = live(lists.habits), supps = settings.supplementsEnabled ? live(lists.supplements) : [];
   const shut = all.filter((h) => h.archived);
   const due = [...habits, ...supps].filter((h) => isDue(scheduleOf(h), today)), did = due.filter((h) => days(h).has(today)).length;
@@ -97,7 +101,8 @@ export function Habits({ us, id, close }: { us: Us; id?: string; close: () => vo
             <Bean role={myRole} face={did === due.length ? "star" : did ? "happy" : "calm"} size={104} bust touch act={{ key: did, do: did === due.length ? ["party", "dance"] : "hop" }} />
           </div>
         )}
-        {habits.length > 0 ? <ul className="hb-list">{habits.map(row)}</ul> : <button className="u-btn" onClick={() => setAdding(true)}><Icon name="plus" className="size-6" />{w("hab.add")}</button>}
+        <TwoHabits us={us} />
+        {habits.some((h) => !two.has(h.id)) ? <ul className="hb-list">{habits.filter((h) => !two.has(h.id)).map(row)}</ul> : habits.length === 0 && <button className="u-btn" onClick={() => setAdding(true)}><Icon name="plus" className="size-6" />{w("hab.add")}</button>}
         {supps.length > 0 && <section><h2 className="u-h2">{w("hab.supp")}</h2><ul className="hb-list">{supps.map(row)}</ul></section>}
         {habits.length + supps.length > 1 && <button className="u-btn u-btn-soft u-btn-sm hb-sort" aria-pressed={sort} onClick={() => { vibrate("tick"); setSort(!sort); }}>{w(sort ? "done" : "hab.sort")}</button>}
         {shut.length > 0 && (
@@ -133,6 +138,7 @@ function Form({ us, draft, onClose }: { us: Us; draft: Draft; onClose: () => voi
   const [pad, setPad] = useState(false);
   // A new supplement gets a sensible time from its name until one is picked by hand.
   const [timed, setTimed] = useState(!!draft.id || !!draft.at);
+  const canTwo = us.s.phase === "paired" && !d.id && d.kind === "habit", isTwo = !!d.id && sharedNow(us.s).some((x) => x.id === d.id);
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
   const ok = !!d.name.trim() && (d.frequency !== "days" || d.days.length > 0);
   const save = async () => {
@@ -146,7 +152,9 @@ function Form({ us, draft, onClose }: { us: Us; draft: Draft; onClose: () => voi
       await updateHabit(d.id, name === draft.name.trim() ? rest : p);
     } else {
       if (d.kind === "supplement") await updateSettings({ supplementsEnabled: true });
-      id = (await addHabit({ ...p, name: draft.known && p.name === draft.name ? draft.known : p.name, kind: d.kind }, today)).id;
+      const made = await addHabit({ ...p, name: draft.known && p.name === draft.name ? draft.known : p.name, kind: d.kind }, today);
+      id = made.id;
+      if (canTwo && d.two) await askHabit(made, today);
     }
     if (id && JSON.stringify(d.auto) !== JSON.stringify(d.id ? draft.auto : undefined)) {
       const key = id, auto = d.auto;
@@ -165,13 +173,14 @@ function Form({ us, draft, onClose }: { us: Us; draft: Draft; onClose: () => voi
           <button type="button" className="hb-emo" aria-label={w("chat.emoji")} onClick={() => { vibrate("tap"); setPad(true); }}>{d.emoji}<span><Icon name="pen" className="size-4" /></span></button>
           <input className="u-field" dir="auto" maxLength={80} autoFocus={!d.name} value={d.name} placeholder={w("hab.name")} aria-label={w("hab.name")} onChange={(e) => set({ name: e.target.value, ...(d.kind === "supplement" && !timed ? { at: e.target.value.trim() ? partTime(suppPart(e.target.value)) : "" } : null) })} />
         </div>
-        <div className="w-tabs" role="radiogroup">{(["daily", "days", "interval"] as const).map((k) => <button key={k} type="button" role="radio" aria-checked={d.frequency === k} aria-selected={d.frequency === k} onClick={() => { vibrate("tick"); set({ frequency: k }); }}>{w(`hab.${k}`)}</button>)}</div>
-        {d.frequency === "days" && <div className="hb-days">{WEEK.map(({ n, day }) => <button key={n} type="button" aria-pressed={d.days.includes(String(n))} aria-label={formatDay(day, { weekday: "long" })} onClick={() => { vibrate("tick"); set({ days: (d.days.includes(String(n)) ? d.days.replace(String(n), "") : [...d.days, String(n)].sort().join("")) }); }}>{formatDay(day, { weekday: "narrow" })}</button>)}</div>}
-        {d.frequency === "interval" && <div className="hb-every"><button type="button" className="u-round u-mist" aria-label="−1" disabled={d.everyN <= 2} onClick={() => { vibrate("tick"); set({ everyN: d.everyN - 1 }); }}><Icon name="minus" className="size-6" /></button><span className="u-h2 u-num">{formatSchedule({ frequency: "interval", everyN: d.everyN, startDay: today } as Habit, lang)}</span><button type="button" className="u-round u-mist" aria-label="+1" disabled={d.everyN >= 14} onClick={() => { vibrate("tick"); set({ everyN: d.everyN + 1 }); }}><Icon name="plus" className="size-6" /></button></div>}
+        {!isTwo && <div className="w-tabs" role="radiogroup">{(["daily", "days", "interval"] as const).map((k) => <button key={k} type="button" role="radio" aria-checked={d.frequency === k} aria-selected={d.frequency === k} onClick={() => { vibrate("tick"); set({ frequency: k }); }}>{w(`hab.${k}`)}</button>)}</div>}
+        {!isTwo && d.frequency === "days" && <div className="hb-days">{WEEK.map(({ n, day }) => <button key={n} type="button" aria-pressed={d.days.includes(String(n))} aria-label={formatDay(day, { weekday: "long" })} onClick={() => { vibrate("tick"); set({ days: (d.days.includes(String(n)) ? d.days.replace(String(n), "") : [...d.days, String(n)].sort().join("")) }); }}>{formatDay(day, { weekday: "narrow" })}</button>)}</div>}
+        {!isTwo && d.frequency === "interval" && <div className="hb-every"><button type="button" className="u-round u-mist" aria-label="−1" disabled={d.everyN <= 2} onClick={() => { vibrate("tick"); set({ everyN: d.everyN - 1 }); }}><Icon name="minus" className="size-6" /></button><span className="u-h2 u-num">{formatSchedule({ frequency: "interval", everyN: d.everyN, startDay: today } as Habit, lang)}</span><button type="button" className="u-round u-mist" aria-label="+1" disabled={d.everyN >= 14} onClick={() => { vibrate("tick"); set({ everyN: d.everyN + 1 }); }}><Icon name="plus" className="size-6" /></button></div>}
         <div className="hb-time">
           <label className="j-day u-grow"><Icon name="bell" className="size-6" /><span className="u-grow">{d.at ? <span className="u-num" dir="ltr">{d.at}</span> : w("hab.time")}</span><input type="time" value={d.at} aria-label={w("hab.time")} onChange={(e) => { setTimed(true); set({ at: e.target.value }); }} /></label>
           {d.at && <button type="button" className="u-round u-mist" aria-label={w("delete")} onClick={() => { setTimed(true); vibrate("off"); set({ at: "" }); }}><Icon name="close" className="size-5" /></button>}
         </div>
+        {canTwo && <button type="button" className="q-share" role="switch" aria-checked={!!d.two} onClick={() => { vibrate(d.two ? "off" : "on"); set({ two: !d.two }); }}><Bean role={us.theirRole} face={d.two ? "laugh" : "calm"} size={52} bust /><span className="u-grow"><b>{us.wt("two.ask")}</b><small>{us.wt("two.sees")}</small></span><i className="q-switch" data-on={d.two || undefined} aria-hidden /></button>}
         {d.kind === "habit" && <div className="hb-auto">
           <b className="u-label">{w("auto")}</b>
           <div className="no-scrollbar" role="radiogroup" aria-label={w("auto")}>
@@ -195,6 +204,7 @@ function One({ us, h, done, away, onTick, onEdit, close }: { us: Us; h: Habit; d
   const first = [h.startDay, ...done].reduce((a, b) => (a < b ? a : b)).slice(0, 7);
   const cells = monthCells(month, 6), inMonth = cells.filter((d) => d && done.has(d)).length;
   const go = (by: number) => { vibrate("tick"); setMonth(moveMonth(month, by)); };
+  const two = sharedNow(us.s).find((x) => x.id === h.id), waits = waitingFor(us.s, h.id), canAsk = us.s.phase === "paired" && h.kind === "habit" && !h.archived && !two && !waits;
   return (
     <Over title={name} onClose={close} right={<button className="u-round u-mist" aria-label={w("hab.edit")} onClick={() => { vibrate("tap"); onEdit(); }}><Icon name="pen" className="size-5" /></button>}>
       <div className="hb-one">
@@ -203,6 +213,9 @@ function One({ us, h, done, away, onTick, onEdit, close }: { us: Us; h: Habit; d
           <span className="u-grow"><span className="u-big u-num"><Count n={st.current} /></span><b>{w("hab.run")}</b><small>{formatSchedule(h, lang) ?? w("hab.daily")}</small></span>
           <Bean role={myRole} face={st.status === "done-today" ? (st.current >= 7 ? "star" : "laugh") : st.missedInARow > 1 ? "sleep" : "calm"} size={96} bust touch act={{ key: done.size, do: st.status === "done-today" ? "cheer" : "nod" }} />
         </div>
+        {two && <TwoCard us={us} h={two} bare />}
+        {canAsk && <button className="q-share" onClick={() => { vibrate("done"); void askHabit(h, today); }}><Bean role={us.theirRole} face="look" size={52} bust /><span className="u-grow"><b>{us.wt("two.ask")}</b><small>{us.wt("two.sees")}</small></span><Icon name="plus" className="size-6" /></button>}
+        {waits && <div className="q-share"><Bean role={us.theirRole} face="look" size={52} bust /><b className="u-grow">{us.wt("two.wait")}</b><button className="u-chip" onClick={() => { vibrate("off"); void endShared(h.id); }}>{w("cancel")}</button></div>}
         <div className="hb-nums"><span><b className="u-num">{st.best}</b><small>{w("hab.best")}</small></span><span><b className="u-num" dir="ltr">{Math.round(st.last30 * 100)}%</b><small>{w("hab.rate")}</small></span><span><b className="u-num">{done.size}</b><small>{w("hab.total")}</small></span></div>
         <section className="hb-cal">
           <header><button className="u-round" aria-label={w("hab.before")} disabled={month <= first} onClick={() => go(-1)}><Icon name="chevronLeft" className="size-6" /></button><h2 className="u-h2">{formatDay(`${month}-15`, { month: "long", year: "numeric" })}<small className="u-num">{inMonth}</small></h2><button className="u-round" aria-label={w("hab.after")} disabled={month >= today.slice(0, 7)} onClick={() => go(1)}><Icon name="chevronRight" className="size-6" /></button></header>
@@ -218,6 +231,7 @@ function One({ us, h, done, away, onTick, onEdit, close }: { us: Us; h: Habit; d
         {week.filter((x) => x !== null).length > 1 && (
           <section className="hb-days7"><h2 className="u-h2">{w("hab.weekdays")}</h2><div>{WEEK.map(({ n, day }) => <span key={n}><span className="hb-pole"><i data-none={week[n] === null || undefined} style={{ "--v": week[n] ?? 0 } as CSSProperties} /></span><b>{formatDay(day, { weekday: "narrow" })}</b></span>)}</div></section>
         )}
+        {two && <button className="u-btn u-btn-soft" onClick={() => { vibrate("off"); void endShared(h.id); }}>{w("two.end")}</button>}
         <button className="u-btn u-btn-soft" onClick={() => { vibrate(h.archived ? "on" : "off"); void updateHabit(h.id, { archived: !h.archived }); if (!h.archived) { offerUndo(name, () => updateHabit(h.id, { archived: false })); close(); } }}>{w(h.archived ? "hab.back" : "hab.rest")}</button>
       </div>
     </Over>

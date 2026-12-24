@@ -52,6 +52,9 @@ export function words(p: Ping): { title: string; body: string } {
       case "vote_over": return i.same ? `You both picked the same: ${i.title ?? ""}` : `Two different picks: ${i.title ?? ""}. Time to talk.`;
       case "poke": return `Your turn in ${EN_GAME[i.game ?? ""] ?? "the game"}. No hurry. Well, a little.`;
       case "nudge": return i.what === "plate" ? `A covered plate is getting cold: ${EN_SLOT[i.slot ?? ""] ?? "a meal"}. We're looking at it.` : i.what === "cake" ? "Your cake is still not baked. The other one is." : `Your turn in ${EN_GAME[i.game ?? ""] ?? "the game"} has been waiting a while`;
+      case "habit_ask": return `Asks you to keep a habit together: ${i.title ?? ""}`;
+      case "habit_yes": return `Said yes. It's for you both now: ${i.title ?? ""}`;
+      case "habit_half": return `Did one half: ${i.title ?? ""}. The other half is yours.`;
       case "joined": return "Joined you in life";
       default: return "Something new for you two";
     }
@@ -88,6 +91,9 @@ export function words(p: Ping): { title: string; body: string } {
       case "vote_over": return i.same ? `اخترتما الشيء نفسه: ${i.title ?? ""}` : `اختلفتما: ${i.title ?? ""}. حان وقت النقاش.`;
       case "poke": return `ما زال دورك في ${g}. لا داعي للعجلة. أو ربما قليلًا.`;
       case "nudge": return i.what === "plate" ? `طبق مغطى يبرد: ${AR_SLOT[i.slot ?? ""] ?? "وجبة"}. ونحن ننظر إليه.` : i.what === "cake" ? "كعكتك لم تُخبز بعد، والأخرى جاهزة" : `دورك في ${g} ينتظر منذ مدة`;
+      case "habit_ask": return `${f ? "تدعوك" : "يدعوك"} إلى عادة مشتركة: ${i.title ?? ""}`;
+      case "habit_yes": return `${f ? "وافقت" : "وافق"} على العادة المشتركة: ${i.title ?? ""}`;
+      case "habit_half": return `${f ? "أنجزت نصفها" : "أنجز نصفه"}: ${i.title ?? ""}. النصف الآخر لك.`;
       case "joined": return f ? "انضمّت إليك في life" : "انضمّ إليك في life";
       default: return "جديد يخصّكما";
     }
@@ -108,6 +114,7 @@ export function place(kind: string, ref: string | null, game?: string, info: Pin
   if (kind.startsWith("goal")) return "/?go=goal";
   if (kind.startsWith("vote")) return `/?go=vote${at(ref ?? undefined)}`;
   if (kind === "dress") return "/?go=wear";
+  if (kind.startsWith("habit")) return "/?go=habit";
   if (kind.startsWith("job")) return "/?go=jobs";
   return "/?go=chat";
 }

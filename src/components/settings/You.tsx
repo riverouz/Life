@@ -1,14 +1,13 @@
 "use client";
 import { useState, useSyncExternalStore } from "react";
 import { updateSettings } from "@/lib/actions";
-import { daysBetween, formatDay } from "@/lib/dates";
+import { formatDay } from "@/lib/dates";
 import { meOf, peekDuo, setRole } from "@/lib/duo/store";
 import { updatePrefs } from "@/lib/entries";
 import { feels, onFeel, setFeel } from "@/lib/feel";
 import { vibrate } from "@/lib/haptics";
-import { usePrefs, useSettings, useToday } from "@/lib/hooks";
+import { usePrefs, useSettings } from "@/lib/hooks";
 import { applyLocale, setFem, type Key } from "@/lib/i18n";
-import { isFinalWeek } from "@/lib/journey";
 import { onPeasMove, peasMove, setPeasMove } from "@/lib/peas";
 import type { Prefs } from "@/lib/prefs";
 import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
@@ -19,7 +18,6 @@ import { NumberField, Toggle } from "./fields";
 
 type Mode = "ramadan" | "travel" | "quiet";
 const MODES: { id: Mode; emoji: string }[] = [{ id: "ramadan", emoji: "🌙" }, { id: "travel", emoji: "✈️" }, { id: "quiet", emoji: "🤫" }];
-const FINAL = ["auto", "on", "off"] as const;
 const noop = () => () => {};
 
 /** Who this phone belongs to, the modes, the few numbers everything is measured against, and how it looks. */
@@ -27,7 +25,6 @@ export function You() {
   const { lang, t } = useI18n();
   const settings = useSettings();
   const prefs = usePrefs();
-  const today = useToday();
   const theme0 = useSyncExternalStore(noop, getThemePref, () => "system" as ThemePref);
   const [picked, setPicked] = useState<ThemePref | null>(null);
   const moving = useSyncExternalStore(onPeasMove, peasMove, () => true);
@@ -37,7 +34,6 @@ export function You() {
   const [told, setTold] = useState<Mode | null>(null);
   if (!settings) return null;
   const theme = picked ?? theme0;
-  const finalOn = isFinalWeek(today ? daysBetween(today, settings.weddingDate) : 999, prefs.finalWeek);
   const kg = t("unit.kg");
   return (
     <div className="u s-you">
@@ -56,9 +52,6 @@ export function You() {
             <i aria-hidden>{m.emoji}</i><b>{t(`mode.${m.id}` as Key)}</b>
           </button>
         ))}
-        <button aria-checked={finalOn} role="switch" onClick={() => { vibrate("confirm"); void updatePrefs({ finalWeek: FINAL[(FINAL.indexOf(prefs.finalWeek) + 1) % 3] }); }}>
-          <i aria-hidden>💍</i><b>{t("mode.final")}</b><small>{t(`mode.final.${prefs.finalWeek}` as Key)}</small>
-        </button>
       </div>
       {told && prefs[told] && <p className="s-told">{t(`mode.${told}.sub` as Key)}</p>}
       {prefs.ramadan && (

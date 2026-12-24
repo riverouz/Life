@@ -8,6 +8,7 @@ import { nudgeHours } from "@/lib/duo/waiting";
 import { openGame, peekOver, show } from "@/lib/duo/overlay";
 import { bringJobs } from "@/lib/duo/jobs";
 import { tellBlooms, tellDishes } from "@/lib/duo/bloom";
+import { keepShared } from "@/lib/duo/habits";
 import { shareNow } from "@/lib/duo/share";
 import { rpc } from "@/lib/duo/client";
 import { closeLog, openLog } from "@/lib/log";
@@ -26,6 +27,7 @@ export function DuoSync() {
   const prefRole = usePrefs().role;
   const { s, me, lang, theirRole } = us;
   const paired = s.phase === "paired";
+  const today = us.today;
   const router = useRouter();
   const shared = Object.keys(me?.share ?? {}).join();
   const duel = s.duels.find((d) => !d.closed_at && d.accepted_at)?.id;
@@ -59,8 +61,18 @@ export function DuoSync() {
     };
   }, [paired, shared, duel]);
 
+  // Habits the two keep together: my ticks go over at once, and a phone that is new to one gets it.
+  const { shared: pairs, halves } = s;
+  useEffect(() => {
+    if (!paired || !s.online || !pairs.length) return;
+    let id: ReturnType<typeof setTimeout> | undefined;
+    const soon = () => { clearTimeout(id); id = setTimeout(() => void keepShared(today).catch(() => {}), 350); };
+    soon();
+    window.addEventListener(DIRTY_EVENT, soon);
+    return () => { clearTimeout(id); window.removeEventListener(DIRTY_EVENT, soon); };
+  }, [paired, s.online, pairs, halves, today]);
+
   // Meal photos taken with no signal go under the lid as soon as there is one. When that fills the pair, both lids go up.
-  const today = us.today;
   useEffect(() => {
     if (!paired) return;
     onPlatesOpen((o) => {
@@ -218,6 +230,7 @@ export function DuoSync() {
         else if (to === "night") show({ k: "night" });
         else if (to === "vote") show({ k: "vote", id: id ?? undefined });
         else if (to === "wear") show({ k: "wear" });
+        else if (to === "habit") show({ k: "habits" });
         else if (to === "cake" && id) show({ k: "cake", job: id });
         else if (r) show(r.kind === "meal" ? { k: "plate", day: r.day, slot: r.slot as "lunch" } : { k: "question", day: r.day });
         else if (to === "duel" || to === "goal" || to === "jobs") show({ k: to });

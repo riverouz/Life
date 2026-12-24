@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRef, type MouseEvent } from "react";
+import { useRef, type MouseEvent, type ReactNode } from "react";
 import { daysBetween, localDay } from "@/lib/dates";
 import { countForm } from "@/lib/duo/copy";
 import { show } from "@/lib/duo/overlay";
@@ -23,9 +23,12 @@ import { Bean, Duo, isFace, type Face } from "./Bean";
 import { Both } from "./Both";
 import { ArchArt, Blooms, gridPoint, unpack, useGarden } from "./Garden";
 import { goalText } from "./goals";
+import { HabitCall } from "./habits/Two";
+import { StoryDoor } from "./story/Story";
 import { HomeDay } from "./health/HomeDay";
 import { NextJob } from "./Jobs";
 import { unread } from "./news";
+import { GameArt } from "./games/art";
 import { GameTile, PlateLead, PlateTile, QuestionLead, QuestionTile, SleepLead } from "./Now";
 import { NightLead, NightTile } from "./night/Card";
 import { Count, Photo } from "./parts";
@@ -71,6 +74,8 @@ export function Home() {
       <div className="u-sheet">
         <AppUpdateCard />
         <HomeDay us={us} />
+        <StoryDoor us={us} />
+        <HabitCall us={us} />
         <MarkCard us={us} />
         <VoteCall us={us} />
         {on && score ? (
@@ -84,21 +89,22 @@ export function Home() {
         ) : null}
 
         {lead === "night" && night ? <NightLead us={us} n={night} /> : lead === "sleep" ? <SleepLead us={us} /> : lead === "question" && q ? <QuestionLead us={us} q={q} r={ask} /> : <PlateLead us={us} day={meal.day} slot={slot} r={plate} />}
-        <Shelf us={us} />
-        <div className="u-tiles n-rest" data-odd={rest.length % 2 || undefined}>
+        <Deck label={w("mission")}>
           {rest.map((c) => c === "plate" ? <PlateTile key={c} us={us} day={meal.day} slot={slot} r={plate} /> : c === "question" && q ? <QuestionTile key={c} us={us} q={q} r={ask} /> : c === "game" ? <GameTile key={c} us={us} /> : c === "night" && night ? <NightTile key={c} us={us} n={night} /> : null)}
+          <MissionCard us={us} />
           <AlbumTile us={us} />
-        </div>
-        <MissionCard us={us} />
-        <TripCard us={us} />
-        {push.can && !push.on && (
-          <button className="u-btn u-btn-soft" style={{ marginTop: 12 }} onClick={() => void push.ask().then((r) => r !== "settings" && toast("", w(r === "on" ? "me.pushOn" : "me.pushNo")))}><Icon name="bell" className="size-6" />{w("me.push")}</button>
-        )}
-
-        <NextJob us={us} />
+        </Deck>
 
         <Both us={us} />
 
+        <NextJob us={us} />
+        <TripCard us={us} />
+        <Shelf us={us} />
+        {push.can && !push.on && (
+          <button className="u-btn u-btn-soft" style={{ marginTop: 20 }} onClick={() => void push.ask().then((r) => r !== "settings" && toast("", w(r === "on" ? "me.pushOn" : "me.pushNo")))}><Icon name="bell" className="size-6" />{w("me.push")}</button>
+        )}
+
+        {goals.length > 0 && (
         <section className="u-section">
           <div style={{ display: "flex", alignItems: "center", marginBottom: 14 }}>
             <h2 className="u-h2 u-grow">{w("goals")}</h2>
@@ -121,11 +127,22 @@ export function Home() {
               );
             })}
           </div>
-          {!duel && <button className="u-btn u-btn-soft" style={{ marginTop: 20 }} onClick={() => show({ k: "duel" })}>{w("duel.new")}</button>}
         </section>
+        )}
+        {(goals.length === 0 || !duel) && (
+          <div className="lk-starts">
+            {goals.length === 0 && <button className="u-tile u-blue" onClick={() => show({ k: "goal" })}><svg viewBox="0 0 72 48" aria-hidden><path d="M2 46Q34 10 70 46Z" fill="var(--u-grass)" /><path d="M38 28V5" stroke="var(--u-ink)" strokeWidth={3.5} strokeLinecap="round" /><path d="M38 5h21l-6 6 6 6H38Z" fill="#ff8a6b" /></svg><b>{w("goal.new")}</b></button>}
+            {!duel && <button className="u-tile u-sun" onClick={() => show({ k: "duel" })}><GameArt kind="tug" size={56} /><b>{w("duel.new")}</b></button>}
+          </div>
+        )}
       </div>
     </div>
   );
+}
+
+/** What takes both of them today, side by side to push through with a thumb. The next one always shows its edge. */
+function Deck({ label, children }: { label: string; children: ReactNode }) {
+  return <section className="lk-deal"><h2 className="u-h2">{label}</h2><div className="lk-deck no-scrollbar">{children}</div></section>;
 }
 
 /** Where the two stand in the picture, and the part of it they move in. */

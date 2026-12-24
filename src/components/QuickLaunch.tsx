@@ -7,7 +7,10 @@ import { closeAll } from "@/lib/back";
 import { DEFAULT_TZ, todayIn } from "@/lib/dates";
 import { db, logKey } from "@/lib/db";
 import { vibrate } from "@/lib/haptics";
-import { logFromLink, openLog } from "@/lib/log";
+import { TASK_KIND } from "@/lib/brainDump";
+import { show } from "@/lib/duo/overlay";
+import { putEntry } from "@/lib/entries";
+import { closeLog, logFromLink, openLog } from "@/lib/log";
 import { cleanQuick, mergeQuick, takeSwQueue, type QuickLog } from "@/lib/quick";
 import { listen } from "@/lib/shell";
 import { toast } from "@/lib/toast";
@@ -42,12 +45,21 @@ export async function applyQuick(logs: readonly QuickLog[]): Promise<{ water: nu
     if (l.kind === "water") {
       await addWater(l.day, l.n);
       water += l.n;
-    } else if (!(await db.habitLogs.get(logKey(l.habitId, l.day)))?.done && (await db.habits.get(l.habitId))) {
+    } else if (await tickOnce(l.habitId)) habits += 1;
+    else if (!(await db.habitLogs.get(logKey(l.habitId, l.day)))?.done && (await db.habits.get(l.habitId))) {
       await toggleHabit(l.habitId, l.day);
       habits += 1;
     }
   }
   return { water, habits };
+}
+
+/** "Done" on the reminder of something to do once. Says whether that is what it was. */
+async function tickOnce(id: string): Promise<boolean> {
+  const e = await db.entries.get(id);
+  if (!e || e.deleted || e.kind !== TASK_KIND || e.data.done === true) return false;
+  await putEntry({ id, kind: TASK_KIND, day: e.day, data: { ...e.data, done: true } });
+  return true;
 }
 
 export function QuickLaunch() {
@@ -72,6 +84,12 @@ export function QuickLaunch() {
         setSegment("plan", "calm");
         closeAll();
         router.push("/plan");
+        return;
+      }
+      if (q === "checkin") {
+        closeAll();
+        closeLog();
+        show({ k: "evening" });
         return;
       }
       const to = logFromLink(q);

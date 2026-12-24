@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    // The day has its own place on the health page now. Old links, shortcuts and notifications still land there.
+    return [{ source: "/day", destination: "/me", permanent: false }];
+  },
   async headers() {
     return [
       {

@@ -161,6 +161,17 @@ Asked for: the app more about habits and health, with better tracking. Styles in
 - **Ticks itself** (`lib/auto.ts` pure, `lib/autoRun.ts`, `health/AutoTicks.tsx`): kept in the preferences under `auto` by habit id. A hand always wins; its own tick is taken back when the number falls. It looks at today and the two days before, because a watch tells late. Such a habit is left out of the older rules by name in `healthImport.ts`.
 - **Runs** everywhere on these screens come from `statsOf` (it uses `trueStart`), so two screens can't disagree.
 
+## Evenings, a habit for two, the week as a story (Dec 25)
+Asked for: the day closed in one go, habits kept together, a weekly story, reminders ticked from the notification, one health page. Styles in `src/app/rhythm.css`, just before `feel.css`: k- evening and things to do, q- a habit for two, m- the story, z- Plan's food and calm.
+- **Closing the day** (`us/evening/Evening.tsx`, sums in `lib/evening.ts`): from 19:30 to 4 in the morning, which still belongs to the day before. Pages: what is open, the mood, tomorrow, the end. Which pages there are is settled when it opens. The entry `evening` marks the day as closed, and then neither the door on Home nor the reminder asks again.
+- **What comes first** (`prefs.first`: a habit or a thing to do, with the days it holds for): picked in the evening for tomorrow, or at the end of the story for the week. `inTurn` puts it on top of the pile.
+- **A habit for two** (`lib/duo/habits.ts`, `us/habits/Two.tsx`, `20261225000010_duo_habits.sql`): an ordinary habit on each phone under the same id. `keepShared` (called from `DuoSync`) carries ticks both ways and only what differs. Nothing of it leaves a phone before the other one said yes, and nothing about any other habit ever does. Resting it ends the sharing, unpairing too. Pings: `habit_ask`, `habit_yes`, and `habit_half` once a day at most.
+- **Things to do once** (kind `task`, `lib/tasks.ts`) lie in the same pile as the habits, but the ring counts habits only. Written in the evening or on the health page, where a day, an hour or "every Monday" in the line is understood (`lib/brainDump.ts`).
+- **The week's story** (`us/story/Story.tsx`, sums in `lib/weekStory.ts`): Saturday to Friday, told from Friday to Sunday on Home and any day on the health page. A page needs three days noted; fewer than two pages is no story.
+- **Done on a reminder** works for habits and for things to do, on the installed app (build 12 and later) and in a browser. It waits in a queue that `QuickLaunch` applies.
+- **The day page is gone.** `/day` leads to `/me`. What only a few days a year have to say (Ramadan, the new year, heavy days, the wedding day) is `us/me/Moments.tsx`, one at a time. The countdown widget is told from Home.
+- **Plan's food and calm** are pages (`care/FoodPage.tsx`, `care/CalmPage.tsx`), not lists of cards. The weekly challenge, wind-down mode and the final-week switch did nothing any more and are gone.
+- **Words**: `i18n.ts` holds only what is used. Keys built at run time need their beginning in the code (`t(`dish.${id}`)`).
 ## The chat and the games, third round (Dec 25)
 No change to the database. Styles: the end of `chat.css`, and `src/app/games.css` (prefix x-, right after it).
 - **Ahead of the server** (`lib/duo/live.ts`): a text, a sticker, a heart and a move go straight to the other phone over the live line and are marked `live`. The server's own row takes their place; one it never had is gone after 12 seconds. `live` rows are never told as read. Files and drawings don't travel that way. A phone on an older Life doesn't know these events and waits for the server as before.
@@ -183,6 +194,15 @@ No change to the database. Styles: the end of `chat.css`, and `src/app/games.css
 - **Around midnight**: `mealNow(today, hour)` in `duo/rules.ts` says which day and meal a photo belongs to. Never put `today` next to `slotNow` by hand.
 - **Signing out**: only `leaveOnPurpose()` (the button) lets `Boot` empty the phone. A sign-in that the server ends leaves everything where it is.
 - **Narrow phones**: look at 320 px too. Under 360 px the countdown makes room for the hanger.
+
+## A shape for each thing (Dec 25)
+Asked for: better visuals, movement and layout. Styles in `src/app/look.css`, just before `feel.css`, prefix lk-.
+- **Habits** (`health/Board.tsx`): round buttons in a ring of their own last seven days. Three to a row, and `rowOf` never leaves one alone on a row. Nothing changes its place when it's ticked, and what was done earlier stays in the grid. The last tick sends a wave through all of them.
+- **The body** (`health/Tiles.tsx`): no equal tiles. The nights lie on one clock (`lib/nights.ts`: with fewer than three known hours they only stand as long as they were), the weight is a slope to the card's edge, moods are me on steps, the resting heart beats at its own pace six times. `RIDES` says which number sits on another one's card. A new number gets the small card with bars or a line until it has a shape.
+- **A card with more than one tap** is a `div[data-card]` with `.lk-cover` over it for the number itself and `.lk-ride` above that. Everything else in it lets the finger through.
+- **The small rings** (`health/Peek.tsx`) come down at the top edge once the big ones are scrolled away, on Home and on the health page.
+- **Home's deck** (`Deck` in `Home.tsx`): what takes both of them today, pushed sideways. The clothes are only on the hanger in the picture, not in the shelf or on the health page as well.
+- **What follows a finger** (the picture staying behind the sheet, the card leaning in) is `animation-timeline`, so no script runs while scrolling; an older WebView simply shows it at rest. In Arabic the inline view timeline runs from right to left, so the leading edge is `exit`. All of it follows the app's own movement switch (`data-moves`), not the phone's.
 
 ## Left for later
 - Prayer-time anchors (skipped on purpose).

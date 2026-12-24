@@ -1,17 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import { updateSettings } from "@/lib/actions";
-import type { Habit, HabitKind } from "@/lib/db";
 import { show } from "@/lib/duo/overlay";
-import { vibrate } from "@/lib/haptics";
 import { usePrefs, useSettings, useToday, useWeights } from "@/lib/hooks";
 import { updatePrefs } from "@/lib/entries";
 import type { Prefs } from "@/lib/prefs";
 import { suggestedLitres, unitsFor } from "@/lib/waterGoal";
-import { formatSchedule, scheduleOf } from "@/lib/schedule";
 import { DEFAULT_TZ } from "@/lib/dates";
-import { displayName } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { Icon } from "../Icon";
 import { Card, CardTitle, Skeleton } from "../ui";
@@ -154,13 +149,12 @@ export function DaySetup() {
   );
 }
 
-/** Wake, workout and bed times: Today's timeline is laid out around them. */
+/** When the day starts and ends: reminders and the evening are laid out around them. */
 function MyDayCard() {
   const { t } = useI18n();
   const prefs = usePrefs();
   const fields = [
     { key: "wake", icon: "sunrise", label: t("myday.wake") },
-    { key: "gymAt", icon: "dumbbell", label: t("myday.gym") },
     { key: "bedtime", icon: "moon", label: t("myday.bed") },
   ] as const;
   return (

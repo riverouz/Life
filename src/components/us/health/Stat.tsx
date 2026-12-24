@@ -13,6 +13,7 @@ import { Bean, type Face } from "../Bean";
 import { Over } from "../parts";
 import type { Us } from "../useUs";
 import { factorsOf, LOOK, told, useGoals, useSeries } from "./data";
+import { Lately, Road } from "./Road";
 import { MOOD_FACES } from "./Tiles";
 
 /** Saturday first, as on every calendar here. */
@@ -68,6 +69,7 @@ export function Stat({ us, id, close }: { us: Us; id: StatId; close: () => void 
           <div className="v-ranges" role="radiogroup">{RANGES.map((r) => <button key={r} role="radio" aria-checked={r === range} onClick={() => { if (r === range) return; vibrate("tick"); setPick(null); setRange(r); }}>{w(`st.r${r}`)}</button>)}</div>
         </section>
         {facts.length > 0 && <div className="hb-nums">{facts.map((f) => <span key={f.k}><b className="u-num" dir="ltr">{f.big}</b><small>{f.small}</small></span>)}</div>}
+        {id === "weight" && <Road us={us} />}
         {found.length > 0 && (
           <section className="v-box"><h2 className="u-h2">{w("st.links")}</h2>
             <ul>{found.map((f) => { const n = nameOf(f.id), gap = f.withAvg - f.without; return <li key={f.id}><i aria-hidden>{n.art ?? <Icon name={LOOK[f.id as StatId].icon} className="size-6" />}</i><b className="u-grow" dir="auto">{n.name}</b><em className="u-num" dir="ltr">{gap > 0 ? "+" : "−"}{told(id, Math.abs(gap), true)}</em></li>; })}</ul>
@@ -78,6 +80,7 @@ export function Stat({ us, id, close }: { us: Us; id: StatId; close: () => void 
             <div>{WEEK.map(({ n, day }) => { const v = week[n]; return <span key={n} data-top={v !== null && v === top || undefined}><small className="u-num" dir="ltr">{v === null ? "" : id === "steps" ? `${(v / 1000).toFixed(1)}k` : told(id, v, true)}</small><span><i style={{ "--v": v === null ? 0 : Math.max(0.06, (v - low) / Math.max(top - low, 1e-6)) } as CSSProperties} /></span><b>{formatDay(day, { weekday: "narrow" })}</b></span>; })}</div>
           </section>
         )}
+        {stands && <Lately us={us} id={id} days={s} />}
       </div>
     </Over>
   );
@@ -123,7 +126,7 @@ function Chart({ id, slots, goal, today, rtl, pick, onPick }: { id: StatId; slot
         {near && vals.length > 0 && <line x1={0} x2={W} y1={Y(goal!)} y2={Y(goal!)} stroke="var(--u-ink)" strokeWidth={2.5} strokeDasharray="1 8" strokeLinecap="round" opacity={0.45} />}
         {line && pick?.value != null && <circle cx={X(slots.findIndex((x) => x.to === pick.to))} cy={Y(pick.value)} r={9} fill="var(--v-paper)" stroke="var(--hue)" strokeWidth={5} />}
       </svg>
-      {near && vals.length > 0 && <b className="v-goal u-num" dir="ltr" style={{ top: `${(100 * Y(goal!)) / H}%` }}>{told(id, goal!)}</b>}
+      {near && vals.length > 0 && <b className="v-goal u-num" dir="ltr" data-under={Y(goal!) < 34 || undefined} style={{ top: `${(100 * Y(goal!)) / H}%` }}>{told(id, goal!)}</b>}
       {ends ? <p className="p-ends"><span>{formatDay(ends[0], { day: "numeric", month: "short" })}</span><span>{formatDay(ends[1], { day: "numeric", month: "short" })}</span></p>
         : <p className="v-letters" aria-hidden>{slots.map((s) => <span key={s.to} data-today={s.to === today || undefined}>{formatDay(s.to, { weekday: "narrow" })}</span>)}</p>}
     </div>
