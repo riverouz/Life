@@ -14,13 +14,13 @@ import { Icon } from "../../Icon";
 import { vibrate } from "../../ui";
 import { Bean } from "../Bean";
 import type { Us } from "../useUs";
-import { HangerArt, HouseArt, SailArt, TimeArt, VoteArt } from "./art";
+import { HouseArt, SailArt, TimeArt, VoteArt } from "./art";
 import { daysToTrip, tripState } from "./Things";
 import { VoteRow } from "./Votes";
 
 /** One small thing for today that takes both of them. */
 export function MissionCard({ us }: { us: Us }) {
-  const { s, w, lang, today, me, them, myRole, theirRole } = us;
+  const { s, lang, today, me, them, myRole, theirRole } = us;
   const router = useRouter();
   const box = useRef<HTMLButtonElement>(null);
   const m = s.couple ? missionFor(s.couple.id, today) : null;
@@ -42,7 +42,7 @@ export function MissionCard({ us }: { us: Us }) {
   return (
     <button ref={box} className="o-mission" data-done={both || undefined} onClick={go}>
       <span className="o-art" aria-hidden>{m.art}</span>
-      <span className="u-grow"><small>{w("mission")}</small><b>{missionText(m, lang, myRole === "bride")}</b></span>
+      <span className="u-grow"><b>{missionText(m, lang, myRole === "bride")}</b></span>
       <span className="o-two">
         {([[theirRole, theirs], [myRole, mine]] as const).map(([r, d]) => <span key={r} data-role={r} data-on={d || undefined}><Bean role={r} face={both ? "love" : d ? "happy" : "calm"} size={44} bust />{d && <i className="u-pop"><Icon name="check" className="size-4" /></i>}</span>)}
       </span>
@@ -73,20 +73,19 @@ export function VoteCall({ us }: { us: Us }) {
   return v ? <div className="o-call"><VoteRow us={us} v={v} /></div> : null;
 }
 
-/** The way to everything the two of them share, in one row under the thumb. */
+/** The way to everything the two of them share, in one row under the thumb. The clothes are not here: the hanger in the picture above opens them. */
 export function Shelf({ us }: { us: Us }) {
   const { s, w, wedding, today } = us;
   const t = tripState(us), wed = !!wedding && today > wedding;
   const need = thingsOf(s.things, "home").filter((x) => !x.done_at).length;
   const list: { id: string; art: ReactNode; label: string; n?: number; go: () => void }[] = [
-    { id: "wear", art: <HangerArt size={40} />, label: w("wear"), go: () => show({ k: "wear" }) },
     { id: "vote", art: <VoteArt size={42} />, label: w("vote.short"), n: s.votes.filter((v) => !v.done_at && v.mine === null).length, go: () => show({ k: "vote" }) },
     { id: "later", art: <TimeArt size={42} />, label: w("later.short"), go: () => show({ k: "letters" }) },
     { id: "trip", art: <SailArt size={42} />, label: w("trip.short"), n: t.left !== null && t.left > 0 && t.left < 100 ? t.left : 0, go: () => show({ k: "trip" }) },
     { id: "house", art: <HouseArt size={50} />, label: w("house"), n: need, go: () => show({ k: "house" }) },
   ];
   // After the wedding the home comes first; the trip leads while it is near.
-  const first = t.on || (t.left !== null && t.left >= 0 && t.left <= 21) ? "trip" : wed ? "house" : "wear";
+  const first = t.on || (t.left !== null && t.left >= 0 && t.left <= 21) ? "trip" : wed ? "house" : "vote";
   list.sort((a, b) => +(b.id === first) - +(a.id === first));
   return <nav className="o-shelf" aria-label={w("me.two")}>{list.map((x) => <button key={x.id} onClick={() => { vibrate("tap"); x.go(); }}><i>{x.art}{!!x.n && <b className="u-num">{x.n}</b>}</i><span>{x.label}</span></button>)}</nav>;
 }
