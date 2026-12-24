@@ -242,7 +242,7 @@ async function back(g: Ctx, inp: BookIn): Promise<void> {
   inp.text.end.forEach(([num, label], i) => {
     const x = PAD + col * ((inp.text.rtl ? n - 1 - i : i) + 0.5);
     font(g, 130, 800); g.fillText(num, x, 330, col - 20);
-    font(g, 46, 700); g.fillText(label, x, 400, col - 20);
+    font(g, num ? 46 : 76, num ? 700 : 800); g.fillText(label, x, num ? 400 : 356, col - 20);
   });
   pea(g, "bride", PW / 2 - 110, PH - 60, 250, "love"); pea(g, "groom", PW / 2 + 110, PH - 60, 250, "love", -1);
 }

@@ -1,6 +1,8 @@
 // A countdown picture to send to family or post as a status: the two of them on their hill
 // under the number. Drawn on a canvas so it works offline and needs no server.
 
+import { bigCount } from "./i18n";
+
 export interface ShareCardText {
   big: string;
   label: string;
@@ -13,8 +15,7 @@ export function shareCardText(left: number, date: string, lang: "en" | "ar"): Sh
   const ar = lang === "ar";
   if (left > 1)
     return {
-      big: String(left),
-      label: ar ? (left >= 3 && left <= 10 ? "أيام حتى الزفاف" : "يومًا حتى الزفاف") : "days to the wedding",
+      ...(({ big, unit }) => ({ big, label: unit }))(bigCount(left, ar ? "يوم حتى الزفاف" : "days to the wedding", lang)),
       date,
       rtl: ar,
     };

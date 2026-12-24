@@ -1,3 +1,4 @@
+import { countWords } from "../i18n";
 import type { Lang } from "./types";
 
 /** Words of the two-person screens: English, Arabic, and Arabic to a woman where it differs. */
@@ -32,7 +33,7 @@ const W = {
   "know.won": ["You know {name} better", "أنت تعرف {name} أكثر", "أنتِ تعرفين {name} أكثر"], "know.lost": ["{name} knows you better", "{name} يعرفك أكثر", "{name} تعرفك أكثر"], "know.level": ["You know each other just as well", "كلاكما يعرف الآخر بالقدر نفسه"],
   "know.you": ["You?", "وأنت؟", "وأنتِ؟"], "know.them": ["And {name}?", "و{name}؟"], "know.in": ["Your answers are in. {name} is next.", "وصلت إجاباتك. الدور على {name}."], "know.theirs": ["{name} has answered", "أجاب {name}", "أجابت {name}"], "know.see": ["See the answers", "عرض الإجابات"], "know.rule": ["Answer for you, then guess {name}'s", "أجب عن نفسك، ثم خمّن إجابة {name}", "أجيبي عن نفسك، ثم خمّني إجابة {name}"],
   "poke": ["Nudge {name}", "نبّه {name}", "نبّهي {name}"], "poke.done": ["{name} will hear about it", "سيصل التنبيه إلى {name}"], "poke.wait": ["You just did. Give it a little time.", "وصل تنبيهك قبل قليل. لا بأس ببعض الصبر."],
-  "goals": ["Goals for two", "أهدافكما"], "goal.new": ["Add a goal", "أضف هدفًا", "أضيفي هدفًا"], "goal.what": ["What will you do together?", "ماذا ستنجزان معًا؟"], "goal.target": ["How many", "العدد"], "goal.unit": ["Of what", "الوحدة"], "goal.own": ["Something else", "هدف آخر"], "goal.walk": ["Walk before the wedding", "المشي قبل الزفاف"], "goal.cook": ["Cook together", "الطبخ معًا"], "goal.read": ["Read together", "القراءة معًا"], "goal.train": ["Work out", "التمرين معًا"], "unit.km": ["km", "كم"], "unit.meal": ["dinners", "عشاء"], "unit.page": ["pages", "صفحة"], "unit.workout": ["workouts", "تمرين"], "goal.drop": ["Remove goal", "إزالة الهدف"], "goal.done": ["Reached", "تحقّق"],
+  "goals": ["Goals for two", "أهدافكما"], "goal.new": ["Add a goal", "أضف هدفًا", "أضيفي هدفًا"], "goal.what": ["What will you do together?", "ماذا ستنجزان معًا؟"], "goal.target": ["How many", "العدد"], "goal.unit": ["Of what", "الوحدة"], "goal.own": ["Something else", "هدف آخر"], "goal.walk": ["Walk before the wedding", "المشي قبل الزفاف"], "goal.cook": ["Cook together", "الطبخ معًا"], "goal.read": ["Read together", "القراءة معًا"], "goal.train": ["Work out", "التمرين معًا"], "unit.km": ["km", "كم"], "unit.meal": ["dinners", "وجبة"], "unit.page": ["pages", "صفحة"], "unit.workout": ["workouts", "تمرين"], "goal.drop": ["Remove goal", "إزالة الهدف"], "goal.done": ["Reached", "تحقّق"],
   "now.yours": ["Your plate", "طبقك"], "now.slept": ["Last night", "كم نمتما؟"],
   "both": ["Today, side by side", "يومكما معًا"], "both.none": ["Choose what {name} sees", "اختيار ما يظهر لدى {name}"], "us": ["The two of you", "أنتما"],
   "album": ["Your album", "ألبومكما"], "week": ["Your week", "أسبوعكما"], "week.same": ["Same answer {n} times out of {of}", "إجابات متطابقة: {n} من {of}"], "flower.one": ["flower", "زهرة"], "flower.two": ["flowers", "زهرتان"], "flower.few": ["flowers", "زهرات"], "flower.many": ["flowers", "زهرة"],
@@ -81,7 +82,8 @@ export type Word = keyof typeof W;
 export function say(lang: Lang, key: Word, vars: Record<string, string | number> = {}, fem = false): string {
   const w = W[key] as readonly string[];
   const text = lang === "en" ? w[0] : ((fem ? w[2] : undefined) ?? w[1]);
-  return text.replace(/\{(\w+)\}/g, (all, k: string) => (k in vars ? String(vars[k]) : all));
+  const said = text.replace(/\{(\w+)\}/g, (all, k: string) => (k in vars ? String(vars[k]) : all));
+  return lang === "ar" && "n" in vars ? countWords(said, lang) : said;
 }
 export const WORDS = W;
 

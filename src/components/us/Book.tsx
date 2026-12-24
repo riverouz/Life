@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { numberShows } from "@/lib/i18n";
 import { formatDay } from "@/lib/dates";
 import { reachBack, type AlbumDay } from "@/lib/duo/album";
 import { drawBook, type BookBlock, type BookDay } from "@/lib/duo/book";
@@ -66,7 +67,7 @@ export function Book({ us, close }: { us: Us; close: () => void }) {
       const list = [...days].reverse().map((d) => bookDay(us, d));
       const plates = days.reduce((n, d) => n + d.meals.reduce((k, m) => k + m.parts.filter((p) => p.photo).length, 0), 0);
       const same = sameOf(days);
-      const end = ([["flower", s.blooms.length], ["dish", plates], ["same", same]] as const).filter(([, n]) => n > 0).map(([k, n]): [string, string] => [String(n), w(`${k}.${enForm(n, lang)}`)]);
+      const end = ([["flower", s.blooms.length], ["dish", plates], ["same", same]] as const).filter(([, n]) => n > 0).map(([k, n]): [string, string] => [numberShows(n, lang) ? String(n) : "", w(`${k}.${enForm(n, lang)}`)]);
       const names = [...s.members].sort((a) => (a.role === "bride" ? -1 : 1)).map((m) => m.name);
       const made = await drawBook(
         { text: { names: names.join(lang === "ar" ? " و" : " & "), date: wedding ? formatDay(wedding, { day: "numeric", month: "long", year: "numeric" }) : "", rtl: lang === "ar", end }, days: list, blooms: s.blooms, wedding, photo: photoUrl },
@@ -107,7 +108,7 @@ export function Book({ us, close }: { us: Us; close: () => void }) {
       <div className="a-bookfoot">
         {file ? (
           <>
-            <p className="u-h2">{n} {w(`book.pages.${enForm(n, lang)}`)}</p>
+            <p className="u-h2">{numberShows(n, lang) && n} {w(`book.pages.${enForm(n, lang)}`)}</p>
             {canSaveFile() ? <button className="u-btn" disabled={busy} onClick={() => void save()}><Icon name="share" className="size-6" />{w("book.save")}</button> : <p>{w("book.app")}</p>}
             {read === false && <p>{w("book.short")}</p>}
           </>

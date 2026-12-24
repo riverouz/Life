@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { numberShows } from "@/lib/i18n";
 import { DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
 import { albumDays, allRead, bestDays, olderAlbum, openAlbum, useMore, type AlbumDay, type Answer, type ChatPhoto, type Drawing, type Meal } from "@/lib/duo/album";
 import { rpc } from "@/lib/duo/client";
@@ -69,7 +70,7 @@ export function Album({ us, close }: { us: Us; close: () => void }) {
     <>
       <Over title={w("album")} tone="u-skybg a-over" onClose={close} right={worthABook(days) && <button className="u-round" onClick={() => setBook(true)} aria-label={w("book")}><Icon name="book" className="size-7" /></button>}>
         <div className="a-top">
-          {n > 0 && <p><Count className="u-big u-num" n={n} /><b className="u-h2">{w(`flower.${enForm(n, lang)}`)}</b></p>}
+          {n > 0 && <p>{numberShows(n, lang) && <Count className="u-big u-num" n={n} />}<b className="u-h2">{w(`flower.${enForm(n, lang)}`)}</b></p>}
           <span>{w("garden.rule")}</span>
         </div>
         <Meadow us={us} onDay={setDay} />
@@ -264,7 +265,7 @@ export function Week({ us, close }: { us: Us; close: () => void }) {
         {page === "photos" && (
           <>
             <div className="a-fan" data-n={Math.min(6, week.photos.length)}>{week.photos.slice(0, 6).map((p) => <span key={p}><Photo path={p} /></span>)}</div>
-            <div className="a-say"><h2 className="u-big">{week.photos.length} <small>{w(`dish.${enForm(week.photos.length, lang)}`)}</small></h2><p>{range}</p></div>
+            <div className="a-say"><h2 className="u-big">{numberShows(week.photos.length, us.lang) && week.photos.length} <small>{w(`dish.${enForm(week.photos.length, lang)}`)}</small></h2><p>{range}</p></div>
           </>
         )}
         {page === "said" && week.said && (
@@ -283,7 +284,7 @@ export function Week({ us, close }: { us: Us; close: () => void }) {
         {page === "garden" && (
           <div className="a-row">
             <div style={{ display: "flex", justifyContent: "center", gap: 6 }}><Bean role={theirRole} face="love" look={3} size={128} touch /><Bean role={myRole} face="love" look={-3} size={128} touch /></div>
-            <h2 className="u-big">{week.blooms.length} <small>{w(`flower.${enForm(week.blooms.length, lang)}`)}</small></h2>
+            <h2 className="u-big">{numberShows(week.blooms.length, us.lang) && week.blooms.length} <small>{w(`flower.${enForm(week.blooms.length, lang)}`)}</small></h2>
             <ol>
               {week.list.map((d) => (
                 <li key={d} data-on={week.blooms.includes(d) || undefined}><span>{week.blooms.includes(d) && <DayFlower day={d} kind={us.s.blooms.find((b) => b.day === d)?.kind} size={38} />}</span>{formatDay(d, { weekday: "narrow" })}</li>

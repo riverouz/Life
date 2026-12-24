@@ -3,7 +3,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { addDays, daysBetween, formatDay, type Day } from "@/lib/dates";
 import { vibrate } from "@/lib/haptics";
-import { countWords, type Key } from "@/lib/i18n";
+import { bigCount, countWords, type Key } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import type { Readiness } from "@/lib/working";
 import { Icon } from "../Icon";
@@ -301,14 +301,14 @@ function Countdown({ left, today, wedding, perWeek }: { left: number; today: Day
   const [idx, setIdx] = useState(0);
   const { unit, big } = heroCount(left, idx, today, wedding, perWeek);
   let label = left === 1 ? t("wedding.tomorrow") : left === 0 ? t("wedding.today") : left < 0 ? t("wedding.married") : "";
+  let num = big;
   if (big) {
     label = unit === "days" ? t("hero.days") : t(`hero.unit.${unit}` as Key, { n: perWeek });
-    const joined = countWords(`${big} ${label}`, lang);
-    if (joined.startsWith(`${big} `)) label = joined.slice(big.length + 1);
+    if (/^\d+$/.test(big)) ({ big: num, unit: label } = bigCount(Number(big), label, lang));
   }
   return (
     <div className="dy-hero-row">
-      {big && <b className="dy-hero-num u-num">{big}</b>}
+      {num && <b className="dy-hero-num u-num">{num}</b>}
       <span className="dy-hero-unit">{label}</span>
       {big && (
         <button

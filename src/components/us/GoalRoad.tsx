@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { numberShows, unitFor } from "@/lib/i18n";
 import { useDraft } from "@/lib/drafts";
 import { rpc } from "@/lib/duo/client";
 import { ROAD, walked } from "@/lib/duo/road";
@@ -58,7 +59,7 @@ function Road({ us, g }: { us: Us; g: Goal }) {
   return (
     <div className="r-field">
       <div className="r-say">
-        {done ? <b className="u-big">{w("goal.done")}</b> : <b className="u-big u-num"><Count n={left} /> <small><bdi>{goalText(us, g.unit)}</bdi></small></b>}
+        {done ? <b className="u-big">{w("goal.done")}</b> : <b className="u-big u-num">{numberShows(left, us.lang) && <><Count n={left} /> </>}<small><bdi>{unitFor(left, goalText(us, g.unit), us.lang)}</bdi></small></b>}
         <p className="u-h2"><bdi>{goalText(us, g.title)}</bdi></p>
       </div>
       <div className="r-land">

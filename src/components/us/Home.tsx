@@ -12,6 +12,7 @@ import type { Post } from "@/lib/duo/types";
 import { clockOf, readMeta } from "@/lib/duo/voice";
 import { growFrom } from "@/lib/grow";
 import { useAskOnce, usePush } from "@/lib/duo/usePush";
+import { numberShows, unitFor } from "@/lib/i18n";
 import { useDayCheckin, useSettings } from "@/lib/hooks";
 import { toast } from "@/lib/toast";
 import { Icon } from "../Icon";
@@ -99,7 +100,7 @@ export function Home() {
                 <button key={g.id} onClick={() => show({ k: "goal" })} style={{ display: "block", width: "100%" }}>
                   <span style={{ display: "flex", gap: 12, fontWeight: 700, marginBottom: 6 }}>
                     <span className="u-grow">{goalText(us, g.title)}</span>
-                    <span className="u-num"><bdi dir="ltr">{(sum.mine + sum.theirs).toLocaleString("en-US")} / {g.target.toLocaleString("en-US")}</bdi> {goalText(us, g.unit)}</span>
+                    <span className="u-num"><bdi dir="ltr">{(sum.mine + sum.theirs).toLocaleString("en-US")} / {g.target.toLocaleString("en-US")}</bdi> {g.target > 2 ? unitFor(g.target, goalText(us, g.unit), us.lang) : goalText(us, g.unit)}</span>
                   </span>
                   <span className="u-bar" aria-hidden>
                     <i style={{ width: `${(100 * Math.max(0, sum.theirs)) / g.target}%`, background: `var(--u-${theirRole === "bride" ? "sun" : "blue-body"})` }} />
@@ -186,7 +187,7 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
           onTouch={(role, kind) => { poked.current = performance.now(); if (role === theirRole) sendPoke(kind); }}
         />
         <HereButtons us={us} />
-        <div className="u-count">{count !== null && (<>{left !== 0 && <Count className="u-big u-num" n={count} show={(n) => String(Math.round(n))} />}<span>{label}</span></>)}</div>
+        <div className="u-count">{count !== null && (<>{left !== 0 && numberShows(count, us.lang) && <Count className="u-big u-num" n={count} show={(n) => String(Math.round(n))} />}<span data-solo={!!left && !numberShows(count, us.lang) || undefined}>{label}</span></>)}</div>
         {fresh && (
           <Link href="/chat" className="u-say u-pop" key={fresh.id} style={{ insetInlineStart: "7%", bottom: "63.5%", ["--tail" as string]: rtl ? "calc(100% - 48px)" : "30px" }}><Preview post={fresh} us={us} />{waiting > 1 && <b className="u-more u-num">{waiting > 9 ? "9+" : waiting}</b>}</Link>
         )}

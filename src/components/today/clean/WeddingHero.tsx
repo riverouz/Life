@@ -5,7 +5,7 @@ import type { Settings } from "@/lib/db";
 import { daysBetween, DEFAULT_TZ } from "@/lib/dates";
 import { COUNT_UNITS, countIn, isFinalWeek } from "@/lib/journey";
 import { vibrate } from "@/lib/haptics";
-import { countWords, type Key } from "@/lib/i18n";
+import { bigCount, countWords, type Key } from "@/lib/i18n";
 import type { Hello } from "@/lib/mascot";
 import type { Prefs } from "@/lib/prefs";
 import { toast } from "@/lib/toast";
@@ -48,11 +48,10 @@ export function WeddingHero({ settings, prefs, today, done, total, hello = null,
   const [poster, setPoster] = useState(false);
   const { unit: countUnit, big } = heroCount(left, unitIdx, today, settings.weddingDate, perWeek);
 
-  let unit: string | null = null;
+  let unit: string | null = null, num = big;
   if (big) {
     unit = countUnit === "days" ? t("hero.days") : t(`hero.unit.${countUnit}` as Key, { n: perWeek });
-    const joined = countWords(`${big} ${unit}`, lang);
-    if (joined.startsWith(`${big} `)) unit = joined.slice(big.length + 1);
+    if (/^\d+$/.test(big)) ({ big: num, unit: unit } = bigCount(Number(big), unit, lang));
   }
   const final = left > 0 && isFinalWeek(left, prefs.finalWeek);
   const nights = Math.min(7, left);
@@ -118,7 +117,7 @@ export function WeddingHero({ settings, prefs, today, done, total, hello = null,
             >
               <span className="flex items-baseline gap-2">
                 <span key={big + countUnit} className="hb-num figure tabular count-pop font-extrabold">
-                  {/^\d+$/.test(big) ? <CountUp value={Number(big)} ms={900} /> : big}
+                  {num && /^\d+$/.test(num) ? <CountUp value={Number(num)} ms={900} /> : num}
                 </span>
                 <span className="hb-unit">{unit}</span>
               </span>

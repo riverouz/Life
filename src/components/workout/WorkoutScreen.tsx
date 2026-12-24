@@ -9,7 +9,7 @@ import { mmss, stopRest, useRest } from "@/lib/restTimer";
 import { isRecordToday, kg, lastSessionBefore, sessionsFor, summarize, topWeight, volumeKg, weekGym, workoutDays } from "@/lib/workouts";
 import { GymDays } from "../GymDays";
 import { Icon } from "../Icon";
-import { displayName } from "@/lib/i18n";
+import { countWords, displayName } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, PageHeader, Skeleton } from "../ui";
 import { PhaseCard } from "./PhaseCard";
@@ -220,7 +220,7 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[0.9375rem] font-semibold text-ink">{formatDay(d, { weekday: "long" })}</span>
                         <span className="block truncate text-[0.75rem] text-ink-3 tabular">
-                          {[minutes ? `${minutes} ${t("unit.min")}` : null, lifted ? `${Math.round(lifted).toLocaleString(lang === "ar" ? "ar-IQ-u-nu-latn" : "en")} ${t("unit.kg")}` : null, t("work.sets", { n: daySets.length })]
+                          {[minutes ? countWords(`${minutes} ${t("unit.min")}`, lang) : null, lifted ? `${Math.round(lifted).toLocaleString(lang === "ar" ? "ar-IQ-u-nu-latn" : "en")} ${t("unit.kg")}` : null, t("work.sets", { n: daySets.length })]
                             .filter(Boolean)
                             .join(" · ")}
                         </span>

@@ -515,7 +515,7 @@ const COPY = {
   "sync.now": { en: "Sync now", ar: "زامن الآن" },
   "sync.out": { en: "Sign out", ar: "تسجيل الخروج" },
   "sync.outAsk": { en: "Sign out? This phone's copy is cleared. Your account keeps what already uploaded.", ar: "تسجيل الخروج؟ تُمسح نسخة هذا الهاتف. يبقى في الحساب ما رُفع إليه." },
-  "sync.outPending": { en: "{n} changes are not uploaded yet. Sign out anyway and lose them on this phone?", ar: "{n} تغييرات لم تُرفع بعد. هل تريد تسجيل الخروج وفقدانها على هذا الهاتف؟" },
+  "sync.outPending": { en: "{n} changes are not uploaded yet. Sign out anyway and lose them on this phone?", ar: "تغييرات لم تُرفع بعد: {n}. هل تريد تسجيل الخروج وفقدانها على هذا الهاتف؟" },
   "sync.send": { en: "Email me a 6-digit code", ar: "أرسل لي رمزًا من 6 أرقام" },
   "sync.sending": { en: "Sending…", ar: "جارٍ الإرسال…" },
   "sync.sent": { en: "Code sent to {email}. It can take a minute.", ar: "أُرسل الرمز إلى {email}. قد يتأخر دقيقة." },
@@ -642,7 +642,7 @@ const COPY = {
   "watch.night": { en: "1 night", ar: "ليلة واحدة" },
   "watch.workouts": { en: "{n} workouts", ar: "{n} تمارين" },
   "watch.workout": { en: "1 workout", ar: "تمرين واحد" },
-  "watch.walks": { en: "{n} walks ticked", ar: "سُجّلت {n} نزهات مشي" },
+  "watch.walks": { en: "{n} walks ticked", ar: "نزهات المشي المسجّلة: {n}" },
   "watch.walk": { en: "1 walk ticked", ar: "سُجّلت نزهة مشي واحدة" },
   "watch.weighins": { en: "{n} weigh-ins", ar: "{n} أوزان" },
   "watch.weighin": { en: "1 weigh-in", ar: "وزن واحد" },
@@ -696,7 +696,7 @@ const COPY = {
   "tg.grid": { en: "Back to cards", ar: "العودة إلى البطاقات" },
   "needs.one": { en: "1 thing needs you today", ar: "أمر واحد يحتاج إليك اليوم" },
   "needs.two": { en: "2 things need you today", ar: "أمران يحتاجان إليك اليوم" },
-  "needs.many": { en: "{n} things need you today", ar: "{n} أمور تحتاج إليك اليوم" },
+  "needs.many": { en: "{n} things need you today", ar: "لديك اليوم {n} أمور" },
   "needs.none": { en: "Nothing needs you right now", ar: "لا شيء يحتاج إليك الآن" },
   "dump.title": { en: "Clear your head", ar: "صفِّ ذهنك" },
   "dump.hint": { en: "Add days and a time if you like.", ar: "أضف الأيام والوقت إن شئت." },
@@ -1077,10 +1077,10 @@ const COPY = {
   "hello.fresh": { en: "Yesterday slipped. New run starts now.", ar: "فات الأمس. لنبدأ سلسلة جديدة الآن." },
   "say.run": { en: "Day {n} in a row.", ar: "اليوم {n} على التوالي." },
   "say.dayDone": { en: "Full day. Proud of you.", ar: "يوم مكتمل. أنا فخور بك." },
-  "say.dayDoneRun": { en: "Full day. {n} in a row now.", ar: "يوم مكتمل. صارت {n} أيام متتالية." },
+  "say.dayDoneRun": { en: "Full day. {n} in a row now.", ar: "يوم مكتمل. الأيام المتتالية: {n}." },
   "say.dayDoneNight": { en: "All done. Now sleep.", ar: "أنجزت كل شيء. حان وقت النوم." },
   "hello.back": { en: "Welcome back. Today is a fresh page.", ar: "أهلًا بعودتك. اليوم صفحة جديدة." },
-  "hello.keepRun": { en: "Your {n}-day run needs one tick today.", ar: "سلسلة الـ{n} أيام تحتاج إلى إنجاز واحد اليوم." },
+  "hello.keepRun": { en: "Your {n}-day run needs one tick today.", ar: "تحتاج سلسلتك ({n} أيام) إلى إنجاز واحد اليوم." },
   "bottle.goal": { en: "Water goal done. Well done!", ar: "بلغت هدف الماء. أحسنت!" },
   "nudge.shortNight": { en: "Short night. Early bed tonight.", ar: "نمت قليلًا. نم مبكرًا الليلة." },
   "nudge.weigh": { en: "Quick weigh-in today?", ar: "هل تزن نفسك اليوم؟" },
@@ -1502,7 +1502,7 @@ const COPY = {
   "rm.keep": { en: "Keep it on", ar: "أبقِه" },
   "quick.water": { en: "One more glass. Bean approves", ar: "كوب إضافي. بندق راضٍ" },
   "quick.added1": { en: "Added the glass you logged outside the app", ar: "أُضيف الكوب الذي سجّلته من خارج التطبيق" },
-  "quick.addedN": { en: "Added {n} glasses you logged outside the app", ar: "أُضيفت {n} أكواب سجّلتها من خارج التطبيق" },
+  "quick.addedN": { en: "Added {n} glasses you logged outside the app", ar: "أكواب أُضيفت من خارج التطبيق: {n}" },
   "quick.done": { en: "Marked {n} done from your reminders", ar: "سُجّل إنجاز {n} من التذكيرات" },
   "sp.title": { en: "Your wedding speech", ar: "كلمتك في الزفاف" },
   "sp.sub": { en: "Write it once, practise it until it's easy", ar: "اكتبها مرة، وتدرّب عليها حتى تصبح سهلة" },
@@ -1681,7 +1681,7 @@ const COPY = {
   "share.saved": { en: "Picture saved", ar: "حُفظت الصورة" },
   "share.failed": { en: "Couldn't make the picture", ar: "تعذّر إنشاء الصورة" },
   "steps.met": { en: "Walking goal done for today.", ar: "اكتمل هدف المشي اليوم." },
-  "steps.left": { en: "{n} steps to today's 8,000.", ar: "بقي {n} خطوة لبلوغ 8,000." },
+  "steps.left": { en: "{n} steps to today's 8,000.", ar: "المتبقي لبلوغ 8,000: {n} خطوة." },
   "steps.of": { en: "of {n} steps", ar: "من {n} خطوة" },
   "mealPhoto.title": { en: "Snap the plate", ar: "صوّر الطبق" },
   "mealPhoto.hint": { en: "Photos stay on this phone. Looking back at a week of plates teaches more than counting.", ar: "تبقى الصور على الهاتف. مشاهدة أطباق أسبوع تعلّمك أكثر من الحساب." },
@@ -1709,7 +1709,7 @@ const COPY = {
   "wd.letters": { en: "Your sealed letters are open", ar: "فُتحت رسائلك المختومة" },
   "histTab.week": { en: "Week", ar: "الأسبوع" },
   "histTab.reports": { en: "Reports", ar: "التقارير" },
-  "ring.sleep": { en: "{h} hours of sleep", ar: "{h} ساعات نوم" },
+  "ring.sleep": { en: "{h} hours of sleep", ar: "{h} ساعات من النوم" },
   "ring.water": { en: "{n} of {goal} water", ar: "{n} من {goal} ماء" },
   "ring.h": { en: "h", ar: "س" },
   "rep.journal": { en: "Journal pages", ar: "صفحات اليوميات" },
@@ -1774,13 +1774,13 @@ const COPY = {
   "yr.kicker": { en: "The journey so far", ar: "الطريق حتى الآن" },
   "yr.kickerDone": { en: "Your year in review", ar: "سنتك باختصار" },
   "yr.title": { en: "Since {date}", ar: "من {date}" },
-  "yr.days": { en: "days logged", ar: "يومًا مسجّلًا" },
-  "yr.kg": { en: "kg down", ar: "كيلوغرامات فُقدت" },
-  "yr.workouts": { en: "workouts", ar: "تمرينًا" },
-  "yr.water": { en: "glasses", ar: "كوب ماء" },
+  "yr.days": { en: "days logged", ar: "الأيام المسجّلة" },
+  "yr.kg": { en: "kg down", ar: "الكيلوغرامات المفقودة" },
+  "yr.workouts": { en: "workouts", ar: "التمارين" },
+  "yr.water": { en: "glasses", ar: "أكواب الماء" },
   "yr.sleep": { en: "avg sleep h", ar: "معدل النوم" },
-  "yr.cravings": { en: "cravings beaten", ar: "رغبة تغلّبت عليها" },
-  "yr.breath": { en: "calm minutes", ar: "دقيقة هدوء" },
+  "yr.cravings": { en: "cravings beaten", ar: "رغبات تغلّبت عليها" },
+  "yr.breath": { en: "calm minutes", ar: "دقائق الهدوء" },
   "yr.streak": { en: "best streak", ar: "أطول سلسلة" },
   "bodyTab.weight": { en: "Weight", ar: "الوزن" },
   "bodyTab.photos": { en: "Photos", ar: "الصور" },
@@ -2025,7 +2025,6 @@ const AR_FEM: Partial<Record<Key, string>> = {
   "ck.addPh": "أضيفي مهمة خاصة بكِ",
   "ck.add": "أضيفي إلى القائمة",
   "quick.added1": "أُضيف الكوب الذي سجّلتِه من خارج التطبيق",
-  "quick.addedN": "أُضيفت {n} أكواب سجّلتِها من خارج التطبيق",
   "sync.step1": "اضغطي «نسخ التحديث» أدناه.",
   "sync.step2": "من الحاسوب، افتحي مشروع Life على supabase.com وانتقلي إلى SQL Editor.",
   "sync.step3": "الصقيه واضغطي Run، ثم عودي واضغطي «زامن الآن».",
@@ -2124,7 +2123,8 @@ export function t(lang: Lang, key: Key, vars?: Record<string, string | number>, 
 }
 
 // Nouns after a number, as people say them. English: "1 day", not "1 days".
-// Arabic: the plural for 3 to 10 ("5 أيام"), the singular otherwise ("14 يوم", "1 يوم", "7.5 ساعة").
+// Arabic: one and two are said without a digit ("يوم واحد", "بعد يومين"), then the plural from 3 to 10
+// ("5 أيام"), the accusative from 11 to 99 ("14 يومًا") and the singular for hundreds and parts ("7.5 ساعة").
 const EN_ONE: Record<string, string> = {
   days: "day", weeks: "week", hours: "hour", minutes: "minute", nights: "night", workouts: "workout", sets: "set",
   times: "time", glasses: "glass", bottles: "bottle", entries: "entry", photos: "photo", habits: "habit", meals: "meal", reps: "rep", Fridays: "Friday",
@@ -2139,11 +2139,32 @@ const AR_TRIPLES: [string, string, string, ...string[]][] = [
   ["وجبة", "وجبات", "وجبة"], ["خطوة", "خطوات", "خطوة"], ["نقطة", "نقاط", "نقطة"], ["نبضة", "نبضات", "نبضة"],
   ["كلمة", "كلمات", "كلمة"], ["تغيير", "تغييرات", "تغييرًا"], ["جلسة", "جلسات", "جلسة"], ["نزهة", "نزهات", "نزهة", "مشية", "مشيات"],
   ["صفحة", "صفحات", "صفحة"], ["أمر", "أمور", "أمرًا"], ["رغبة", "رغبات", "رغبة"], ["وسام", "أوسمة", "وسامًا"], ["قياس", "قياسات", "قياسًا"],
+  ["رسالة", "رسائل", "رسالة"], ["نقرة", "نقرات", "نقرة"], ["علامة", "علامات", "علامة"], ["سؤال", "أسئلة", "سؤالًا"], ["فقرة", "فقرات", "فقرة"], ["وزن", "أوزان", "وزنًا"], ["كيلومتر", "كيلومترات", "كيلومترًا"],
 ];
+/** What describes the counted thing agrees with it: [a man's word, its accusative, the woman's word, what the dual is built on]. */
+const AR_ADJ: [string, string, string, string][] = [
+  ["متتالٍ", "متتاليًا", "متتالية", "متتالي"], ["نشيط", "نشيطًا", "نشيطة", "نشيط"], ["جديد", "جديدًا", "جديدة", "جديد"],
+  ["مسجّل", "مسجّلًا", "مسجّلة", "مسجّل"], ["جاهز", "جاهزًا", "جاهزة", "جاهز"], ["سريع", "سريعًا", "سريعة", "سريع"], ["باقٍ", "باقيًا", "باقية", "باقي"], ["متبقٍّ", "متبقيًا", "متبقية", "متبقي"],
+];
+const ADJ_OF = new Map(AR_ADJ.flatMap((a) => [a[0], a[1], a[2]].map((w) => [w, a] as const)));
+/** Words that put the noun after them in the genitive or accusative: "بعد يومين", not "بعد يومان". */
+const AR_GOVERN = /(?:^|[\s(«·،:.])(?:بعد|قبل|منذ|كل|آخر|بمعدل|من|في|نحو|سلسلة|متأخر|خلال|لمدة|مقابل|على|إلى|حتى|ارتفاع|انخفاض|نقص|نمت|مشي|قراءة)\s$/;
+const two = (w: string, oblique: boolean) => (w.endsWith("ة") ? `${w.slice(0, -1)}ت` : w) + (oblique ? "ين" : "ان");
+function arCount(n: number, word: string, adj: string | undefined, oblique: boolean, acc: boolean): { noun: string; adj: string } {
+  const [one, many, some] = AR_FORM.get(word)!, a = adj ? ADJ_OF.get(adj) : undefined, fem = one.endsWith("ة") || one === "جمعة";
+  const r = n % 100, whole = Number.isInteger(n);
+  const with_ = (noun: string, x: string | undefined) => ({ noun, adj: x ? ` ${x}` : "" });
+  if (n === 2) return with_(two(one, oblique), a && two(fem ? a[2] : a[3], oblique));
+  if (whole && r >= 3 && r <= 10) return with_(many, a?.[2]);
+  if ((whole && r >= 11) || (n === 1 && acc)) return with_(some, a && (fem ? a[2] : a[1]));
+  return with_(one, a && (fem ? a[2] : a[0]));
+}
 const AR_FORM = new Map<string, [string, string, string]>();
 for (const tr of AR_TRIPLES) for (const w of tr) AR_FORM.set(w, [tr[0], tr[1], tr[2]]);
 const EN_RE = new RegExp(`(^|[^\\d.,])1 (${Object.keys(EN_ONE).join("|")})\\b`, "g");
-const AR_RE = new RegExp(`(?<![\\d.,])(\\d+(?:\\.\\d+)?) (${[...AR_FORM.keys()].sort((a, b) => b.length - a.length).join("|")})(?![\\u0600-\\u06ff])`, "g");
+const AR_NOUNS = [...AR_FORM.keys()].sort((a, b) => b.length - a.length).join("|"), AR_ADJS = [...ADJ_OF.keys()].join("|");
+const AR_RE = new RegExp(`(?<![\\d.,])(\\d+(?:\\.\\d+)?) (${AR_NOUNS})(?: (${AR_ADJS}))?(?![\\u0621-\\u065f\\u0670-\\u06d3])`, "g");
+const AR_UNIT = new RegExp(`^(${AR_NOUNS})(?: (${AR_ADJS}))?(?![\\u0621-\\u065f\\u0670-\\u06d3])`);
 
 // In Arabic text a leading minus or plus drifts to the wrong side of its number ("3−").
 // Wrapping the signed number in a left-to-right isolate keeps it reading "−3".
@@ -2154,13 +2175,32 @@ export function isolateSigned(text: string): string {
 
 export function countWords(text: string, lang: Lang): string {
   if (lang === "en") return text.replace(EN_RE, (_, before: string, word: string) => `${before}1 ${EN_ONE[word]}`);
-  return text.replace(AR_RE, (_, num: string, word: string) => {
-    const [one, many, acc] = AR_FORM.get(word)!;
-    const n = Number(num);
-    const r = n % 100;
-    const form = !Number.isInteger(n) ? one : r >= 3 && r <= 10 ? many : r >= 11 ? acc : one;
-    return `${num} ${form}`;
-  });
+  let oblique = false; // "بعد ساعتين ودقيقتين": what follows "و" takes the case of the one before
+  return text.replace(AR_RE, (all: string, num: string, word: string, adj: string | undefined, at: number) => {
+    const before = text.slice(0, at), n = Number(num);
+    if (!/(?:^|\s)و$/.test(before)) oblique = before.endsWith("ـ") || AR_GOVERN.test(before);
+    // "1/2" and "+2" are figures and stay figures.
+    const digits = (n !== 1 && n !== 2) || /[/+−–×-]\s?$/.test(before);
+    const c = arCount(n, word, adj, oblique, / متأخر $/.test(` ${before}`));
+    if (digits) return n === 2 ? all.replace(word, AR_FORM.get(word)![0]) : `${num} ${c.noun}${c.adj}`;
+    if (n === 2 || / كل $/.test(` ${before}`)) return `${c.noun}${c.adj}`;
+    const [one] = AR_FORM.get(word)!;
+    return `${c.noun}${c.adj} ${one.endsWith("ة") ? "واحدة" : c.noun !== one ? "واحدًا" : "واحد"}`;
+  }).replace(/(ال|ب|ل)ـ(?=[\u0621-\u064a])/g, "$1");
+}
+/** Whether a big number stands beside its noun, or the noun says it alone: "يومان", never "2 يومان". */
+export const numberShows = (n: number, lang: Lang): boolean => lang === "en" || (n !== 1 && n !== 2);
+/** A count shown large with its label: one and two are a word of their own, with no digit. */
+export function bigCount(n: number, label: string, lang: Lang): { big: string; unit: string } {
+  const unit = unitFor(n, label, lang);
+  if (numberShows(n, lang)) return { big: String(n), unit };
+  const [, noun, rest] = /^(\S+)\s*(.*)$/.exec(unit)!;
+  return { big: noun, unit: rest };
+}
+/** A label that stands by itself under or beside its number, in the form that number takes. */
+export function unitFor(n: number, label: string, lang: Lang): string {
+  if (lang === "en") return n === 1 ? countWords(`1 ${label}`, lang).slice(2) : label;
+  return label.replace(AR_UNIT, (_, word: string, adj: string | undefined) => { const c = arCount(n, word, adj, false, false); return c.noun + c.adj; });
 }
 
 const KNOWN: Record<string, string> = {

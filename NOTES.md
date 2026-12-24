@@ -107,6 +107,7 @@ Styles in `src/app/moments.css` (prefixes: h- hill, t- plates, e- envelopes and 
 - **Cake for a job** (`lib/duo/cake.ts`, `us/cake/`): same seed for both, one try each (kept on the phone while it's half done), theirs hidden until both are in. `duo.cake_score` and `cakeScore` must stay the same sum. The loser becomes the job's `who`; level is both. Not for the suit or the dress.
 - **Nothing left hanging** (`lib/duo/waiting.ts`): the bubble on Home shows what waited longest. Cron `life-duo-nudge` eats plates left alone for 12 hours (`eaten_at`; the photo stays in the album) and sends one push a day at most, two per thing, inside the hours from `duo_nudge_set`. The phones tell the server whose turn it is with `duo_waits`, because the rules of the games live in the app. Switch: Settings > Alerts > What waits for you.
 - **Who knows who** (`lib/duo/know.ts`, `us/games/Know.tsx`): `duo_quizzes`, shown among the games by `quizGames` as kind `know`, so an older Life never meets a game it can't draw. The order of `BANK` decides what was asked: only add at the end, six at a time.
+- Arabic counts (`countWords` in `lib/i18n.ts`, also behind `say`): one and two are words without a digit ("بعد يومين"), 3 to 10 plural, 11 to 99 accusative. A new noun goes in `AR_TRIPLES`, what describes it in `AR_ADJ`. Large numbers use `bigCount` or `numberShows`, labels `unitFor`.
 - Styles in `src/app/together.css`. Going live: migration `20261224000000_duo_more_fun.sql`, then the `duo-push` function, then main.
 
 ## Left for later

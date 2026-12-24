@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { countWords, hasCopy, isolateSigned, quote, t } from "./i18n";
+import { bigCount, countWords, hasCopy, isolateSigned, quote, t } from "./i18n";
 import { BADGES } from "./badges";
 import { PATTERNS } from "./breathe";
 import { BRIDE_STEPS, DRINKS, GROOM_STEPS, STRETCHES } from "./care";
@@ -73,7 +73,7 @@ describe("counting words", () => {
     expect(countWords("1 cravings beaten", "en")).toBe("1 craving beaten");
     expect(t("en", "wedding.when", { weeks: 1, days: 1, date: "x" })).toBe("1 week, 1 day · x");
   });
-  it("Arabic takes the plural from 3 to 10 and the singular otherwise", () => {
+  it("Arabic takes the plural from 3 to 10, the accusative from 11 and the singular for hundreds", () => {
     expect(countWords("5 يوم", "ar")).toBe("5 أيام");
     expect(countWords("14 أيام", "ar")).toBe("14 يومًا");
     expect(countWords("7.5 ساعات", "ar")).toBe("7.5 ساعة");
@@ -81,12 +81,41 @@ describe("counting words", () => {
     expect(countWords("3 دقائق", "ar")).toBe("3 دقائق");
     expect(countWords("12 مرات", "ar")).toBe("12 مرة");
     expect(countWords("4 مشيات", "ar")).toBe("4 نزهات");
-    expect(countWords("1 مشيات", "ar")).toBe("1 نزهة");
+    expect(countWords("1 مشيات", "ar")).toBe("نزهة واحدة");
     expect(countWords("6 جلسات", "ar")).toBe("6 جلسات");
     expect(countWords("12 جلسات", "ar")).toBe("12 جلسة");
     // A grouped number like 1,005 is left as written, not read as 5.
     expect(countWords("1,005 خطوة", "ar")).toBe("1,005 خطوة");
     expect(t("ar", "wedding.when", { weeks: 15, days: 4, date: "x" })).toBe("15 أسبوعًا و4 أيام · x");
+  });
+  it("Arabic says one and two without a digit, in the case the sentence asks for", () => {
+    const of = (text: string) => [1, 2, 5, 11, 100].map((n) => countWords(text.replaceAll("#", String(n)), "ar"));
+    expect(of("بعد # يوم")).toEqual(["بعد يوم واحد", "بعد يومين", "بعد 5 أيام", "بعد 11 يومًا", "بعد 100 يوم"]);
+    expect(of("بقي # يوم")).toEqual(["بقي يوم واحد", "بقي يومان", "بقي 5 أيام", "بقي 11 يومًا", "بقي 100 يوم"]);
+    expect(of("متأخر # يوم").slice(0, 2)).toEqual(["متأخر يومًا واحدًا", "متأخر يومين"]);
+    expect(of("كل # ساعة").slice(0, 3)).toEqual(["كل ساعة", "كل ساعتين", "كل 5 ساعات"]);
+    expect(of("بعد # ساعة و# دقيقة")[1]).toBe("بعد ساعتين ودقيقتين");
+    expect(of("# أسبوع و# يوم · الجمعة")[1]).toBe("أسبوعان ويومان · الجمعة");
+    expect(of("قبل النوم بـ# دقيقة").slice(1, 3)).toEqual(["قبل النوم بدقيقتين", "قبل النوم بـ5 دقائق"]);
+    expect(countWords("2 كلمة، نحو 2 دقيقة", "ar")).toBe("كلمتان، نحو دقيقتين");
+  });
+  it("what describes the noun follows it", () => {
+    const of = (text: string) => [1, 2, 7, 21].map((n) => countWords(`${n} ${text}`, "ar"));
+    expect(of("أيام متتالية")).toEqual(["يوم متتالٍ واحد", "يومان متتاليان", "7 أيام متتالية", "21 يومًا متتاليًا"]);
+    expect(of("أسئلة سريعة")).toEqual(["سؤال سريع واحد", "سؤالان سريعان", "7 أسئلة سريعة", "21 سؤالًا سريعًا"]);
+    expect(of("ليالٍ مسجّلة")).toEqual(["ليلة مسجّلة واحدة", "ليلتان مسجّلتان", "7 ليالٍ مسجّلة", "21 ليلة مسجّلة"]);
+  });
+  it("figures stay figures", () => {
+    expect(countWords("2/2 وجبات", "ar")).toBe("2/2 وجبة");
+    expect(countWords("+2 دقيقة", "ar")).toBe("+2 دقيقة");
+    expect(countWords("2.5 ساعات", "ar")).toBe("2.5 ساعة");
+  });
+  it("a large number never repeats what its noun already says", () => {
+    expect([1, 2, 5, 11, 106].map((n) => bigCount(n, "يوم حتى الزفاف", "ar"))).toEqual([
+      { big: "يوم", unit: "حتى الزفاف" }, { big: "يومان", unit: "حتى الزفاف" }, { big: "5", unit: "أيام حتى الزفاف" }, { big: "11", unit: "يومًا حتى الزفاف" }, { big: "106", unit: "أيام حتى الزفاف" },
+    ]);
+    expect(bigCount(2, "days", "en")).toEqual({ big: "2", unit: "days" });
+    expect(bigCount(1, "days", "en")).toEqual({ big: "1", unit: "day" });
   });
   it("leaves longer words alone", () => {
     expect(countWords("5 يومين", "ar")).toBe("5 يومين");

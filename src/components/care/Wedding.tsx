@@ -9,7 +9,7 @@ import { cutPlan, LAST_CUT } from "@/lib/bigDay";
 import { entriesOn, newId, putEntry, removeEntry, updatePrefs } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
 import { useEntries, usePrefs, useSettings } from "@/lib/hooks";
-import { countWords, type Key } from "@/lib/i18n";
+import { countWords, unitFor, type Key } from "@/lib/i18n";
 import { falconReact } from "@/lib/mascot";
 import { useI18n } from "@/lib/useI18n";
 import { Falcon } from "../mascot/Falcon";
@@ -397,7 +397,7 @@ export function DanceCard({ today }: { today: Day }) {
           <p className="text-[0.75rem] text-ink-3">{t("dance.week")}</p>
           <p className="text-3xl font-bold tabular">
             {s.weekMin}{" "}
-            <span className="text-[0.875rem] font-semibold text-ink-3">{t("dance.min")}</span>
+            <span className="text-[0.875rem] font-semibold text-ink-3">{unitFor(s.weekMin, t("dance.min"), lang)}</span>
           </p>
         </div>
         <div className="dance-bars flex h-12 items-end gap-1" aria-hidden>

@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { bigCount } from "@/lib/i18n";
 import { journeyFacts, journeyStoryId } from "@/lib/bigDay";
 import { formatDay, type Day } from "@/lib/dates";
 import { markSeen } from "@/lib/entries";
@@ -94,8 +95,7 @@ export function JourneyStory({ open, onClose, today }: { open: boolean; onClose:
       tone: "intro",
       mood: "proud",
       kicker: t("js.kicker"),
-      big: String(f.days),
-      unit: t("js.days"),
+      ...bigCount(f.days, t("js.days"), lang),
       lines: [t("js.from", { date: formatDay(settings.journeyStart || today, { day: "numeric", month: "long" }) })],
       say: t("js.sayStart"),
     },
@@ -119,8 +119,7 @@ export function JourneyStory({ open, onClose, today }: { open: boolean; onClose:
       tone: "move",
       mood: "focus",
       kicker: t("js.effort"),
-      big: String(f.bestRun),
-      unit: t("js.run"),
+      ...bigCount(f.bestRun, t("js.run"), lang),
       lines: [t("js.workouts", { n: f.workouts }), t("js.active", { n: f.activeDays })],
       say: t("js.sayEffort"),
     });
