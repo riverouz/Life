@@ -1371,60 +1371,6 @@ button {
   pointer-events: none;
 }
 
-/* The nest: badge medals ---------------------------------------------------------- */
-.medal {
-  position: relative;
-  display: grid;
-  aspect-ratio: 1;
-  place-items: center;
-  border-radius: 999px;
-  background: var(--sunken);
-}
-.medal > span {
-  filter: grayscale(1);
-  opacity: 0.45;
-}
-.medal-track {
-  fill: none;
-  stroke: var(--line);
-  stroke-width: 3;
-}
-.medal-arc {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 3;
-  stroke-linecap: round;
-  transition: stroke-dashoffset 0.8s ease;
-}
-.medal.earned {
-  background: radial-gradient(circle at 35% 30%, #fff3c4, #f3c25a 45%, #a8721a 100%);
-  box-shadow:
-    inset 0 -3px 6px rgb(0 0 0 / 0.25),
-    inset 0 2px 3px rgb(255 255 255 / 0.6),
-    0 6px 18px -6px rgb(243 194 90 / 0.8);
-}
-.medal.earned > span {
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3));
-  opacity: 1;
-}
-.medal.earned .medal-track {
-  stroke: rgb(255 255 255 / 0.35);
-}
-@keyframes medal-shine {
-  0%,
-  100% {
-    filter: brightness(1);
-  }
-  50% {
-    filter: brightness(1.12);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .medal.earned {
-    animation: none;
-  }
-}
-
 /* A speech bubble sitting on a plain card rather than the night sky. */
 .card .bubble {
   background: var(--sunken);
@@ -1878,31 +1824,6 @@ button {
 .bed-nudge {
   background: radial-gradient(120% 140% at 100% 0%, #2a2366 0%, #110e2e 55%, #07060f 100%);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07), 0 18px 40px -24px rgb(0 0 0 / 0.9);
-}
-
-/* History: Saqr's flight from the first day to the wedding. */
-.flight-label {
-  fill: var(--ink-3);
-  font-size: 0.625rem;
-  font-weight: 600;
-}
-.flight-bird {
-  width: 48px;
-  animation: flight-bob 3.2s ease-in-out infinite;
-}
-.flight-goal {
-  animation: flight-pulse 2.6s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-@keyframes flight-bob {
-  50% { transform: translateY(-4px); }
-}
-@keyframes flight-pulse {
-  50% { transform: scale(1.12); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .flight-bird, .flight-goal { animation: none; }
 }
 
 /* The day ring, once every item is closed: gold, with a one-time burst. */

@@ -49,7 +49,7 @@ export function longestRun(days: Iterable<Day>): number {
 export const BADGES: readonly Rule[] = [
   { id: "firstWeigh", emoji: "⚖️", target: 1, have: (f) => f.weighIns },
   { id: "lost2", emoji: "🪶", target: 2, have: (f) => f.lostKg },
-  { id: "lost5", emoji: "🐱", target: 5, have: (f) => f.lostKg },
+  { id: "lost5", emoji: "🌱", target: 5, have: (f) => f.lostKg },
   { id: "lost10", emoji: "👑", target: 10, have: (f) => f.lostKg },
   { id: "water7", emoji: "💧", target: 7, have: (f) => longestRun(f.waterDays) },
   { id: "sleep7", emoji: "🌙", target: 7, have: (f) => longestRun(f.goodSleepDays) },
