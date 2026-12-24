@@ -10,12 +10,15 @@ import { refresh, showAtOnce } from "@/lib/duo/store";
 import { show } from "@/lib/duo/overlay";
 import { questionFor, questionText } from "@/lib/duo/questions";
 import type { Part, Role } from "@/lib/duo/types";
-import { useSettings } from "@/lib/hooks";
+import { usePrefs, useSettings } from "@/lib/hooks";
+import { storyWeekDay, weekStartOf } from "@/lib/insights";
+import { tellId } from "@/lib/weekStory";
 import { Icon } from "../Icon";
 import { Bean } from "./Bean";
 import { Book } from "./Book";
 import { DayPage, Heart, Lines, PicsAsk, PicsRow, worthABook } from "./Day";
 import { DayFlower, Meadow } from "./Garden";
+import { Months } from "./Months";
 import { Strokes } from "./games/Draw";
 import { Count, Over, Photo } from "./parts";
 import { OldPlates } from "./Plates";
@@ -47,7 +50,7 @@ export const enForm = (n: number, lang: string) => (lang === "en" ? (n === 1 ? "
 
 export type Look = { k: "meal"; it: Meal } | { k: "draw"; it: Drawing } | { k: "pic"; it: ChatPhoto };
 
-/** By day, like pages: the day's flower and date, then what the two made of it. */
+/** The newest day in full, then the best ones, then every month as a calendar of pictures. */
 export function Album({ us, close }: { us: Us; close: () => void }) {
   const { w, lang, today, s } = us;
   const days = useAlbum(us);
@@ -66,6 +69,7 @@ export function Album({ us, close }: { us: Us; close: () => void }) {
   }, [end, more.ready, days.length]);
   const n = s.blooms.length;
   const best = bestDays(days);
+  const newest = days[0], bloom = newest && s.blooms.find((b) => b.day === newest.day);
   return (
     <>
       <Over title={w("album")} tone="u-skybg a-over" onClose={close} right={worthABook(days) && <button className="u-round" onClick={() => setBook(true)} aria-label={w("book")}><Icon name="book" className="size-7" /></button>}>
@@ -75,6 +79,19 @@ export function Album({ us, close }: { us: Us; close: () => void }) {
         </div>
         <Meadow us={us} onDay={setDay} />
         <div className="a-days">
+          {newest && (
+            <section className="a-day">
+              <h2>
+                <button onClick={() => setDay(newest.day)}>
+                  {bloom ? <DayFlower day={newest.day} kind={bloom.kind} size={48} /> : null}
+                  <span><b className="u-h2">{newest.day === today ? w("me.today") : formatDay(newest.day, { weekday: "long" })}</b><small>{formatDay(newest.day, { day: "numeric", month: "long" })}</small></span>
+                </button>
+                <Heart us={us} day={newest.day} />
+              </h2>
+              <Spread us={us} d={newest} open={setLook} />
+              <Lines us={us} day={newest.day} add />
+            </section>
+          )}
           {best.length > 0 && (
             <section>
               <h2 className="u-h2">{w("best")}</h2>
@@ -89,19 +106,7 @@ export function Album({ us, close }: { us: Us; close: () => void }) {
             </section>
           )}
           <PicsAsk us={us} />
-          {days.map((d, i) => (
-            <section key={d.day} className="a-day">
-              <h2>
-                <button onClick={() => setDay(d.day)}>
-                  {s.blooms.some((b) => b.day === d.day) ? <DayFlower day={d.day} kind={s.blooms.find((b) => b.day === d.day)?.kind} size={48} /> : null}
-                  <span><b className="u-h2">{d.day === today ? w("me.today") : formatDay(d.day, { weekday: "long" })}</b><small>{formatDay(d.day, { day: "numeric", month: "long" })}</small></span>
-                </button>
-                <Heart us={us} day={d.day} />
-              </h2>
-              <Spread us={us} d={d} open={setLook} />
-              <Lines us={us} day={d.day} add={i === 0} />
-            </section>
-          ))}
+          <Months us={us} days={days} onDay={setDay} />
           {!end && <div ref={foot} style={{ height: 1 }} />}
           {end && worthABook(days) && (
             <section className="a-foot">
@@ -306,12 +311,14 @@ export function AlbumTile({ us }: { us: Us }) {
   const { w } = us;
   const days = useAlbum(us);
   const week = weekOf(us, days);
+  // While the week's story waits further up, this stays the album: the story ends in the week for two.
+  const prefs = usePrefs(), told = week && prefs.seen.includes(tellId(weekStartOf(storyWeekDay(us.today))));
   const pics = days.flatMap((d) => d.meals.flatMap((m) => theirsFirst(us, m.parts).flatMap((p) => (p?.photo ? [p.photo] : [])))).slice(0, 3);
   const pic = days.flatMap((d) => d.drawings)[0];
   if (!days.length && !us.s.blooms.length) return null;
   return (
-    <button className={`u-tile a-tile ${week ? "u-sun" : "u-mist"}`} onClick={() => show({ k: week ? "week" : "album" })}>
-      <span className="u-grow"><h2 className="u-h2">{w(week ? "week" : "album")}</h2></span>
+    <button className={`u-tile a-tile ${told ? "u-sun" : "u-mist"}`} onClick={() => show({ k: told ? "week" : "album" })}>
+      <span className="u-grow"><h2 className="u-h2">{w(told ? "week" : "album")}</h2></span>
       <span className="a-stack" aria-hidden>
         {pics.length ? pics.map((p) => <span key={p}><Photo path={p} /></span>) : pic ? <span><svg viewBox="0 0 1000 1000"><Strokes list={pic.strokes} /></svg></span> : <Icon name="heart" className="size-8" />}
       </span>

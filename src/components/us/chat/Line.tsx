@@ -5,7 +5,8 @@ import { dateFormat, formatDay, localDay } from "@/lib/dates";
 import { reactTo } from "@/lib/duo/store";
 import { EVENTS, magicOf, onlyEmoji, pieces, together } from "@/lib/duo/chat";
 import { show } from "@/lib/duo/overlay";
-import type { Bloom, Post } from "@/lib/duo/types";
+import { questionFor, questionText } from "@/lib/duo/questions";
+import type { Bloom, MealSlot, Post } from "@/lib/duo/types";
 import { useSwipe } from "@/lib/useSwipe";
 import { Icon } from "../../Icon";
 import { vibrate } from "../../ui";
@@ -31,7 +32,9 @@ export function when(us: Us, iso: string): string {
 
 export function gist(us: Us, p: Post): string {
   if (p.gone_at) return us.w("chat.gone");
-  return p.body ?? (p.kind === "photo" ? us.w("chat.photo") : p.kind === "sticker" ? us.w("chat.stickers") : p.kind === "voice" ? us.w("voice") : "");
+  return p.body ?? (p.kind === "photo" ? us.w("chat.photo") : p.kind === "sticker" ? us.w("chat.stickers") : p.kind === "voice" ? us.w("voice")
+    // Something the two did, answered from its own screen: the question itself, or which meal it was.
+    : p.kind === "reveal" ? (p.meta as Record<string, string>).kind === "question" ? questionText(questionFor(us.s.couple?.id ?? "", String((p.meta as Record<string, string>).day)), us.lang) : us.w(`slot.${(p.meta as Record<string, string>).slot as MealSlot}`) : "");
 }
 
 /** What was written, with its web addresses to tap. */

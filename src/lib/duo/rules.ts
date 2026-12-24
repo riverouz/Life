@@ -75,3 +75,16 @@ export function streak(reveals: Reveal[], today: string): number {
   }
   return n;
 }
+
+/** What a duel over the seven days before today would have come to, from what the two already see of each other. Null while either side has fewer than three days. */
+export function lastWeek(metric: Metric, days: readonly { user_id: string; day: string; data: Partial<Record<Metric, unknown>> }[], me: string | null, today: string): { mine: number; theirs: number } | null {
+  const from = addDays(today, -7), sum = { mine: 0, theirs: 0 }, n = { mine: 0, theirs: 0 };
+  for (const x of days) {
+    const v = Number(x.data[metric]);
+    if (x.day < from || x.day >= today || !(v > 0)) continue;
+    const side = x.user_id === me ? "mine" : "theirs";
+    sum[side] += v;
+    n[side]++;
+  }
+  return n.mine < 3 || n.theirs < 3 ? null : sum;
+}
