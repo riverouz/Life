@@ -193,6 +193,10 @@ No change to the database. Styles: the end of `chat.css`, and `src/app/games.css
 - **Going back** (`lib/back.ts`): a step back takes a moment, and a tab tapped in it used to be lost. `afterStep` runs a thing once the step has landed; `Nav` clicks again by itself.
 - **Around midnight**: `mealNow(today, hour)` in `duo/rules.ts` says which day and meal a photo belongs to. Never put `today` next to `slotNow` by hand.
 - **Signing out**: only `leaveOnPurpose()` (the button) lets `Boot` empty the phone. A sign-in that the server ends leaves everything where it is.
+- **Each character its own pace** (`pea/stage.ts`, `gapOf`): a face in a list or a sticker is always busy feeling something, so it never sets the pace for the others. While the page scrolls the small ones wait.
+- **Phones with animations off** (his): the safety net sets `transition-duration: 0s`. A tiny duration made every style change on every element an animation of its own. So never wait for `transitionend`; use a timer.
+- **Loops**: an endless animation on something inside an `<svg>` redraws the picture at every frame. Put it on the whole `<svg>` sheet instead (`StarSheets`).
+- **The chat's end**: a ResizeObserver keeps the newest message above the bar when something grows (`resting`). The bar grows back 120 ms after the keyboard is left, so a tap on a message lands on it.
 - **Narrow phones**: look at 320 px too. Under 360 px the countdown makes room for the hanger.
 
 ## A shape for each thing (Dec 25)
@@ -211,7 +215,16 @@ Also in `src/app/look.css`.
 - **The way to the wedding** (`us/me/Way.tsx`): the road is still `lib/flight.ts`; both characters stand on today.
 - **Reports**: `ToolList` with `grid` takes `pic`, `tone` and `note`. With `groups` it lays small rows under headings (Plan > Wedding, `WEDDING` in `CareScreen.tsx`); an id in no group is not shown.
 - **Charts of weight and waist** run the way the page reads: `X` in `WeightChart.tsx` turns a place in the plot into one on the screen.
-- **Chat**: a `ResizeObserver` keeps the end in view whatever grows, so the faces, a heart or a late photo never cover the last message.
+
+## Say it for me, and answering over a game (Dec 25)
+Asked for: better games. One of them had to work when the two are never online together.
+- **The game** (kind `lines`, `lib/duo/lines.ts`, `us/games/Lines.tsx`): one story of four scenes. Each writes, alone, what the *other one* says in every scene (a ready line or own words, and a face). Nobody sees a line until both are in; then the story plays and stays under "Your stories". Afterwards each stamps the lines that sound like them. Nobody wins.
+- **Stories** (`lib/duo/stories.ts`): a line goes out by its number, so the order inside a scene never changes and new stories go at the end. Every line has to work in either mouth and after any other line. Arabic is formal, with its own form where the one spoken to is a woman.
+- **Pictures** (`us/games/scenes.tsx`): 360 by 250, the two stand on 232. `FRONT` props are drawn over them; in a car they sit lower.
+- **Kept** in `duo_quizzes`, told apart by `kind`, with `n` below zero (`20261225000020_duo_lines.sql`). `duo_quizzes()` hands out "Who knows who" alone, so an older Life never sees a story. `in_at` stays empty for a story, because `duo.nudge` would name the wrong game: a gentle reminder for it needs a new `duo.nudge`.
+- **Loaded when opened**: the game, its stories and `lines.css` are a piece of their own, fetched ahead by `lib/updates.ts` so it opens without a signal. Keep them out of anything Life starts with. His part goes through `later()`, so it can be written without a signal too.
+- **Answering over a game** (`us/chat/Answer.tsx`, opened by `News.tsx`): at a game a tap on the banner opens a box over it instead of the chat. It shares the chat's half-written words. Their words in it lead to the chat.
+
 
 ## Left for later
 - Prayer-time anchors (skipped on purpose).
