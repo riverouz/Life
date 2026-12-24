@@ -20,7 +20,7 @@ type Slot = { canvas: HTMLCanvasElement; g: CanvasRenderingContext2D; show: Show
 
 const slots = new Map<HTMLCanvasElement, Slot>();
 const NOWHERE = { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0 } as DOMRect;
-let raf = 0, nap: ReturnType<typeof setTimeout> | undefined, last = 0, lastTouch = 0, slow = 0, sharp = 3, moved = true, ready = false;
+let raf = 0, nap: ReturnType<typeof setTimeout> | undefined, last = 0, lastTouch = 0, rolled = -1e4, slow = 0, sharp = 3, moved = true, ready = false;
 let seen: IntersectionObserver | null = null, sized: ResizeObserver | null = null;
 export const isStill = () => !peasMove();
 
@@ -38,7 +38,7 @@ export function warm(): void {
   };
   window.addEventListener("pointerdown", touch, { passive: true });
   window.addEventListener("pointermove", touch, { passive: true });
-  window.addEventListener("scroll", () => { lastTouch = performance.now(); moved = true; }, { passive: true, capture: true });
+  window.addEventListener("scroll", () => { lastTouch = rolled = performance.now(); moved = true; }, { passive: true, capture: true });
   document.addEventListener("visibilitychange", () => { lastTouch = performance.now(); wake(); });
   onPeasMove(() => { slots.forEach((s) => hide(s)); wake(); });
 }
@@ -103,7 +103,9 @@ function frame(now: number) {
   if (document.visibilityState === "hidden" || isStill()) return;
   const live = [...slots.values()].filter((s) => s.on && s.cw > 0);
   if (!live.length) return;
-  const idle = (now - lastTouch) / 1000, busy = idle < 1.2 || live.some((s) => s.show.busy);
+  // While the page rolls under a finger the rolling comes first: what only breathes goes at half speed until it stops.
+  const rolling = now - rolled < 160, idle = (now - lastTouch) / 1000;
+  const busy = (idle < 1.2 && !rolling) || live.some((s) => s.show.busy && (!rolling || s.cw > 90));
   const gap = busy ? 10.5 : idle > 60 ? 62 : idle > 25 ? 45 : 31, passed = last ? now - last : 16;
   // At rest the phone sleeps between two drawings instead of being asked at every refresh, 120 times a second on his.
   if (busy) raf = requestAnimationFrame(frame);
@@ -115,7 +117,7 @@ function frame(now: number) {
     if (slow > 24 && sharp > 1.5) { sharp -= 0.5; slow = 0; }
   }
   last = now;
-  measure();
+  if (!rolling) measure();
   const dt = Math.min(0.05, passed / 1000);
   for (const s of live) {
     s.show.step(dt, idle);
