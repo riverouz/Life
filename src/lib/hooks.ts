@@ -65,30 +65,45 @@ export function useToday(): Day | null {
 
 const byOrder = (a: Habit, b: Habit) => a.sortOrder - b.sortOrder;
 
-/** Active habits (and supplements, when switched on), in display order. */
-export function useHabits(opts: { includeArchived?: boolean } = {}) {
-  return useLiveQuery(async () => {
-    const all = await db.habits.toArray();
-    const visible = all.filter((h) => opts.includeArchived || !h.archived);
-    return {
-      habits: visible.filter((h) => h.kind === "habit").sort(byOrder),
-      supplements: visible.filter((h) => h.kind === "supplement").sort(byOrder),
-    };
-  }, [opts.includeArchived]);
+/** One question to the phone's store for the whole app, asked once and kept: a page that comes back, or a tenth card
+ *  that wants the same thing, has the answer at once instead of asking again. */
+function kept<T>(ask: () => Promise<T>): (() => T | undefined) & { warm: () => void } {
+  let now: T | undefined, sub: { unsubscribe(): void } | null = null;
+  const all = new Set<() => void>();
+  const join = (cb: () => void) => {
+    sub ??= liveQuery(ask).subscribe({ next: (v) => { now = v; all.forEach((f) => f()); }, error: () => { sub = null; } });
+    all.add(cb);
+    return () => void all.delete(cb);
+  };
+  const use = () => useSyncExternalStore(join, () => now, () => undefined);
+  use.warm = () => void join(() => {});
+  return use;
 }
 
-/** habitId -> set of days it was done. (A few habits × a year ≈ 2k rows: just load them.) */
-export function useDoneDays() {
-  return useLiveQuery(async () => {
-    const map = new Map<string, Set<Day>>();
-    await db.habitLogs.each((l) => {
-      if (!l.done) return;
-      if (!map.has(l.habitId)) map.set(l.habitId, new Set());
-      map.get(l.habitId)!.add(l.day);
-    });
-    return map;
-  }, []);
-}
+const listed = (archived: boolean) => kept(async () => {
+  const visible = (await db.habits.toArray()).filter((h) => archived || !h.archived);
+  return {
+    habits: visible.filter((h) => h.kind === "habit").sort(byOrder),
+    supplements: visible.filter((h) => h.kind === "supplement").sort(byOrder),
+  };
+});
+const useActive = listed(false), useAllHabits = listed(true);
+/** Active habits (and supplements, when switched on), in display order. */
+export const useHabits = (): ReturnType<typeof useActive> => useActive();
+/** Those put away too. */
+export const useEveryHabit = (): ReturnType<typeof useActive> => useAllHabits();
+
+/** habitId -> set of days it was done. All rows in one go: a cursor asks the store for each of them by itself,
+ *  which took two seconds of a slow phone's opening. */
+export const useDoneDays = kept(async () => {
+  const map = new Map<string, Set<Day>>();
+  for (const l of await db.habitLogs.toArray()) {
+    if (!l.done) continue;
+    if (!map.has(l.habitId)) map.set(l.habitId, new Set());
+    map.get(l.habitId)!.add(l.day);
+  }
+  return map;
+});
 
 export const EMPTY_DAYS: ReadonlySet<Day> = new Set();
 
@@ -110,22 +125,20 @@ export function useWeights() {
 }
 
 /** Everything the insights need, as day-keyed maps. Small data: load it all. */
-export function useCheckins() {
-  return useLiveQuery(async () => {
-    const [moods, sleep, meals, water] = await Promise.all([
-      db.moods.toArray(),
-      db.sleep.toArray(),
-      db.meals.toArray(),
-      db.water.toArray(),
-    ]);
-    return {
-      moods: new Map(moods.flatMap((m) => (m.mood != null ? [[m.day, m.mood] as const] : []))),
-      sleep: new Map(sleep.flatMap((s) => (s.hours != null ? [[s.day, s.hours] as const] : []))),
-      meals: meals.filter((m) => m.quality != null),
-      water: new Map(water.map((w) => [w.day, { count: w.count, goal: w.goal }] as const)),
-    };
-  }, []);
-}
+export const useCheckins = kept(async () => {
+  const [moods, sleep, meals, water] = await Promise.all([
+    db.moods.toArray(),
+    db.sleep.toArray(),
+    db.meals.toArray(),
+    db.water.toArray(),
+  ]);
+  return {
+    moods: new Map(moods.flatMap((m) => (m.mood != null ? [[m.day, m.mood] as const] : []))),
+    sleep: new Map(sleep.flatMap((s) => (s.hours != null ? [[s.day, s.hours] as const] : []))),
+    meals: meals.filter((m) => m.quality != null),
+    water: new Map(water.map((w) => [w.day, { count: w.count, goal: w.goal }] as const)),
+  };
+});
 
 /** The meals of a day that are noted down: a photo is enough, and so is a mark. */
 export function useMealsLogged(day: Day | null): ReadonlySet<MealSlot> {
@@ -139,21 +152,21 @@ export function useMealsLogged(day: Day | null): ReadonlySet<MealSlot> {
 }
 const NO_MEALS: ReadonlySet<MealSlot> = new Set();
 
+async function checkinOf(day: Day) {
+  const [mood, sleep, meals] = await Promise.all([
+    db.moods.get(day),
+    db.sleep.get(day),
+    db.meals.where("day").equals(day).toArray(),
+  ]);
+  return {
+    mood: mood?.mood ?? null,
+    sleep: sleep?.hours ?? null,
+    meals: Object.fromEntries(meals.map((m) => [m.slot, m.quality])) as Partial<Record<MealSlot, MealQuality | null>>,
+  };
+}
 /** One day's check-ins, for the Today cards. */
 export function useDayCheckin(day: Day | null) {
-  return useLiveQuery(async () => {
-    if (!day) return undefined;
-    const [mood, sleep, meals] = await Promise.all([
-      db.moods.get(day),
-      db.sleep.get(day),
-      db.meals.where("day").equals(day).toArray(),
-    ]);
-    return {
-      mood: mood?.mood ?? null,
-      sleep: sleep?.hours ?? null,
-      meals: Object.fromEntries(meals.map((m) => [m.slot, m.quality])) as Partial<Record<MealSlot, MealQuality | null>>,
-    };
-  }, [day]);
+  return useLiveQuery(async () => (day ? checkinOf(day) : undefined), [day]);
 }
 
 /**
@@ -229,11 +242,23 @@ export function useImported(day: Day | null) {
 
 /** Live entries of one kind, newest first. `undefined` while loading. */
 export function useEntries(kind: string): Entry[] | undefined {
-  return useLiveQuery(async () => {
-    const rows = await db.entries.where("kind").equals(kind).toArray();
-    return rows.filter((e) => !e.deleted).sort((a, b) => (b.day ?? "").localeCompare(a.day ?? "") || b.updatedAt.localeCompare(a.updatedAt));
-  }, [kind]);
+  return useLiveQuery(() => entriesOf(kind), [kind]);
 }
+async function entriesOf(kind: string): Promise<Entry[]> {
+  const rows = await db.entries.where("kind").equals(kind).toArray();
+  return rows.filter((e) => !e.deleted).sort((a, b) => (b.day ?? "").localeCompare(a.day ?? "") || b.updatedAt.localeCompare(a.updatedAt));
+}
+
+/** What Home's first card needs of a day, in one answer. `warmDay` asks for it while Life is still starting,
+ *  so the card is there together with the rest of Home and not a moment after it. */
+const days = new Map<Day, ReturnType<typeof dayStore>>();
+const dayStore = (day: Day, kind: string) => kept(async () => {
+  const [water, checkin, watch, rows] = await Promise.all([db.water.get(day), checkinOf(day), readImported(day), entriesOf(kind)]);
+  return { water: water ?? null, checkin, watch, rows };
+});
+const storeOf = (day: Day, kind: string) => { let x = days.get(day); if (!x) days.set(day, (x = dayStore(day, kind))); return x; };
+export const useWholeDay = (day: Day, kind: string) => { const use = storeOf(day, kind); return use(); };
+export const warmDay = (kind: string): void => { useDoneDays.warm(); useActive.warm(); storeOf(todayIn(), kind).warm(); };
 
 // One subscription for the whole app, like the settings above: some thirty places on a page ask for these,
 // and a page coming back would show the defaults for a moment first.

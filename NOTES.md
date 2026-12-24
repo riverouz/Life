@@ -197,6 +197,8 @@ No change to the database. Styles: the end of `chat.css`, and `src/app/games.css
 - **Phones with animations off** (his): the safety net sets `transition-duration: 0s`. A tiny duration made every style change on every element an animation of its own. So never wait for `transitionend`; use a timer.
 - **Loops**: an endless animation on something inside an `<svg>` redraws the picture at every frame. Put it on the whole `<svg>` sheet instead (`StarSheets`).
 - **The chat's end**: a ResizeObserver keeps the newest message above the bar when something grows (`resting`). The bar grows back 120 ms after the keyboard is left, so a tap on a message lands on it.
+- **Reading the phone's store**: whole tables with `toArray()`, never `.each()` (a cursor asks row by row: 2 s on a slow phone). What several places want goes through `kept` in `lib/hooks.ts`, one question for the whole app. `warmDay` asks for Home's first card while Life starts.
+- **Pages over a tab** live in `OverPages.tsx`, a file of its own that `Overlays` fetches after Home. Add new ones there.
 - **Narrow phones**: look at 320 px too. Under 360 px the countdown makes room for the hanger.
 
 ## What the numbers are for (Dec 25)

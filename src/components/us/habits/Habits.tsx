@@ -11,7 +11,7 @@ import { settleAuto } from "@/lib/autoRun";
 import type { Word } from "@/lib/duo/copy";
 import { askHabit, endShared, sharedNow, waitingFor } from "@/lib/duo/habits";
 import { updatePrefs } from "@/lib/entries";
-import { EMPTY_DAYS, useDoneDays, useHabits, usePrefs, useSettings } from "@/lib/hooks";
+import { EMPTY_DAYS, useDoneDays, useEveryHabit, usePrefs, useSettings } from "@/lib/hooks";
 import { clock } from "@/lib/log";
 import { displayName } from "@/lib/i18n";
 import { partTime } from "@/lib/nudges";
@@ -37,7 +37,7 @@ const fromHabit = (h: Habit, name: string, auto?: Auto): Draft => { const s = sc
 /** Everything about habits in one place: what is due, how it's going, and a way to add, change and sort them. */
 export function Habits({ us, id, close }: { us: Us; id?: string; close: () => void }) {
   const { w, today, myRole, lang } = us;
-  const settings = useSettings(), prefs = usePrefs(), lists = useHabits({ includeArchived: true }), doneDays = useDoneDays();
+  const settings = useSettings(), prefs = usePrefs(), lists = useEveryHabit(), doneDays = useDoneDays();
   const [open, setOpen] = useState<string | null>(id === "new" ? null : (id ?? null));
   const [adding, setAdding] = useState(id === "new");
   const [draft, setDraft] = useState<Draft | null>(null);
