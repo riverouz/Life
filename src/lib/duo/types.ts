@@ -1,3 +1,4 @@
+import type { Line } from "./lines";
 export type Role = "groom" | "bride";
 export type Lang = "en" | "ar";
 export const SHARE_KEYS = ["food", "water", "drinks", "mood", "sleep", "weight", "habits", "steps", "workout", "waist", "stand", "energy"] as const;
@@ -40,7 +41,7 @@ export type Bloom = { day: string; kind?: string };
 /** What one of them put under a day in the album. */
 export type Mark = { day: string; seat: 0 | 1; line: string | null; heart: boolean };
 export type DayRow = { user_id: string; day: string; data: DayData; updated_at: string };
-export type GameKind = "four" | "dots" | "pairs" | "draw" | "meld" | "tug" | "know";
+export type GameKind = "four" | "dots" | "pairs" | "draw" | "meld" | "tug" | "know" | "lines";
 export type Game = { id: string; kind: GameKind; seed: number; first: string; moves: number; over_at: string | null; winner: string | null; created_at: string; moved_at: string; waits_n?: number | null };
 export type Move = { game_id: string; n: number; user_id: string | null; move: Record<string, unknown>; at: string; /** Came straight from their phone, ahead of the server. */ live?: number };
 export type Seal = { game_id: string; round: number; user_id: string; body: string; opened_at: string | null };
@@ -54,6 +55,9 @@ export type Night = { night: string; seat: 0 | 1; bed_at: string; up_at: string 
 export type Cake = { id: string; job_id: string; seed: number; mine: number[] | null; theirs: number[] | null; theirs_in: boolean; in_at: string | null; done_at: string | null; loser: 0 | 1 | null };
 /** "Who knows who": six answers and six guesses each, "012301|110023" (see know.ts). */
 export type Quiz = { id: string; n: number; by: 0 | 1; created_at: string; mine: string | null; theirs: string | null; theirs_in: boolean; in_at: string | null; done_at: string | null; winner: 0 | 1 | null };
+
+/** "Say it for me": a line and a face for the other one in each of four scenes (see lines.ts). Theirs shows once both are in. */
+export type Strip = { id: string; n: number; by: 0 | 1; created_at: string; mine: Line[] | null; theirs: Line[] | null; theirs_in: boolean; put_at: string | null; done_at: string | null; /** Which of the four lines sound like me, "0110": mine on theirs, theirs on mine. */ my_marks: string | null; their_marks: string | null };
 
 /** A question with two to four answers. `theirs` stays null until both have picked. */
 export type Vote = { id: string; seat: 0 | 1; title: string; options: { t?: string; p?: string }[]; mine: number | null; theirs: number | null; theirs_in: boolean; created_at: string; done_at: string | null };
@@ -95,7 +99,8 @@ export type Tables = {
   nights: Night[];
   cakes: Cake[];
   quizzes: Quiz[];
+  strips: Strip[];
   shared: SharedHabit[];
   halves: HabitDay[];
 };
-export const EMPTY: Tables = { votes: [], letters: [], things: [], couple: null, members: [], posts: [], reacts: [], reveals: [], parts: [], duels: [], duelDays: [], goals: [], adds: [], days: [], blooms: [], marks: [], chatYes: [], albumOut: [], games: [], moves: [], seals: [], jobs: [], nights: [], cakes: [], quizzes: [], shared: [], halves: [] };
+export const EMPTY: Tables = { votes: [], letters: [], things: [], couple: null, members: [], posts: [], reacts: [], reveals: [], parts: [], duels: [], duelDays: [], goals: [], adds: [], days: [], blooms: [], marks: [], chatYes: [], albumOut: [], games: [], moves: [], seals: [], jobs: [], nights: [], cakes: [], quizzes: [], strips: [], shared: [], halves: [] };
