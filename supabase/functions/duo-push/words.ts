@@ -1,7 +1,7 @@
 // What a push says. It names what happened and never what is still sealed.
 export type Ping = {
   kind: string;
-  info?: { kind?: string; slot?: string; metric?: string; game?: string; face?: string; you?: boolean | string; job?: string; both?: boolean; note?: boolean; what?: string; id?: string; title?: string; same?: boolean };
+  info?: { kind?: string; slot?: string; metric?: string; game?: string; face?: string; you?: boolean | string; job?: string; both?: boolean; note?: boolean; what?: string; id?: string; title?: string; same?: boolean; art?: string; clock?: string };
   lang?: string;
   from?: string | null;
   role?: string | null;
@@ -22,7 +22,7 @@ export function words(p: Ping): { title: string; body: string } {
   const f = p.role === "bride";
   const i = p.info ?? {};
   // What only waits is said by the app itself, never as if the other one had written it.
-  const title = p.kind === "nudge" ? "Life" : name;
+  const title = p.kind === "nudge" ? "Life" : p.kind === "day_next" ? `💍 ${i.clock ?? ""}`.trim() : name;
   const en = (): string => {
     switch (p.kind) {
       case "text": case "photo": case "todo": case "workout":
@@ -50,6 +50,10 @@ export function words(p: Ping): { title: string; body: string } {
       case "vote_new": return `Asks you: ${i.title ?? ""}`;
       case "vote_in": return `Has picked: ${i.title ?? ""}. Your pick opens both.`;
       case "vote_over": return i.same ? `You both picked the same: ${i.title ?? ""}` : `Two different picks: ${i.title ?? ""}. Time to talk.`;
+      case "habit_new": return `Wants to do this with you: ${i.art ?? ""} ${i.title ?? "a habit"}. In?`;
+      case "habit_on": return `Is in: ${i.art ?? ""} ${i.title ?? "a habit"}. No excuses now.`;
+      case "habit_in": return i.both ? `Both of you did it: ${i.art ?? ""} ${i.title ?? ""}` : `Did it: ${i.art ?? ""} ${i.title ?? ""}. And you?`;
+      case "day_next": return `Soon: ${i.title ?? "the next step"}`;
       case "poke": return `Your turn in ${EN_GAME[i.game ?? ""] ?? "the game"}. No hurry. Well, a little.`;
       case "nudge": return i.what === "plate" ? `A covered plate is getting cold: ${EN_SLOT[i.slot ?? ""] ?? "a meal"}. We're looking at it.` : i.what === "cake" ? "Your cake is still not baked. The other one is." : `Your turn in ${EN_GAME[i.game ?? ""] ?? "the game"} has been waiting a while`;
       case "joined": return "Joined you in life";
@@ -86,6 +90,10 @@ export function words(p: Ping): { title: string; body: string } {
       case "vote_new": return `${f ? "تسألك" : "يسألك"}: ${i.title ?? ""}`;
       case "vote_in": return `${f ? "اختارت" : "اختار"}: ${i.title ?? ""}. اختيارك يكشف الاثنين.`;
       case "vote_over": return i.same ? `اخترتما الشيء نفسه: ${i.title ?? ""}` : `اختلفتما: ${i.title ?? ""}. حان وقت النقاش.`;
+      case "habit_new": return `${f ? "تريد" : "يريد"} الالتزام بهذا معك: ${i.art ?? ""} ${i.title ?? "عادة"}. ما رأيك؟`;
+      case "habit_on": return `${f ? "انضمّت" : "انضمّ"} إليك: ${i.art ?? ""} ${i.title ?? "عادة"}. لا أعذار بعد الآن.`;
+      case "habit_in": return i.both ? `أنجزتماها معًا: ${i.art ?? ""} ${i.title ?? ""}` : `${f ? "أنجزت" : "أنجز"}: ${i.art ?? ""} ${i.title ?? ""}. وأنت؟`;
+      case "day_next": return `بعد قليل: ${i.title ?? "الخطوة التالية"}`;
       case "poke": return `ما زال دورك في ${g}. لا داعي للعجلة. أو ربما قليلًا.`;
       case "nudge": return i.what === "plate" ? `طبق مغطى يبرد: ${AR_SLOT[i.slot ?? ""] ?? "وجبة"}. ونحن ننظر إليه.` : i.what === "cake" ? "كعكتك لم تُخبز بعد، والأخرى جاهزة" : `دورك في ${g} ينتظر منذ مدة`;
       case "joined": return f ? "انضمّت إليك في life" : "انضمّ إليك في life";
@@ -108,6 +116,8 @@ export function place(kind: string, ref: string | null, game?: string, info: Pin
   if (kind.startsWith("goal")) return "/?go=goal";
   if (kind.startsWith("vote")) return `/?go=vote${at(ref ?? undefined)}`;
   if (kind === "dress") return "/?go=wear";
+  if (kind === "day_next") return "/?go=day";
+  if (kind.startsWith("habit")) return "/?go=habits";
   if (kind.startsWith("job")) return "/?go=jobs";
   return "/?go=chat";
 }
