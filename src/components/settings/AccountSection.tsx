@@ -5,7 +5,7 @@ import { useState } from "react";
 import { tokenFromLink } from "@/lib/authLink";
 import { loadSupabase } from "@/lib/supabase";
 import { pendingCount } from "@/lib/sync";
-import { requestSync, syncSettled, useSyncState } from "@/lib/syncStatus";
+import { leaveOnPurpose, requestSync, syncSettled, useSyncState } from "@/lib/syncStatus";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, useBackClose } from "../ui";
 import { normalizeNum } from "@/lib/num";
@@ -90,6 +90,7 @@ function SignedIn({ email, pending }: { email: string; pending: number }) {
     const left = await pendingCount();
     const ok = window.confirm(left > 0 ? t("sync.outPending", { n: left }) : t("sync.outAsk"));
     if (!ok) return;
+    leaveOnPurpose();
     await loadSupabase().then((sb) => sb?.auth.signOut());
   }
 }
