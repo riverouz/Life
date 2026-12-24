@@ -195,6 +195,27 @@ No change to the database. Styles: the end of `chat.css`, and `src/app/games.css
 - **Signing out**: only `leaveOnPurpose()` (the button) lets `Boot` empty the phone. A sign-in that the server ends leaves everything where it is.
 - **Narrow phones**: look at 320 px too. Under 360 px the countdown makes room for the hanger.
 
+## A shape for each thing (Dec 25)
+Asked for: better visuals, movement and layout. Styles in `src/app/look.css`, just before `feel.css`, prefix lk-.
+- **Habits** (`health/Board.tsx`): round buttons in a ring of their own last seven days. Three to a row, and `rowOf` never leaves one alone on a row. Nothing changes its place when it's ticked, and what was done earlier stays in the grid. The last tick sends a wave through all of them.
+- **The body** (`health/Tiles.tsx`): no equal tiles. The nights lie on one clock (`lib/nights.ts`: with fewer than three known hours they only stand as long as they were), the weight is a slope to the card's edge, moods are me on steps, the resting heart beats at its own pace six times. `RIDES` says which number sits on another one's card. A new number gets the small card with bars or a line until it has a shape.
+- **A card with more than one tap** is a `div[data-card]` with `.lk-cover` over it for the number itself and `.lk-ride` above that. Everything else in it lets the finger through.
+- **The small rings** (`health/Peek.tsx`) come down at the top edge once the big ones are scrolled away, on Home and on the health page.
+- **Home's deck** (`Deck` in `Home.tsx`): what takes both of them today, pushed sideways. The clothes are only on the hanger in the picture, not in the shelf or on the health page as well.
+- **What follows a finger** (the picture staying behind the sheet, the card leaning in) is `animation-timeline`, so no script runs while scrolling; an older WebView simply shows it at rest. In Arabic the inline view timeline runs from right to left, so the leading edge is `exit`. All of it follows the app's own movement switch (`data-moves`), not the phone's.
+
+## Second pass over the earlier upgrades (Dec 25)
+Asked for: "keep upgrading the whole app including things you upgraded already". Fewer taps and one screen instead of three.
+- **The log** (`us/log/Log.tsx`): water, tea and coffee in one row, habits as tiles two to a row (`Ticks.tsx`, the whole tile is the button), food, mood, then sleep and weight. The order is frozen while it's open so nothing moves under a finger. Sleep and weight have a ruler (`Ruler` in `Stepper.tsx`): it saves once, when the finger lifts, with one undo.
+- **Food without a photo** shows as a row too, and the meal of the hour has "No photo" and "Skipped". `lib/dishNames.ts` gives one-tap names: their own usual ones first, then Iraqi dishes for that meal.
+- **Plates**: "Hide it" puts a lid on my own plate as well; a tap peeks. The photo I just took stays on screen from the phone, so there is no empty plate while it uploads.
+- **Question**: "Talk about it" opens the chat as a reply to the opened answers. Leaving an overlay for a page always goes through `leaveSheet`.
+- **Duel**: shows the last seven days of both for what's picked; "Same again" repeats the last one in a tap.
+- **Wedding list**: the next job is a card (done, a week later, or play for it), then one month at a time.
+- **Album**: the newest day in full, the best days, then each month as a calendar (`Months.tsx`). Small copies of photos are made on the phone, two at a time (`duo/thumbs.ts`), and live in the same cache as the photos; a cache named `life-*` would be thrown out by the service worker.
+- **Friday**: one door only. The story of the week ends in the week for two; the album's tile takes that name only after the story was told (`tellId` in `weekStory.ts`).
+- **Settings**: the switches for touch are tiles, and the account form is folded until it's wanted.
+
 ## Left for later
 - Prayer-time anchors (skipped on purpose).
 

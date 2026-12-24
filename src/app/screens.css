@@ -22,7 +22,6 @@ html[data-theme="light"] .u-scene[data-part="night"] .u-stars { opacity: 1; }
 
 /* ---------- the first card */
 .u .n-lead { position: relative; display: grid; width: 100%; border-radius: 2.125rem; overflow: hidden; text-align: start; transition: transform 0.4s var(--u-spring); }
-.n-rest { margin-top: 0.75rem; }
 
 .n-plates { grid-template-columns: 1fr 1fr; gap: 4px; }
 .u .n-half { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.375rem; min-width: 0; min-height: 10.25rem; padding: 2.35rem 0.5rem 0.7rem; text-align: center; overflow: hidden; }
@@ -59,7 +58,6 @@ html[data-theme="light"] .u-scene[data-part="night"] .u-stars { opacity: 1; }
 .n-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* ---------- the small ones */
-.u-tiles.n-rest { grid-template-columns: 1fr 1fr; grid-auto-rows: auto; }
 .u .n-tile { min-height: 8.15rem; justify-content: flex-end; padding: 0.8rem 1rem; }
 .n-tile > .n-art { display: flex; align-items: flex-end; margin-bottom: auto; padding-bottom: 0.375rem; min-height: 2.75rem; }
 .n-tile > .u-h2 { font-size: calc(1.25rem * var(--zt)); line-height: 1.15; }
@@ -67,7 +65,6 @@ html[data-theme="light"] .u-scene[data-part="night"] .u-stars { opacity: 1; }
 .n-tile[data-news] > small { font-weight: 800; }
 .n-tile > .n-q { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; margin-bottom: auto; padding-block: 0.125rem; }
 html[lang="ar"] .n-tile > .n-q { line-height: 1.42; }
-.n-rest[data-odd] > .n-tile:nth-child(odd):not(:has(~ .n-tile)) { grid-column: 1 / -1; min-height: 6rem; }
 .n-duo { display: flex; }
 .n-duo > * { width: 3.75rem; height: 3.75rem; object-fit: cover; border-radius: 50%; border: 4px solid var(--u-sun-soft); background: var(--u-mist); }
 .n-duo > * + * { margin-inline-start: -1rem; }

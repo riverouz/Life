@@ -17,6 +17,7 @@ import { Bean } from "../Bean";
 import { Moon } from "../night/art";
 import type { Us } from "../useUs";
 import { LOOK, statsOf, useMyDay, type MyDay } from "./data";
+import { Peek } from "./Peek";
 import { Rings } from "./Rings";
 import { useTick } from "./useTick";
 import { updateWidget } from "@/lib/widget";
@@ -33,6 +34,7 @@ export function HomeDay({ us }: { us: Us }) {
   if (day.away) return <Away us={us} until={day.settings.awayUntil} />;
   return (
     <section className="v-day" data-card>
+      <Peek day={day} watch=".v-day-top" />
       <Link href="/me" className="v-day-top" onClick={() => vibrate("tick")}>
         <Rings size={112} width={13} gap={3} parts={day.rings.map((r) => ({ id: r.id, v: r.v, hue: LOOK[r.id].hue }))} />
         <span className="v-facts">
