@@ -235,12 +235,30 @@ export function useEntries(kind: string): Entry[] | undefined {
   }, [kind]);
 }
 
+// One subscription for the whole app, like the settings above: some thirty places on a page ask for these,
+// and a page coming back would show the defaults for a moment first.
+let prefsNow: Prefs = DEFAULT_PREFS;
+let prefsRead = false;
+let prefsSub: { unsubscribe(): void } | null = null;
+const prefsListeners = new Set<() => void>();
+function subscribePrefs(cb: () => void) {
+  prefsSub ??= liveQuery(() => db.entries.get("prefs")).subscribe({
+    next: (e) => {
+      const next = e && !e.deleted ? normalizePrefs(e.data) : DEFAULT_PREFS;
+      if (prefsRead && JSON.stringify(next) === JSON.stringify(prefsNow)) return;
+      prefsRead = true;
+      prefsNow = next;
+      prefsListeners.forEach((l) => l());
+    },
+  });
+  prefsListeners.add(cb);
+  return () => void prefsListeners.delete(cb);
+}
+
+/** False until the saved preferences are in: what `usePrefs` gives before that are only the defaults. */
+export const usePrefsRead = (): boolean => useSyncExternalStore(subscribePrefs, () => prefsRead, () => false);
+
 /** Preferences (always complete: defaults fill whatever isn't saved). */
 export function usePrefs(): Prefs {
-  return (
-    useLiveQuery(async () => {
-      const e = await db.entries.get("prefs");
-      return e && !e.deleted ? normalizePrefs(e.data) : DEFAULT_PREFS;
-    }, []) ?? DEFAULT_PREFS
-  );
+  return useSyncExternalStore(subscribePrefs, () => prefsNow, () => DEFAULT_PREFS);
 }

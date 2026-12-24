@@ -28,7 +28,7 @@ html[data-theme="dark"] .u-stars { animation: u-twinkle 2.4s ease-in-out infinit
 html[dir="rtl"] .u-cloud { --out: 1; }
 @keyframes u-drift { from { transform: none; } to { transform: translateX(calc(7% * var(--out, -1))); } }
 @keyframes u-twinkle { from { opacity: 1; } to { opacity: 0.35; } }
-html[data-calm] :is(.u-cloud, .u-stars) { animation-play-state: paused; }
+:is(.u-cloud, .u-stars, .nt-star)[data-paused] { animation-play-state: paused; }
 
 /* ---------- the dish: the lid clatters now and then, and is thrown open */
 .u-art .cloche-lid, .u-over .cloche:not(.cloche-up) .cloche-lid { animation: u-clatter 5.2s 1.4s ease-in-out infinite; }

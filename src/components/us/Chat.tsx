@@ -1,6 +1,6 @@
 "use client";
 import { useDraft } from "@/lib/drafts";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { formatDay, localDay } from "@/lib/dates";
 import { firstNew, lastRead } from "@/lib/duo/chat";
 import { editPost, loadBackTo, loadOlder, peekDuo, post, sendLive, setPlace, tellRead } from "@/lib/duo/store";
@@ -28,6 +28,8 @@ const QUICK: Face[] = ["love", "laugh", "kiss", "wink", "shock"];
 const toEnd = (behavior: "instant" | "smooth" = "instant") => window.scrollTo({ top: document.documentElement.scrollHeight, behavior });
 /** A message without its last letter, or its last emoji whole. */
 const cutLast = (t: string) => (typeof Intl !== "undefined" && "Segmenter" in Intl ? [...new Intl.Segmenter("en", { granularity: "grapheme" }).segment(t)].slice(0, -1).map((x) => x.segment).join("") : [...t].slice(0, -1).join(""));
+/** More than fits on the tallest phone. */
+const FIRST = 24;
 type Pic = { id: string; blob: Blob; url: string; w: number; h: number };
 
 export function Chat() {
@@ -60,6 +62,11 @@ export function Chat() {
   const [from, setFrom] = useState("");
   useLayoutEffect(() => { setFrom(readAt()); }, []);
   const newest = firstNew(s.posts, s.me, from);
+  // The last screenful first, so the chat is there at once, and what lies above it a moment later.
+  const [whole, setWhole] = useState(false);
+  useEffect(() => { const id = setTimeout(() => startTransition(() => setWhole(true)), 60); return () => clearTimeout(id); }, []);
+  const skip = whole ? 0 : Math.max(0, Math.min(s.posts.length - FIRST, newest ? s.posts.findIndex((p) => p.id === newest) - 1 : Infinity));
+  useLayoutEffect(() => { if (whole && near.current) toEnd(); }, [whole]);
   useEffect(() => {
     const fn = () => {
       const left = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
@@ -134,7 +141,7 @@ export function Chat() {
     window.scrollTo({ top: document.documentElement.scrollHeight - keep.current, behavior: "instant" });
     keep.current = null;
   }, [firstId]);
-  const long = s.posts.length >= 80 && more;
+  const long = whole && s.posts.length >= 80 && more;
   useEffect(() => {
     const el = older.current;
     if (!long || !el || !s.online) return;
@@ -234,11 +241,12 @@ export function Chat() {
           <div style={{ margin: "auto", display: "grid", justifyItems: "center", gap: 14, paddingBlock: 48 }}><Bean role={theirRole} face="look" size={132} touch act={{ key: 1, do: "wave" }} /><p className="u-h2">{w("chat.empty")}</p></div>
         )}
         {s.posts.map((p, i) => {
+          if (i < skip) return null;
           const prev = s.posts[i - 1], next = s.posts[i + 1];
           const day = localDay(p.created_at);
           return (
             <Line key={p.id} us={us} p={p} prev={prev} next={next} fresh={p.id === newest} theyAreHere={p.id === here}
-              onMenu={() => { vibrate("confirm"); setMenu(p); }} onReply={() => { setEdit(null); setReply(p); focus(); }} onZoom={() => setZoom(p)} onJump={(id) => void jump(s.posts.find((x) => x.id === id) ?? { id })}
+              onMenu={() => { vibrate("confirm"); setMenu(p); }} onReply={() => { setEdit(null); setReply(p); focus(); }} onZoom={() => setZoom(p)} onJump={(id) => void jump(peekDuo().posts.find((x) => x.id === id) ?? { id })}
               bloom={(!next || localDay(next.created_at) !== day) ? s.blooms.find((b) => b.day === day) : undefined}
               day={!prev || localDay(prev.created_at) !== day ? (day === today ? w("me.today") : formatDay(day, { weekday: "long", day: "numeric", month: "long" })) : null} />
           );

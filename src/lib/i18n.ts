@@ -1724,8 +1724,12 @@ export function getStoredLang(): Lang {
 
 export function applyLocale(lang: Lang) {
   if (typeof document === "undefined") return;
-  document.documentElement.lang = lang === "ar" ? "ar" : "en";
-  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  // Every part of a page asks for this as it appears. Writing the same language again makes the browser
+  // work out the whole page's looks again, so it's written only when it changes.
+  const root = document.documentElement, dir = lang === "ar" ? "rtl" : "ltr";
+  if (root.lang === lang && root.dir === dir && getStoredLang() === lang) return;
+  root.lang = lang;
+  root.dir = dir;
   try {
     localStorage.setItem(LANG_KEY, lang);
   } catch {}

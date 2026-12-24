@@ -86,8 +86,6 @@ textarea.u-field { min-height: 6.5rem; resize: none; line-height: 1.35; padding-
 
 /* ---------- characters */
 .bean, .cloche { display: block; overflow: visible; }
-.bean-eye { transform-box: fill-box; transform-origin: center; animation: u-blink 5.2s infinite; }
-@keyframes u-blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(0.08); } }
 .u-hop { animation: u-hop 0.5s var(--u-ease); }
 @keyframes u-hop { 0% { transform: none; } 35% { transform: translateY(-14px) scale(0.96, 1.05); } 70% { transform: scale(1.05, 0.95); } 100% { transform: none; } }
 .u-pop { animation: u-pop 0.32s var(--u-ease); }

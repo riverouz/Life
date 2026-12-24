@@ -32,6 +32,9 @@ class Cache extends Dexie {
 }
 let cache: Cache | null = null;
 const disk = () => (cache ??= new Cache());
+const readKept = () => disk().kv.get("state").catch(() => undefined);
+/** What the two shared last time, asked for while the rest of Life is still loading: Home waits for nothing else. */
+let early = typeof window !== "undefined" && typeof indexedDB !== "undefined" ? readKept() : null;
 
 /** Room beside the shared state for something else worth having with no signal. */
 export const shelf = {
@@ -49,6 +52,17 @@ export const subscribeDuo = (fn: () => void) => {
 function set(patch: Partial<State>) {
   state = { ...state, ...patch };
   listeners.forEach((fn) => fn());
+}
+
+/**
+ * What was read, made of the rows already here wherever they say the same. Most reads bring nothing new,
+ * and then nothing on the screen has to be worked out again.
+ */
+export function asBefore<T>(was: T, now: T): T {
+  if (was === now || JSON.stringify(was) === JSON.stringify(now)) return was;
+  if (!Array.isArray(was) || !Array.isArray(now) || !was.length) return now;
+  const rows = new Map(was.map((r) => [JSON.stringify(r), r]));
+  return now.map((r) => rows.get(JSON.stringify(r)) ?? r) as T;
 }
 
 /** Shows a small change at once. The server's own answer replaces it a moment later. */
@@ -137,6 +151,9 @@ export async function readMoves(game: string): Promise<Tables["moves"]> {
 
 const wanted = new Set<Key>();
 let timer: ReturnType<typeof setTimeout> | undefined;
+/** When everything was last read, and what may well have moved in the moment before the live line was up. */
+let readAll = 0;
+const HOT: Key[] = ["members", "posts", "reacts", "reveals", "parts", "games", "moves", "nights"];
 let running: Promise<void> | null = null;
 let again = false;
 
@@ -157,6 +174,7 @@ async function pull(): Promise<void> {
     const keys = [...wanted].filter((k) => !held.has(k));
     keys.forEach((k) => wanted.delete(k));
     if (!keys.length) return;
+    const began = Date.now();
     try {
       const { data } = await (await duoClient()).auth.getSession();
       if (!data.session) throw new DuoError("offline");
@@ -168,8 +186,15 @@ async function pull(): Promise<void> {
       const mine = members.some((m) => m.user_id === state.me);
       // "Who knows who" keeps a table of its own and stands among the games like any other.
       if (next.games || next.quizzes || next.members) next.games = [...quizGames(next.quizzes ?? state.quizzes, members), ...(next.games ?? state.games).filter((g) => g.kind !== "know")];
-      set({ ...next, online: true, phase: !mine ? "none" : members.length > 1 ? "paired" : "alone" });
-      void save();
+      const phase: Phase = !mine ? "none" : members.length > 1 ? "paired" : "alone";
+      const news = Object.fromEntries(Object.entries(next).flatMap(([k, v]) => {
+        const row = asBefore<unknown>(state[k as Key], v);
+        return row === state[k as Key] ? [] : [[k, row]];
+      })) as Partial<Tables>;
+      const moved = Object.keys(news).length > 0 || phase !== state.phase;
+      if (moved || !state.online) set({ ...news, online: true, phase });
+      if (keys.length === ALL.length) readAll = began;
+      if (moved) void save();
     } catch {
       keys.forEach((k) => wanted.add(k)); // kept for the next try
       set({ online: false });
@@ -299,7 +324,8 @@ async function listen(): Promise<void> {
     .subscribe((status) => {
       if (status === "SUBSCRIBED") {
         if (document.visibilityState === "visible") void channel?.track({ user: state.me, place, t: Date.now() });
-        refresh(); // whatever moved while the line was down
+        // Whatever moved while the line was down. Right after a full read that is a second or two at most.
+        refresh(Date.now() - readAll < 10_000 ? HOT : ALL);
       }
     });
 }
@@ -310,7 +336,8 @@ export function startDuo(): void {
   if (started || typeof window === "undefined") return;
   started = true;
   void (async () => {
-    const saved = await disk().kv.get("state").catch(() => undefined);
+    const saved = await (early ?? readKept());
+    early = null;
     if (saved && state.phase === "loading") {
       const kept = saved.value as Partial<State>;
       // Written without a signal and not sent yet: still in the chat after Life was closed.
@@ -413,6 +440,7 @@ export async function flush(): Promise<void> {
   if (flushing || !state.couple) return;
   flushing = true;
   const done: Key[] = [];
+  let sent = false;
   try {
     // Round again for what was added meanwhile, until it's empty or the signal goes.
     for (let clear = true; clear; ) {
@@ -431,11 +459,12 @@ export async function flush(): Promise<void> {
           }
         }
         await disk().outbox.delete(out.id);
+        sent = true;
         done.push(...(out.then ?? []));
         set({ posts: state.posts.map((p) => (p.id === out.id ? { ...p, waiting: false } : p)) });
       }
     }
-    refresh([...new Set<Key>(["posts", ...done])]);
+    if (sent) refresh([...new Set<Key>(["posts", ...done])]);
   } finally {
     flushing = false;
   }

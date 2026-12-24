@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { addDays, formatDay } from "@/lib/dates";
+import { addDays, dateFormat, formatDay } from "@/lib/dates";
 import { useDraft } from "@/lib/drafts";
 import { dropLetter, goesAt, putLetter, waitingLetters, whens, type When } from "@/lib/duo/letters";
 import type { LaterNote } from "@/lib/duo/types";
@@ -16,7 +16,7 @@ import type { Us } from "../useUs";
 const ART: Record<When, IconName> = { tomorrow: "sunrise", wedding: "heart", year: "cookie", own: "clock" };
 const pad = (n: number) => String(n).padStart(2, "0");
 const local = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const clock = (us: Us, d: Date) => d.toLocaleTimeString(us.lang === "ar" ? "ar-u-nu-latn" : "en-US", { hour: "numeric", minute: "2-digit" });
+const clock = (us: Us, d: Date) => dateFormat(us.lang === "ar" ? "ar-u-nu-latn" : "en-US", { hour: "numeric", minute: "2-digit" }).format(d);
 
 /** Written today, read some other day. The other one hears nothing of it until it arrives. */
 export function Letters({ us, close }: { us: Us; close: () => void }) {
