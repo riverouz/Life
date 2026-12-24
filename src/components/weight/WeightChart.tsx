@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { addDays, daysBetween, formatDay, type Day } from "@/lib/dates";
 import type { Point } from "@/lib/weightTrend";
+import { holdStill } from "@/lib/feel";
 import { useI18n } from "@/lib/useI18n";
 
 const H = 220;
@@ -10,7 +11,7 @@ const PAD = { top: 16, right: 64, bottom: 28, left: 40 };
 
 /** The waist on its own scale, so centimetres never share an axis with kilos. */
 export function WaistChart({ points }: { points: { day: Day; cm: number }[] }) {
-  const { t: tr } = useI18n();
+  const { t: tr, dir } = useI18n();
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(340);
   useEffect(() => {
@@ -27,17 +28,15 @@ export function WaistChart({ points }: { points: { day: Day; cm: number }[] }) {
   const first = points[0].day;
   const lastDay = points.at(-1)!.day;
   const daySpan = Math.max(1, daysBetween(first, lastDay));
-  const x = (d: Day) => 8 + ((width - 16) * daysBetween(first, d)) / daySpan;
+  const x = (d: Day) => { const at = 8 + ((width - 16) * daysBetween(first, d)) / daySpan; return dir === "rtl" ? width - at : at; };
   const y = (cm: number) => 8 + ((hi - cm) / span) * 56;
   const path = points.map((p, i) => `${i ? "L" : "M"}${x(p.day).toFixed(1)},${y(p.cm).toFixed(1)}`).join("");
   const last = points.at(-1)!;
   return (
     <div ref={wrap}>
       <svg width={width} height={80} role="img" aria-label={tr("waist.chartAria", { cm: last.cm })}>
-        <path d={path} fill="none" stroke="var(--warm)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
-        {points.map((p) => (
-          <circle key={p.day} cx={x(p.day)} cy={y(p.cm)} r={3.5} fill="var(--warm)" stroke="var(--card)" strokeWidth={2} />
-        ))}
+        <path d={path} fill="none" stroke="var(--v-weight)" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx={x(last.day)} cy={y(last.cm)} r={7} fill="var(--u-paper)" stroke="var(--v-weight)" strokeWidth={4} />
       </svg>
     </div>
   );
@@ -71,7 +70,7 @@ const TWEEN_MS = 480;
  */
 export function WeightChart({ points: all, from, goalKg, wedding = null, toWedding = false }: { points: Point[]; from: Day; goalKg: number | null; wedding?: Day | null; toWedding?: boolean }) {
   const { t: tr, lang } = useI18n();
-  // The plot is drawn left to right; words in it still read in their own direction.
+  // Time runs the way the page reads; `X` turns a place in the plot into one on the screen.
   const rtl = lang === "ar";
   const dirOf = rtl ? "rtl" : "ltr";
   const wrap = useRef<HTMLDivElement>(null);
@@ -99,7 +98,7 @@ export function WeightChart({ points: all, from, goalKg, wedding = null, toWeddi
   // Glide from wherever the view is now to the new range.
   useEffect(() => {
     const startDom = domRef.current;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = holdStill();
     const t0 = performance.now();
     let frame = 0;
     const step = (now: number) => {
@@ -117,7 +116,9 @@ export function WeightChart({ points: all, from, goalKg, wedding = null, toWeddi
 
   const iw = width - PAD.left - PAD.right;
   const ih = H - PAD.top - PAD.bottom;
-  const x = (d: Day) => PAD.left + ((daysBetween(first, d) - dom.x0) / Math.max(0.5, dom.x1 - dom.x0)) * iw;
+  const X = (at: number) => (rtl ? width - at : at), near = rtl ? "end" : "start", far = rtl ? "start" : "end";
+  const x = (d: Day) => X(plot(d));
+  const plot = (d: Day) => PAD.left + ((daysBetween(first, d) - dom.x0) / Math.max(0.5, dom.x1 - dom.x0)) * iw;
   const y = (kg: number) => PAD.top + ((dom.hi - kg) / Math.max(0.5, dom.hi - dom.lo)) * ih;
   const tickStep = Math.max(1, Math.ceil((target.hi - target.lo) / 4));
   const ticks: number[] = [];
@@ -151,10 +152,10 @@ export function WeightChart({ points: all, from, goalKg, wedding = null, toWeddi
         ) : (
           <>
             <span className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-full bg-ink-3" /> {tr("chart.weighin")}
+              <span className="size-2 rounded-full" style={{ background: "var(--v-weight)", opacity: 0.4 }} /> {tr("chart.weighin")}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-0.5 w-4 rounded bg-accent" /> {tr("chart.avg")}
+              <span className="h-1 w-4 rounded" style={{ background: "var(--v-weight)" }} /> {tr("chart.avg")}
             </span>
             <span className="ms-auto text-ink-3">{tr("chart.touch")}</span>
           </>
@@ -171,13 +172,13 @@ export function WeightChart({ points: all, from, goalKg, wedding = null, toWeddi
         <svg width={width} height={H} role="img" aria-label={tr("wt.chartAria", { kg: last.kg.toFixed(1), avg: last.avg.toFixed(1) })}>
           <defs>
             <clipPath id={clipId}>
-              <rect x={PAD.left - 6} y={0} width={iw + 12} height={H - PAD.bottom + 6} />
+              <rect x={rtl ? X(PAD.left + iw + 6) : PAD.left - 6} y={0} width={iw + 12} height={H - PAD.bottom + 6} />
             </clipPath>
           </defs>
           {ticks.map((t) => (
             <g key={t}>
-              <line x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeWidth={1} />
-              <text x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={11} fill="var(--ink-3)" className="tabular">
+              <line x1={X(PAD.left)} x2={X(width - PAD.right)} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeWidth={1} />
+              <text x={X(PAD.left - 8)} y={y(t)} dy="0.32em" textAnchor={far} fontSize={12} fill="var(--ink-3)" className="tabular">
                 {t}
               </text>
             </g>
@@ -185,7 +186,7 @@ export function WeightChart({ points: all, from, goalKg, wedding = null, toWeddi
 
           {goalKg != null && (
             <rect
-              x={PAD.left}
+              x={rtl ? X(PAD.left + iw) : PAD.left}
               width={iw}
               y={y(goalKg + 1)}
               height={Math.max(0, y(goalKg - 1) - y(goalKg + 1))}
@@ -194,7 +195,7 @@ export function WeightChart({ points: all, from, goalKg, wedding = null, toWeddi
               opacity={0.12}
             />
           )}
-          {wedding && x(wedding) >= PAD.left - 1 && x(wedding) <= width - PAD.right + 1 && (
+          {wedding && plot(wedding) >= PAD.left - 1 && plot(wedding) <= width - PAD.right + 1 && (
             <g>
               <line x1={x(wedding)} x2={x(wedding)} y1={PAD.top} y2={H - PAD.bottom} stroke="var(--c-wedding)" strokeWidth={1.5} strokeDasharray="3 4" />
               <text x={x(wedding)} y={PAD.top - 2} fontSize={12} textAnchor="middle">💍</text>
@@ -205,8 +206,8 @@ export function WeightChart({ points: all, from, goalKg, wedding = null, toWeddi
           )}
           {goalKg != null && (
             <g>
-              <line x1={PAD.left} x2={width - PAD.right} y1={y(goalKg)} y2={y(goalKg)} stroke="var(--ink-2)" strokeWidth={1.5} strokeDasharray="4 4" />
-              <text x={width - PAD.right + 6} y={y(goalKg)} dy="0.32em" fontSize={11} fill="var(--ink-2)" fontWeight={600} direction={dirOf} textAnchor={rtl ? "end" : "start"}>
+              <line x1={X(PAD.left)} x2={X(width - PAD.right)} y1={y(goalKg)} y2={y(goalKg)} stroke="var(--ink-2)" strokeWidth={1.5} strokeDasharray="4 4" />
+              <text x={X(width - PAD.right + 6)} y={y(goalKg)} dy="0.32em" fontSize={12} fill="var(--ink-2)" fontWeight={600} direction={dirOf} textAnchor="start">
                 {tr("pace.goal", { n: goalKg })}
               </text>
             </g>
@@ -214,20 +215,20 @@ export function WeightChart({ points: all, from, goalKg, wedding = null, toWeddi
 
           <g clipPath={`url(#${clipId})`}>
             {all.map((p) => (
-              <circle key={p.day} cx={x(p.day)} cy={y(p.kg)} r={3.5} fill="var(--ink-3)" stroke="var(--card)" strokeWidth={2} />
+              <circle key={p.day} cx={x(p.day)} cy={y(p.kg)} r={3} fill="var(--v-weight)" opacity={0.35} />
             ))}
-            <path d={avgPath} fill="none" stroke="var(--accent)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx={x(last.day)} cy={y(last.avg)} r={4.5} fill="var(--accent)" stroke="var(--card)" strokeWidth={2} />
+            <path d={avgPath} fill="none" stroke="var(--v-weight)" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx={x(last.day)} cy={y(last.avg)} r={7} fill="var(--u-paper)" stroke="var(--v-weight)" strokeWidth={4} />
           </g>
-          <text x={x(last.day) + 8} y={y(last.avg)} dy="0.32em" fontSize={12} fontWeight={700} fill="var(--ink)" className="tabular">
+          <text x={X(plot(last.day) + 9)} y={y(last.avg)} dy="0.32em" fontSize={14} fontWeight={800} textAnchor={near} fill="var(--ink)" className="tabular">
             {last.avg.toFixed(1)}
           </text>
 
-          <text x={PAD.left} y={H - 8} fontSize={11} fill="var(--ink-3)" direction={dirOf} textAnchor={rtl ? "end" : "start"}>
+          <text x={X(PAD.left)} y={H - 8} fontSize={12} fill="var(--ink-3)" direction={dirOf} textAnchor="start">
             {formatDay(startDay, { day: "numeric", month: "short" })}
           </text>
           {shown.length > 1 && (
-            <text x={width - PAD.right} y={H - 8} fontSize={11} fill="var(--ink-3)" direction={dirOf} textAnchor={rtl ? "start" : "end"}>
+            <text x={X(width - PAD.right)} y={H - 8} fontSize={12} fill="var(--ink-3)" direction={dirOf} textAnchor="end">
               {formatDay(last.day, { day: "numeric", month: "short" })}
             </text>
           )}

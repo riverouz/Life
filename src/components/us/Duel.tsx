@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { addDays, formatDay } from "@/lib/dates";
 import { rpc } from "@/lib/duo/client";
-import { amount, duelScore } from "@/lib/duo/rules";
+import { amount, duelScore, lastWeek } from "@/lib/duo/rules";
 import { refresh } from "@/lib/duo/store";
 import type { Duel, Metric, Role } from "@/lib/duo/types";
 import { vibrate } from "../ui";
@@ -61,24 +61,36 @@ export function DuelOver({ us, close }: { us: Us; close: () => void }) {
   const own = !STAKES.some((x) => x === stake);
   const go = `u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`;
   const asked = duel?.asked_by === s.me;
+  // The last seven days as if they had been one: it says at once who has something to win back.
+  const was = lastWeek(duel?.metric ?? metric, s.days, s.me, today), all = was ? was.mine + was.theirs : 0;
+  const share = was ? Math.min(0.62, Math.max(0.38, was.theirs / all)) : 0.5, lead = was ? was.mine - was.theirs : 0;
+  const old = (v: number) => <Count key="was" className="u-num d-was" n={v} show={(x) => amount(duel?.metric ?? metric, x)} />;
+  const again = !duel ? past[0] : undefined;
   return (
     <Over title={w("duel")} tone="d-over" onClose={close}>
       {duel && on ? <Running us={us} d={duel} past={past} /> : (
         <>
-          <Ring us={us} faces={!duel ? ["grumpy", "strong"] : asked ? ["look", "strong"] : ["strong", "look"]} />
+          <Ring us={us} faces={!duel ? (lead < 0 ? ["laugh", "grumpy"] : ["grumpy", "strong"]) : asked ? ["look", "strong"] : ["strong", "look"]} share={share} scores={was ? [old(was.theirs), old(was.mine)] : undefined} />
           <div className="d-sheet">
+            {was && <p className="d-said">{w("duel.lastweek")}</p>}
             {!duel ? (
               <>
+                {again && (
+                  <button className="d-again" disabled={busy} onClick={() => { vibrate("confirm"); void act(() => rpc("duel_ask", { p_metric: again.metric, p_stake: again.stake, p_starts: today })); }}>
+                    {(() => { const won = s.members.find((m) => m.user_id === again.winner); return won ? <Bean role={won.role} face="laugh" size={54} bust /> : <StakeArt stake={again.stake} size={40} />; })()}
+                    <span className="u-grow"><b>{w("duel.again")}</b><small><bdi>{w(`m.${again.metric}`)}</bdi>, <bdi>{stakeText(us, again.stake)}</bdi></small></span>
+                    <Icon name="repeat" className="size-6" />
+                  </button>
+                )}
                 <div className="d-three" role="radiogroup" aria-label={w("duel.metric")}>
                   {METRICS.map((m) => <button key={m.id} role="radio" aria-checked={m.id === metric} data-role={myRole} onClick={() => { vibrate("tick"); setMetric(m.id); }}><Icon name={m.icon} className="size-9" /><b>{w(`m.${m.id}`)}</b></button>)}
                 </div>
                 <h2 className="u-h2">{w("duel.stake")}</h2>
-                <div className="d-stakes" role="radiogroup" aria-label={w("duel.stake")}>
-                  {STAKES.map((k) => <button key={k} role="radio" aria-checked={k === stake} onClick={() => { vibrate("tick"); setStake(k); }}><StakeArt stake={k} /><b>{w(k)}</b></button>)}
-                  {own
-                    ? <input className="u-field" autoFocus maxLength={80} value={stake} aria-label={w("stake.own")} placeholder={w("stake.own")} onChange={(e) => setStake(e.target.value)} />
-                    : <button className="d-own" onClick={() => setStake("")}><Icon name="pen" className="size-6" /><b>{w("stake.own")}</b></button>}
+                <div className="d-stakes d-slide no-scrollbar" role="radiogroup" aria-label={w("duel.stake")}>
+                  {STAKES.map((k) => <button key={k} role="radio" aria-checked={k === stake} onClick={() => { vibrate("tick"); setStake(k); }}><StakeArt stake={k} size={40} /><b>{w(k)}</b></button>)}
+                  <button role="radio" aria-checked={own} onClick={() => { vibrate("tick"); if (!own) setStake(""); }}><Icon name="pen" className="size-8" /><b>{w("stake.own")}</b></button>
                 </div>
+                {own && <input className="u-field" autoFocus maxLength={80} value={stake} aria-label={w("stake.own")} placeholder={w("stake.own")} onChange={(e) => setStake(e.target.value)} />}
                 <div className="d-foot">
                   <button className={go} disabled={busy || !stake.trim()} onClick={() => void act(() => rpc("duel_ask", { p_metric: metric, p_stake: stake.trim(), p_starts: today }))}>{w("duel.ask")}</button>
                   <p className="u-quiet">{wt("duel.shares", { metric: w(`m.${metric}`) })}</p>

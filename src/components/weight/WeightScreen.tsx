@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, Skeleton } from "../ui";
 import type { Key } from "@/lib/i18n";
 import { lostAsThing, plateau, withAverage } from "@/lib/weightTrend";
+import { Tabs } from "../us/me/Page";
 import { Falcon } from "../mascot/Falcon";
 import { WaistChart, WeightChart } from "./WeightChart";
 import { Measurements } from "./Measures";
@@ -71,22 +72,26 @@ export function BodyPanel() {
                 <dl className="grid grid-cols-3 gap-2">
                   <Stat
                     value={`${Math.abs(change) < 0.05 ? "" : change < 0 ? "−" : "+"}${Math.abs(change).toFixed(1)}`}
-                    unit={t("unit.kg")}
                     label={t("wt.sinceLabel")}
                     good={change < -0.05}
                   />
                   {toGoal != null && (
                     <Stat
                       value={toGoal > 0 ? toGoal.toFixed(1) : "🎉"}
-                      unit={toGoal > 0 ? t("unit.kg") : undefined}
                       label={toGoal > 0 ? t("wt.goalLabel") : t("wt.goalHit")}
                       good={toGoal <= 0}
                     />
                   )}
                   {bmi != null && <Stat value={bmi.toFixed(1)} label={t("wt.bmiLabel")} />}
                 </dl>
+                <div className="lk-trend"><Tabs value={range} onChange={setRange} items={RANGES.map((r) => ({ id: r.id, label: t(r.label) }))} />
+              {shown.length > 0 ? (
+                <WeightChart points={all} from={from} goalKg={settings.goalWeightKg} wedding={settings.weddingDate} toWedding={range === "wed"} />
+              ) : (
+                <p className="py-8 text-center text-ink-2">{t("wt.emptyRange")}</p>
+              )}</div>
                 {thing && (
-                  <p className="lost-thing mt-3">
+                  <p className="lk-thing">
                     <span aria-hidden>{THING_EMOJI[thing]}</span> {t("thing.line", { thing: t(`thing.${thing}`) })}
                   </p>
                 )}
@@ -141,35 +146,13 @@ export function BodyPanel() {
             </Card>
           )}
 
-          {all.length > 0 && (
-            <Card>
-              <CardTitle>{t("wt.trend")}</CardTitle>
-              <div className="i-range mb-3" role="tablist" aria-label={t("wt.range")}>
-                {RANGES.map((r) => (
-                  <button
-                    key={r.id}
-                    role="tab"
-                    aria-selected={range === r.id}
-                    onClick={() => setRange(r.id)}
-                    className={`press min-h-10 rounded-full px-4 text-sm font-semibold ${range === r.id ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2"}`}
-                  >
-                    {t(r.label)}
-                  </button>
-                ))}
-              </div>
-              {shown.length > 0 ? (
-                <WeightChart points={all} from={from} goalKg={settings.goalWeightKg} wedding={settings.weddingDate} toWedding={range === "wed"} />
-              ) : (
-                <p className="py-8 text-center text-ink-2">{t("wt.emptyRange")}</p>
-              )}
-            </Card>
-          )}
-
+          <Measurements heightCm={settings.heightCm} waists={waists ?? []} />
+          <Safe name="ProgressPhotos"><ProgressPhotos today={today} kgOn={kgOn} /></Safe>
           {all.length > 0 && (
             <Card>
               <CardTitle>{t("wt.entries")}</CardTitle>
               <ul className="u v-weighs">
-                {[...all].reverse().slice(0, showAll ? undefined : 7).map((p, i, list) => {
+                {[...all].reverse().slice(0, showAll ? undefined : 4).map((p, i, list) => {
                   const before = list[i + 1] ?? all[all.length - i - 2], d = before ? p.kg - before.kg : 0;
                   return (
                     <li key={p.day}>
@@ -180,27 +163,22 @@ export function BodyPanel() {
                   );
                 })}
               </ul>
-              {all.length > 7 && !showAll && (
+              {all.length > 4 && !showAll && (
                 <Button variant="ghost" className="w-full" onClick={() => setShowAll(true)}>
                   {t("wt.showAll")} {all.length}
                 </Button>
               )}
             </Card>
           )}
-          <Measurements heightCm={settings.heightCm} waists={waists ?? []} />
-          <Safe name="ProgressPhotos"><ProgressPhotos today={today} kgOn={kgOn} /></Safe>
-
-
     </div>
   );
 }
 
-function Stat({ value, unit, label, good }: { value: string; unit?: string; label: string; good?: boolean }) {
+function Stat({ value, label, good }: { value: string; label: string; good?: boolean }) {
   return (
     <div className="stat-tile">
       <p className={`figure text-[1.45rem] leading-none font-bold ${good ? "text-accent" : ""}`}>
         <bdi>{value}</bdi>
-        {unit && <span className="ms-1 text-sm font-semibold text-ink-3">{unit}</span>}
       </p>
       <p className="mt-1.5 text-xs font-semibold text-ink-2">{label}</p>
     </div>

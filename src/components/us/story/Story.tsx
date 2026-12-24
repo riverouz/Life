@@ -10,8 +10,9 @@ import { displayName } from "@/lib/i18n";
 import { storyWeekDay, weekStartOf } from "@/lib/insights";
 import { firstOn } from "@/lib/prefs";
 import { dayIsAway } from "@/lib/streaks";
-import { weekTale, type WeekPage, type WeekTale } from "@/lib/weekStory";
+import { tellId, weekTale, type WeekPage, type WeekTale } from "@/lib/weekStory";
 import { Icon } from "../../Icon";
+import { useAlbum, weekOf } from "../Album";
 import { Bean, type Face } from "../Bean";
 import { told, useSeries } from "../health/data";
 import { Disc } from "../habits/Two";
@@ -20,7 +21,6 @@ import { Over } from "../parts";
 import type { Us } from "../useUs";
 import { MonthDoor, offersMonth } from "./Month";
 
-export const tellId = (start: Day) => `tale-${start}`;
 /** The week that is told now: this one from Monday on, the one before it on its first two days. */
 export function useTale(us: Us, day: Day): { tale: WeekTale; start: Day } | null {
   const { today, s, me } = us;
@@ -45,6 +45,7 @@ export function Story({ us, day, close }: { us: Us; day?: Day; close: () => void
   const prefs = usePrefs(), goal = useSettings()?.waterGoal || 8;
   const [at, setAt] = useState(0);
   const top = useRef<HTMLDivElement>(null);
+  const album = useAlbum(us);
   if (!got) return null;
   const { tale: x, start } = got, page = x.pages[Math.min(at, x.pages.length - 1)], last = at >= x.pages.length - 1;
   const go = (n: number) => { setAt(n); top.current?.closest(".u-over")?.scrollTo(0, 0); };
@@ -82,12 +83,14 @@ export function Story({ us, day, close }: { us: Us; day?: Day; close: () => void
     </>,
   };
   const range = `${formatDay(x.days[0], { day: "numeric", month: "short" })} – ${formatDay(x.days[6], { day: "numeric", month: "short" })}`;
-  const done = () => { void markSeen(tellId(start)); close(); };
+  // The other half of the week, the one for two, comes right after it. So Home has one door to both.
+  const both = !day && us.s.phase === "paired" && !!weekOf(us, album);
+  const done = (on = false) => { void markSeen(tellId(start)); if (on && both) show({ k: "week" }); else close(); };
   return (
     <Over title={<span className="m-title">{w("tale")}<small>{range}</small></span>} tone={`${TONE[page]} m-over`} turn={at ? () => go(at - 1) : null} onClose={done}>
       <div ref={top} className="a-dots" aria-label={`${at + 1} / ${x.pages.length}`}>{x.pages.map((p, i) => <i key={p} data-on={i <= at || undefined} />)}</div>
       <div key={page} className="m-page">{body[page]()}</div>
-      <div className="u-foot"><button className="u-btn" onClick={() => { vibrate("tap"); if (last) done(); else go(at + 1); }}>{w(last ? "done" : "pair.next")}</button></div>
+      <div className="u-foot"><button className="u-btn" onClick={() => { vibrate("tap"); if (last) done(true); else go(at + 1); }}>{w(!last ? "pair.next" : both ? "week" : "done")}</button></div>
     </Over>
   );
 }

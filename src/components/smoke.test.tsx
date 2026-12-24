@@ -9,7 +9,7 @@ import { Bean, FACES } from "./us/Bean";
 import { BodyScanCard } from "./care/BodyScan";
 import { ReframeCard } from "./care/Reframe";
 import { PostureCard } from "./care/Posture";
-import { FlightPath } from "./history/FlightPath";
+import { Way } from "./us/me/Way";
 import { PhaseCard } from "./workout/PhaseCard";
 import { t as tr, type Key } from "@/lib/i18n";
 import { CARDS, PLAN_TABS } from "./care/CareScreen";
@@ -33,10 +33,10 @@ describe("cards render", () => {
     }
   });
   it("flight path from start to the wedding", () => {
-    const html = renderToStaticMarkup(<FlightPath start="2026-12-01" wedding="2027-03-27" today="2026-12-11" />);
+    const html = renderToStaticMarkup(<Way start="2026-12-01" wedding="2027-03-27" today="2026-12-11" />);
     expect(html).toContain("Day 11 of 116");
     expect(html).not.toContain("flight.");
-    expect(renderToStaticMarkup(<FlightPath start="2027-03-27" wedding="2027-03-27" today="2026-12-11" />)).toBe("");
+    expect(renderToStaticMarkup(<Way start="2027-03-27" wedding="2027-03-27" today="2026-12-11" />)).toBe("");
   });
   it("food and groom cards", () => {
     for (const html of [

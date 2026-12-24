@@ -12,7 +12,7 @@ import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle } from "../ui";
 import { toast } from "@/lib/toast";
 import { readNum } from "@/lib/num";
-import { SegRing } from "../SegRing";
+import { Rings } from "../us/health/Rings";
 
 const EMOJI: Record<Measure, string> = { chest: "🫁", shoulders: "🧍", hips: "🍑", arm: "💪", thigh: "🦵", neck: "📏" };
 
@@ -39,12 +39,8 @@ export function Measurements({ heightCm, waists }: { heightCm: number; waists: r
         {bfNow != null ? (
           <div className="bf-row mb-2.5">
             <div className="flex min-w-0 items-center gap-3">
-              <SegRing value={bfNow / 40} size={64} thickness={7} segments={16} hue="var(--c-body)" label={`${t("bf.title")} ${bfNow.toFixed(1)}%`}>
-                <span className="figure text-[0.9375rem] leading-none font-extrabold tabular">
-                  {bfNow.toFixed(1)}
-                  <span className="text-[0.625rem] text-ink-3">%</span>
-                </span>
-              </SegRing>
+              <Rings size={64} width={9} parts={[{ id: "fat", v: bfNow / 40, hue: "var(--v-stand)" }]} />
+              <b className="figure text-[1.75rem] leading-none tabular" dir="ltr">{bfNow.toFixed(1)}%</b>
               <div>
                 <p className="text-[0.7812rem] font-semibold text-ink-3">{t("bf.title")}</p>
                 {fromWatch && <p className="text-[0.7188rem] text-ink-3">{t("bf.fromWatch")}</p>}
@@ -69,10 +65,9 @@ export function Measurements({ heightCm, waists }: { heightCm: number; waists: r
                 </p>
                 <p className="figure mt-1 text-[1.45rem] leading-none font-bold">
                   {c ? c.now : "–"}
-                  {c && <span className="ms-0.5 text-[0.6875rem] font-semibold text-ink-3">{t("unit.cm")}</span>}
                 </p>
                 {c && c.delta !== 0 && (
-                  <p className={`mt-1 text-[0.7188rem] font-bold tabular ${c.delta < 0 ? "text-accent" : "text-ink-3"}`}>
+                  <p className={`mt-1 text-[0.875rem] font-bold tabular ${c.delta < 0 ? "text-accent" : "text-ink-3"}`}>
                     {c.delta < 0 ? "▼" : "▲"} {Math.abs(c.delta).toFixed(1)}
                   </p>
                 )}
