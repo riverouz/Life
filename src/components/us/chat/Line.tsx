@@ -2,6 +2,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { burst } from "@/lib/burst";
 import { dateFormat, formatDay, localDay } from "@/lib/dates";
+import { reactTo } from "@/lib/duo/store";
 import { EVENTS, magicOf, onlyEmoji, pieces, together } from "@/lib/duo/chat";
 import { show } from "@/lib/duo/overlay";
 import type { Bloom, Post } from "@/lib/duo/types";
@@ -17,6 +18,7 @@ import type { Us } from "../useUs";
 import { VoiceBody } from "../Voice";
 import { Event } from "./Event";
 
+const LOVE = "❤️";
 const KIND_NAMES = { "kind.agreed": 1, "kind.game": 1, "kind.plates": 1, "kind.kebab": 1 } as const;
 
 const CLOCK = { hour: "2-digit", minute: "2-digit" } as const;
@@ -44,8 +46,12 @@ type Props = {
   /** The flower this day grew, under its last message. */ bloom?: Bloom;
   /** Everything from here on came in since I last looked. */ fresh: boolean;
   /** They have read up to and including this one. */ theyAreHere: boolean;
-  onMenu: () => void; onZoom: () => void; onReply: () => void; onJump: (id: string) => void;
+  /** The photos that were sent along with it, in the same go. */ more: Post[];
+  onMenu: (p: Post) => void; onZoom: (p: Post) => void; onReply: () => void; onJump: (id: string) => void;
 };
+
+/** Two taps this close together are one heart. */
+const TWICE = 240;
 
 /**
  * A line is drawn again only when something it shows has changed. Without this every letter typed below
@@ -53,19 +59,20 @@ type Props = {
  */
 const same = (a: Props, b: Props): boolean => {
   const x = a.us.s, y = b.us.s;
-  return a.p === b.p && a.prev === b.prev && a.next === b.next && a.day === b.day && a.bloom === b.bloom && a.fresh === b.fresh && a.theyAreHere === b.theyAreHere
+  return a.p === b.p && a.more.length === b.more.length && a.more.every((m, i) => m === b.more[i]) && a.prev === b.prev && a.next === b.next && a.day === b.day && a.bloom === b.bloom && a.fresh === b.fresh && a.theyAreHere === b.theyAreHere
     && a.us.lang === b.us.lang && a.us.today === b.us.today && a.us.myRole === b.us.myRole && a.us.theirRole === b.us.theirRole && a.us.name === b.us.name
     && (x === y || (!EVENTS.has(a.p.kind) && x.me === y.me && x.members === y.members && x.reacts === y.reacts && x.online === y.online && (!a.p.reply_to || x.posts === y.posts)));
 };
 
-export const Line = memo(function Line({ us, p, prev, next, day, bloom, fresh, theyAreHere, onMenu, onZoom, onReply, onJump }: Props) {
+export const Line = memo(function Line({ us, p, prev, next, day, bloom, fresh, theyAreHere, more, onMenu, onZoom, onReply, onJump }: Props) {
   const { s, w, them } = us;
   const mine = p.author === s.me;
   const role = s.members.find((m) => m.user_id === p.author)?.role ?? us.theirRole;
-  const react = p.gone_at ? [] : s.reacts.filter((r) => r.post_id === p.id && isFace(r.face));
+  const all = [p, ...more], end = all[all.length - 1];
+  const react = p.gone_at ? [] : s.reacts.filter((r) => all.some((x) => x.id === r.post_id) && (isFace(r.face) || onlyEmoji(r.face) === 1));
   const quoted = p.reply_to ? s.posts.find((x) => x.id === p.reply_to) : undefined;
   const event = EVENTS.has(p.kind);
-  const before = !day && !fresh && together(prev, p), after = together(p, next);
+  const before = !day && !fresh && together(prev, p), after = together(end, next);
   // Only what arrives while you watch makes an entrance; what was already there just stands there.
   const [born] = useState(() => Date.now() - Date.parse(p.created_at) < 5000);
   const row = useRef<HTMLDivElement>(null);
@@ -82,16 +89,30 @@ export const Line = memo(function Line({ us, p, prev, next, day, bloom, fresh, t
   const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const held = useRef(false);
   useSwipe(row, event || p.gone_at ? null : onReply, () => { clearTimeout(hold.current); held.current = true; });
-  const press = {
-    onPointerDown: () => { held.current = false; hold.current = setTimeout(() => { held.current = true; onMenu(); }, 380); },
+  const press = (which: Post = p) => ({
+    onPointerDown: () => { held.current = false; hold.current = setTimeout(() => { held.current = true; onMenu(which); }, 380); },
     onPointerUp: () => clearTimeout(hold.current),
     onPointerLeave: () => clearTimeout(hold.current),
     onPointerCancel: () => clearTimeout(hold.current),
     onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+  });
+  // One tap opens what can be done with it, two put a heart on it.
+  const once = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(once.current), []);
+  const heart = () => {
+    const on = !s.reacts.some((r) => r.post_id === p.id && r.user_id === s.me && r.face === LOVE);
+    vibrate(on ? "confirm" : "off");
+    reactTo(p.id, LOVE);
+    if (on) burst(row.current?.querySelector(".u-bub, .c-emoji, .bean"), us.myRole, 12, "love");
+  };
+  const tapped = () => {
+    if (held.current) return;
+    if (once.current) { clearTimeout(once.current); once.current = undefined; if (!p.waiting) heart(); return; }
+    once.current = setTimeout(() => { once.current = undefined; onMenu(p); }, TWICE);
   };
   const tap = (go: () => void) => ({
-    ...press, role: "button", tabIndex: 0,
-    onClick: () => { if (!held.current) go(); },
+    ...press(), role: "button", tabIndex: 0,
+    onClick: tapped,
     onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" && e.target === e.currentTarget) go(); },
   });
   const quote = quoted && (
@@ -104,16 +125,21 @@ export const Line = memo(function Line({ us, p, prev, next, day, bloom, fresh, t
     if (p.gone_at) return <div className="u-bub u-bub-gone">{w("chat.gone")}</div>;
     if (p.kind === "photo") {
       const [pw, ph] = [Number(p.meta.w), Number(p.meta.h)];
-      const pic = <button className="u-pic" style={pw > 0 && ph > 0 ? { aspectRatio: String(Math.min(1.6, Math.max(0.75, pw / ph))) } : undefined} {...press} onClick={() => !held.current && onZoom()} aria-label={w("chat.photo")}><Photo path={p.photo} /></button>;
+      const cap = p.body && <span className="c-cap" dir="auto" {...tap(() => onMenu(p))}><Words text={p.body} held={() => held.current} /></span>;
+      if (more.length) {
+        const wall = <div className="c-wall" data-n={Math.min(4, all.length)}>{all.slice(0, 4).map((x, i) => <button key={x.id} id={i ? `m-${x.id}` : undefined} {...press(x)} onClick={() => !held.current && onZoom(x)} aria-label={w("chat.photo")}><Photo path={x.photo} />{i === 3 && all.length > 4 && <b className="u-num" dir="ltr">+{all.length - 4}</b>}</button>)}{all.slice(4).map((x) => <i key={x.id} id={`m-${x.id}`} />)}</div>;
+        return p.body || quote ? <div className={`u-bub u-bub-${role} c-shot`}>{quote}{wall}{cap}</div> : wall;
+      }
+      const pic = <button className="u-pic" style={pw > 0 && ph > 0 ? { aspectRatio: String(Math.min(1.6, Math.max(0.75, pw / ph))) } : undefined} {...press()} onClick={() => !held.current && onZoom(p)} aria-label={w("chat.photo")}><Photo path={p.photo} /></button>;
       if (!p.body && !quote) return pic;
-      return <div className={`u-bub u-bub-${role} c-shot`}>{quote}{pic}{p.body && <span className="c-cap" dir="auto" {...tap(onMenu)}><Words text={p.body} held={() => held.current} /></span>}</div>;
+      return <div className={`u-bub u-bub-${role} c-shot`}>{quote}{pic}{cap}</div>;
     }
-    if (p.kind === "voice") return <div className={`u-bub u-bub-${role}`} {...press}>{quote}<VoiceBody us={us} p={p} held={() => held.current} /></div>;
-    if (p.kind === "sticker" && isFace(p.meta.face)) return <>{quote && <div className={`u-bub u-bub-${role} c-only`}>{quote}</div>}<button {...press} onClick={() => !held.current && onMenu()} aria-label={String(p.meta.face)}><Bean role={role} face={p.meta.face} size={112} bust className={born ? "" : "u-pop"} /></button></>;
+    if (p.kind === "voice") return <div className={`u-bub u-bub-${role}`} {...press()}>{quote}<VoiceBody us={us} p={p} held={() => held.current} /></div>;
+    if (p.kind === "sticker" && isFace(p.meta.face)) return <>{quote && <div className={`u-bub u-bub-${role} c-only`}>{quote}</div>}<button {...press()} onClick={tapped} aria-label={String(p.meta.face)}><Bean role={role} face={p.meta.face} size={112} bust className={born ? "" : "u-pop"} /></button></>;
     const big = p.kind === "text" && !quote && !p.meta.night && !p.meta.later ? onlyEmoji(p.body) : 0;
-    if (big) return <button className="c-emoji" data-n={big} {...press} onClick={() => !held.current && onMenu()}>{p.body}</button>;
+    if (big) return <button className="c-emoji" data-n={big} {...press()} onClick={tapped}>{p.body}</button>;
     return (
-      <div className={`u-bub u-bub-${role}`} {...tap(onMenu)}>
+      <div className={`u-bub u-bub-${role}`} {...tap(() => onMenu(p))}>
         {quote}
         {typeof p.meta.later === "string" && <span className="u-quote nt-quote l-from"><Letter role={role} size={26} />{w("later.from", { when: formatDay(localDay(p.meta.later), { day: "numeric", month: "long" }) })}</span>}
         {!!p.meta.night && <span className="u-quote nt-quote"><Letter role={role} size={26} />{w("night.from")}</span>}
@@ -122,26 +148,26 @@ export const Line = memo(function Line({ us, p, prev, next, day, bloom, fresh, t
       </div>
     );
   };
-  const kept = !!p.meta.kept, edited = !!p.meta.edited;
-  const read = mine && !!them?.read_at && Date.parse(p.created_at) <= Date.parse(them.read_at);
+  const kept = all.some((x) => x.meta.kept), edited = !!p.meta.edited;
+  const read = mine && !!them?.read_at && Date.parse(end.created_at) <= Date.parse(them.read_at);
   const foot = !p.gone_at && (!after || kept || edited || theyAreHere || react.length > 0);
   return (
     <>
       {day && <p className="u-day">{day}</p>}
       {fresh && <p id="c-new" className="c-new">{w("chat.new")}</p>}
       {event ? <Event us={us} p={p} /> : (
-        <div ref={row} id={`m-${p.id}`} data-before={before || undefined} data-after={after || undefined} className={`u-msg ${p.kind === "sticker" ? "u-live" : ""} ${born ? "u-born" : ""} ${mine ? "u-msg-me" : ""} ${before ? "" : "u-turn"} ${p.waiting ? "u-wait" : ""}`}>
+        <div ref={row} id={`m-${p.id}`} data-before={before || undefined} data-after={after || undefined} className={`u-msg ${p.kind === "sticker" ? "u-live" : ""} ${born ? "u-born" : ""} ${mine ? "u-msg-me" : ""} ${before ? "" : "u-turn"} ${end.waiting ? "u-wait" : ""}`}>
           <span className="c-swipe" aria-hidden><Icon name="reply" className="size-5" /></span>
           {body()}
           {foot && (
             <span className="c-under">
-              {react.map((r) => !isFace(r.face) ? (onlyEmoji(r.face) === 1 ? <span key={r.user_id + r.face} className="u-react c-emo u-pop" data-role={s.members.find((m) => m.user_id === r.user_id)?.role ?? role}>{r.face}</span> : null) : <span key={r.user_id + r.face} className="u-react u-pop u-live"><Bean role={s.members.find((m) => m.user_id === r.user_id)?.role ?? role} face={r.face} size={34} bust /></span>)}
+              {react.map((r) => !isFace(r.face) ? (onlyEmoji(r.face) === 1 ? <span key={r.post_id + r.user_id + r.face} className="u-react c-emo u-pop" data-role={s.members.find((m) => m.user_id === r.user_id)?.role ?? role}>{r.face}</span> : null) : <span key={r.post_id + r.user_id + r.face} className="u-react u-pop u-live"><Bean role={s.members.find((m) => m.user_id === r.user_id)?.role ?? role} face={r.face} size={34} bust /></span>)}
               {(!after || kept || edited || theyAreHere) && (
                 <small className="c-time">
                   {kept && <Icon name="star" className="c-star" />}
                   {edited && <span>{w("chat.edited")}</span>}
-                  {p.waiting && !s.online ? <span>{w("chat.waiting")}</span> : <bdi className="u-num">{timeOf(us, p.created_at)}</bdi>}
-                  {mine && !read && !p.waiting && <Icon name="check" className="c-sent" />}
+                  {end.waiting && !s.online ? <span>{w("chat.waiting")}</span> : <bdi className="u-num">{timeOf(us, end.created_at)}</bdi>}
+                  {mine && !read && !end.waiting && <Icon name="check" className="c-sent" />}
                   {theyAreHere && <span key={p.id} className="c-eyes u-live" role="img" aria-label={w("chat.read")}><Bean role={us.theirRole} face="calm" size={24} bust /></span>}
                 </small>
               )}

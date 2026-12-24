@@ -5,7 +5,10 @@ import { playTug } from "@/lib/duo/games/tug";
 import { userOf, type MoveRow, type Setup } from "@/lib/duo/games/types";
 import { DRAW_ROUNDS, playDraw, playMeld } from "@/lib/duo/games/words";
 import type { State } from "@/lib/duo/store";
-import type { Game } from "@/lib/duo/types";
+import type { Game, GameKind } from "@/lib/duo/types";
+
+const KINDS: readonly string[] = ["draw", "four", "tug", "meld", "dots", "pairs", "know"] satisfies GameKind[];
+export const isKind = (x: string | null | undefined): x is GameKind => !!x && KINDS.includes(x);
 
 export function movesOf(s: State, g: Game): MoveRow[] {
   return s.moves.filter((m) => m.game_id === g.id).sort((a, b) => a.n - b.n);

@@ -1,13 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useRef, type MouseEvent } from "react";
-import { daysBetween } from "@/lib/dates";
+import { daysBetween, localDay } from "@/lib/dates";
 import { countForm } from "@/lib/duo/copy";
 import { show } from "@/lib/duo/overlay";
 import { homeOrder, partOf24 } from "@/lib/duo/now";
 import { flowerAt, gardenOf } from "@/lib/duo/garden";
 import { questionFor } from "@/lib/duo/questions";
-import { amount, duelScore, goalSum, revealState, slotAt } from "@/lib/duo/rules";
+import { amount, duelScore, goalSum, mealNow, revealState } from "@/lib/duo/rules";
 import type { Post } from "@/lib/duo/types";
 import { clockOf, readMeta } from "@/lib/duo/voice";
 import { growFrom } from "@/lib/grow";
@@ -49,8 +49,8 @@ export function Home() {
   const duel = s.duels.find((d) => !d.closed_at);
   const on = duel?.accepted_at ? duel : undefined;
   const score = on && duelScore(on, s.duelDays, s.me, today);
-  const slot = slotAt(hour ?? 12);
-  const plate = s.reveals.find((r) => r.kind === "meal" && r.day === today && r.slot === slot);
+  const meal = mealNow(today, hour ?? 12), slot = meal.slot;
+  const plate = s.reveals.find((r) => r.kind === "meal" && r.day === meal.day && r.slot === slot);
   const ask = s.reveals.find((r) => r.kind === "question" && r.day === today);
   const q = s.couple ? questionFor(s.couple.id, today) : null;
   // What comes first follows the hour, and what's already done makes room for the next thing.
@@ -87,10 +87,10 @@ export function Home() {
           <button className="u-btn u-btn-sun" style={{ marginBottom: 16 }} onClick={() => show({ k: "duel" })}>{wt("duel.asks")}</button>
         ) : null}
 
-        {lead === "night" && night ? <NightLead us={us} n={night} /> : lead === "sleep" ? <SleepLead us={us} /> : lead === "question" && q ? <QuestionLead us={us} q={q} r={ask} /> : <PlateLead us={us} slot={slot} r={plate} />}
+        {lead === "night" && night ? <NightLead us={us} n={night} /> : lead === "sleep" ? <SleepLead us={us} /> : lead === "question" && q ? <QuestionLead us={us} q={q} r={ask} /> : <PlateLead us={us} day={meal.day} slot={slot} r={plate} />}
         <Shelf us={us} />
         <div className="u-tiles n-rest" data-odd={rest.length % 2 || undefined}>
-          {rest.map((c) => c === "plate" ? <PlateTile key={c} us={us} slot={slot} r={plate} /> : c === "question" && q ? <QuestionTile key={c} us={us} q={q} r={ask} /> : c === "game" ? <GameTile key={c} us={us} /> : c === "night" && night ? <NightTile key={c} us={us} n={night} /> : null)}
+          {rest.map((c) => c === "plate" ? <PlateTile key={c} us={us} day={meal.day} slot={slot} r={plate} /> : c === "question" && q ? <QuestionTile key={c} us={us} q={q} r={ask} /> : c === "game" ? <GameTile key={c} us={us} /> : c === "night" && night ? <NightTile key={c} us={us} n={night} /> : null)}
           <AlbumTile us={us} />
         </div>
         <MissionCard us={us} />
@@ -160,10 +160,10 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
   const tune = useMeetShow(us);
   const theirFace: Face = night?.theirs && !s.here.on ? "sleep" : pull === null ? (fresh ? "happy" : s.here.on || !late ? "calm" : "sleep") : pull < -0.08 ? "laugh" : pull > 0.08 ? "grit" : "calm";
   const myFace: Face = night?.mine ? "sleep" : pull === null ? "happy" : pull > 0.08 ? "laugh" : pull < -0.08 ? "grit" : "calm";
-  const lastAt = s.posts.at(-1)?.created_at, today0 = new Date().toISOString().slice(0, 10);
+  const lastAt = s.posts.at(-1)?.created_at;
   const garden = useGarden(us);
   const seen = useBuilt(left);
-  const quiet = hour !== null && !!lastAt && lastAt.slice(0, 10) !== today0;
+  const quiet = hour !== null && !!lastAt && localDay(lastAt) !== us.today;
 
   // A tap on a flower opens its day. One of the two in front of it gets the tap first.
   const poked = useRef(0);

@@ -81,9 +81,9 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
             const did = days.has(d);
             const off = plan.plan != null && !plan.plan.has(weekday(d));
             return (
-              <div key={d} className={`flex flex-col items-center gap-1 ${off ? "opacity-40" : ""}`}>
+              <div key={d} className={`flex min-w-0 flex-1 flex-col items-center gap-1 ${off ? "opacity-40" : ""}`}>
                 <span
-                  className={`grid size-10 place-items-center rounded-full text-sm font-bold ${
+                  className={`grid aspect-square w-full max-w-10 place-items-center rounded-full text-sm font-bold ${
                     did ? "gym-dot-done" : d === today ? "ring-2 ring-accent text-ink" : "bg-sunken text-ink-3"
                   }`}
                   aria-label={`${formatDay(d, { weekday: "long" })}: ${did ? t("work.did") : t("work.didnt")}`}

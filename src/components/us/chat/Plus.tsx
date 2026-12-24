@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { show } from "@/lib/duo/overlay";
-import { slotAt } from "@/lib/duo/rules";
+import { mealNow } from "@/lib/duo/rules";
 import { Icon, type IconName } from "../../Icon";
 import { Bean } from "../Bean";
 import { LidArt } from "../cake/art";
@@ -29,7 +29,7 @@ export function Plus({ us, onClose, onPick, onFaces }: { us: Us; onClose: () => 
         <button className="u-mist" onClick={go(() => show({ k: "letters" }))}><i><TimeArt size={46} /></i><b>{w("later")}</b></button>
         <button className="u-skybg" onClick={go(() => show({ k: "wear", them: true }))}><i><HangerArt size={46} /></i><b>{w("wear")}</b></button>
         <button className="u-coral" onClick={go(() => show({ k: "question", day: today }))}><i>{art("mail")}</i><b>{w("q.title")}</b></button>
-        <button className="u-mist" onClick={go(() => show({ k: "plate", day: today, slot: slotAt(new Date().getHours()) }))}><i><LidArt role={myRole} size={52} /></i><b>{w("plate.hide")}</b></button>
+        <button className="u-mist" onClick={go(() => show({ k: "plate", ...mealNow(today, new Date().getHours()) }))}><i><LidArt role={myRole} size={52} /></i><b>{w("plate.hide")}</b></button>
         <button className="u-skybg" onClick={go(() => router.push("/play"))}><i><GameArt kind="four" size={40} /></i><b>{w("tab.play")}</b></button>
         <button className="u-sun" onClick={go(() => show({ k: "jobs" }))}><i>{art("list")}</i><b>{w("jobs")}</b></button>
         <button className="u-coral" onClick={go(() => show({ k: "duel" }))}><i><GameArt kind="tug" size={40} /></i><b>{w("duel")}</b></button>

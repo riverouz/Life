@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { holdHug, hugging, letGo, onClap, putHandUp, useMeet } from "@/lib/duo/meet";
 import { markOpen, sawOpen } from "@/lib/duo/lifted";
 import { openGame, show } from "@/lib/duo/overlay";
-import { slotAt } from "@/lib/duo/rules";
+import { mealNow } from "@/lib/duo/rules";
 import { waitingFor } from "@/lib/duo/waiting";
 import type { MealSlot } from "@/lib/duo/types";
 import { rpc } from "@/lib/duo/client";
@@ -86,7 +86,7 @@ export function WaitsBubble({ us }: { us: Us }) {
     return () => clearInterval(id);
   }, []);
   if (now === null || s.phase !== "paired") return null;
-  const list = waitingFor(s, myMoves(us), now, { seen: sawOpen, on: { day: today, slot: slotAt(new Date(now).getHours()) } });
+  const list = waitingFor(s, myMoves(us), now, { seen: sawOpen, on: mealNow(today, new Date(now).getHours()) });
   const x = list[0];
   if (!x) return null;
   const go = () => {

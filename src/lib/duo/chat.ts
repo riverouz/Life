@@ -11,6 +11,24 @@ export const PAUSE = 10 * 60_000;
 export const together = (a: Post | undefined, b: Post | undefined): boolean =>
   !!a && !!b && a.author === b.author && !EVENTS.has(a.kind) && !EVENTS.has(b.kind) && at(b) - at(a) < PAUSE && new Date(a.created_at).getDate() === new Date(b.created_at).getDate();
 
+/** Photos sent in one go stand together: this close to each other, and only the first may say something. */
+const GO = 2 * 60_000;
+export type Row = { p: Post; /** The photos that came along with it. */ more: Post[]; prev?: Post; next?: Post };
+const NONE: Post[] = [];
+/** The chat in rows: one for each message, and one for each handful of photos. */
+export function rowsOf(posts: readonly Post[]): Row[] {
+  const rows: Row[] = [];
+  const shot = (p: Post) => p.kind === "photo" && !p.gone_at;
+  for (let i = 0; i < posts.length; ) {
+    const p = posts[i];
+    let n = i + 1;
+    if (shot(p)) while (n < posts.length && shot(posts[n]) && !posts[n].body && !posts[n].reply_to && together(posts[n - 1], posts[n]) && at(posts[n]) - at(posts[n - 1]) < GO) n++;
+    rows.push({ p, more: n > i + 1 ? posts.slice(i + 1, n) : NONE, prev: posts[i - 1], next: posts[n] });
+    i = n;
+  }
+  return rows;
+}
+
 /** The last message of mine that they have seen. Theirs stands beside it. */
 export function lastRead(posts: readonly Post[], me: string | null, them: Pick<Member, "read_at"> | undefined): string | null {
   const to = them?.read_at ? Date.parse(them.read_at) : 0;

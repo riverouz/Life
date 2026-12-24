@@ -18,8 +18,7 @@ import { photoData, refresh } from "@/lib/duo/store";
 import { nativePush } from "@/lib/duo/usePush";
 import { usePrefs, useSettings } from "@/lib/hooks";
 import { setWorn } from "@/lib/duo/wear";
-import { waitsOf } from "./games/view";
-import { isKind } from "./Play";
+import { isKind, waitsOf } from "./games/view";
 import { useUs } from "./useUs";
 
 /** Runs behind every page: sends what's shared, keeps the wording right, and follows a tapped notification. */

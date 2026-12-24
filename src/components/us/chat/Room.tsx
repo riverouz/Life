@@ -8,6 +8,7 @@ import { Bean, isFace } from "../Bean";
 import { Over, Photo } from "../parts";
 import type { Us } from "../useUs";
 import { gist, when } from "./Line";
+import { Viewer } from "./Viewer";
 
 /** What `find` gave last, and what to show until the first answer: what is on this phone. */
 function usePicked(key: string, here: () => Post[], find: () => Promise<Post[]>, wait = 0): { posts: Post[]; busy: boolean } {
@@ -26,6 +27,7 @@ function usePicked(key: string, here: () => Post[], find: () => Promise<Post[]>,
 export function Room({ us, onClose, onJump }: { us: Us; onClose: () => void; onJump: (p: Post) => void }) {
   const { s, w, name } = us;
   const [q, setQ] = useState("");
+  const [zoom, setZoom] = useState<Post | null>(null);
   const want = q.trim();
   const mine = (f: (p: Post) => boolean) => () => s.posts.filter((p) => !p.gone_at && f(p)).reverse();
   const moved = s.posts.filter((p) => p.meta.kept).length;
@@ -67,12 +69,13 @@ export function Room({ us, onClose, onJump }: { us: Us; onClose: () => void; onJ
             {photos.posts.length > 0 && (
               <section>
                 <h2 className="u-h2">{w("chat.photos")}</h2>
-                <div className="c-grid">{photos.posts.map((p) => <button key={p.id} aria-label={`${w("chat.photo")}, ${when(us, p.created_at)}`} onClick={() => onJump(p)}><Photo path={p.photo} /></button>)}</div>
+                <div className="c-grid">{photos.posts.map((p) => <button key={p.id} aria-label={`${w("chat.photo")}, ${when(us, p.created_at)}`} onClick={() => setZoom(p)}><Photo path={p.photo} /></button>)}</div>
               </section>
             )}
           </>
         )}
       </div>
+      {zoom && <Viewer us={us} all={[...photos.posts].reverse()} at={zoom} onClose={() => setZoom(null)} onShow={onJump} />}
     </Over>
   );
 }

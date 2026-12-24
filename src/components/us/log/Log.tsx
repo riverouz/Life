@@ -8,7 +8,7 @@ import { chime } from "@/lib/chime";
 import { addDays, DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
 import { db, type Habit, type Mood } from "@/lib/db";
 import { show } from "@/lib/duo/overlay";
-import { slotAt } from "@/lib/duo/rules";
+import { mealNow } from "@/lib/duo/rules";
 import { putEntry, removeEntry, restoreEntry } from "@/lib/entries";
 import { burst } from "@/lib/burst";
 import { vibrate } from "@/lib/haptics";
@@ -229,7 +229,7 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
 
     body = (
       <>
-        {settings.showMeals && <Food us={us} day={day} today={today} now={day === today ? slotAt(hour ?? 12) : null} lit={lit("food")} />}
+        {settings.showMeals && <Food us={us} day={day} today={today} now={mealNow(today, hour ?? 12)} lit={lit("food")} />}
 
         {small("water") && glasses >= goal ? (
           <Mini id="log-water" wide art={<Glass full={1} width={30} />} title={w("log.water")} value={`${glasses} / ${goal}`} onOpen={() => grow("water")} />

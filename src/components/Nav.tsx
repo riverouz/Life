@@ -1,7 +1,7 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { goBack, layerCount, onLayers, setHome, shellBack } from "@/lib/back";
+import { afterStep, goBack, layerCount, onLayers, setHome, shellBack } from "@/lib/back";
 import { openGame, peekGame, peekOver, show } from "@/lib/duo/overlay";
 import { openLog, peekLog } from "@/lib/log";
 import { readPlace, savePlace, type Place } from "@/lib/place";
@@ -91,9 +91,21 @@ export function Nav() {
       const to = a?.getAttribute("href");
       if (to && to !== window.location.pathname && TABS.includes(to)) next.current = { ...y.current };
     };
+    // Tapped while the last step back is still on its way: the tap waits for it, and the last one counts.
+    let tapped: HTMLAnchorElement | null = null;
+    const onEarly = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href^="/"]');
+      if (!a) return;
+      const again = () => { const t = tapped; tapped = null; if (t?.isConnected) t.click(); };
+      if (!afterStep(again)) return;
+      tapped = a;
+      e.preventDefault();
+      e.stopPropagation();
+    };
     const onHide = () => document.visibilityState === "hidden" && save();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("popstate", onPop);
+    window.addEventListener("click", onEarly, true);
     document.addEventListener("click", onTap, true);
     document.addEventListener("visibilitychange", onHide);
     window.addEventListener("pagehide", save);
@@ -102,6 +114,7 @@ export function Nav() {
       clearTimeout(id);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("popstate", onPop);
+      window.removeEventListener("click", onEarly, true);
       document.removeEventListener("click", onTap, true);
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("pagehide", save);

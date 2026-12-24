@@ -9,6 +9,9 @@ export function slotAt(hour: number): MealSlot {
   return "snack";
 }
 
+/** The meal of the hour and the day it belongs to: a dinner at half past midnight is still last evening's. */
+export const mealNow = (today: string, hour: number): { day: string; slot: MealSlot } => ({ day: hour < 2 ? addDays(today, -1) : today, slot: slotAt(hour) });
+
 export type RevealState = "empty" | "theirs" | "mine" | "open" | "eaten";
 /** Who is in: nobody, only them, only me, or both. Or one was in for so long that it was eaten. */
 export function revealState(r: Reveal | undefined, me: string | null): RevealState {
@@ -51,6 +54,14 @@ export function goalSum(g: Goal, adds: GoalAdd[], me: string | null): { mine: nu
     else theirs += a.amount;
   }
   return { mine, theirs, share: Math.max(0, Math.min(1, (mine + theirs) / g.target)) };
+}
+
+/** What one tap adds: ones and fives or tens for small goals, and as much more as the goal is bigger. */
+export function goalSteps(target: number): number[] {
+  if (target < 20) return [1];
+  if (target < 100) return [1, 5];
+  const one = 10 ** (Math.floor(Math.log10(target)) - 2);
+  return [one, one * 10];
 }
 
 /** Days in a row, up to today or yesterday, on which both plates opened at least once. */

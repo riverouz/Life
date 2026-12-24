@@ -172,6 +172,28 @@ Asked for: the day closed in one go, habits kept together, a weekly story, remin
 - **The day page is gone.** `/day` leads to `/me`. What only a few days a year have to say (Ramadan, the new year, heavy days, the wedding day) is `us/me/Moments.tsx`, one at a time. The countdown widget is told from Home.
 - **Plan's food and calm** are pages (`care/FoodPage.tsx`, `care/CalmPage.tsx`), not lists of cards. The weekly challenge, wind-down mode and the final-week switch did nothing any more and are gone.
 - **Words**: `i18n.ts` holds only what is used. Keys built at run time need their beginning in the code (`t(`dish.${id}`)`).
+## The chat and the games, third round (Dec 25)
+No change to the database. Styles: the end of `chat.css`, and `src/app/games.css` (prefix x-, right after it).
+- **Ahead of the server** (`lib/duo/live.ts`): a text, a sticker, a heart and a move go straight to the other phone over the live line and are marked `live`. The server's own row takes their place; one it never had is gone after 12 seconds. `live` rows are never told as read. Files and drawings don't travel that way. A phone on an older Life doesn't know these events and waits for the server as before.
+- **Doing** (`here.doing`): `typing` may carry `photo` or `voice`. Their message ends the typing at once.
+- **Rows** (`rowsOf` in `chat.ts`): photos sent in one go are one row, up to four shown. Every photo keeps its own id, reactions and menu. `chat/Viewer.tsx` shows one at a time with the rest to either side.
+- **Two taps** on a message put a heart on it, so one tap waits 240 ms before it opens the menu. Holding is still at once.
+- **Reactions with an emoji** were kept but never drawn until this round.
+- **Their aim** (`games/their.ts`, `useTheir`): the column, the first card, the letters being guessed, "my word is in". It belongs to one step of one game. **Faces** (`games/Throw.tsx`) fly only while both sit in the same game. Nothing of this is stored.
+- **Drawing** (`games/Draw.tsx`): hints are moves (`{ round, hint, of }`) sent quietly; an older Life skips them. The lines live in a ref while a finger draws, because a quick finger is ahead of the screen. A round that ended is shown once per phone (`lifted.ts`, `draw-<game>-<round>`), all six at the end.
+- **Closing a game**: whichever phone sees by the rules that a game is finished while the server doesn't know tells it (`Play.tsx`). A drawing game never closed by itself before.
+- **The board never moves** with the turn: `Table` keeps the line's place.
+
+## Faster, and fewer bugs (Dec 25)
+- **Dates**: `Intl.DateTimeFormat` is costly to make on a phone. Take one from `dateFormat(locale, opts)` (`lib/dates.ts`), which keeps them. A day out of a timestamp is `localDay(iso)`, never `iso.slice(0, 10)`: until 3 AM in Baghdad that is still yesterday.
+- **Duo store**: `asBefore` hands back the old rows when nothing changed, so a refresh that brings nothing new draws nothing. Keep rows immutable. The first read on the live channel isn't repeated.
+- **Nothing on `<html>` per scroll or per pause**: an attribute there restyles the whole page. `MotionCalm` marks only what loops, with `data-paused`.
+- **The characters nap**: at rest the stage waits with a timer until the next change instead of asking for every frame. It measures nothing while the page comes up.
+- **Chat**: the last 24 lines are drawn first, the rest a moment later; `Line` is a `memo` with its own comparison (`same`), so a new thing a line shows must go in there.
+- **Going back** (`lib/back.ts`): a step back takes a moment, and a tab tapped in it used to be lost. `afterStep` runs a thing once the step has landed; `Nav` clicks again by itself.
+- **Around midnight**: `mealNow(today, hour)` in `duo/rules.ts` says which day and meal a photo belongs to. Never put `today` next to `slotNow` by hand.
+- **Signing out**: only `leaveOnPurpose()` (the button) lets `Boot` empty the phone. A sign-in that the server ends leaves everything where it is.
+- **Narrow phones**: look at 320 px too. Under 360 px the countdown makes room for the hanger.
 
 ## Left for later
 - Prayer-time anchors (skipped on purpose).

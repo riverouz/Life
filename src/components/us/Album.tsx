@@ -16,7 +16,7 @@ import { Bean } from "./Bean";
 import { Book } from "./Book";
 import { DayPage, Heart, Lines, PicsAsk, PicsRow, worthABook } from "./Day";
 import { DayFlower, Meadow } from "./Garden";
-import { Strokes } from "./games/boards";
+import { Strokes } from "./games/Draw";
 import { Count, Over, Photo } from "./parts";
 import { OldPlates } from "./Plates";
 import type { Us } from "./useUs";

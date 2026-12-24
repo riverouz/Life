@@ -4,7 +4,7 @@ import { numberShows, unitFor } from "@/lib/i18n";
 import { useDraft } from "@/lib/drafts";
 import { rpc } from "@/lib/duo/client";
 import { ROAD, walked } from "@/lib/duo/road";
-import { goalSum } from "@/lib/duo/rules";
+import { goalSteps, goalSum } from "@/lib/duo/rules";
 import { later, refresh } from "@/lib/duo/store";
 import type { Goal } from "@/lib/duo/types";
 import { burst } from "@/lib/burst";
@@ -47,7 +47,10 @@ function Road({ us, g }: { us: Us; g: Goal }) {
   // They set off a little way up, clear of the buttons.
   const here = walked(done ? 1 : 0.16 + 0.84 * sum.share);
   const left = Math.max(0, g.target - sum.mine - sum.theirs);
-  const step = g.target >= 100 ? 10 : g.target >= 20 ? 5 : 1;
+  const steps = goalSteps(g.target);
+  // Undo takes back what I added last, as long as it's still there to take.
+  const last = s.adds.filter((a) => a.goal_id === g.id && a.user_id === s.me).sort((a, b) => b.at.localeCompare(a.at))[0]?.amount ?? 0;
+  const back = Math.min(sum.mine, last > 0 ? last : steps[0]);
   const both = Math.max(1, Math.max(0, sum.mine) + Math.max(0, sum.theirs));
   const ink = (r: string) => (r === "bride" ? "var(--u-sun)" : "var(--u-blue-body)");
   const add = (by: number) => {
@@ -83,13 +86,13 @@ function Road({ us, g }: { us: Us; g: Goal }) {
           </foreignObject>
         </svg>
         <div className="r-each">
-          <span><i style={{ background: ink(theirRole) }} /><b className="u-num">{sum.theirs}</b></span>
-          <span><i style={{ background: ink(myRole) }} /><b className="u-num">{sum.mine}</b></span>
+          <span><i style={{ background: ink(theirRole) }} /><b className="u-num">{sum.theirs.toLocaleString("en-US")}</b></span>
+          <span><i style={{ background: ink(myRole) }} /><b className="u-num">{sum.mine.toLocaleString("en-US")}</b></span>
         </div>
       </div>
       <div className="r-add">
-        {!done && [...new Set([1, step])].map((n) => <button key={n} className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={(e) => { burst(e.currentTarget, myRole, 10); add(n); }}><bdi dir="ltr">+{n}</bdi></button>)}
-        {!done && sum.mine > 0 && <button className="u-round u-paperchip" aria-label="−1" onClick={() => add(-1)}><Icon name="undo" className="size-6" /></button>}
+        {!done && steps.map((n) => <button key={n} className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={(e) => { burst(e.currentTarget, myRole, 10); add(n); }}><bdi dir="ltr">+{n.toLocaleString("en-US")}</bdi></button>)}
+        {!done && sum.mine > 0 && <button className="u-round u-paperchip" aria-label={`−${back}`} onClick={() => add(-back)}><Icon name="undo" className="size-6" /></button>}
         <button className="u-round u-paperchip" data-sure={sure || undefined} aria-label={w("goal.drop")} onClick={() => (sure ? void tryIt(async () => { await rpc("goal_drop", { p_goal: g.id }); refresh(["goals"], 0); }) : setSure(true))}>{sure ? <b>{w("delete")}</b> : <Icon name="trash" className="size-6" />}</button>
       </div>
     </div>

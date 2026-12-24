@@ -21,6 +21,8 @@ export type Post = {
   gone_at: string | null;
   /** Only on this phone: not on the server yet. */
   waiting?: boolean;
+  /** Came straight from their phone at this time, ahead of the server. */
+  live?: number;
 };
 export type React_ = { post_id: string; user_id: string; face: string };
 export type MealSlot = "breakfast" | "lunch" | "dinner" | "snack";
@@ -40,7 +42,7 @@ export type Mark = { day: string; seat: 0 | 1; line: string | null; heart: boole
 export type DayRow = { user_id: string; day: string; data: DayData; updated_at: string };
 export type GameKind = "four" | "dots" | "pairs" | "draw" | "meld" | "tug" | "know";
 export type Game = { id: string; kind: GameKind; seed: number; first: string; moves: number; over_at: string | null; winner: string | null; created_at: string; moved_at: string; waits_n?: number | null };
-export type Move = { game_id: string; n: number; user_id: string | null; move: Record<string, unknown>; at: string };
+export type Move = { game_id: string; n: number; user_id: string | null; move: Record<string, unknown>; at: string; /** Came straight from their phone, ahead of the server. */ live?: number };
 export type Seal = { game_id: string; round: number; user_id: string; body: string; opened_at: string | null };
 
 /** What the two changed about a job on the wedding list, or a job of their own (see lib/jobs.ts). */

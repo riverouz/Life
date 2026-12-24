@@ -16,7 +16,7 @@ export function WaistChart({ points }: { points: { day: Day; cm: number }[] }) {
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setWidth(Math.round(e.contentRect.width)));
+    const ro = new ResizeObserver(([e]) => { if (e.contentRect.width) setWidth(Math.round(e.contentRect.width)); });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -82,7 +82,7 @@ export function WeightChart({ points: all, from, goalKg, wedding = null, toWeddi
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setWidth(Math.round(e.contentRect.width)));
+    const ro = new ResizeObserver(([e]) => { if (e.contentRect.width) setWidth(Math.round(e.contentRect.width)); });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
