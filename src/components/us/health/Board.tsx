@@ -32,17 +32,16 @@ export function Board({ us, day }: { us: Us; day: MyDay }) {
     was.current = all;
   }, [all]);
   const away = (d: string) => dayIsAway(d, day.settings.awayFrom, day.settings.awayUntil);
-  const run = (h: Habit) => statsOf(h, day.days(h), today, day.settings).current;
-  return (
+    return (
     <section className="v-sec">
       <header><h2 className="u-h">{w("me.habits")}</h2><button className="u-chip" onClick={() => { vibrate("tap"); show({ k: "habits" }); }}>{w("hd.all")}<Icon name="chevronRight" className="size-5" /></button></header>
       <div className="lk-habs" ref={grid} >
         {mine.map((h, i) => {
-          const on = day.isDone(h), n = run(h), s = scheduleOf(h), done = day.days(h);
+          const on = day.isDone(h), { current: n, spares } = statsOf(h, day.days(h), today, day.settings), s = scheduleOf(h), done = day.days(h);
           return (
             <button key={h.id} className="lk-hab" data-of={rowOf(i, mine.length)} role="checkbox" aria-checked={on} aria-label={displayName(h.name, lang)} onClick={(e) => void tick(h, e.currentTarget.querySelector(".lk-disc"))}>
               <span className="lk-disc" aria-hidden>
-                <svg viewBox="0 0 92 92">{Array.from({ length: 7 }, (_, k) => <circle key={k} cx={46} cy={46} r={42} pathLength={70} data-is={stateOf(addDays(today, k - 6), s, done, today, away)} transform={`rotate(${-90 + (k + 0.5) * (360 / 7) - 17} 46 46)`} />)}</svg>
+                <svg viewBox="0 0 92 92">{Array.from({ length: 7 }, (_, k) => <circle key={k} cx={46} cy={46} r={42} pathLength={70} data-is={stateOf(addDays(today, k - 6), s, done, today, away)} data-spare={spares.has(addDays(today, k - 6)) || undefined} transform={`rotate(${-90 + (k + 0.5) * (360 / 7) - 17} 46 46)`} />)}</svg>
                 <i>{h.emoji}</i>
                 {on && <span className="lk-yes"><Icon name="check" className="size-5" draw /></span>}
               </span>

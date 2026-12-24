@@ -13,7 +13,9 @@ import { CakeGame } from "./cake/Cake";
 import { Morning, Night } from "./night/Night";
 import { Habits } from "./habits/Habits";
 import { Evening } from "./evening/Evening";
+import { Month } from "./story/Month";
 import { Story } from "./story/Story";
+import { Links } from "./health/Together";
 import { Stat } from "./health/Stat";
 import { Letters } from "./onward/Letters";
 import { House, Trip } from "./onward/Things";
@@ -30,6 +32,8 @@ export function Overlays() {
   if (over.k === "habits") return <Habits key={over.id ?? "all"} us={us} id={over.id} close={close} />;
   if (over.k === "evening") return <Evening us={us} day={over.day} close={close} />;
   if (over.k === "story") return <Story us={us} day={over.day} close={close} />;
+  if (over.k === "month") return <Month us={us} start={over.start} close={close} />;
+  if (over.k === "links") return <Links us={us} close={close} />;
   if (over.k === "stat") return <Stat us={us} id={over.id} close={close} />;
   if (us.s.phase !== "paired") return null;
   switch (over.k) {

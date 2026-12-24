@@ -39,6 +39,7 @@ import "./onward.css";
 import "./health.css";
 import "./rhythm.css";
 import "./look.css";
+import "./learn.css";
 import "./feel.css";
 
 const FIRST_PAINT_CSS = 'html{background:#ffffff;color:#1b2445}html[data-theme="dark"]{background:#141b36;color:#f2f5ff}';

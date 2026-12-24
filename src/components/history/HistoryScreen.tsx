@@ -26,7 +26,8 @@ import { Heatmap, type HeatLevel } from "./Heatmap";
 import { MoodHabitsCard } from "./MoodHabitsCard";
 import { WeeklyReport } from "../care/WeeklyReport";
 import { DrinksCard, MindCard } from "../care/Cards";
-import { MonthRecapCard } from "../today/MonthRecap";
+import { MonthTell } from "../us/story/Month";
+import { useUs } from "../us/useUs";
 import { MonthAgoCard } from "../today/MonthAgo";
 import { BodyPanel } from "../weight/WeightScreen";
 import { Nest, YearCard } from "./Nest";
@@ -34,7 +35,6 @@ import { useSegDir, useSegment } from "../Segments";
 import { Safe } from "../Safe";
 import { ToolList } from "../ToolList";
 import { JournalPanel } from "./JournalPanel";
-import { WorkingCard } from "./WorkingCard";
 import { pace } from "@/lib/pace";
 import { withAverage } from "@/lib/weightTrend";
 
@@ -70,6 +70,7 @@ function level(frac: number): HeatLevel {
 
 /** Everything that looks back, in one place: the week, the month, the body and the badges. */
 export function JourneyScreen() {
+  const us = useUs();
   const { lang, t } = useI18n();
   const today = useToday();
   const settings = useSettings();
@@ -200,7 +201,6 @@ export function JourneyScreen() {
             </Safe>
           )}
           <Safe name="SleepChart"><Nights today={today} sleep={checkins.sleep} /></Safe>
-          <Safe name="WorkingCard"><WorkingCard today={today} sleep={checkins.sleep} moods={checkins.moods} /></Safe>
           </>
         )}
         {tab === "month" && (
@@ -268,7 +268,7 @@ export function JourneyScreen() {
               </>
             )}
           </Card>
-          <Safe name="MonthRecap"><MonthRecapCard today={today} /></Safe>
+          <Safe name="MonthTell"><div className="u"><MonthTell key={shown} us={us} start={shown} /></div></Safe>
           <Safe name="MonthAgoCard"><MonthAgoCard today={today} /></Safe>
           <Safe name="YearCard"><YearCard settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} /></Safe>
           </>

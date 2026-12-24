@@ -2,13 +2,15 @@
 import { useMemo } from "react";
 import { addDays, formatDay, type Day } from "@/lib/dates";
 import { useSettings, useWeights } from "@/lib/hooks";
+import { vibrate } from "@/lib/haptics";
 import { t } from "@/lib/i18n";
+import { openLog } from "@/lib/log";
 import { GOOD, type StatId } from "@/lib/stats";
 import { plateau, projectWeight, withAverage } from "@/lib/weightTrend";
 import { Icon } from "../../Icon";
 import { Bean } from "../Bean";
 import type { Us } from "../useUs";
-import { told } from "./data";
+import { LOOK, told } from "./data";
 
 /** A road down from the starting weight to the one for the wedding, with my pea as far along as I am. */
 export function Road({ us }: { us: Us }) {
@@ -51,7 +53,7 @@ export function Lately({ us, id, days }: { us: Us; id: StatId; days: ReadonlyMap
   return (
     <section className="v-box k-late"><h2 className="u-h2">{us.w("st.recent")}</h2>
       <ul>{all.slice(0, 5).map(([d, v], i) => { const was = all[i + 1]?.[1], by = was === undefined ? 0 : v - was, still = was === undefined || told(id, Math.abs(by)) === told(id, 0); return (
-        <li key={d}><span className="u-grow">{d === us.today ? us.w("me.today") : formatDay(d, d > addDays(us.today, -7) ? { weekday: "long" } : { day: "numeric", month: "long" })}</span>{!still && <em className="u-num" dir="ltr" data-good={good ? by * good > 0 : undefined}>{by > 0 ? "+" : "−"}{told(id, Math.abs(by))}</em>}<b className="u-num" dir="ltr">{told(id, v)}</b></li>); })}</ul>
+        <li key={d}><button className="hh-late" disabled={!LOOK[id].at} onClick={() => { vibrate("tap"); openLog(LOOK[id].at!, d); }}><span className="u-grow">{d === us.today ? us.w("me.today") : formatDay(d, d > addDays(us.today, -7) ? { weekday: "long" } : { day: "numeric", month: "long" })}</span>{!still && <em className="u-num" dir="ltr" data-good={good ? by * good > 0 : undefined}>{by > 0 ? "+" : "−"}{told(id, Math.abs(by))}</em>}<b className="u-num" dir="ltr">{told(id, v)}</b>{LOOK[id].at && <Icon name="pen" className="size-4" />}</button></li>); })}</ul>
     </section>
   );
 }

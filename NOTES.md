@@ -199,6 +199,18 @@ No change to the database. Styles: the end of `chat.css`, and `src/app/games.css
 - **The chat's end**: a ResizeObserver keeps the newest message above the bar when something grows (`resting`). The bar grows back 120 ms after the keyboard is left, so a tap on a message lands on it.
 - **Narrow phones**: look at 320 px too. Under 360 px the countdown makes room for the hanger.
 
+## What the numbers are for (Dec 25)
+Asked for: better health tracking, more about habits and health. Styles in `src/app/learn.css`, just before `feel.css`, prefix hh-. Nothing here needs the database.
+- **A run** (`lib/run.ts`, used by `streaks.ts` and `runOfTwo`): one missed day in seven is forgiven, once there was a run of three. It isn't counted and doesn't end the run; two in a row, or a second one within the week, do. `spares` says which days, and the calendars draw them as a ring. Never count a run any other way.
+- **A hard habit** (`lib/ease.ts`, `health/Ease.tsx`): kept less than half of four weeks. The health page offers the three weekdays it goes best on, a rest, or to leave it; asked once a month (`ease-<id>-<month>` in `prefs.seen`).
+- **What goes together** (`findings` in `lib/stats.ts`, `health/Together.tsx`, overlay `links`): the same sums as "Better on days with", over everything at once and so asked to be surer (`SURE_OF_ALL`). Two bars and two numbers; it never says why. A habit is never explained by a habit.
+- **Goals of one's own** (`prefs.goals`, `health/Aim.tsx`): steps and sleep live there, water, weight and stand-ups stay in the settings. Read them with `useGoals`, never a number in the code.
+- **Putting a number right** (`health/Fix.tsx`): a tap on a bar holds that day; Edit leads to the log on it, Delete takes it out with Undo. What only the watch writes has neither.
+- **When the night was** (`lib/bedTimes.ts`, `health/BedTimes.tsx`): the import keeps `bed` beside `wake`, so nights read before this have none until the watch is read again (30 days).
+- **The month in pictures** (`lib/monthStory.ts`, `story/Month.tsx`, overlay `month`): on Home for the first five days of a month, before the week's story; from the health page and the journey's calendar at any time. Distances in `PLACES` are the longer way there, so "farther than" is never said too early.
+- **The shared habit on Home** (`habits/TwoStrip.tsx`) stands under the pile, and is left out of the pile.
+- **A screen of several pages** passes `turn` to `Over`: back then turns a page. Doing that in `onClose` leaves the screen shrunk away and still there.
+
 ## A shape for each thing (Dec 25)
 Asked for: better visuals, movement and layout. Styles in `src/app/look.css`, just before `feel.css`, prefix lk-.
 - **Habits** (`health/Board.tsx`): round buttons in a ring of their own last seven days. Three to a row, and `rowOf` never leaves one alone on a row. Nothing changes its place when it's ticked, and what was done earlier stays in the grid. The last tick sends a wave through all of them.

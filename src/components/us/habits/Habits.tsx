@@ -87,7 +87,7 @@ export function Habits({ us, id, close }: { us: Us; id?: string; close: () => vo
         </div>
         {!sort && <div className="hb-seven">{Array.from({ length: 7 }, (_, k) => addDays(today, k - 6)).map((d) => {
           const is = stateOf(d, s, mine, today, away);
-          return <button key={d} data-is={is} data-today={d === today || undefined} aria-pressed={is === "done"} aria-label={`${displayName(h.name, lang)}, ${formatDay(d, { weekday: "long", day: "numeric", month: "long" })}`} onClick={(e) => tick(h, d, e.currentTarget)}><span>{formatDay(d, { weekday: "narrow" })}</span><i>{is === "done" && <Icon name="check" className="size-5" />}</i></button>;
+          return <button key={d} data-is={is} data-spare={stats.spares.has(d) || undefined} data-today={d === today || undefined} aria-pressed={is === "done"} aria-label={`${displayName(h.name, lang)}, ${formatDay(d, { weekday: "long", day: "numeric", month: "long" })}`} onClick={(e) => tick(h, d, e.currentTarget)}><span>{formatDay(d, { weekday: "narrow" })}</span><i>{is === "done" && <Icon name="check" className="size-5" />}</i></button>;
         })}</div>}
       </li>
     );
@@ -224,10 +224,11 @@ function One({ us, h, done, away, onTick, onEdit, close }: { us: Us; h: Habit; d
             {cells.map((d, i) => {
               if (!d) return <span key={`x${i}`} />;
               const is = stateOf(d, s, done, today, away);
-              return <button key={d} data-is={is} data-today={d === today || undefined} disabled={is === "ahead"} aria-pressed={is === "done"} aria-label={formatDay(d, { weekday: "long", day: "numeric", month: "long" })} onClick={(e) => onTick(h, d, e.currentTarget)}>{Number(d.slice(8))}</button>;
+              return <button key={d} data-is={is} data-spare={st.spares.has(d) || undefined} data-today={d === today || undefined} disabled={is === "ahead"} aria-pressed={is === "done"} aria-label={formatDay(d, { weekday: "long", day: "numeric", month: "long" })} onClick={(e) => onTick(h, d, e.currentTarget)}>{Number(d.slice(8))}</button>;
             })}
           </div>
         </section>
+        {cells.some((d) => d && st.spares.has(d)) && <p className="hh-spare"><i aria-hidden />{w("spare")}</p>}
         {week.filter((x) => x !== null).length > 1 && (
           <section className="hb-days7"><h2 className="u-h2">{w("hab.weekdays")}</h2><div>{WEEK.map(({ n, day }) => <span key={n}><span className="hb-pole"><i data-none={week[n] === null || undefined} style={{ "--v": week[n] ?? 0 } as CSSProperties} /></span><b>{formatDay(day, { weekday: "narrow" })}</b></span>)}</div></section>
         )}

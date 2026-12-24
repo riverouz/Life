@@ -20,6 +20,12 @@ export function withAverage(logs: WeightLog[]): Point[] {
   });
 }
 
+/** The middle of the week around each reading, for drawing: a trailing mean would always run a little behind. */
+export function smooth(series: ReadonlyMap<Day, number>, around = 3): Map<Day, number> {
+  const all = [...series];
+  return new Map(all.map(([day]) => { const near = all.filter(([d]) => Math.abs(daysBetween(d, day)) <= around); return [day, near.reduce((a, [, v]) => a + v, 0) / near.length]; }));
+}
+
 export interface Projection {
   perWeek: number; // kg per week (negative = losing)
   projected: number; // estimated kg on the target day (never below the floor)

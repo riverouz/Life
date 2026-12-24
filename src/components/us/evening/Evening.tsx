@@ -16,6 +16,7 @@ import { useDayCheckin, useDoneDays, useEntries, useHabits, usePrefs, useSets, u
 import { displayName, MOOD_KEYS, t } from "@/lib/i18n";
 import { firstOn } from "@/lib/prefs";
 import { isDue, scheduleOf } from "@/lib/schedule";
+import { USUAL_GOAL } from "@/lib/stats";
 import { dayIsAway } from "@/lib/streaks";
 import { TASK_KIND, tasksFor, tasksOf } from "@/lib/brainDump";
 import { putTask, tickTask } from "@/lib/tasks";
@@ -105,10 +106,10 @@ export function Evening({ us, day: asked, close }: { us: Us; day?: Day; close: (
   else if (step === "tomorrow") body = <Tomorrow us={us} day={addDays(day, 1)} due={due(addDays(day, 1))} first={firstOn(prefs.first, addDays(day, 1))} foot={next} />;
   else {
     const habits = due(day), did = habits.filter(isDone).length, run = eveningRun(evenings, day);
-    body = <End us={us} mood={checkin.mood} run={run} close={close} parts={[{ id: "habits", v: habits.length ? did / habits.length : 0, big: `${did}/${habits.length}` }, { id: "sleep", v: (checkin.sleep ?? 0) / 7, big: checkin.sleep ? String(Math.round(checkin.sleep * 10) / 10) : "–" }, { id: "water", v: glasses / goal, big: `${glasses}/${goal}` }]} />;
+    body = <End us={us} mood={checkin.mood} run={run} close={close} parts={[{ id: "habits", v: habits.length ? did / habits.length : 0, big: `${did}/${habits.length}` }, { id: "sleep", v: (checkin.sleep ?? 0) / (prefs.goals.sleep ?? USUAL_GOAL.sleep), big: checkin.sleep ? String(Math.round(checkin.sleep * 10) / 10) : "–" }, { id: "water", v: glasses / goal, big: `${glasses}/${goal}` }]} />;
   }
   return (
-    <Over title="" tone="k-over" onClose={close} head={(leave) => (
+    <Over title="" tone="k-over" onClose={close} turn={at && !ended ? () => go(at - 1) : null} head={(leave) => (
       <header className="k-head">
         <button className="u-round" aria-label={w(at && !ended ? "back" : "close")} onClick={() => (at && !ended ? (vibrate("tick"), go(at - 1)) : leave())}><Icon name={at && !ended ? "chevronLeft" : "close"} className="size-6" /></button>
         <span className="k-phases" role="img" aria-label={`${at + 1} / ${plan.steps.length}`}>{plan.steps.map((s, i) => <Phase key={s} v={i < at || ended ? 1 : i === at ? 0.5 : 0} />)}</span>
