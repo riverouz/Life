@@ -2082,7 +2082,7 @@ button {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
   }
 }
 
@@ -2357,14 +2357,16 @@ button {
   animation-iteration-count: 1;
 }
 
-/* Safety net: with "reduce motion" on in the phone's settings, nothing loops or slides. */
+/* Safety net: with "reduce motion" on in the phone's settings, nothing loops or slides.
+   Never a tiny duration for transitions: they are on `all` by default, so with 0.01ms every change of
+   any style on any element became an animation of its own, hundreds of them on each screen. */
 @media (prefers-reduced-motion: reduce) {
   *:not(.u-live),
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
     scroll-behavior: auto !important;
   }
 }

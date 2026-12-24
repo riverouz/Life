@@ -193,6 +193,10 @@ No change to the database. Styles: the end of `chat.css`, and `src/app/games.css
 - **Going back** (`lib/back.ts`): a step back takes a moment, and a tab tapped in it used to be lost. `afterStep` runs a thing once the step has landed; `Nav` clicks again by itself.
 - **Around midnight**: `mealNow(today, hour)` in `duo/rules.ts` says which day and meal a photo belongs to. Never put `today` next to `slotNow` by hand.
 - **Signing out**: only `leaveOnPurpose()` (the button) lets `Boot` empty the phone. A sign-in that the server ends leaves everything where it is.
+- **Each character its own pace** (`pea/stage.ts`, `gapOf`): a face in a list or a sticker is always busy feeling something, so it never sets the pace for the others. While the page scrolls the small ones wait.
+- **Phones with animations off** (his): the safety net sets `transition-duration: 0s`. A tiny duration made every style change on every element an animation of its own. So never wait for `transitionend`; use a timer.
+- **Loops**: an endless animation on something inside an `<svg>` redraws the picture at every frame. Put it on the whole `<svg>` sheet instead (`StarSheets`).
+- **The chat's end**: a ResizeObserver keeps the newest message above the bar when something grows (`resting`). The bar grows back 120 ms after the keyboard is left, so a tap on a message lands on it.
 - **Narrow phones**: look at 320 px too. Under 360 px the countdown makes room for the hanger.
 
 ## A shape for each thing (Dec 25)
