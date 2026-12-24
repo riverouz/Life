@@ -51,10 +51,14 @@ export function Chat() {
   const [open, setOpen] = useState<"stickers" | "emoji" | "plus" | "room" | null>(null);
   const [zoom, setZoom] = useState<Post | null>(null);
   const [typing, setTyping] = useState(false);
+  /** A tap on a message takes the keyboard away first. The bar below grows back only once that tap has landed, or it would push the message out from under it. */
+  const left = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [more, setMore] = useState(true);
   /** Scrolled up to read: when that began, so what comes in meanwhile can be counted. */
   const [away, setAway] = useState<number | null>(null);
   const near = useRef(true);
+  /** At the very end, with nothing below. */
+  const resting = useRef(true), feed = useRef<HTMLDivElement>(null);
   const typed = useRef(0);
   const box = useRef<HTMLTextAreaElement>(null);
   const last = s.posts[s.posts.length - 1];
@@ -78,6 +82,7 @@ export function Chat() {
     const fn = () => {
       const left = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
       near.current = left < 220;
+      resting.current = left < 60;
       setAway((a) => (left < 600 ? null : (a ?? Date.now())));
     };
     window.addEventListener("scroll", fn, { passive: true });
@@ -120,6 +125,15 @@ export function Chat() {
   useLayoutEffect(() => {
     if (near.current || (last?.author === s.me && last?.waiting)) toEnd();
   }, [last?.id, last?.created_at, last?.author, last?.waiting, s.me, s.here.typing, reply?.id, edit?.p.id, pics.length]);
+  // What grows after it came keeps the end in view too: an edit, a face put on it, the mark that it was read, a picture, the bar below.
+  useEffect(() => {
+    const el = feed.current;
+    if (!el) return;
+    const eye = new ResizeObserver(() => { if (resting.current) toEnd(); });
+    eye.observe(el);
+    if (el.nextElementSibling) eye.observe(el.nextElementSibling);
+    return () => eye.disconnect();
+  }, []);
   // What is on the screen in front of me is read, and they can see that it is.
   const theirs = s.posts.findLast((p) => p.author !== s.me && p.author !== null && !p.waiting && !p.live)?.created_at;
   const lastAt = last?.created_at;
@@ -252,7 +266,7 @@ export function Chat() {
         <button className="u-round c-look" aria-label={w("chat.search")} onClick={() => setOpen("room")}><Icon name="search" className="size-6" /></button>
       </header>
 
-      <div className="u-feed" aria-live="polite">
+      <div className="u-feed" ref={feed} aria-live="polite">
         {long && <button ref={older} className="u-btn u-btn-soft u-btn-sm" style={{ alignSelf: "center" }} onClick={back}>{w("chat.older")}</button>}
         {!s.posts.length && (
           <div style={{ margin: "auto", display: "grid", justifyItems: "center", gap: 14, paddingBlock: 48 }}><Bean role={theirRole} face="look" size={132} touch act={{ key: 1, do: "wave" }} /><p className="u-h2">{w("chat.empty")}</p></div>
@@ -299,7 +313,7 @@ export function Chat() {
           <div className="c-type">
             <textarea
               ref={box} className="u-field" rows={1} maxLength={2000} value={write} placeholder={w(pics.length && !edit ? "chat.caption" : "chat.write")} aria-label={w("chat.write")} dir={write ? "auto" : undefined}
-              onFocus={() => setTyping(true)} onBlur={() => setTyping(false)}
+              onFocus={() => { clearTimeout(left.current); setTyping(true); }} onBlur={() => { clearTimeout(left.current); left.current = setTimeout(() => setTyping(false), 120); }}
               onPaste={(e) => {
                 const files = [...e.clipboardData.files].filter((f) => f.type.startsWith("image/"));
                 if (!files.length || edit) return;

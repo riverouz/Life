@@ -3,7 +3,7 @@ import { show } from "@/lib/duo/overlay";
 import type { NightView } from "@/lib/duo/night";
 import { Bean } from "../Bean";
 import type { Us } from "../useUs";
-import { House, Letter, Moon, Stars } from "./art";
+import { House, Letter, Moon, StarSheets } from "./art";
 
 const open = () => show({ k: "night" });
 /** Late: two houses under one moon, and whose light is still on. */
@@ -13,12 +13,13 @@ export function NightLead({ us, n }: { us: Us; n: NightView }) {
   return (
     <button className="n-lead nt-lead" onClick={open}>
       <svg viewBox="0 0 390 214" aria-hidden>
-        <Stars at={[[34, 40], [96, 24], [150, 62], [246, 30], [300, 66], [360, 34], [204, 96]]} /><Moon x={195} y={50} r={21} />
+        <Moon x={195} y={50} r={21} />
         <path d="M0 176Q120 140 230 162T390 152V214H0Z" fill="#2f6b5c" />
         <House x={X(94)} y={186} size={1.040} role={theirRole} face={n.theirs ? "sleep" : "calm"} lit={!n.theirs} />
         <House x={X(296)} y={186} size={1.040} role={myRole} face={n.mine ? "sleep" : "calm"} lit={!n.mine} />
         <path d="M0 188Q180 172 390 190V214H0Z" fill="#3f8a6c" />
       </svg>
+      <StarSheets view="0 0 390 214" at={[[34, 40], [96, 24], [150, 62], [246, 30], [300, 66], [360, 34], [204, 96]]} />
       <span className="nt-foot"><b className="u-h">{wt("night")}</b>{n.waits ? <span className="nt-mail"><Letter role={theirRole} size={46} /></span> : null}</span>
       <span className="n-hidden">{n.waits ? wt("night.got") : n.theirs ? wt("night.bed") : ""}</span>
     </button>
