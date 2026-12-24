@@ -168,20 +168,19 @@ export function BodyPanel() {
           {all.length > 0 && (
             <Card>
               <CardTitle>{t("wt.entries")}</CardTitle>
-              <ul className="space-y-2">
-                {[...all].reverse().slice(0, showAll ? undefined : 10).map((p) => (
-                  <li key={p.day} className="todo-row rounded-2xl">
-                    <div className="flex min-h-14 w-full items-center justify-between gap-3 px-3 text-start">
-                      <span className="text-ink-2">{formatDay(p.day, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</span>
-                      <span className="text-end">
-                        <span className="figure block font-bold">{p.kg.toFixed(1)} {t("unit.kg")}</span>
-                        <span className="block text-sm text-ink-3">{t("wt.avg", { n: p.avg.toFixed(1) })}</span>
-                      </span>
-                    </div>
-                  </li>
-                ))}
+              <ul className="u v-weighs">
+                {[...all].reverse().slice(0, showAll ? undefined : 7).map((p, i, list) => {
+                  const before = list[i + 1] ?? all[all.length - i - 2], d = before ? p.kg - before.kg : 0;
+                  return (
+                    <li key={p.day}>
+                      <span className="u-grow">{formatDay(p.day, { weekday: "short", day: "numeric", month: "short" })}</span>
+                      {Math.abs(d) >= 0.05 && <small className="u-num" data-down={(d < 0 && (settings.goalWeightKg ?? 0) < settings.startWeightKg) || undefined} dir="ltr">{d < 0 ? "−" : "+"}{Math.abs(d).toFixed(1)}</small>}
+                      <b className="u-num" dir="ltr">{p.kg.toFixed(1)}</b>
+                    </li>
+                  );
+                })}
               </ul>
-              {all.length > 10 && !showAll && (
+              {all.length > 7 && !showAll && (
                 <Button variant="ghost" className="w-full" onClick={() => setShowAll(true)}>
                   {t("wt.showAll")} {all.length}
                 </Button>

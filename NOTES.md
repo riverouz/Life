@@ -151,6 +151,16 @@ Asked for: votes, messages for later, life after the wedding, the honeymoon, clo
 - **Habits** (`us/habits/Habits.tsx`, `lib/habitMonth.ts`, `lib/habitIdeas.ts`): the one place to add, change, sort and rest a habit; the plan, the log and Me lead there, and it opens without a pair. Past days are ticked right in the month: the one exception to "what is entered goes in the log". `trueStart` moves a habit's start back over filled days, never across a gap. An idea is stored under its English name so it reads right in both languages. There is no delete, only rest.
 - **The opening** (`us/Hello.tsx`, `HELLO_SCRIPT`): once per start and only to Home, in the colour of the phone's own launch screen. The script takes it away after 2.6 s whatever happens.
 
+## Habits and health first (Dec 25)
+Asked for: the app more about habits and health, with better tracking. Styles in `src/app/health.css`, just before `feel.css`, prefix v-. Nothing here needs the database.
+- **The day on Home** (`us/health/HomeDay.tsx`): three rings and a pile of the day's open habits, first in the sheet. `inTurn` in `health/data.ts` decides who is on top: due by the clock, then no hour, then still ahead, then what ticks itself. The row of faces picks one. What wasn't ticked yesterday stands under it until 4 PM and opens the log on yesterday.
+- **Me is the health page** (last tab, the pulse): rings with the character, `Board` (habits as tiles that fill), `Tiles` (every number with its last seven days), then the week, Journey and Plan, the app last. What Home's shelf already has isn't repeated here.
+- **Rings**: habits, steps (last night on a phone with no watch) and water. What they tell isn't among the tiles.
+- **A page for each number** (`us/health/Stat.tsx`, overlay `stat`): the sums are in `lib/stats.ts`, with tests. What grows until midnight leaves today out of averages. Weight and waist show where they stand, never better or worse. "Better on days with" needs five days of each kind, half the usual spread, and odds of about 1 in 100; it says two things went together, not why.
+- **Looks**: `LOOK` in `health/data.ts` gives every number one icon and one colour everywhere. `told` writes it.
+- **Ticks itself** (`lib/auto.ts` pure, `lib/autoRun.ts`, `health/AutoTicks.tsx`): kept in the preferences under `auto` by habit id. A hand always wins; its own tick is taken back when the number falls. It looks at today and the two days before, because a watch tells late. Such a habit is left out of the older rules by name in `healthImport.ts`.
+- **Runs** everywhere on these screens come from `statsOf` (it uses `trueStart`), so two screens can't disagree.
+
 ## Left for later
 - Prayer-time anchors (skipped on purpose).
 

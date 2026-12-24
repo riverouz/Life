@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { badgeList, longestRun, type Badge, type BadgeFacts } from "@/lib/badges";
 import { challengesWon } from "@/lib/challenge";
 import type { Settings, WeightLog } from "@/lib/db";
@@ -13,7 +13,8 @@ import { falconReact } from "@/lib/mascot";
 import { usePhotos } from "@/lib/photos";
 import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
-import { Falcon } from "../mascot/Falcon";
+import { Icon, type IconName } from "../Icon";
+import { Bean } from "../us/Bean";
 import { Card, CardTitle } from "../ui";
 
 type Ins = {
@@ -166,37 +167,31 @@ export function Nest(props: Ins) {
 export function YearCard(props: Ins) {
   const { t, lang } = useI18n();
   const facts = useFacts(props);
+  const role = usePrefs().role;
   const promise = useEntries("promise")?.[0]?.data.text as string | undefined;
   if (!facts) return null;
   const { settings, today } = props;
   const since = settings.journeyStart;
   const done = daysBetween(today, settings.weddingDate) <= 0;
-  const stats: { v: string; k: Key }[] = [
-    { v: String(facts.days), k: "yr.days" },
-    { v: facts.lostKg ? facts.lostKg.toFixed(1) : "0", k: "yr.kg" },
-    { v: String(facts.workouts), k: "yr.workouts" },
-    { v: String(facts.waterGlasses), k: "yr.water" },
-    { v: facts.sleepAvg != null ? facts.sleepAvg.toFixed(1) : "–", k: "yr.sleep" },
-    { v: String(facts.cravingsBeaten), k: "yr.cravings" },
-    { v: String(facts.breathMin), k: "yr.breath" },
-    { v: String(facts.bestStreak), k: "yr.streak" },
+  const stats: { v: string; k: Key; icon: IconName; hue: string }[] = [
+    { v: String(facts.days), k: "yr.days", icon: "calendar", hue: "var(--p-mine)" },
+    { v: facts.lostKg ? facts.lostKg.toFixed(1) : "0", k: "yr.kg", icon: "scale", hue: "var(--v-weight)" },
+    { v: String(facts.workouts), k: "yr.workouts", icon: "dumbbell", hue: "var(--p-gym)" },
+    { v: String(facts.waterGlasses), k: "yr.water", icon: "drop", hue: "var(--p-water)" },
+    { v: facts.sleepAvg != null ? facts.sleepAvg.toFixed(1) : "–", k: "yr.sleep", icon: "moon", hue: "var(--p-sleep)" },
+    { v: String(facts.bestStreak), k: "yr.streak", icon: "flame", hue: "var(--v-mood)" },
+    // These two only once there is something to tell.
+    ...(facts.cravingsBeaten ? [{ v: String(facts.cravingsBeaten), k: "yr.cravings" as Key, icon: "cookie" as IconName, hue: "var(--v-cup)" }] : []),
+    ...(facts.breathMin ? [{ v: String(facts.breathMin), k: "yr.breath" as Key, icon: "wind" as IconName, hue: "var(--v-stand)" }] : []),
   ];
   return (
-    <section className="banner night overflow-hidden rounded-[var(--radius-card)] p-5">
-      <div className="flex items-center gap-3">
-        <Falcon mood={done ? "cheer" : "proud"} size={64} outfit={done ? "groom" : "none"} />
-        <div className="min-w-0">
-          <p className="banner-kicker">{done ? t("yr.kickerDone") : t("yr.kicker")}</p>
-          <h2 className="text-[1.35rem] leading-tight font-extrabold">{t("yr.title", { date: formatDay(since, { day: "numeric", month: "long" }) })}</h2>
-        </div>
-      </div>
-      <dl className="mt-4 grid grid-cols-4 gap-x-2 gap-y-4">
-        {stats.map((s, i) => (
-          <div key={s.k} className="animate-rise text-center" style={{ animationDelay: `${i * 70}ms` }}>
-            <dd className="figure gold-text text-[1.7rem] leading-none">{s.v}</dd>
-            <dt className="mt-1 text-[0.6875rem] leading-tight font-semibold text-hero-ink/70">{t(s.k)}</dt>
-          </div>
-        ))}
+    <section className="u v-year">
+      <header>
+        <span className="u-grow"><small>{done ? t("yr.kickerDone") : t("yr.kicker")}</small><h2 className="u-h">{t("yr.title", { date: formatDay(since, { day: "numeric", month: "long" }) })}</h2></span>
+        <Bean role={role} face={done ? "love" : "star"} size={96} bust touch />
+      </header>
+      <dl>
+        {stats.map((s) => <div key={s.k} style={{ "--hue": s.hue } as CSSProperties}><i aria-hidden><Icon name={s.icon} className="size-5" /></i><dd className="u-num" dir="ltr">{s.v}</dd><dt>{t(s.k)}</dt></div>)}
       </dl>
       {promise && (
         <p className="newyear-promise mt-4">

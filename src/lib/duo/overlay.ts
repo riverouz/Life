@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import type { StatId } from "../stats";
 import type { GameKind, MealSlot } from "./types";
 
 /** The full-screen moments that open over any tab. One at a time. */
@@ -20,7 +21,8 @@ export type Over =
   | { k: "letters" }
   | { k: "trip"; list?: "pack" | "trip" }
   | { k: "house" }
-  | { k: "habits"; /** One habit, or "new" to add one. */ id?: string };
+  | { k: "habits"; /** One habit, or "new" to add one. */ id?: string }
+  | { k: "stat"; /** Which number about the body or the day. */ id: StatId };
 let over: Over | null = null;
 const subs = new Set<() => void>();
 export function show(next: Over | null): void {

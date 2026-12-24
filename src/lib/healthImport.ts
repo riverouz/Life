@@ -158,6 +158,7 @@ export async function applyHealth(batch: HealthBatch, ctx: { tz: string; today: 
   // Your own wake-up, bedtime and walking habits, by name. A tick you took off stays off.
   const habits = (await db.habits.toArray()).filter((h) => !h.archived && h.kind !== "supplement" && h.id !== SEED_IDS.walk);
   for (const h of habits) {
+    if (prefs.auto[h.id]) continue; // it says itself what ticks it
     if (WAKE_HABIT.test(h.name)) {
       for (const x of night) {
         const target = h.remindAt || wakeOn(x.wakeDay);

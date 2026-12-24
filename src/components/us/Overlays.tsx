@@ -12,6 +12,7 @@ import { ShareList } from "./log/AskShare";
 import { CakeGame } from "./cake/Cake";
 import { Morning, Night } from "./night/Night";
 import { Habits } from "./habits/Habits";
+import { Stat } from "./health/Stat";
 import { Letters } from "./onward/Letters";
 import { House, Trip } from "./onward/Things";
 import { Votes } from "./onward/Votes";
@@ -23,8 +24,9 @@ export function Overlays() {
   const us = useUs();
   if (!over || us.s.phase === "loading") return null;
   const close = () => show(null);
-  // Habits belong to one person, so they open on a phone that isn't paired too.
+  // Habits and numbers belong to one person, so they open on a phone that isn't paired too.
   if (over.k === "habits") return <Habits key={over.id ?? "all"} us={us} id={over.id} close={close} />;
+  if (over.k === "stat") return <Stat us={us} id={over.id} close={close} />;
   if (us.s.phase !== "paired") return null;
   switch (over.k) {
     case "plate": return <Plate key={over.day + over.slot} us={us} day={over.day} slot={over.slot} first={over.file} close={close} />;
