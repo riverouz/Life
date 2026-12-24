@@ -2161,9 +2161,6 @@ html:has(.welcome) .dock { visibility: hidden; }
 }
 
 /* Small things: a quieter press, toggles and buttons on the same curve. */
-.press:active:not(:disabled) {
-  transform: scale(0.975);
-}
 .btn-gold {
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 8px 18px -10px rgb(58 76 228 / 0.7);
 }
@@ -2374,7 +2371,6 @@ button.tl-note { display: flex; width: 100%; align-items: center; gap: 6px; text
 .card .card-title {
   letter-spacing: -0.01em;
 }
-
 
 /* Today's wedding notes sit as one calm group. */
 .tl-note + .tl-note {

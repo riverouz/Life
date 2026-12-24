@@ -14,6 +14,7 @@ import { fittingsOf } from "@/lib/suit";
 import { toast } from "@/lib/toast";
 import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
+import { burst } from "@/lib/burst";
 import { vibrate } from "../ui";
 import { Icon } from "../Icon";
 import { cakeOf, playable } from "@/lib/duo/cake";
@@ -46,13 +47,13 @@ const soon = (today: string, day: string, lang: Lang): string => {
 
 /** Ticks a job off, or back on, from anywhere it shows. */
 export function tickJob(j: Job): void {
-  vibrate(j.done ? "tick" : "done");
+  vibrate(j.done ? "off" : "done");
   void putJob(j, { done: !j.done });
 }
 export function Tick({ us, j, onTick }: { us: Us; j: Job; onTick?: () => void }) {
   const by = us.s.members.find((m) => m.seat === j.doneBy)?.role ?? us.myRole;
   return (
-    <button className="j-tick" role="checkbox" aria-checked={j.done} aria-label={jobName(j, us.lang)} onClick={() => { onTick?.(); tickJob(j); }}>
+    <button className="j-tick" role="checkbox" aria-checked={j.done} aria-label={jobName(j, us.lang)} onClick={(e) => { onTick?.(); if (!j.done) burst(e.currentTarget, us.myRole, 14); tickJob(j); }}>
       <span key={String(j.done)} className={j.done ? "u-pop" : ""} data-on={j.done} data-role={by}>{j.done && <Icon name="check" className="size-5" />}</span>
     </button>
   );

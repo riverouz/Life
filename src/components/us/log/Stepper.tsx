@@ -2,9 +2,10 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { vibrate } from "@/lib/haptics";
 import { Icon, type IconName } from "../../Icon";
+import { Roll } from "../parts";
 import { useUs } from "../useUs";
 
-/** Tap for one step, hold to run. A finger that starts to scroll never counts. */
+/** Tap for one step, hold to run, and it runs faster the longer it's held. A finger that starts to scroll never counts. */
 export function useHold(go: (() => void) | null) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const ran = useRef(false);
@@ -19,12 +20,14 @@ export function useHold(go: (() => void) | null) {
     onPointerDown: () => {
       ran.current = false;
       stop();
+      let wait = 110;
       const run = () => {
-        if (!latest.current) return;
+        // Held on past the last step: it says so once.
+        if (!latest.current) return void (ran.current && vibrate("edge"));
         ran.current = true;
         vibrate("tick");
         latest.current();
-        timer.current = setTimeout(run, 95);
+        timer.current = setTimeout(run, (wait = Math.max(42, wait * 0.94)));
       };
       timer.current = setTimeout(run, 420);
     },
@@ -70,7 +73,7 @@ export function Num(p: NumProps) {
   const plus = useHold(p.onPlus);
   const number = (
     <>
-      <span className="u-num l-n" dir="ltr">{p.value}</span>
+      <Roll className="u-num l-n" value={p.value} />
       {p.unit != null && <span className="l-unit">{p.unit}</span>}
     </>
   );

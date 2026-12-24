@@ -1,8 +1,10 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { openLog } from "@/lib/log";
+import { useState } from "react";
+import { openLog, useLog } from "@/lib/log";
 import { vibrate } from "@/lib/haptics";
+import { spotOf } from "@/lib/tabs";
 import { Icon, type IconName } from "../Icon";
 import { Bean } from "./Bean";
 import { useUs } from "./useUs";
@@ -15,19 +17,26 @@ export function Dock() {
   const { w, s } = us;
   const paired = s.phase === "paired";
   const waiting = unread(us);
+  const logging = !!useLog();
+  // The mark leaves for the new tab under the finger, not once its page is in.
+  const [aim, setAim] = useState<{ to: string; from: string } | null>(null);
+  if (aim && aim.from !== path) setAim(null);
+  const at = spotOf(aim?.to ?? path);
   const tab = (href: string, icon: IconName, label: string, dot = false, n = 0) => (
-    <Link href={href} aria-label={n && path !== href ? `${label}, ${n}` : label} aria-current={path === href ? "page" : undefined}>
+    <Link href={href} aria-label={n && path !== href ? `${label}, ${n}` : label} aria-current={path === href ? "page" : undefined} data-at={at === spotOf(href) || undefined}
+      onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; vibrate("tick"); if (path !== href) setAim({ to: href, from: path }); }}>
       <Icon name={icon} className="size-7" />
       {href === "/" && path !== href && paired && s.here.on && <span className="mt-here"><Bean role={us.theirRole} face="happy" size={26} bust /></span>}
-      {dot && path !== href && <span className={`u-dot ${n ? "u-dot-n u-num" : ""}`}>{n > 9 ? "9+" : n || null}</span>}
+      {dot && path !== href && <span key={n} className={`u-dot ${n ? "u-dot-n u-num" : ""}`}>{n > 9 ? "9+" : n || null}</span>}
     </Link>
   );
   return (
     <nav className="u u-dock" aria-label={w("tab.home")}>
       <div>
+        <span className="u-mark" aria-hidden style={{ ["--at" as string]: at > 2 ? at - 1 : at, ["--past" as string]: at > 2 ? 1 : 0 }}><i key={at} /></span>
         {tab("/", "home", w("tab.home"))}
         {tab("/chat", "chat", w("tab.chat"), paired && waiting > 0, waiting)}
-        <button className="u-shot" aria-label={w("log")} onClick={() => { vibrate("tap"); openLog(); }}><Icon name="plus" className="size-9" /></button>
+        <button className="u-shot" data-open={logging || undefined} aria-label={w("log")} onClick={() => { vibrate("tap"); openLog(); }}><Icon name="plus" className="size-9" /></button>
         {tab("/play", "dice", w("tab.play"), paired && myMoves(us).length > 0)}
         {tab("/me", "user", w("tab.me"))}
       </div>

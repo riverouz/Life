@@ -1,0 +1,107 @@
+/*
+ * What answers a finger, after motion.css: the mark in the bar, panels that come along, a message pushed
+ * aside to answer it, rolling digits, and what pops up for a moment. Transform, opacity and nothing in a loop.
+ * The press itself is lib/touch.ts. f- is for the pieces that belong to no screen.
+ */
+/* :where, so anything that says otherwise about itself (the microphone, a drawing) keeps its word. */
+:where(button, a, summary, [role="button"]) { -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-touch-callout: none; }
+:where(button, [role="button"], .u-dock a) { user-select: none; -webkit-user-select: none; }
+/* With movement switched off a press still has to show. */
+html:not([data-moves]) :is(button, a[href]):active { opacity: 0.7; }
+
+/* ---------- the bar: a mark that slides to the tab, and stretches on its way */
+.u-dock > div { --plus: 3.75rem; --tab: calc((100% - 1rem - var(--plus)) / 4); position: relative; grid-template-columns: repeat(2, minmax(0, 1fr)) var(--plus) repeat(2, minmax(0, 1fr)); }
+.u-dock > div > * { z-index: 1; }
+.u-dock .u-mark { position: absolute; z-index: 0; inset-block: 0; inset-inline-start: 0.5rem; width: var(--tab); display: grid; place-items: center; pointer-events: none; transform: translateX(calc(var(--at) * 100% + var(--past) * var(--plus))); transition: transform 0.46s var(--u-spring); }
+html[dir="rtl"] .u-dock .u-mark { transform: translateX(calc(var(--at) * -100% - var(--past) * var(--plus))); }
+.u-mark > i { width: min(100%, 3.375rem); aspect-ratio: 54 / 46; border-radius: 1.4375rem; background: rgb(255 255 255 / 0.13); animation: f-glide 0.42s var(--u-out); }
+@keyframes f-glide { 35% { transform: scale(1.3, 0.72); } }
+.u-dock [data-at] { color: #fff; }
+.u-dock a svg { fill: transparent; transition: transform 0.36s var(--u-spring), fill 0.2s; }
+.u-dock [data-at] svg { fill: rgb(255 255 255 / 0.22); animation: u-tock 0.4s var(--u-spring); }
+.u-dock a:active svg { transform: none; }
+.u-dock .u-shot svg { transition: transform 0.5s var(--u-spring); }
+.u-dock .u-shot:active svg { transform: rotate(90deg); transition-duration: 0.12s; }
+.u-dock .u-shot[data-open] svg { transform: rotate(135deg); }
+
+/* ---------- a page comes in from the side its tab is on */
+main { --side: 1; } html[dir="rtl"] main { --side: -1; }
+html[data-way] main > * { animation: f-on 0.34s var(--u-out) backwards; }
+html[data-way="back"] main > * { animation-name: f-back; }
+@keyframes f-on { from { opacity: 0; transform: translateX(calc(2.25rem * var(--side))); } }
+@keyframes f-back { from { opacity: 0; transform: translateX(calc(-2.25rem * var(--side))); } }
+html:not([data-moves]) main > * { animation: none !important; }
+
+/* ---------- panels: a handle that can be held, and room below for when one bounces */
+.u-grab { display: block; width: 2.75rem; height: 0.3125rem; margin: -0.5rem auto 0.875rem; border-radius: 0.25rem; background: var(--u-ink-2); opacity: 0.3; }
+.u-pan, .sheet-panel { overscroll-behavior: contain; }
+.u-pan { animation: f-panel 0.42s var(--u-out); }
+@keyframes f-panel { from { transform: translateY(100%); } }
+.sheet-grab { width: 2.75rem; height: 0.3125rem; }
+html[data-moves] .sheet-panel { transition: transform 420ms var(--u-out) !important; }
+html[data-moves] .sheet:not(.sheet-in) .sheet-panel { transition-duration: 260ms !important; }
+html:not([data-moves]) .sheet-panel, html:not([data-moves]) .sheet::backdrop { transition: none !important; }
+
+/* ---------- switches: the knob leans the way it's about to go */
+.knob { transform-origin: 0 50%; }
+[aria-checked="true"] > .knob { transform-origin: 100% 50%; }
+html[dir="rtl"] .knob { transform-origin: 100% 50%; } html[dir="rtl"] [aria-checked="true"] > .knob { transform-origin: 0 50%; }
+html[data-moves] .knob { transition: transform 0.36s var(--u-spring), scale 0.2s var(--u-out) !important; }
+[role="switch"]:active > .knob { scale: 1.22 1; }
+
+/* ---------- digits that roll */
+.u-roll { display: inline-flex; white-space: pre; }
+.u-roll > span { display: inline-block; }
+.u-roll > [data-new] { animation: f-up 0.28s var(--u-out); }
+.u-roll[data-way="down"] > [data-new] { animation-name: f-down; }
+@keyframes f-up { from { transform: translateY(0.5em); opacity: 0; } }
+@keyframes f-down { from { transform: translateY(-0.5em); opacity: 0; } }
+
+/* ---------- chat: push a message aside to answer it */
+.u-msg { touch-action: pan-y; }
+.c-swipe { position: absolute; top: 50%; inset-inline-start: -3rem; width: 2.25rem; height: 2.25rem; margin-top: -1.125rem; display: none; place-items: center; border-radius: 50%; background: var(--u-mist); color: var(--u-ink-2); opacity: var(--pull, 0); transform: scale(calc(0.5 + 0.5 * var(--pull, 0))); transition: background 0.12s, color 0.12s; }
+html[dir="rtl"] .c-swipe svg { scale: -1 1; }
+[data-pulled] > .c-swipe { display: grid; }
+[data-far] > .c-swipe { background: var(--u-dock); color: #fff; animation: u-tock 0.3s var(--u-spring); }
+.c-reply { margin-bottom: 0.375rem; animation: u-land 0.36s var(--u-spring) backwards; } .c-reply > svg { flex: none; color: var(--u-ink-2); } html[dir="rtl"] .c-reply > svg:first-child { scale: -1 1; }
+.c-send { animation: f-send 0.36s var(--u-spring); }
+@keyframes f-send { from { transform: scale(0.6) rotate(-40deg); } }
+/* A face stuck on a message sits under its corner and leaves the words alone. */
+.u-react { margin-top: -0.625rem; margin-inline: 0.25rem; width: 2.5rem; height: 2.5rem; border: 3px solid var(--u-paper); background: var(--u-mist); }
+
+/* ---------- home: the bars grow once you get to them */
+/* The two stand behind their bars, not on their own numbers. */
+.b-day > .b-row:not(.b-top) { position: relative; z-index: 1; }
+.b-both .b-side > i { transition: transform 0.7s var(--u-out), width 0.6s var(--u-spring); }
+html[data-moves] .b-both:not([data-seen]) .b-side > i { transform: translateX(calc(-102% * var(--side))); }
+html[data-moves] .b-both:not([data-seen]) .b-side:first-child > i { transform: translateX(calc(102% * var(--side))); }
+.b-both .b-row:nth-child(3) i { transition-delay: 50ms; } .b-both .b-row:nth-child(4) i { transition-delay: 100ms; } .b-both .b-row:nth-child(5) i { transition-delay: 150ms; } .b-both .b-row:nth-child(n + 6) i { transition-delay: 200ms; }
+
+/* ---------- pull to refresh: a face at the top edge */
+.f-pull { position: fixed; z-index: 50; top: env(safe-area-inset-top); inset-inline: 0; margin-inline: auto; width: 4.5rem; height: 4.5rem; display: grid; place-items: center; pointer-events: none; rotate: 180deg; }
+.f-pull:not([data-held]) { transition: transform 0.4s var(--u-spring); }
+
+/* ---------- what shows for a moment: dark pills, like the bar */
+.f-top { position: fixed; z-index: 80; inset-inline: 0; top: calc(env(safe-area-inset-top) + 0.625rem); display: flex; justify-content: center; padding-inline: 0.75rem; pointer-events: none; }
+.f-undo { position: relative; overflow: hidden; pointer-events: auto; display: flex; align-items: center; gap: 0.75rem; max-width: 26rem; min-height: 3.5rem; padding: 0.375rem 0.375rem 0.5rem 1.25rem; border-radius: 1.75rem; background: var(--u-dock); color: #fff; font-weight: 700; line-height: 1.25; animation: f-drop 0.42s var(--u-spring); }
+html[dir="rtl"] .f-undo { padding: 0.375rem 1.25rem 0.5rem 0.375rem; }
+.u .f-undo:has(> button:first-child) { padding-inline: 0.375rem; }
+.f-undo[data-out] { animation: f-lift 0.24s ease-in both; }
+.f-undo > button { display: flex; align-items: center; gap: 0.375rem; flex: none; min-height: 2.75rem; padding-inline: 1rem; border-radius: 1.375rem; background: var(--u-sun); color: #1b2445; font-weight: 800; }
+.f-undo > button:disabled { opacity: 1; }
+.f-undo > i { position: absolute; bottom: 0; inset-inline: 0; height: 0.1875rem; background: var(--u-sun); transform-origin: 0 50%; animation: f-left linear both; }
+html[dir="rtl"] .f-undo > i { transform-origin: 100% 50%; }
+@keyframes f-drop { from { transform: translateY(-140%); } }
+@keyframes f-lift { to { transform: translateY(-160%); } }
+@keyframes f-left { to { transform: scaleX(0); } }
+.lower-third, html[data-theme="dark"] .lower-third { max-width: 26rem; gap: 0.625rem; padding: 0.625rem 1.25rem; border: 0; border-radius: 1.75rem; background: var(--u-dock); color: #fff; box-shadow: none; font-size: calc(1.0625rem * var(--zb)); font-weight: 700; line-height: 1.3; }
+.lt-emoji { font-size: 1.5rem; line-height: 1; }
+.lt-in { animation: f-toast 0.42s var(--u-spring) both; } .lt-out { animation: f-sink 0.24s ease-in both; }
+.lt-in > .lt-emoji { animation: u-pop 0.5s 0.08s var(--u-spring) backwards; }
+@keyframes f-toast { from { transform: translateY(1.5rem) scale(0.8); opacity: 0; } }
+@keyframes f-sink { to { transform: translateY(1rem) scale(0.92); opacity: 0; } }
+.f-burst { position: fixed; z-index: 90; width: 0; height: 0; pointer-events: none; }
+.f-burst > svg { position: absolute; }
+
+/* With the phone's text at its largest, the hint stays one line instead of making the field three lines tall. */
+.u-compose textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

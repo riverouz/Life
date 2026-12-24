@@ -2,25 +2,34 @@
 
 import { useEffect, useRef, useState } from "react";
 import { getSettings } from "@/lib/actions";
+import { vibrate } from "@/lib/haptics";
 import { DEFAULT_TZ } from "@/lib/dates";
 import { isNativeApp, syncHealth } from "@/lib/healthBridge";
 import { requestSync, syncSettled } from "@/lib/syncStatus";
 import { useI18n } from "@/lib/useI18n";
-import { Icon } from "./Icon";
+import { usePrefs } from "@/lib/hooks";
+import { Bean } from "./us/Bean";
 
 /** How far (px, after resistance) the finger must pull before letting go refreshes. */
 const TRIGGER = 72;
-const MAX = 110;
+const MAX = 128;
+/** The further it comes, the harder it pulls back. */
+const give = (dy: number) => MAX * (1 - Math.exp(-dy / 150));
 
 /**
  * Pull down from the top of any screen to refresh: sync the account, read the
  * watch now (not on its 10-minute rhythm), then reload so a new deploy shows up.
+ * Whoever's phone this is peeks in from the top, and wakes up once letting go will do something.
  * The browser's own pull-to-refresh is off (overscroll-behavior: none), so this is it.
  */
 export function PullToRefresh() {
   const { t } = useI18n();
   const [pull, setPull] = useState(0);
   const [busy, setBusy] = useState(false);
+  const role = usePrefs().role;
+  // It stays drawn on its way back up, and is only there at all around a pull.
+  const [peek, setPeek] = useState(false);
+  if (pull > 0 && !peek) setPeek(true);
   const busyRef = useRef(false);
 
   useEffect(() => {
@@ -55,7 +64,9 @@ export function PullToRefresh() {
         if (dist > 0 || Math.abs(dx) > 12 || dy < -4) reset();
         return;
       }
-      dist = Math.min(MAX, dy * 0.5);
+      const was = dist;
+      dist = give(dy);
+      if (dist >= TRIGGER !== was >= TRIGGER) vibrate(dist >= TRIGGER ? "tap" : "tick");
       setPull(dist);
     };
 
@@ -92,25 +103,17 @@ export function PullToRefresh() {
   }, []);
 
   const shown = busy ? TRIGGER : pull;
-  if (!shown) return null;
   const ready = busy || pull >= TRIGGER;
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 z-50 flex justify-center"
-      style={{ top: "env(safe-area-inset-top)", transform: `translateY(${shown - 44}px)`, opacity: Math.min(1, shown / 40) }}
+      className="u f-pull" data-held={pull > 0 || undefined} data-busy={busy || undefined}
+      style={{ transform: `translateY(${shown - 76}px)` }}
+      onTransitionEnd={() => { if (!pull && !busy) setPeek(false); }}
       role="status"
       aria-live="polite"
     >
-      <div className="grid size-11 place-items-center rounded-full bg-card float-solid text-accent shadow-lg ring-1 ring-line">
-        {busy ? (
-          <span className="size-5 animate-spin rounded-full border-2 border-accent border-t-transparent" />
-        ) : (
-          <span className="transition-transform duration-200" style={{ transform: `rotate(${ready ? 180 : (pull / TRIGGER) * 180}deg)` }}>
-            <Icon name="down" />
-          </span>
-        )}
-      </div>
+      {(peek || busy) && <Bean role={role} face={busy ? "happy" : ready ? "look" : "sleep"} size={72} bust />}
       <span className="sr-only">{busy ? t("pull.refreshing") : ready ? t("pull.release") : ""}</span>
     </div>
   );

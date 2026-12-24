@@ -9,6 +9,7 @@ import { addDays, DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
 import { db, type Habit, type Mood } from "@/lib/db";
 import { slotAt } from "@/lib/duo/rules";
 import { putEntry, removeEntry, restoreEntry } from "@/lib/entries";
+import { burst } from "@/lib/burst";
 import { vibrate } from "@/lib/haptics";
 import { useDayCheckin, useDoneDays, useEntries, useHabits, useImported, usePrefs, useSettings, useStand, useToday, useWaists, useWater, useWeights } from "@/lib/hooks";
 import { displayName, MOOD_KEYS } from "@/lib/i18n";
@@ -122,6 +123,8 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
         await addWater(day, glasses - now);
       });
       void addWater(day, by);
+      // The last glass of the day is worth a splash.
+      if (by > 0 && glasses + 1 === goal) { vibrate("done"); burst(document.querySelector("#log-water .l-art"), myRole, 16); }
     };
 
     const cups = (type: Drink) => drinks.filter((e) => e.day === day && e.data.type === type);
@@ -193,7 +196,7 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
     const tickRow = (h: Habit) => {
       const done = isDone(h.id);
       return (
-        <button key={h.id} className="l-tick" role="checkbox" aria-checked={done} onClick={() => { vibrate(done ? "tick" : "done"); void tick(h); }}>
+        <button key={h.id} className="l-tick" role="checkbox" aria-checked={done} onClick={(e) => { vibrate(done ? "off" : "done"); if (!done) burst(e.currentTarget.querySelector(".u-tick"), myRole, 7); void tick(h); }}>
           <span className="u-grow">{displayName(h.name, lang)}</span>
           <span className="u-tick" data-on={done} data-role={myRole}>{done && <Icon name="check" className="size-5" />}</span>
         </button>

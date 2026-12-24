@@ -83,6 +83,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(UpdatePlugin.class);
         registerPlugin(DuoPush.class);
         registerPlugin(BackPlugin.class);
+        registerPlugin(FeelPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         keepRunning();

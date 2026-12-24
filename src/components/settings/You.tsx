@@ -3,6 +3,7 @@ import { useState, useSyncExternalStore } from "react";
 import { updateSettings } from "@/lib/actions";
 import { daysBetween, formatDay } from "@/lib/dates";
 import { updatePrefs } from "@/lib/entries";
+import { feels, onFeel, setFeel } from "@/lib/feel";
 import { vibrate } from "@/lib/haptics";
 import { usePrefs, useSettings, useToday } from "@/lib/hooks";
 import { applyLocale, setFem, type Key } from "@/lib/i18n";
@@ -29,6 +30,9 @@ export function You() {
   const theme0 = useSyncExternalStore(noop, getThemePref, () => "system" as ThemePref);
   const [picked, setPicked] = useState<ThemePref | null>(null);
   const moving = useSyncExternalStore(onPeasMove, peasMove, () => true);
+  const moves = useSyncExternalStore(onFeel, () => feels("moves"), () => true);
+  const buzz = useSyncExternalStore(onFeel, () => feels("buzz"), () => true);
+  const clicks = useSyncExternalStore(onFeel, () => feels("clicks"), () => false);
   const [told, setTold] = useState<Mode | null>(null);
   if (!settings) return null;
   const theme = picked ?? theme0;
@@ -90,6 +94,12 @@ export function You() {
       <div className="s-two" role="radiogroup" aria-label={t("set.lang")}>
         {(["ar", "en"] as const).map((code) => <button key={code} role="radio" aria-checked={lang === code} lang={code} onClick={() => { vibrate("tick"); applyLocale(code); void updateSettings({ language: code }); }}>{code === "en" ? "English" : "العربية"}</button>)}
       </div>
+
+      <h2 className="u-h2">{t("set.feel")}</h2>
+      {/* Each one answers in its own way the moment it's switched on. */}
+      <div className="s-row"><Icon name="vibrate" className="size-7" /><b>{t("set.buzz")}</b><Toggle label={t("set.buzz")} checked={buzz} onChange={(v) => { setFeel("buzz", v); vibrate(v ? "on" : "off"); }} /></div>
+      <div className="s-row"><Icon name="sound" className="size-7" /><b>{t("set.clicks")}</b><Toggle label={t("set.clicks")} checked={clicks} onChange={(v) => { setFeel("clicks", v); vibrate(v ? "on" : "off"); }} /></div>
+      <div className="s-row"><Icon name="spark" className="size-7" /><b>{t("set.moves")}</b><Toggle label={t("set.moves")} checked={moves} onChange={(v) => setFeel("moves", v)} /></div>
       <div className="s-row"><Icon name="smile" className="size-7" /><b>{t("set.peas")}</b><Toggle label={t("set.peas")} checked={moving} onChange={setPeasMove} /></div>
       <div className="s-row"><Icon name="tape" className="size-7" /><b>{t("waist.show")}</b><Toggle label={t("waist.show")} checked={settings.showWaist !== false} onChange={(v) => updateSettings({ showWaist: v })} /></div>
     </div>

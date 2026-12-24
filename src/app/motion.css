@@ -1,5 +1,5 @@
 /*
- * How Little us moves. No colours, sizes or shapes are set here: at rest every screen looks exactly
+ * How Little us moves. The press itself is lib/touch.ts, for every button at once. No colours, sizes or shapes are set here: at rest every screen looks exactly
  * as us.css draws it. Everything answers the finger at once and is done within about a third of a
  * second; only transform and opacity move, so it stays smooth on an ordinary phone.
  */
@@ -57,13 +57,9 @@ main .u-top > *, .u-sheet > .u-section { animation: u-rise 0.3s var(--u-out) bac
 
 /* ---------- things under the finger: in at once, back with a bounce */
 .u :is(.u-btn, .u-round, .u-chip, .u-row, .u-tugrow, .u-event, .u-pic, .u-bub, .u-stickers button) { transition: transform 0.36s var(--u-spring), background 0.16s, color 0.16s, opacity 0.2s; }
-.u .u-btn:active { transform: scale(0.965); transition-duration: 0.05s; }
-.u :is(.u-round, .u-stickers button):active { transform: scale(0.86); transition-duration: 0.05s; }
-.u :is(.u-chip, .u-event, .u-pic, button.u-bub):active { transform: scale(0.955); transition-duration: 0.05s; }
 .u .u-chip[aria-pressed="true"] { animation: u-tock 0.36s var(--u-spring); }
 @keyframes u-tock { from { transform: scale(0.9); } }
 .u :is(.u-tile, .u-words button, .u-who button) { transition: transform 0.4s var(--u-spring); }
-.u :is(.u-tile, .u-words button, .u-who button):active { transform: scale(0.955); transition-duration: 0.06s; }
 .u-tick { transition: background 0.16s; }
 .u-tick[data-on="true"] { animation: u-tock 0.4s var(--u-spring); }
 .u-tick svg { animation: u-pop 0.36s var(--u-spring); }
@@ -116,7 +112,7 @@ html[dir="rtl"] .u-born:not(.u-msg-me), html[dir="ltr"] .u-born.u-msg-me { trans
 .u .u-card:active .u-flip { scale: 0.92; }
 .u-clash > :first-child { animation: u-clash-a 0.5s var(--u-spring); } .u-clash > :last-child { animation: u-clash-b 0.5s var(--u-spring); }
 @keyframes u-clash-a { from { transform: translateX(-60%) rotate(-8deg); opacity: 0; } } @keyframes u-clash-b { from { transform: translateX(60%) rotate(8deg); opacity: 0; } }
-.u .u-tap { transition: transform 0.2s var(--u-spring); } .u .u-tap:active { transform: scale(0.975); }
+.u .u-tap { transition: transform 0.2s var(--u-spring); }
 .u-tile > svg { transition: transform 0.4s var(--u-spring); } .u-tile:active > svg { transform: scale(1.1) rotate(-4deg); }
 .u-tile[data-mine="true"] > svg { animation: u-call 2.6s ease-in-out infinite; transform-origin: 50% 90%; }
 @keyframes u-call { 0%, 70%, 100% { transform: none; } 76% { transform: rotate(-9deg) scale(1.1); } 82% { transform: rotate(8deg) scale(1.1); } 88% { transform: rotate(-5deg) scale(1.05); } }
@@ -124,8 +120,13 @@ html[dir="rtl"] .u-born:not(.u-msg-me), html[dir="ltr"] .u-born.u-msg-me { trans
 /* The characters can jump a little outside their boxes; that never makes a page wider than the phone. */
 main, .u { overflow-x: clip; }
 
+/* Life's own switch (lib/feel.ts, set before the first paint) decides whether buttons and screens move. */
+html:not([data-moves]) :is(.u *:not(.u-live), .u) { animation: none !important; transition: none !important; }
+html:not([data-moves]) .u *::before, html:not([data-moves]) .u *::after { animation: none !important; transition: none !important; }
+/* On a phone with its animations turned off, what answers a finger still moves. What only decorates stays still. */
 @media (prefers-reduced-motion: reduce) {
-  .u *:not(.u-live), .u *::before, .u *::after, .u { animation: none !important; transition: none !important; }
+  .u :is(.u-stars, .u-cloud, .cloche-lid, .u-tile[data-mine] > svg) { animation: none !important; }
+  .u .u-dot { animation: u-pop 0.4s var(--u-spring) !important; }
 }
 /* `.u-live` marks the characters and what they play with. Those answer to the switch in Settings instead. */
 html[data-peas-still] :is(.u-live, .u-live *) { animation: none !important; transition: none !important; }

@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { usePhoto } from "@/lib/duo/useDuo";
+import { holdStill } from "@/lib/feel";
 import { Way } from "@/lib/grow";
+import { leaveGhost, pullAway, slideOut } from "@/lib/pull";
 import { Icon } from "../Icon";
 import { useBackClose, Within } from "../ui";
 import { useUs } from "./useUs";
@@ -10,31 +12,51 @@ export function BackArrow() {
   return <Icon name="chevronLeft" className="size-7" />;
 }
 
-/** A panel from the bottom, for a short choice. */
+/** A panel from the bottom, for a short choice. It comes down with the finger, too. */
 export function Pan({ onClose, title, children }: { onClose: () => void; title?: ReactNode; children: ReactNode }) {
   const { w } = useUs();
   const box = useRef<HTMLDivElement>(null);
-  const layer = useBackClose(true, onClose);
+  const shut = useRef(onClose);
+  useEffect(() => { shut.current = onClose; });
+  // Pulled down, sent back or tapped away, it slides out first. Taken away by a choice made in it, its picture does.
+  const gone = useRef(false);
+  // The finger that held a message to open this is still down: lifting it is no tap beside the panel.
+  const pressed = useRef(false);
+  const leave = () => {
+    if (gone.current || !box.current) return;
+    gone.current = true;
+    slideOut(box.current, box.current.parentElement, () => shut.current());
+  };
+  const layer = useBackClose(true, leave);
+  useLayoutEffect(() => {
+    const panel = box.current, shade = panel?.parentElement;
+    if (!panel || !shade) return;
+    const letGo = pullAway(panel, shade, () => { gone.current = true; shut.current(); });
+    return () => {
+      letGo();
+      if (!gone.current) leaveGhost(shade);
+    };
+  }, []);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     // A box to write in keeps the focus it asked for, so the keyboard comes up.
     if (!box.current?.contains(before)) box.current?.focus({ preventScroll: true });
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && leave();
     window.addEventListener("keydown", esc);
     return () => {
       window.removeEventListener("keydown", esc);
       before?.focus?.();
     };
     // Only when it opens and closes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <div className="u u-shade" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="u u-shade" onPointerDown={(e) => { pressed.current = e.target === e.currentTarget; }} onClick={(e) => pressed.current && e.target === e.currentTarget && leave()}>
       <div ref={box} className="u-pan" role="dialog" aria-modal="true" tabIndex={-1} style={{ outline: "none" }}>
+        <i className="u-grab" aria-hidden />
         {title && (
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
             <h2 className="u-h u-grow">{title}</h2>
-            <button className="u-round u-mist" onClick={onClose} aria-label={w("close")}><Icon name="close" className="size-5" /></button>
+            <button className="u-round u-mist" onClick={leave} aria-label={w("close")}><Icon name="close" className="size-5" /></button>
           </div>
         )}
         <Within layer={layer}>{children}</Within>
@@ -106,7 +128,6 @@ export function PickPhoto({ camera, className, children, onPick, label }: { came
   );
 }
 
-const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** A number that runs to its new value instead of jumping there. */
 export function Count({ n, show = (x) => Math.round(x).toLocaleString("en-US"), className, style }: { n: number; show?: (n: number) => string; className?: string; style?: CSSProperties }) {
   const [at, setAt] = useState(n);
@@ -115,7 +136,7 @@ export function Count({ n, show = (x) => Math.round(x).toLocaleString("en-US"), 
     const a = from.current;
     if (a === n) return;
     let id = 0;
-    const t0 = performance.now(), len = calm() ? 1 : 520;
+    const t0 = performance.now(), len = holdStill() ? 1 : 520;
     const tick = (now: number) => {
       const u = Math.min(1, (now - t0) / len), e = 1 - (1 - u) ** 3;
       from.current = u < 1 ? a + (n - a) * e : n;
@@ -126,4 +147,20 @@ export function Count({ n, show = (x) => Math.round(x).toLocaleString("en-US"), 
     return () => cancelAnimationFrame(id);
   }, [n]);
   return <b className={className} style={style}>{show(at)}</b>;
+}
+
+/** A number whose digits roll: up when it grows, down when it shrinks. Only the ones that changed move. */
+export function Roll({ value, className = "" }: { value: string; className?: string }) {
+  const [was, setWas] = useState({ value, up: true, turn: 0, from: value });
+  if (was.value !== value) setWas({ value, up: parseFloat(value) >= parseFloat(was.value), turn: was.turn + 1, from: was.value });
+  // Digits are matched from the end, so 9 to 10 rolls the last one and lets the new one in.
+  const old = was.from, shift = old.length - value.length;
+  return (
+    <span className={`u-roll ${className}`} dir="ltr" data-way={was.up ? "up" : "down"}>
+      {[...value].map((c, i) => {
+        const same = was.turn === 0 || old[i + shift] === c;
+        return <span key={`${value.length - i}${same ? "" : `-${was.turn}`}`} data-new={!same || undefined}>{c}</span>;
+      })}
+    </span>
+  );
 }

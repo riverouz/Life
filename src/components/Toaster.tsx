@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { holdStill } from "@/lib/feel";
 import { dismissToast, useToast, type Toast } from "@/lib/toast";
 
 const LEAVE_MS = 320;
@@ -14,19 +15,16 @@ export function Toaster() {
 
   useEffect(() => {
     if (t || !shown) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const id = window.setTimeout(() => setShown(null), reduce ? 0 : LEAVE_MS);
+    const id = window.setTimeout(() => setShown(null), holdStill() ? 0 : LEAVE_MS);
     return () => window.clearTimeout(id);
   }, [t, shown]);
 
-  // A film lower third: a dark bar with a gold edge slides in above the tabs.
+  // A dark pill, like the bar it rises from.
   return (
-    <div aria-live="polite" className="above-dock pointer-events-none fixed inset-x-0 z-[80] flex justify-center px-4">
+    <div aria-live="polite" className="u above-dock pointer-events-none fixed inset-x-0 z-[80] flex justify-center px-4">
       {shown && (
         <button key={shown.id} onClick={dismissToast} className={`lower-third pointer-events-auto text-start font-semibold ${leaving ? "lt-out" : "lt-in"}`}>
-          <span className="lt-emoji text-2xl" aria-hidden>
-            {shown.emoji}
-          </span>
+          {shown.emoji && <span className="lt-emoji" aria-hidden>{shown.emoji}</span>}
           <span>{shown.text}</span>
         </button>
       )}

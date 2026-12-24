@@ -1,10 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { barOf } from "@/lib/duo/now";
 import { show } from "@/lib/duo/overlay";
 import { SHARE_KEYS, type DayData, type Role, type ShareKey } from "@/lib/duo/types";
 import { useSettings } from "@/lib/hooks";
 import { openLog, type LogAt } from "@/lib/log";
+import { useSeen } from "@/lib/useSeen";
 import { Icon, type IconName } from "../Icon";
 import { Bean, type Face } from "./Bean";
 import type { Us } from "./useUs";
@@ -31,6 +32,8 @@ export function Both({ us }: { us: Us }) {
   const mine = s.days.find((d) => d.user_id === s.me && d.day === today)?.data ?? {};
   const theirs = s.days.find((d) => d.user_id !== s.me && d.day === today)?.data ?? {};
   const [all, setAll] = useState(false);
+  const box = useRef<HTMLElement>(null);
+  const seen = useSeen(box);
   const has = (k: ShareKey) => k in mine || k in theirs;
   const bars = BARS.filter(has), plain = PLAIN.filter(has);
   const shown = all ? bars : bars.slice(0, 5);
@@ -54,7 +57,7 @@ export function Both({ us }: { us: Us }) {
   );
   const name = (k: ShareKey) => `${w(`m.${k}`)}: ${us.name} ${theirs[k] === undefined ? "-" : text(k, theirs[k])}, ${w("you")} ${mine[k] === undefined ? "-" : text(k, mine[k])}`;
   return (
-    <section className="u-section">
+    <section ref={box} className="u-section b-both" data-seen={seen || undefined}>
       <h2 className="u-h2">{w("both")}</h2>
       {(bars.length > 0 || plain.length > 0 || has("mood")) && (
         <div className="b-day">

@@ -386,7 +386,7 @@ export function TugBoard({ us, setup, moves, play }: BoardProps) {
         </div>
         <div className="g-turf">
           {v.over ? null : phase === "run" ? (
-            <button className="u-tap u-live" data-role={myRole} onPointerDown={() => { count.current++; setTaps(count.current); if (count.current % 4 === 0) vibrate(6); }}>
+            <button className="u-tap u-live" data-role={myRole} onPointerDown={() => { count.current++; setTaps(count.current); if (count.current % 4 === 0) vibrate("tick"); }}>
               <span><b className="u-big u-num">{left}</b><span>{w("tug.tap")}</span></span>
             </button>
           ) : phase !== "idle" ? (

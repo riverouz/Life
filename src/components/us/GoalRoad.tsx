@@ -7,6 +7,7 @@ import { ROAD, walked } from "@/lib/duo/road";
 import { goalSum } from "@/lib/duo/rules";
 import { later, refresh } from "@/lib/duo/store";
 import type { Goal } from "@/lib/duo/types";
+import { burst } from "@/lib/burst";
 import { vibrate } from "../ui";
 import { Icon, type IconName } from "../Icon";
 import { Bean } from "./Bean";
@@ -87,7 +88,7 @@ function Road({ us, g }: { us: Us; g: Goal }) {
         </div>
       </div>
       <div className="r-add">
-        {!done && [...new Set([1, step])].map((n) => <button key={n} className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={() => add(n)}><bdi dir="ltr">+{n}</bdi></button>)}
+        {!done && [...new Set([1, step])].map((n) => <button key={n} className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={(e) => { burst(e.currentTarget, myRole, 10); add(n); }}><bdi dir="ltr">+{n}</bdi></button>)}
         {!done && sum.mine > 0 && <button className="u-round u-paperchip" aria-label="−1" onClick={() => add(-1)}><Icon name="undo" className="size-6" /></button>}
         <button className="u-round u-paperchip" data-sure={sure || undefined} aria-label={w("goal.drop")} onClick={() => (sure ? void tryIt(async () => { await rpc("goal_drop", { p_goal: g.id }); refresh(["goals"], 0); }) : setSure(true))}>{sure ? <b>{w("delete")}</b> : <Icon name="trash" className="size-6" />}</button>
       </div>

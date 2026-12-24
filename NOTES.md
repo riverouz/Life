@@ -71,7 +71,7 @@
 - All of this needs migration `20261223000031` in place first: a missing table stops every refresh.
 
 ## The screens (Dec 23)
-- Order of the stylesheets matters: `us.css`, `log.css`, `album.css`, `screens.css`, `motion.css`. Prefixes in `screens.css`: `n-` home, `b-` the two of them in bars, `l-` log, `p-` Me, progress and plan, `g-` games.
+- Order of the stylesheets matters: `us.css`, `log.css`, `album.css`, `screens.css`, `motion.css`, the later ones named below, and `feel.css` last. Prefixes in `screens.css`: `n-` home, `b-` the two of them in bars, `l-` log, `p-` Me, progress and plan, `g-` games.
 - Home follows the day: `lib/duo/now.ts` picks what leads (sleep, the plate, the question); `us/Now.tsx` draws it. The sky has four parts of the day.
 - `us/Both.tsx`: her bars in yellow, his in blue, mirrored. Weight and waist are plain numbers, never a race.
 - Log: what is done before it opens is small, and nothing moves under a finger. `lib/logUse.ts` keeps what is used most in reach.
@@ -109,6 +109,16 @@ Styles in `src/app/moments.css` (prefixes: h- hill, t- plates, e- envelopes and 
 - **Who knows who** (`lib/duo/know.ts`, `us/games/Know.tsx`): `duo_quizzes`, shown among the games by `quizGames` as kind `know`, so an older Life never meets a game it can't draw. The order of `BANK` decides what was asked: only add at the end, six at a time.
 - Arabic counts (`countWords` in `lib/i18n.ts`, also behind `say`): one and two are words without a digit ("بعد يومين"), 3 to 10 plural, 11 to 99 accusative. A new noun goes in `AR_TRIPLES`, what describes it in `AR_ADJ`. Large numbers use `bigCount` or `numberShows`, labels `unitFor`.
 - Styles in `src/app/together.css`. Going live: migration `20261224000000_duo_more_fun.sql`, then the `duo-push` function, then main.
+
+## How it answers a finger (Dec 24)
+Styles in `src/app/feel.css` (last stylesheet, prefix f-). Android build 17.
+- **Switches** (`lib/feel.ts`, Settings > You > Touch, kept on the phone): moves, buzz (both on), clicks (off). Movement follows this switch and not the phone's own setting, like the characters: `html[data-moves]`, set before first paint. In code ask `holdStill()`. Without it everything stands still. Endless decoration still stops with the phone's setting.
+- **Presses** (`lib/touch.ts`): one listener sinks whatever is pressed by the same few pixels, small or large, and springs it back. So no `:active { transform: scale }` in the stylesheets. A finger that scrolls away lets go without a buzz. `data-firm` on an element opts out.
+- **Buzzes** (`lib/haptics.ts`): kinds, never milliseconds: tick, tap, on, off, edge, confirm, done, warn. A small one never cuts off a big one. A button that says nothing gets one from `touch.ts`. Android 17 plays them with `FeelPlugin.java`, older builds and browsers with short pulses. `lib/clicks.ts` has a sound for each.
+- **Panels** (`lib/pull.ts`): `Pan` and `Sheet` are pulled down or thrown away. A finger in something scrolled, a slider, a canvas or `[data-no-pull]` keeps it. A panel closed by a choice leaves a copy that slides out.
+- **Chat**: push a message towards the end of the line to reply (`lib/useSwipe.ts`).
+- **Tabs** (`lib/tabs.ts`): the mark in the bar slides, and a page comes in from the side its tab is on.
+- Small ones: `Roll` (numbers that turn over), `burst` (goal reached, habit ticked, job done), `useSeen` (bars grow when you get to them), pull to refresh with a character at the top edge, undo with the time left.
 
 ## Left for later
 - Prayer-time anchors (skipped on purpose).

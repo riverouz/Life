@@ -1,3 +1,4 @@
+import { holdStill } from "./feel";
 import { falconReact, type Reaction } from "./mascot";
 
 /**
@@ -15,8 +16,7 @@ export function flySpark(from: Element | null | undefined, kind: Reaction) {
 
 function launch(from: Element | null | undefined, kind: Reaction) {
   const to = document.getElementById("saqr");
-  const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  if (!from || !to || still || typeof (to as HTMLElement).animate !== "function") {
+  if (!from || !to || holdStill() || typeof (to as HTMLElement).animate !== "function") {
     falconReact(kind);
     return;
   }

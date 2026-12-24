@@ -10,6 +10,7 @@ import type { Bloom, MealSlot, Post, Role } from "@/lib/duo/types";
 import { playVoice, stopVoice, useVoice, whenEnded } from "@/lib/duo/voice";
 import { vibrate } from "../ui";
 import { Icon } from "../Icon";
+import { useSwipe } from "@/lib/useSwipe";
 import { Bean, FACES, isFace, type Face } from "./Bean";
 import { DayFlower } from "./Garden";
 import { GameArt } from "./games/art";
@@ -45,6 +46,7 @@ export function Chat() {
   const end = useRef<HTMLDivElement>(null);
   const near = useRef(true);
   const typed = useRef(0);
+  const box = useRef<HTMLTextAreaElement>(null);
   const last = s.posts[s.posts.length - 1];
 
   useEffect(() => {
@@ -96,10 +98,12 @@ export function Chat() {
   const [opened] = useState(() => Date.now());
   const heard = last && Date.parse(last.created_at) > opened - 1500 ? last.id : undefined;
   const heardFrom = last?.author;
+  useEffect(() => { if (heard && heardFrom !== s.me) vibrate("tick"); }, [heard, heardFrom, s.me]);
 
   const send = () => {
     const body = text.trim();
     if (!body) return;
+    vibrate("confirm");
     void post({ kind: "text", body, reply: reply?.id });
     setText("");
     setReply(null);
@@ -145,7 +149,7 @@ export function Chat() {
           const day = localDay(p.created_at);
           const newDay = !before || localDay(before.created_at) !== day;
           return (
-            <Line key={p.id} us={us} p={p} turn={!before || before.author !== p.author || newDay} onMenu={() => { vibrate(12); setMenu(p); }} onZoom={() => setZoom(p)}
+            <Line key={p.id} us={us} p={p} turn={!before || before.author !== p.author || newDay} onMenu={() => { vibrate("confirm"); setMenu(p); }} onReply={() => { setReply(p); box.current?.focus({ preventScroll: true }); }} onZoom={() => setZoom(p)}
               bloom={(!s.posts[i + 1] || localDay(s.posts[i + 1].created_at) !== day) ? s.blooms.find((b) => b.day === day) : undefined}
               day={newDay ? (day === today ? w("me.today") : formatDay(day, { weekday: "long", day: "numeric", month: "long" })) : null} />
           );
@@ -164,10 +168,10 @@ export function Chat() {
         {rec.busy ? <RecordBar us={us} rec={rec} /> : (
         <div className="u-grow u-write">
           {reply && (
-            <div className="u-note u-mist" style={{ marginBottom: 6 }}><span className="u-grow" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{gist(us, reply)}</span><button aria-label={w("cancel")} onClick={() => setReply(null)}><Icon name="close" className="size-5" /></button></div>
+            <div key={reply.id} className="u-note u-mist c-reply"><Icon name="reply" className="size-5" /><span className="u-grow" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{gist(us, reply)}</span><button aria-label={w("cancel")} onClick={() => setReply(null)}><Icon name="close" className="size-5" /></button></div>
           )}
           <textarea
-            className="u-field" rows={1} maxLength={2000} value={text} placeholder={w("chat.write")} aria-label={w("chat.write")} dir={text ? "auto" : undefined}
+            ref={box} className="u-field" rows={1} maxLength={2000} value={text} placeholder={w("chat.write")} aria-label={w("chat.write")} dir={text ? "auto" : undefined}
             onFocus={() => setTyping(true)} onBlur={() => setTyping(false)}
             onChange={(e) => {
               setText(e.target.value);
@@ -179,8 +183,8 @@ export function Chat() {
         </div>
         )}
         {text.trim() && !rec.busy
-          ? <button className="u-round u-go" aria-label={w("send")} onPointerDown={(e) => e.preventDefault()} onClick={send}><Icon name="send" className="size-6" /></button>
-          : <button className="u-round u-go v-mic" data-on={rec.phase} aria-label={w(rec.phase === "open" || rec.phase === "ready" ? "send" : "voice.rec")} style={rec.slide ? { translate: `${rec.slide * (us.dir === "rtl" ? 1 : -1)}px 0` } : undefined} {...rec.button}><Icon name={rec.phase === "open" || rec.phase === "ready" ? "send" : "mic"} className="size-7" /></button>}
+          ? <button key="send" className="u-round u-go c-send" aria-label={w("send")} onPointerDown={(e) => e.preventDefault()} onClick={send}><Icon name="send" className="size-6" /></button>
+          : <button key="mic" data-firm className="u-round u-go v-mic" data-on={rec.phase} aria-label={w(rec.phase === "open" || rec.phase === "ready" ? "send" : "voice.rec")} style={rec.slide ? { translate: `${rec.slide * (us.dir === "rtl" ? 1 : -1)}px 0` } : undefined} {...rec.button}><Icon name={rec.phase === "open" || rec.phase === "ready" ? "send" : "mic"} className="size-7" /></button>}
       </div>
 
       </div>
@@ -226,7 +230,7 @@ function gist(us: Us, p: Post): string {
   return p.body ?? (p.kind === "photo" ? us.w("chat.photo") : p.kind === "sticker" ? us.w("chat.stickers") : p.kind === "voice" ? us.w("voice") : "");
 }
 
-function Line({ us, p, turn, day, bloom, onMenu, onZoom }: { us: Us; p: Post; turn: boolean; day: string | null; /** The flower this day grew, under its last message. */ bloom?: Bloom; onMenu: () => void; onZoom: () => void }) {
+function Line({ us, p, turn, day, bloom, onMenu, onZoom, onReply }: { us: Us; p: Post; turn: boolean; day: string | null; /** The flower this day grew, under its last message. */ bloom?: Bloom; onMenu: () => void; onZoom: () => void; onReply: () => void }) {
   const { s, w } = us;
   const mine = p.author === s.me;
   const role = s.members.find((m) => m.user_id === p.author)?.role ?? us.theirRole;
@@ -239,6 +243,7 @@ function Line({ us, p, turn, day, bloom, onMenu, onZoom }: { us: Us; p: Post; tu
   const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const held = useRef(false);
   const event = ["reveal", "duel", "goal", "game"].includes(p.kind);
+  useSwipe(row, event || p.gone_at ? null : onReply, () => { clearTimeout(hold.current); held.current = true; });
   const press = {
     onPointerDown: () => { held.current = false; hold.current = setTimeout(() => { held.current = true; onMenu(); }, 380); },
     onPointerUp: () => clearTimeout(hold.current),
@@ -270,6 +275,7 @@ function Line({ us, p, turn, day, bloom, onMenu, onZoom }: { us: Us; p: Post; tu
       {day && <p className="u-day">{day}</p>}
       {event ? <Event us={us} p={p} /> : (
         <div ref={row} className={`u-msg ${p.kind === "sticker" ? "u-live" : ""} ${born ? "u-born" : ""} ${mine ? "u-msg-me" : ""} ${turn ? "u-turn" : ""} ${p.waiting ? "u-wait" : ""}`}>
+          <span className="c-swipe" aria-hidden><Icon name="reply" className="size-5" /></span>
           {body()}
           {react.length > 0 && !p.gone_at && (
             <span style={{ display: "flex", alignSelf: mine ? "flex-start" : "flex-end" }}>

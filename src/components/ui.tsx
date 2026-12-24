@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { addLayer, shellBack, type Layer } from "@/lib/back";
+import { holdStill } from "@/lib/feel";
+import { pullAway } from "@/lib/pull";
 import { useI18n } from "@/lib/useI18n";
 import { Icon, iconFor, type IconName } from "./Icon";
 import { CountUp } from "./cinema/CountUp";
@@ -346,6 +348,7 @@ export function Sheet({
 }) {
   const { t } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const [present, setPresent] = useState(false);
   const layer = useBackClose(open, onClose);
@@ -357,18 +360,24 @@ export function Sheet({
     const d = ref.current;
     if (!d) return;
     if (open) {
+      if (panel.current) panel.current.style.translate = "";
       if (!d.open) d.showModal();
+      // The browser scrolls to the button it focuses, which is still on its way up: the heading ended up cut off.
+      d.scrollTop = 0;
       const frame = requestAnimationFrame(() => setRaised(true));
       return () => cancelAnimationFrame(frame);
     }
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const id = window.setTimeout(() => {
       if (d.open) d.close();
       setRaised(false);
       setPresent(false);
-    }, reduce || !d.open ? 0 : 320);
+    }, holdStill() || !d.open ? 0 : 320);
     return () => window.clearTimeout(id);
   }, [open]);
+  // It has a handle, so it can be pulled down by it.
+  const shut = useRef(onClose);
+  useEffect(() => { shut.current = onClose; });
+  useEffect(() => (panel.current ? pullAway(panel.current, null, () => shut.current()) : undefined), []);
 
   return (
     <dialog
@@ -378,7 +387,7 @@ export function Sheet({
       onClick={(e) => e.target === ref.current && onClose()}
       className={`sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 open:flex sm:mx-auto sm:max-w-md${inView ? " sheet-in" : ""}`}
     >
-      <div className="sheet-panel pb-safe w-full overflow-hidden rounded-t-[30px] text-ink">
+      <div ref={panel} className="sheet-panel pb-safe w-full overflow-hidden rounded-t-[30px] text-ink">
         <div className="sheet-hero px-5 pt-2 pb-2">
           <div className="sheet-grab mx-auto mb-3" aria-hidden />
           <div className="flex items-center justify-between gap-3">

@@ -13,7 +13,6 @@ html[data-theme="dark"] { --mt-line: #3b4676; --ck-table: #26305c; }
 @keyframes mt-in { from { transform: scale(0); } }
 .mt-two svg { width: 2.25rem; height: 2.25rem; }
 .u .mt-two > button[data-role="bride"] { color: var(--u-sun-deep); }
-.u .mt-two > button:active { transform: scale(0.88); transition-duration: 0.05s; }
 .u .mt-two > button[data-on] { animation: mt-beat 0.8s ease-in-out infinite; }
 @keyframes mt-beat { 0%, 60%, 100% { transform: scale(1.06); } 15% { transform: scale(1.24); } 30% { transform: scale(1.1); } 42% { transform: scale(1.18); } }
 .u .mt-two > button[data-up] { transform: translateY(-0.5rem) scale(1.08); }
@@ -27,7 +26,6 @@ html[data-theme="dark"] { --mt-line: #3b4676; --ck-table: #26305c; }
 /* ---------- a cake for the job */
 .j-next:has(> .ck-bar) { flex-wrap: wrap; padding-bottom: 1rem; } .j-next:has(> .ck-bar) > .u-grow { flex-basis: 0; min-width: 0; }
 .u .ck-bar { flex: 1 0 100%; display: grid; place-items: center; min-height: 4rem; margin: 0.375rem 0 0.25rem; padding: 0.4375rem; border-radius: 1.5rem; background: linear-gradient(90deg, var(--left) 50%, var(--right) 50%); transition: transform 0.36s var(--u-spring); }
-.u .ck-bar:active { transform: scale(0.97); transition-duration: 0.05s; }
 .ck-bar > span { display: flex; align-items: center; gap: 0.5rem; min-height: 3.125rem; padding: 0.25rem 1.25rem 0.25rem 0.875rem; border-radius: 1.5625rem; background: var(--u-paper); font-size: calc(1.125rem * var(--zt)); line-height: 1.15; }
 html[dir="rtl"] .ck-bar > span { padding: 0.25rem 0.875rem 0.25rem 1.25rem; }
 .ck-bar b { font-weight: 800; text-wrap: balance; } .ck-bar svg, .ck-bar .bean { flex: none; } .ck-bar .bean { align-self: flex-end; margin-bottom: -0.25rem; }
@@ -116,7 +114,6 @@ html[dir="ltr"] .kn-back svg { transform: none; } html[dir="rtl"] .kn-back svg {
 .kn-who { flex: 1; min-height: 6.5rem; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; } .kn-who > b { position: relative; z-index: 1; margin: -0.625rem 0 0.875rem; padding: 0.25rem 1.375rem; border-radius: 1.5rem; background: var(--u-blue); color: #fff; } .kn-who[data-role="bride"] > b { background: var(--u-sun); color: #1b2445; }
 .kn-is { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; width: 100%; }
 .u .kn-is > button { position: relative; min-height: clamp(5.5rem, 14.5dvh, 7.5rem); padding: 0.75rem 0.75rem; border-radius: 1.75rem; background: var(--u-paper); text-align: center; opacity: 1; transition: transform 0.3s var(--u-spring), box-shadow 0.15s; }
-.u .kn-is > button:active { transform: scale(0.95); transition-duration: 0.05s; }
 .kn-is b { font-weight: 800; font-size: calc(1.25rem * var(--zt)); line-height: 1.2; text-wrap: balance; }
 .kn-is > button[data-own], .kn-is > button[data-guess] { padding-bottom: 2.5rem; }
 .kn-is > button[data-own] { box-shadow: inset 0 0 0 4px var(--kn-me); } .kn-is > button[data-guess] { box-shadow: inset 0 0 0 4px var(--kn-them); } .kn-is > button[data-own][data-guess] { box-shadow: inset 0 0 0 4px var(--kn-them), inset 0 0 0 8px var(--kn-me); }

@@ -41,7 +41,7 @@ export function Heart({ us, day, size = 30, still }: { us: Us; day: Day; size?: 
   );
   if (still) return art;
   return (
-    <button className="u-round a-heartbtn" aria-pressed={mine} aria-label={us.w("heart")} onClick={() => { vibrate(12); void mark(us, day, { heart: !mine }, "heart", { p_on: !mine }); }}>
+    <button className="u-round a-heartbtn" aria-pressed={mine} aria-label={us.w("heart")} onClick={() => { vibrate(mine ? "off" : "on"); void mark(us, day, { heart: !mine }, "heart", { p_on: !mine }); }}>
       {art}
     </button>
   );

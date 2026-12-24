@@ -14,7 +14,7 @@ let nextId = 1;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
-const HOLD_MS = 6000;
+export const HOLD_MS = 6000;
 
 /** Remember the last log so one tap can take it back. A new log replaces it. */
 export function offerUndo(label: string, undo: () => Promise<void>) {

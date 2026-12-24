@@ -5,6 +5,7 @@ import { goBack, layerCount, onLayers, setHome, shellBack } from "@/lib/back";
 import { openGame, peekGame, peekOver, show } from "@/lib/duo/overlay";
 import { openLog, peekLog } from "@/lib/log";
 import { readPlace, savePlace, type Place } from "@/lib/place";
+import { wayTo } from "@/lib/tabs";
 import { setSegment } from "./Segments";
 
 type BackPlugin = { set(o: { on: boolean }): Promise<void> };
@@ -108,6 +109,9 @@ export function Nav() {
     };
   }, [router]);
   useBefore(() => {
+    // Told before the new page is painted, so it comes in from the side its tab is on.
+    const way = wayTo(here.current, path);
+    if (way) document.documentElement.dataset.way = way;
     if (here.current !== path) window.dispatchEvent(new Event("life-moved"));
     here.current = path;
     const id = setTimeout(() => window.dispatchEvent(new Event("life-save-place")), 700);

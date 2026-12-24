@@ -25,7 +25,6 @@ html[data-theme="dark"] { --u-stem: #8fd0a0; }
 .a-day > h2 > span { font-size: calc(1.0625rem * var(--zb)); font-weight: 600; margin-inline-start: auto; }
 .a-spread { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.625rem; }
 .u .a-plates { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; border-radius: 1.625rem; overflow: hidden; background: var(--u-paper); transition: transform 0.14s; }
-.u .a-plates:active, .u .a-draw:active { transform: scale(0.975); }
 .a-plates > :is(img, span) { width: 100%; aspect-ratio: 0.62; object-fit: cover; background: var(--u-mist); }
 .a-plates[data-wide] { grid-column: 1 / -1; } .a-plates[data-wide] > :is(img, span) { aspect-ratio: 1; }
 .a-plates > em { position: absolute; bottom: 0.5rem; inset-inline-start: 50%; transform: translateX(-50%); font-style: normal; font-weight: 700; font-size: calc(0.9375rem * var(--zb)); line-height: 1.2; background: var(--u-paper); border-radius: 1rem; padding: 0.125rem 0.75rem; white-space: nowrap; }
