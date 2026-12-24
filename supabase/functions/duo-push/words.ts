@@ -1,7 +1,7 @@
 // What a push says. It names what happened and never what is still sealed.
 export type Ping = {
   kind: string;
-  info?: { kind?: string; slot?: string; metric?: string; game?: string; face?: string; you?: boolean; job?: string; both?: boolean };
+  info?: { kind?: string; slot?: string; metric?: string; game?: string; face?: string; you?: boolean | string; job?: string; both?: boolean; note?: boolean; what?: string; id?: string };
   lang?: string;
   from?: string | null;
   role?: string | null;
@@ -10,8 +10,8 @@ export type Ping = {
 
 const EN_SLOT: Record<string, string> = { breakfast: "breakfast", lunch: "lunch", dinner: "dinner", snack: "a snack" };
 const AR_SLOT: Record<string, string> = { breakfast: "الفطور", lunch: "الغداء", dinner: "العشاء", snack: "وجبة خفيفة" };
-const EN_GAME: Record<string, string> = { four: "Four in a row", dots: "Dots and boxes", pairs: "Pairs", draw: "Draw and guess", meld: "Same word", tug: "Tug of war" };
-const AR_GAME: Record<string, string> = { four: "أربعة على خط", dots: "النقاط والمربعات", pairs: "الأزواج", draw: "ارسم وخمّن", meld: "الكلمة نفسها", tug: "شدّ الحبل" };
+const EN_GAME: Record<string, string> = { four: "Four in a row", dots: "Dots and boxes", pairs: "Pairs", draw: "Draw and guess", meld: "Same word", tug: "Tug of war", know: "Who knows who" };
+const AR_GAME: Record<string, string> = { four: "أربعة على خط", dots: "النقاط والمربعات", pairs: "الأزواج", draw: "ارسم وخمّن", meld: "الكلمة نفسها", tug: "شدّ الحبل", know: "من يعرف الآخر؟" };
 const EN_METRIC: Record<string, string> = { steps: "steps", sleep: "sleep", water: "water" };
 const AR_METRIC: Record<string, string> = { steps: "الخطوات", sleep: "النوم", water: "الماء" };
 
@@ -21,7 +21,8 @@ export function words(p: Ping): { title: string; body: string } {
   // Arabic verbs follow the sender: the bride's take the feminine ending.
   const f = p.role === "bride";
   const i = p.info ?? {};
-  const title = name;
+  // What only waits is said by the app itself, never as if the other one had written it.
+  const title = p.kind === "nudge" ? "Life" : name;
   const en = (): string => {
     switch (p.kind) {
       case "text": case "photo": case "todo": case "workout":
@@ -41,6 +42,12 @@ export function words(p: Ping): { title: string; body: string } {
       case "game_new": return `Started ${EN_GAME[i.game ?? ""] ?? "a game"}`;
       case "game_move": return `Your move in ${EN_GAME[i.game ?? ""] ?? "the game"}`;
       case "game_over": return i.you ? `You won ${EN_GAME[i.game ?? ""] ?? "the game"}` : `${EN_GAME[i.game ?? ""] ?? "The game"} is over`;
+      case "night": return i.note ? "Good night. A note is waiting for your morning." : "Says good night";
+      case "night_read": return "Read your good night note";
+      case "cake_in": return `Baked a cake. The loser takes: ${i.job ?? "the job"}`;
+      case "cake_over": return i.you === "won" ? `You won. ${name} takes: ${i.job ?? "the job"}` : i.you === "lost" ? `It's yours now: ${i.job ?? "the job"}` : `A draw, so it's for you both: ${i.job ?? "the job"}`;
+      case "poke": return `Your turn in ${EN_GAME[i.game ?? ""] ?? "the game"}. No hurry. Well, a little.`;
+      case "nudge": return i.what === "plate" ? `A covered plate is getting cold: ${EN_SLOT[i.slot ?? ""] ?? "a meal"}. We're looking at it.` : i.what === "cake" ? "Your cake is still not baked. The other one is." : `Your turn in ${EN_GAME[i.game ?? ""] ?? "the game"} has been waiting a while`;
       case "joined": return "Joined you in life";
       default: return "Something new for you two";
     }
@@ -67,6 +74,12 @@ export function words(p: Ping): { title: string; body: string } {
       case "game_new": return `${f ? "بدأت" : "بدأ"} ${g}`;
       case "game_move": return `حان دورك في ${g}`;
       case "game_over": return i.you ? `فزت في ${g}` : `انتهت ${g}`;
+      case "night": return i.note ? (f ? "تصبح على خير. تركت لك رسالة للصباح." : "تصبحين على خير. ترك لك رسالة للصباح.") : f ? "تتمنى لك ليلة سعيدة" : "يتمنى لك ليلة سعيدة";
+      case "night_read": return f ? "قرأت رسالتك الليلية" : "قرأ رسالتك الليلية";
+      case "cake_in": return `${f ? "أعدّت كعكتها" : "أعدّ كعكته"}. الخاسر يتولى: ${i.job ?? "المهمة"}`;
+      case "cake_over": return i.you === "won" ? `فزت. المهمة على ${name}: ${i.job ?? ""}` : i.you === "lost" ? `المهمة عليك الآن: ${i.job ?? ""}` : `تعادل، فالمهمة لكما معًا: ${i.job ?? ""}`;
+      case "poke": return `ما زال دورك في ${g}. لا داعي للعجلة. أو ربما قليلًا.`;
+      case "nudge": return i.what === "plate" ? `طبق مغطى يبرد: ${AR_SLOT[i.slot ?? ""] ?? "وجبة"}. ونحن ننظر إليه.` : i.what === "cake" ? "كعكتك لم تُخبز بعد، والأخرى جاهزة" : `دورك في ${g} ينتظر منذ مدة`;
       case "joined": return f ? "انضمّت إليك في life" : "انضمّ إليك في life";
       default: return "جديد يخصّكما";
     }
@@ -75,7 +88,12 @@ export function words(p: Ping): { title: string; body: string } {
 }
 
 /** Where a tap on the push lands in the app. */
-export function place(kind: string, ref: string | null, game?: string): string {
+export function place(kind: string, ref: string | null, game?: string, info: Ping["info"] = {}): string {
+  const at = (id?: string) => (id && /^[A-Za-z0-9-]{1,40}$/.test(id) ? `&r=${id}` : "");
+  if (kind === "poke") return place("game", ref, game);
+  if (kind === "night") return "/?go=night";
+  if (kind.startsWith("cake")) return at(info.id) ? `/?go=cake${at(info.id)}` : "/?go=jobs";
+  if (kind === "nudge") return info.what === "plate" ? place("sealed", ref) : info.what === "cake" ? place("cake", ref, game, info) : place("game", ref, game);
   if (kind.startsWith("game")) return `/?go=game${game ? `&g=${game}` : ""}`;
   if (kind === "sealed" || kind === "opened") return `/?go=reveal${ref ? `&r=${ref}` : ""}`;
   if (kind.startsWith("duel")) return "/?go=duel";

@@ -9,6 +9,8 @@ import { Jobs } from "./Jobs";
 import { Album, Week } from "./Album";
 import { DayPage } from "./Day";
 import { ShareList } from "./log/AskShare";
+import { CakeGame } from "./cake/Cake";
+import { Morning, Night } from "./night/Night";
 import { useUs } from "./useUs";
 
 export function Overlays() {
@@ -22,6 +24,9 @@ export function Overlays() {
     case "question": return <Ask us={us} day={over.day} close={close} />;
     case "duel": return <DuelOver us={us} close={close} />;
     case "jobs": return <Jobs us={us} close={close} />;
+    case "cake": return <CakeGame key={over.job} us={us} job={over.job} close={close} />;
+    case "night": return <Night us={us} close={close} />;
+    case "morning": return <Morning key={over.post} us={us} id={over.post} close={close} />;
     case "goal": return <Goals us={us} close={close} />;
     case "album": return <Album us={us} close={close} />;
     case "day": return <DayPage key={over.day} us={us} day={over.day} close={close} />;

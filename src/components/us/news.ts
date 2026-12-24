@@ -17,7 +17,7 @@ export function markRead(at: string): void {
 }
 export function unread({ s }: Pick<Us, "s">): number {
   const from = readAt();
-  return s.posts.filter((p) => p.author !== s.me && !p.gone_at && p.created_at > from).length;
+  return s.posts.filter((p) => p.author !== s.me && !p.gone_at && p.created_at > from && !p.meta.night).length;
 }
 /** Games that wait for me. */
 export function myMoves(us: Pick<Us, "s">): Game[] {

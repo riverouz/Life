@@ -16,7 +16,9 @@ import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
 import { vibrate } from "../ui";
 import { Icon } from "../Icon";
+import { cakeOf, playable } from "@/lib/duo/cake";
 import { Bean } from "./Bean";
+import { CakeArt } from "./cake/art";
 import { Count, Over, Pan } from "./parts";
 import { useJobs } from "./useJobs";
 import type { Us } from "./useUs";
@@ -189,6 +191,17 @@ function Edit({ us, job, close, hold }: { us: Us; job: Job | null; close: () => 
   );
 }
 
+/** Under the next job: a cake each decides who does it. In both colours, because either can lose. */
+function CakeBar({ us, job }: { us: Us; job: string }) {
+  const { s, w, wt, theirRole } = us;
+  const k = cakeOf(s.cakes, job), theirs = !!k?.theirs_in, mine = !!k?.mine;
+  return (
+    <button className="ck-bar" style={sides(us)} data-news={(theirs && !mine) || undefined} onClick={() => show({ k: "cake", job })}>
+      <span>{theirs || mine ? <Bean role={theirRole} face={theirs ? "cool" : "look"} look={3} size={44} bust /> : null}<CakeArt size={36} /><b>{mine ? w("plate.wait") : theirs ? wt("cake.theirs") : w("cake.play")}</b></span>
+    </button>
+  );
+}
+
 /** On Home: the next thing to do for the wedding, whose it is, and how far the two have come. */
 export function NextJob({ us }: { us: Us }) {
   const { today, lang, w } = us;
@@ -207,6 +220,7 @@ export function NextJob({ us }: { us: Us }) {
         </>
       ) : <button className="u-grow" onClick={go}><b className="u-h2">{w("jobs.all")}</b></button>}
       <button className="j-more" onClick={go} aria-label={w("jobs")}>{j && <Faces us={us} who={j.who} size={56} happy={j.done} />}</button>
+      {j && us.them && playable(j, us.s.cakes) && <CakeBar us={us} job={j.id} />}
       <span className="j-line" aria-hidden><i style={{ width: `${(100 * n) / Math.max(1, list.all.length)}%` }} /></span>
     </div>
   );

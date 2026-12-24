@@ -55,7 +55,7 @@ export async function sendPlates(today: Day): Promise<Opened | null> {
       const slot = p.tag as MealSlot;
       const r = s.reveals.find((x) => x.kind === "meal" && x.day === today && x.slot === slot);
       // Both lids are already up: the photo is kept as my meal and nothing more is sent.
-      if (!r?.opened_at) {
+      if (!r?.opened_at && !r?.eaten_at) {
         const theirsIn = !!r && !!partOf(s.parts, r, s.members.find((m) => m.user_id !== s.me)?.user_id);
         const now = await seal(today, slot, p.blob);
         if (now.opened_at && (theirsIn || r?.done.length)) opened = { day: today, slot };

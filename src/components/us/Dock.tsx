@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { openLog } from "@/lib/log";
 import { vibrate } from "@/lib/haptics";
 import { Icon, type IconName } from "../Icon";
+import { Bean } from "./Bean";
 import { useUs } from "./useUs";
 import { myMoves, unread } from "./news";
 
@@ -17,6 +18,7 @@ export function Dock() {
   const tab = (href: string, icon: IconName, label: string, dot = false, n = 0) => (
     <Link href={href} aria-label={n && path !== href ? `${label}, ${n}` : label} aria-current={path === href ? "page" : undefined}>
       <Icon name={icon} className="size-7" />
+      {href === "/" && path !== href && paired && s.here.on && <span className="mt-here"><Bean role={us.theirRole} face="happy" size={26} bust /></span>}
       {dot && path !== href && <span className={`u-dot ${n ? "u-dot-n u-num" : ""}`}>{n > 9 ? "9+" : n || null}</span>}
     </Link>
   );

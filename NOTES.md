@@ -101,6 +101,14 @@ Styles in `src/app/moments.css` (prefixes: h- hill, t- plates, e- envelopes and 
 - Game end: `us/games/End.tsx`, `pea/ending.ts`. It shows 1.25 s after the last move; the round button goes back to the board.
 - Shows for the pair extend `Duet`: pass one to `Duo` with `as`, tell it things with `tune` and `cue`.
 
+## More fun together (Dec 24)
+- **Peas that meet** (`lib/duo/meet.ts`, `us/Meet.tsx`, `pea/meet.ts`): live event `pea` with kinds hand/clap/hug/let, nothing stored. Presence is dropped while Life is hidden, so "here" means in front of someone. On other tabs `News` shows the hand or hug, and the Home tab wears the partner's face.
+- **Good night** (`lib/duo/night.ts`, `us/night/`): `duo_nights`, one row per evening and seat. The note's words are never granted; `duo_night_open` turns it into a chat post with `meta.night` once it is 3 hours old. Awake = first look after 3 hours without Life from 4 AM on, or noon (`inFront`, `wokeUp`; DuoSync opens it).
+- **Cake for a job** (`lib/duo/cake.ts`, `us/cake/`): same seed for both, one try each (kept on the phone while it's half done), theirs hidden until both are in. `duo.cake_score` and `cakeScore` must stay the same sum. The loser becomes the job's `who`; level is both. Not for the suit or the dress.
+- **Nothing left hanging** (`lib/duo/waiting.ts`): the bubble on Home shows what waited longest. Cron `life-duo-nudge` eats plates left alone for 12 hours (`eaten_at`; the photo stays in the album) and sends one push a day at most, two per thing, inside the hours from `duo_nudge_set`. The phones tell the server whose turn it is with `duo_waits`, because the rules of the games live in the app. Switch: Settings > Alerts > What waits for you.
+- **Who knows who** (`lib/duo/know.ts`, `us/games/Know.tsx`): `duo_quizzes`, shown among the games by `quizGames` as kind `know`, so an older Life never meets a game it can't draw. The order of `BANK` decides what was asked: only add at the end, six at a time.
+- Styles in `src/app/together.css`. Going live: migration `20261224000000_duo_more_fun.sql`, then the `duo-push` function, then main.
+
 ## Left for later
 - Prayer-time anchors (skipped on purpose).
 

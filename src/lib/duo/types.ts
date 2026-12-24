@@ -22,7 +22,9 @@ export type Post = {
 };
 export type React_ = { post_id: string; user_id: string; face: string };
 export type MealSlot = "breakfast" | "lunch" | "dinner" | "snack";
-export type Reveal = { id: string; kind: "meal" | "question"; day: string; slot: string; done: string[]; opened_at: string | null; created_at: string };
+export type Reveal = { id: string; kind: "meal" | "question"; day: string; slot: string; done: string[]; opened_at: string | null; created_at: string;
+  /** Alone under its lid for too long: the two characters ate it. It is open as it is, and nothing more goes in. */
+  eaten_at?: string | null };
 export type Part = { reveal_id: string; user_id: string; photo: string | null; body: string | null; at: string };
 export type Metric = "steps" | "sleep" | "water";
 export type Duel = { id: string; starts: string; metric: Metric; stake: string; asked_by: string | null; accepted_at: string | null; closed_at: string | null; winner: string | null };
@@ -34,13 +36,20 @@ export type Bloom = { day: string; kind?: string };
 /** What one of them put under a day in the album. */
 export type Mark = { day: string; seat: 0 | 1; line: string | null; heart: boolean };
 export type DayRow = { user_id: string; day: string; data: DayData; updated_at: string };
-export type GameKind = "four" | "dots" | "pairs" | "draw" | "meld" | "tug";
-export type Game = { id: string; kind: GameKind; seed: number; first: string; moves: number; over_at: string | null; winner: string | null; created_at: string; moved_at: string };
+export type GameKind = "four" | "dots" | "pairs" | "draw" | "meld" | "tug" | "know";
+export type Game = { id: string; kind: GameKind; seed: number; first: string; moves: number; over_at: string | null; winner: string | null; created_at: string; moved_at: string; waits_n?: number | null };
 export type Move = { game_id: string; n: number; user_id: string | null; move: Record<string, unknown>; at: string };
 export type Seal = { game_id: string; round: number; user_id: string; body: string; opened_at: string | null };
 
 /** What the two changed about a job on the wedding list, or a job of their own (see lib/jobs.ts). */
 export type JobRow = { id: string; title: string | null; who: "0" | "1" | "both" | null; day: string | null; done_at: string | null; done_by: 0 | 1 | null; gone_at: string | null };
+
+/** One evening of one of them: in bed, up again, and whether a note waits for the other. Never its words. */
+export type Night = { night: string; seat: 0 | 1; bed_at: string; up_at: string | null; note_at: string | null; post_id: string | null };
+/** A cake each for one job of the wedding list (see cake.ts). Theirs shows once both are baked. */
+export type Cake = { id: string; job_id: string; seed: number; mine: number[] | null; theirs: number[] | null; theirs_in: boolean; in_at: string | null; done_at: string | null; loser: 0 | 1 | null };
+/** "Who knows who": six answers and six guesses each, "012301|110023" (see know.ts). */
+export type Quiz = { id: string; n: number; by: 0 | 1; created_at: string; mine: string | null; theirs: string | null; theirs_in: boolean; in_at: string | null; done_at: string | null; winner: 0 | 1 | null };
 
 export type Tables = {
   couple: Couple | null;
@@ -63,5 +72,8 @@ export type Tables = {
   moves: Move[];
   seals: Seal[];
   jobs: JobRow[];
+  nights: Night[];
+  cakes: Cake[];
+  quizzes: Quiz[];
 };
-export const EMPTY: Tables = { couple: null, members: [], posts: [], reacts: [], reveals: [], parts: [], duels: [], duelDays: [], goals: [], adds: [], days: [], blooms: [], marks: [], chatYes: [], albumOut: [], games: [], moves: [], seals: [], jobs: [] };
+export const EMPTY: Tables = { couple: null, members: [], posts: [], reacts: [], reveals: [], parts: [], duels: [], duelDays: [], goals: [], adds: [], days: [], blooms: [], marks: [], chatYes: [], albumOut: [], games: [], moves: [], seals: [], jobs: [], nights: [], cakes: [], quizzes: [] };

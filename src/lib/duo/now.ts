@@ -9,13 +9,15 @@ export function partOf24(hour: number): Part {
   return "night";
 }
 
-export type Card = "sleep" | "plate" | "question" | "game";
+export type Card = "sleep" | "plate" | "question" | "game" | "night";
 export type Situation = {
   part: Part;
   /** Last night is noted. null when sleep isn't kept at all. */
   slept: boolean | null;
   plate: RevealState;
   question: RevealState | null;
+  /** Good night: first of all once it's really late or the other one has said it, a small card before that. */
+  night?: "lead" | "tile" | null;
 };
 
 /**
@@ -23,12 +25,13 @@ export type Situation = {
  * the middle of the day is for the plates, and the night is for the question. Once a card has
  * nothing left to do, the next one that has takes its place.
  */
-export function homeOrder({ part, slept, plate, question }: Situation): Card[] {
+export function homeOrder({ part, slept, plate, question, night }: Situation): Card[] {
   const open: Record<Card, boolean> = {
     sleep: slept === false && part === "morning",
     plate: plate === "empty" || plate === "theirs",
     question: question === "empty" || question === "theirs",
     game: true,
+    night: night === "lead",
   };
   const byPart: Record<Part, Card[]> = {
     morning: ["sleep", "plate", "question"],
@@ -37,8 +40,8 @@ export function homeOrder({ part, slept, plate, question }: Situation): Card[] {
     night: ["question", "plate"],
   };
   const line = byPart[part].filter((c) => c !== "question" || question !== null);
-  const first = line.find((c) => open[c]) ?? line.find((c) => c !== "sleep") ?? "plate";
-  const rest: Card[] = ["plate", "question", "game"];
+  const first = night === "lead" ? "night" : line.find((c) => open[c]) ?? line.find((c) => c !== "sleep") ?? "plate";
+  const rest: Card[] = [...(night ? ["night" as const] : []), "plate", "question", "game"];
   return [first, ...rest.filter((c) => c !== first && (c !== "question" || question !== null))];
 }
 

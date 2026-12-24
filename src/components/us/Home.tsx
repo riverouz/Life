@@ -24,9 +24,12 @@ import { goalText } from "./goals";
 import { NextJob } from "./Jobs";
 import { unread } from "./news";
 import { GameTile, PlateLead, PlateTile, QuestionLead, QuestionTile, SleepLead } from "./Now";
+import { NightLead, NightTile } from "./night/Card";
 import { Count, Photo } from "./parts";
+import { Meet } from "./pea/meet";
 import { sendPoke } from "./pea/moments";
-import { useHour, useUs, type Us } from "./useUs";
+import { HereButtons, useMeetShow, WaitsBubble } from "./Meet";
+import { useHour, useNight, useUs, type Us } from "./useUs";
 import { Furniture, Guests, Lights, Poles, useBuilt } from "./Wedding";
 
 export function Home() {
@@ -45,7 +48,10 @@ export function Home() {
   // What comes first follows the hour, and what's already done makes room for the next thing.
   const checkin = useDayCheckin(today);
   const keepsSleep = useSettings()?.showSleep;
+  const night = useNight(us);
+  const h = hour ?? 12;
   const [lead, ...rest] = homeOrder({
+    night: !night || !us.them || !(night.late || night.mine) ? null : !night.mine && (h >= 23 || h < 11 || night.theirs || night.waits) ? "lead" : "tile",
     part: partOf24(hour ?? 12),
     slept: keepsSleep && checkin ? checkin.sleep != null : null,
     plate: revealState(plate, s.me),
@@ -68,9 +74,9 @@ export function Home() {
           <button className="u-btn u-btn-sun" style={{ marginBottom: 16 }} onClick={() => show({ k: "duel" })}>{wt("duel.asks")}</button>
         ) : null}
 
-        {lead === "sleep" ? <SleepLead us={us} /> : lead === "question" && q ? <QuestionLead us={us} q={q} r={ask} /> : <PlateLead us={us} slot={slot} r={plate} />}
+        {lead === "night" && night ? <NightLead us={us} n={night} /> : lead === "sleep" ? <SleepLead us={us} /> : lead === "question" && q ? <QuestionLead us={us} q={q} r={ask} /> : <PlateLead us={us} slot={slot} r={plate} />}
         <div className="u-tiles n-rest" data-odd={rest.length % 2 || undefined}>
-          {rest.map((c) => c === "plate" ? <PlateTile key={c} us={us} slot={slot} r={plate} /> : c === "question" && q ? <QuestionTile key={c} us={us} q={q} r={ask} /> : c === "game" ? <GameTile key={c} us={us} /> : null)}
+          {rest.map((c) => c === "plate" ? <PlateTile key={c} us={us} slot={slot} r={plate} /> : c === "question" && q ? <QuestionTile key={c} us={us} q={q} r={ask} /> : c === "game" ? <GameTile key={c} us={us} /> : c === "night" && night ? <NightTile key={c} us={us} n={night} /> : null)}
           <AlbumTile us={us} />
         </div>
         {push.can && !push.on && (
@@ -125,15 +131,17 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
   const label = left === null ? "" : left === 0 ? w("days.today") : w(`${left < 0 ? "wed" : "days"}.${us.lang === "en" ? (count === 1 ? "one" : "many") : countForm(count ?? 0)}`);
   const part = partOf24(hour ?? 12);
   const late = hour !== null && (hour >= 22 || hour < 5);
-  const last = [...s.posts].reverse().find((p) => p.author !== s.me && !p.gone_at && ["text", "photo", "sticker", "voice"].includes(p.kind));
+  const last = [...s.posts].reverse().find((p) => p.author !== s.me && !p.gone_at && !p.meta.night && ["text", "photo", "sticker", "voice"].includes(p.kind));
   const waiting = unread(us);
   const fresh = waiting > 0 ? last : undefined;
 
   // The partner stands where Arabic or English reading starts, me on the other side.
   const rtl = dir === "rtl";
   const X = (x: number) => (rtl ? 390 - x : x);
-  const theirFace: Face = pull === null ? (fresh ? "happy" : s.here.on || !late ? "calm" : "sleep") : pull < -0.08 ? "laugh" : pull > 0.08 ? "grit" : "calm";
-  const myFace: Face = pull === null ? "happy" : pull > 0.08 ? "laugh" : pull < -0.08 ? "grit" : "calm";
+  const night = useNight(us);
+  const tune = useMeetShow(us);
+  const theirFace: Face = night?.theirs && !s.here.on ? "sleep" : pull === null ? (fresh ? "happy" : s.here.on || !late ? "calm" : "sleep") : pull < -0.08 ? "laugh" : pull > 0.08 ? "grit" : "calm";
+  const myFace: Face = night?.mine ? "sleep" : pull === null ? "happy" : pull > 0.08 ? "laugh" : pull < -0.08 ? "grit" : "calm";
   const lastAt = s.posts.at(-1)?.created_at, today0 = new Date().toISOString().slice(0, 10);
   const garden = useGarden(us);
   const seen = useBuilt(left);
@@ -173,13 +181,16 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
         <Duo
           className="u-pair" style={{ top: `${(100 * (FIELD[1] - TOP)) / TALL}%`, height: `${(100 * FIELD[3]) / TALL}%` }} box={FIELD} at={SPOTS}
           left={rtl ? myRole : theirRole} right={rtl ? theirRole : myRole} faces={rtl ? [myFace, theirFace] : [theirFace, myFace]}
+          as={Meet} tune={tune}
           pull={pull === null ? null : rtl ? -pull : pull} quiet={quiet} close={left !== null && left >= 0 && left <= 14}
           onTouch={(role, kind) => { poked.current = performance.now(); if (role === theirRole) sendPoke(kind); }}
         />
+        <HereButtons us={us} />
         <div className="u-count">{count !== null && (<>{left !== 0 && <Count className="u-big u-num" n={count} show={(n) => String(Math.round(n))} />}<span>{label}</span></>)}</div>
         {fresh && (
           <Link href="/chat" className="u-say u-pop" key={fresh.id} style={{ insetInlineStart: "7%", bottom: "63.5%", ["--tail" as string]: rtl ? "calc(100% - 48px)" : "30px" }}><Preview post={fresh} us={us} />{waiting > 1 && <b className="u-more u-num">{waiting > 9 ? "9+" : waiting}</b>}</Link>
         )}
+        {!fresh && <WaitsBubble us={us} />}
       </div>
     </header>
   );

@@ -1,5 +1,6 @@
 import { onLive, peekDuo, sendLive, subscribeDuo, type State } from "@/lib/duo/store";
 import { duelScore } from "@/lib/duo/rules";
+import { fromThem } from "@/lib/duo/meet";
 import type { Role } from "@/lib/duo/types";
 import type { Moment } from "./shows";
 
@@ -77,6 +78,7 @@ export function watchMoments(): void {
   });
   // A poke on one phone lands on the other while both are open. Nothing is stored.
   onLive("pea", (p) => {
+    if (fromThem(p.kind)) return;
     const s = peekDuo(), them = s.members.find((m) => m.user_id !== s.me)?.role;
     if (them) moment(p.kind === "pet" ? "here" : "poke", them);
   });

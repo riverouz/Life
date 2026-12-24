@@ -31,6 +31,12 @@ describe("home through the day", () => {
       expect(order).toEqual(expect.arrayContaining(["plate", "question", "game"]));
     }
   });
+  it("leads with good night once it is late, and keeps it small before that", () => {
+    const at = { part: "night", slept: true, plate: "empty", question: "empty" } as const;
+    expect(homeOrder({ ...at, night: "lead" })).toEqual(["night", "plate", "question", "game"]);
+    expect(homeOrder({ ...at, night: "tile" })).toEqual(["question", "night", "plate", "game"]);
+    expect(homeOrder({ ...at, night: null })).not.toContain("night");
+  });
   it("measures a bar against a good day, and never past its end", () => {
     expect(barOf("water", 4, 0, 8)).toBe(0.5);
     expect(barOf("steps", 16000, 4000)).toBe(1);

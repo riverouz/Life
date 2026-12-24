@@ -2,6 +2,7 @@ import Dexie, { type Table } from "dexie";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { clearDrafts } from "../drafts";
 import { DuoError, duoClient, phoneAccount, rpc, signedInBefore } from "./client";
+import { quizGames } from "./know";
 import { EMPTY, type Lang, type Member, type Post, type PostKind, type Role, type Tables } from "./types";
 
 /**
@@ -59,10 +60,14 @@ const TABLE_KEY: Record<string, Key[]> = {
   duo_couples: ["couple"], duo_members: ["members"], duo_posts: ["posts"], duo_reacts: ["reacts"],
   duo_reveals: ["reveals", "parts", "blooms"], duo_duels: ["duels"], duo_duel_days: ["duelDays"], duo_goals: ["goals"],
   duo_goal_adds: ["adds"], duo_days: ["days"], duo_blooms: ["blooms"], duo_marks: ["marks"], duo_album: ["chatYes"], duo_album_out: ["albumOut"], duo_games: ["games", "blooms"], duo_moves: ["moves", "games"], duo_seals: ["seals"], duo_jobs: ["jobs"],
+  duo_nights: ["nights"], duo_cakes: ["cakes", "jobs"], duo_quizzes: ["quizzes"],
 };
 const ALL = Object.keys(EMPTY) as Key[];
 const since = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 let olderThan: string | null = null; // chat scrolled back further than the first page
+
+/** What a newer Life reads from an older server isn't there yet: that leaves it empty and stops nothing else. */
+const missing = (e: unknown) => /^(PGRST20[25]|42P01|42703|42883)$/.test((e as { code?: string })?.code ?? "");
 
 async function read(key: Key): Promise<Partial<Tables>> {
   const sb = await duoClient();
@@ -71,6 +76,7 @@ async function read(key: Key): Promise<Partial<Tables>> {
     if (error) throw error;
     return data as T;
   };
+  const none = (e: unknown): [] => { if (missing(e)) return []; throw e; };
   switch (key) {
     case "couple": return { couple: (await get<Tables["couple"][]>(sb.from("duo_couples").select("id,wedding_on")))[0] ?? null };
     case "members": return { members: await get(sb.from("duo_members").select("user_id,seat,name,role,lang,share,seen_at")) };
@@ -82,7 +88,11 @@ async function read(key: Key): Promise<Partial<Tables>> {
       return { posts: [...rows, ...state.posts.filter((p) => p.waiting && !known.has(p.id))] };
     }
     case "reacts": return { reacts: await get(sb.from("duo_reacts").select("post_id,user_id,face").order("at", { ascending: false }).limit(600)) };
-    case "reveals": return { reveals: await get(sb.from("duo_reveals").select("id,kind,day,slot,done,opened_at,created_at").order("created_at", { ascending: false }).limit(200)) };
+    case "reveals": {
+      const some = <T>(cols: string) => get<T>(sb.from("duo_reveals").select(cols).order("created_at", { ascending: false }).limit(200));
+      const cols = "id,kind,day,slot,done,opened_at,created_at";
+      return { reveals: await some<Tables["reveals"]>(`${cols},eaten_at`).catch((e) => { if (missing(e)) return some<Tables["reveals"]>(cols); throw e; }) };
+    }
     case "parts": return { parts: await get(sb.from("duo_reveal_parts").select("reveal_id,user_id,photo,body,at").order("at", { ascending: false }).limit(400)) };
     case "duels": return { duels: await get(sb.from("duo_duels").select("*").order("created_at", { ascending: false }).limit(30)) };
     case "duelDays": return { duelDays: await get(sb.from("duo_duel_days").select("duel_id,user_id,day,value").order("day", { ascending: false }).limit(420)) };
@@ -97,6 +107,9 @@ async function read(key: Key): Promise<Partial<Tables>> {
     case "moves": return { moves: await get(sb.from("duo_moves").select("game_id,n,user_id,move,at").gte("at", since(14)).order("at", { ascending: false }).limit(900)) };
     case "jobs": return { jobs: await get(sb.from("duo_jobs").select("id,title,who,day,done_at,done_by,gone_at").limit(300)) };
     case "seals": return { seals: await get(sb.from("duo_seals").select("game_id,round,user_id,body,opened_at").limit(500)) };
+    case "nights": return { nights: await get<Tables["nights"]>(sb.from("duo_nights").select("night,seat,bed_at,up_at,note_at,post_id").order("night", { ascending: false }).limit(20)).catch(none) };
+    case "cakes": return { cakes: await get<Tables["cakes"]>(sb.rpc("duo_cakes")).catch(none) };
+    case "quizzes": return { quizzes: await get<Tables["quizzes"]>(sb.rpc("duo_quizzes")).catch(none) };
   }
 }
 
@@ -139,6 +152,8 @@ async function pull(): Promise<void> {
       if (next.posts) void forget(state.posts, next.posts);
       const members = next.members ?? state.members;
       const mine = members.some((m) => m.user_id === state.me);
+      // "Who knows who" keeps a table of its own and stands among the games like any other.
+      if (next.games || next.quizzes || next.members) next.games = [...quizGames(next.quizzes ?? state.quizzes, members), ...(next.games ?? state.games).filter((g) => g.kind !== "know")];
       set({ ...next, online: true, phase: !mine ? "none" : members.length > 1 ? "paired" : "alone" });
       void save();
     } catch {
@@ -194,7 +209,7 @@ export function sendLive(event: string, payload: Record<string, unknown> = {}): 
 let place: string | null = null;
 export function setPlace(p: string | null): void {
   place = p;
-  if (channel?.state === "joined") void channel.track({ user: state.me, place, t: Date.now() });
+  if (channel?.state === "joined" && document.visibilityState === "visible") void channel.track({ user: state.me, place, t: Date.now() });
 }
 
 async function listen(): Promise<void> {
@@ -226,7 +241,7 @@ async function listen(): Promise<void> {
     })
     .subscribe((status) => {
       if (status === "SUBSCRIBED") {
-        void channel?.track({ user: state.me, place, t: Date.now() });
+        if (document.visibilityState === "visible") void channel?.track({ user: state.me, place, t: Date.now() });
         refresh(); // whatever moved while the line was down
       }
     });
@@ -257,16 +272,25 @@ export function startDuo(): void {
     else if (!signedInBefore()) return set({ ...EMPTY, me: null, phase: "none" });
     await wake();
   })();
-  const back = () => document.visibilityState === "visible" && state.me && void wake();
+  const back = () => {
+    if (document.visibilityState !== "visible") return void hide();
+    if (state.me) void wake();
+  };
   document.addEventListener("visibilitychange", back);
   window.addEventListener("online", back);
   setInterval(() => document.visibilityState === "visible" && state.me && !state.online && void wake(), 15_000);
+}
+
+/** Life is behind something else, or the phone is locked: that isn't being here. */
+function hide(): void {
+  if (channel?.state === "joined") void channel.untrack();
 }
 
 async function wake(): Promise<void> {
   ALL.forEach((k) => wanted.add(k));
   await pull();
   if (state.online) await listen().catch(() => {});
+  if (channel?.state === "joined" && document.visibilityState === "visible") void channel.track({ user: state.me, place, t: Date.now() });
   if (state.online && state.couple) void rpc("seen").catch(() => {});
   void flush();
 }

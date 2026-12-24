@@ -9,11 +9,12 @@ export function slotAt(hour: number): MealSlot {
   return "snack";
 }
 
-export type RevealState = "empty" | "theirs" | "mine" | "open";
-/** Who is in: nobody, only them, only me, or both. */
+export type RevealState = "empty" | "theirs" | "mine" | "open" | "eaten";
+/** Who is in: nobody, only them, only me, or both. Or one was in for so long that it was eaten. */
 export function revealState(r: Reveal | undefined, me: string | null): RevealState {
   if (!r || !r.done.length) return "empty";
   if (r.opened_at) return "open";
+  if (r.eaten_at) return "eaten";
   return me && r.done.includes(me) ? "mine" : "theirs";
 }
 export const partOf = (parts: Part[], r: Reveal | undefined, user: string | null | undefined): Part | undefined =>

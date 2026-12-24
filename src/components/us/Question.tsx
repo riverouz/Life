@@ -20,7 +20,7 @@ const PAINT: Record<Role, [body: string, shade: string, pocket: string]> = { bri
 type State = "none" | "sealed" | "open";
 
 /** An envelope and the letter in it. Closed it has a heart for a seal; open, the letter stands out of it. */
-function Envelope({ role, is, letter, children, wide }: { role: Role; is: State; letter?: ReactNode; children?: ReactNode; wide?: boolean }) {
+export function Envelope({ role, is, letter, children, wide }: { role: Role; is: State; letter?: ReactNode; children?: ReactNode; wide?: boolean }) {
   const [body, shade, pocket] = PAINT[role], h = wide ? 92 : 116, W = wide ? 320 : 168, m = W / 2;
   return (
     <div className="e-one u-live" data-is={is} data-role={role}>

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { isLate, nightView, wokeUp, type NightView } from "@/lib/duo/night";
 import { say, type Word } from "@/lib/duo/copy";
 import { DuoError } from "@/lib/duo/client";
 import { meOf, themOf } from "@/lib/duo/store";
@@ -43,6 +44,23 @@ export function useUs() {
   };
 }
 export type Us = ReturnType<typeof useUs>;
+
+/** Tonight, for the two of them: who is in bed, and which notes wait. Null until the page is on the phone. */
+export function useNight({ s, me }: Pick<Us, "s" | "me">): (NightView & { late: boolean; now: Date }) | null {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(new Date());
+    tick();
+    const id = setInterval(tick, 60_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, []);
+  // What was just written is newer than the clock this last looked at.
+  return now && { ...nightView(s.nights, me?.seat, now), late: isLate(now, wokeUp(now)), now };
+}
 
 /** The hour now, ticking, and null until the page is on the phone. */
 export function useHour(): number | null {

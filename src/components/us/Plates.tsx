@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { addDays } from "@/lib/dates";
 import { unsentPhotos } from "@/lib/drafts";
 import { markOpen, sawOpen } from "@/lib/duo/lifted";
 import { partOf, revealState } from "@/lib/duo/rules";
@@ -8,6 +9,7 @@ import { keepMeal, seal as underLid } from "@/lib/plates";
 import { Icon } from "../Icon";
 import { useBackClose, vibrate } from "../ui";
 import { Cloche, Duo, type Face } from "./Bean";
+import { CrumbArt } from "./cake/art";
 import { BackArrow, Over, Photo, PickPhoto } from "./parts";
 import { isStill } from "./pea/stage";
 import { Thieves } from "./pea/thieves";
@@ -19,8 +21,8 @@ const STAND = { mid: 195, ground: 182, apart: 148, size: 0.7 };
 
 type Side = { role: Role; children: ReactNode; photo?: ReactNode; name?: string | null };
 /** `lid`: "shut" while both lids rattle, "up" once they fly, null when there is nothing to lift. */
-function Two({ us, title, close, top, bottom, open, lid = null, faces, cue, foot }: {
-  us: Us; title: string; close: () => void; top: Side; bottom: Side; open: boolean; lid?: "shut" | "up" | null;
+function Two({ us, title, close, top, bottom, open, bite = null, lid = null, faces, cue, foot }: {
+  us: Us; title: string; close: () => void; top: Side; bottom: Side; open: boolean; bite?: Role | null; lid?: "shut" | "up" | null;
   faces: (role: Role) => Face; cue?: { key: string | number; m: "open" | "plate"; who?: Role }; foot?: ReactNode;
 }) {
   const { w, dir } = us;
@@ -30,7 +32,7 @@ function Two({ us, title, close, top, bottom, open, lid = null, faces, cue, foot
   const half = (s: Side, at: "top" | "bottom") => (
     <section className="t-half" data-role={s.role} data-photo={!!s.photo || undefined}>
       {s.photo && (open
-        ? <button className="t-photo u-live" aria-pressed={big === at} aria-label={at === "top" ? us.name : w("you")} onClick={() => { vibrate("tick"); setBig(big === at ? null : at); }}>{s.photo}</button>
+        ? <button className="t-photo u-live" data-bite={(bite === s.role && big !== at) || undefined} aria-pressed={big === at} aria-label={at === "top" ? us.name : w("you")} onClick={() => { vibrate("tick"); setBig(big === at ? null : at); }}>{s.photo}</button>
         : <div className="t-photo u-live">{s.photo}</div>)}
       {lid && <span className="t-lid u-live" aria-hidden><Cloche role={s.role} size={330} /></span>}
       {s.children}
@@ -67,14 +69,18 @@ function Shrink({ on, back }: { on: boolean; back: () => void }) {
 /** Two plates that are open for good: from the album, or any day before. */
 export function OldPlates({ us, title, theirs, mine, close }: { us: Us; title: string; theirs?: { photo: string | null; body?: string | null }; mine?: { photo: string | null; body?: string | null }; close: () => void }) {
   const { theirRole, myRole, w, name } = us;
+  const alone = !theirs?.photo || !mine?.photo;
   return (
     <Two
-      us={us} title={title} close={close} open faces={() => "happy"}
-      top={{ role: theirRole, photo: <Photo path={theirs?.photo} alt={name} />, name: theirs?.body, children: null }}
-      bottom={{ role: myRole, photo: <Photo path={mine?.photo} alt={w("you")} />, name: mine?.body, children: null }}
+      us={us} title={title} close={close} open bite={!alone ? null : mine?.photo ? myRole : theirRole} faces={() => "happy"}
+      top={{ role: theirRole, photo: alone && !theirs?.photo ? undefined : <Photo path={theirs?.photo} alt={name} />, name: theirs?.body, children: alone && !theirs?.photo && <Crumbs say={w("plate.eaten")} /> }}
+      bottom={{ role: myRole, photo: alone && !mine?.photo ? undefined : <Photo path={mine?.photo} alt={w("you")} />, name: mine?.body, children: alone && !mine?.photo && <Crumbs say={w("plate.eaten")} /> }}
     />
   );
 }
+
+/** The side nobody filled, once the other one was eaten. */
+const Crumbs = ({ say }: { say: string }) => <><span className="t-crumbs"><CrumbArt size={210} /></span><b className="t-say">{say}</b></>;
 
 /** One meal on two plates: theirs above, mine below, and neither photo shows before both are in. */
 export function Plate({ us, day, slot, first, close }: { us: Us; day: string; slot: MealSlot; first?: Blob; close: () => void }) {
@@ -94,6 +100,10 @@ export function Plate({ us, day, slot, first, close }: { us: Us; day: string; sl
   const st = revealState(r, s.me);
   const mine = partOf(s.parts, r, s.me), theirs = partOf(s.parts, r, us.them?.user_id);
   const them = st === "theirs" || st === "open";
+  // Alone for too long: the two of them ate it. What's left of it shows, and a tap brings the whole photo back.
+  const eaten = st === "eaten";
+  // Yesterday's plate still takes a photo while its lid is on.
+  const still = day === today || (day === addDays(today, -1) && st === "theirs");
 
   // The first time this phone sees both photos in, the lids come off in front of it, whoever was second.
   const [lid, setLid] = useState<"shut" | "up" | null>(() => (st === "open" && r && !sawOpen(r.id) && day === today ? "shut" : null));
@@ -131,31 +141,32 @@ export function Plate({ us, day, slot, first, close }: { us: Us; day: string; sl
     setBusy(false);
     if (ok) setFile(null);
   };
-  const open = st === "open";
+  useEffect(() => { if (eaten && r) markOpen(`eaten-${r.id}`); }, [eaten, r]);
+  const open = st === "open" || eaten;
   const myPhoto = file && url && !open
     // eslint-disable-next-line @next/next/no-img-element -- a picture still on this phone
     ? <img src={url} alt="" />
     : mine ? <Photo path={mine.photo} alt={w("you")} /> : undefined;
-  const faces = (role: Role): Face => (open ? (lid === "shut" ? "look" : "happy") : role === theirRole ? (them ? "happy" : "calm") : file ? "wink" : mine ? "happy" : "look");
+  const faces = (role: Role): Face => (eaten ? (role === theirRole ? "laugh" : "wink") : open ? (lid === "shut" ? "look" : "happy") : role === theirRole ? (them ? "happy" : "calm") : file ? "wink" : mine ? "happy" : "look");
 
   return (
     <Two
-      us={us} title={w(`slot.${slot}`)} close={close} open={open} lid={lid} faces={faces}
+      us={us} title={w(`slot.${slot}`)} close={close} open={open} bite={!eaten ? null : mine ? myRole : theirRole} lid={lid} faces={faces}
       cue={lid === "up" ? { key: `open-${r?.id}`, m: "open" } : undefined}
       top={{
-        role: theirRole, name: theirs?.body, photo: open ? <Photo path={theirs?.photo} alt={us.name} /> : undefined,
-        children: !open && <><span className="t-dish" data-in={them || undefined}><Cloche role={theirRole} size={270} /></span><b className="t-say">{them ? wt("plate.theirs") : w("plate.wait")}</b></>,
+        role: theirRole, name: theirs?.body, photo: open && (!eaten || theirs) ? <Photo path={theirs?.photo} alt={us.name} /> : undefined,
+        children: eaten ? !theirs && <Crumbs say={w("plate.eaten")} /> : !open && <><span className="t-dish" data-in={them || undefined}><Cloche role={theirRole} size={270} /></span><b className="t-say">{them ? wt("plate.theirs") : w("plate.wait")}</b></>,
       }}
       bottom={{
         role: myRole, name: mine?.body, photo: myPhoto,
-        children: !open && !file && !mine && day === today && (
+        children: eaten ? !mine && <Crumbs say={w("plate.eaten")} /> : !open && !file && !mine && still && (
           <div className="t-shoot">
             <PickPhoto camera className="t-cam" label={w("plate.shoot")} onPick={setFile}><Icon name="camera" className="size-14" /></PickPhoto>
             <PickPhoto className="t-gallery" onPick={setFile}>{w("plate.pick")}</PickPhoto>
           </div>
         ),
       }}
-      foot={!open && (file || (mine && day === today)) ? (
+      foot={!open && (file || (mine && still)) ? (
         <div className="t-foot">
           {file ? (
             <>

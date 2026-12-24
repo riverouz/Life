@@ -30,7 +30,7 @@ export function albumDays(reveals: readonly Reveal[], parts: readonly Part[], dr
   for (const p of parts) of.set(p.reveal_id, [...(of.get(p.reveal_id) ?? []), p]);
   const seen = new Set<string>();
   for (const r of reveals) {
-    if (!r.opened_at || seen.has(r.id)) continue;
+    if (!(r.opened_at || r.eaten_at) || seen.has(r.id)) continue;
     seen.add(r.id);
     const two = of.get(r.id) ?? [];
     if (r.kind === "meal" && two.some((p) => p.photo)) on(r.day).meals.push({ id: r.id, day: r.day, slot: r.slot as MealSlot, parts: two });
@@ -155,7 +155,7 @@ export function olderAlbum(): Promise<void> {
       const oldest = known.reduce<string | null>((a, r) => (!a || r.created_at < a ? r.created_at : a), null);
       const lastPic = more.chat.at(-1)?.at;
       const [older, ink, pics] = await Promise.all([
-        more.end || !oldest ? null : sb.from("duo_reveals").select("id,kind,day,slot,done,opened_at,created_at").not("opened_at", "is", null).lt("created_at", oldest).order("created_at", { ascending: false }).limit(PAGE),
+        more.end || !oldest ? null : sb.from("duo_reveals").select("id,kind,day,slot,done,opened_at,eaten_at,created_at").or("opened_at.not.is.null,eaten_at.not.is.null").lt("created_at", oldest).order("created_at", { ascending: false }).limit(PAGE),
         more.inkEnd || !inkFrom ? null : readInk(inkFrom),
         more.chatEnd || !lastPic ? null : readChat(lastPic),
       ]);

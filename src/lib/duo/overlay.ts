@@ -8,6 +8,9 @@ export type Over =
   | { k: "duel" }
   | { k: "goal" }
   | { k: "jobs" }
+  | { k: "cake"; job: string }
+  | { k: "night" }
+  | { k: "morning"; post: string }
   | { k: "share" }
   | { k: "album" }
   | { k: "day"; day: string }

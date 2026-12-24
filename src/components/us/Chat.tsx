@@ -16,6 +16,11 @@ import { GameArt } from "./games/art";
 import { gameView } from "./games/view";
 import { markRead } from "./news";
 import { Over, Pan, Photo, PickPhoto } from "./parts";
+import { cakeOf } from "@/lib/duo/cake";
+import { jobName } from "@/lib/duo/jobs";
+import { useJobs } from "./useJobs";
+import { CakeArt } from "./cake/art";
+import { Letter } from "./night/art";
 import { goalText } from "./goals";
 import { lookAt } from "./pea/stage";
 import { useUs, type Us } from "./useUs";
@@ -254,6 +259,7 @@ function Line({ us, p, turn, day, bloom, onMenu, onZoom }: { us: Us; p: Post; tu
     return (
       <button className={`u-bub u-bub-${role}`} dir="auto" {...press} onClick={() => !held.current && onMenu()}>
         {quoted && <span className="u-quote" dir="auto">{gist(us, quoted)}</span>}
+        {!!p.meta.night && <span className="u-quote nt-quote"><Letter role={role} size={26} />{w("night.from")}</span>}
         {(p.kind === "todo" || p.kind === "workout") && <span className="u-quote" style={{ fontWeight: 700 }}>{w(p.kind === "todo" ? "post.todo" : "post.workout")}</span>}
         {p.body}
       </button>
@@ -311,9 +317,21 @@ function Event({ us, p }: { us: Us; p: Post }) {
     const g = s.goals.find((x) => x.id === m.goal);
     return <button className="u-event u-mist" onClick={() => show({ k: "goal" })}><Bean role="bride" face="love" size={44} bust /><Bean role="groom" face="love" size={44} bust /><span className="u-grow">{w("post.goal")}{g ? `: ${goalText(us, g.title)}` : ""}</span></button>;
   }
+  if (m.kind === "cake") return <CakeEvent us={us} p={p} />;
   const g = s.games.find((x) => x.id === m.game);
   const win = winner(g?.winner);
-  const kind = g?.kind ?? "four";
+  const kind = g?.kind ?? (m.kind === "know" ? "know" : "four");
   const both = g && (kind === "draw" || kind === "meld") && gameView(s, g).together;
   return <Link className="u-event u-blue" href={`/play?g=${kind}`} style={{ color: "inherit", textDecoration: "none" }}><GameArt kind={kind} size={44} /><span className="u-grow">{w(`game.${kind}`)}<span className="u-quiet" style={{ display: "block", fontWeight: 600 }}>{win ? said(win.user_id, "post.game.won") : both ? w("post.game.both") : w("post.game.level")}</span></span></Link>;
+}
+
+/** A cake decided whose job it is. Who won is who posted it; a level cake has nobody. */
+function CakeEvent({ us, p }: { us: Us; p: Post }) {
+  const { s, w, lang } = us;
+  const id = String(p.meta.job), j = useJobs()?.all.find((x) => x.id === id);
+  return (
+    <button className="u-event u-coral" onClick={() => show(cakeOf(s.cakes, id)?.done_at ? { k: "cake", job: id } : { k: "jobs" })}>
+      <CakeArt size={44} /><span className="u-grow"><bdi>{j ? jobName(j, lang) : w("cake")}</bdi><span className="u-quiet" style={{ display: "block", fontWeight: 600 }}>{!p.author ? w("cake.level") : p.author === s.me ? w("cake.won") : w("cake.lost")}</span></span>
+    </button>
+  );
 }

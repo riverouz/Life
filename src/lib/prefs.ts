@@ -28,6 +28,8 @@ export interface Prefs {
     bedtime: boolean;
     supplements: boolean;
     stretch: boolean;
+    /** A gentle word when a game or a plate has waited for hours. */
+    waiting: boolean;
     /** The evening check-in reminder, and when. */
     checkin: boolean;
     checkinAt: string;
@@ -76,7 +78,7 @@ export const DEFAULT_PREFS: Prefs = {
   travel: false,
   fasting: { on: false, window: "16:8", start: "12:00" },
   finalWeek: "auto",
-  notify: { water: false, waterEveryMin: 90, bedtime: true, supplements: true, stretch: false, checkin: true, checkinAt: "21:30" },
+  notify: { water: false, waterEveryMin: 90, bedtime: true, supplements: true, stretch: false, waiting: true, checkin: true, checkinAt: "21:30" },
   windDownMode: true,
   role: "groom",
   seen: [],
@@ -129,6 +131,7 @@ export function normalizePrefs(raw: unknown): Prefs {
       bedtime: bool(n.bedtime, d.notify.bedtime),
       supplements: bool(n.supplements, d.notify.supplements),
       stretch: bool(n.stretch, d.notify.stretch),
+      waiting: bool(n.waiting, d.notify.waiting),
       checkin: bool(n.checkin, d.notify.checkin),
       checkinAt: hhmm(n.checkinAt, d.notify.checkinAt),
     },

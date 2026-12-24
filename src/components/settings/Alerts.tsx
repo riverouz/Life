@@ -22,7 +22,7 @@ export function Alerts() {
   if (!settings) return null;
   const ask = async () => { if (typeof Notification !== "undefined" && Notification.permission === "default") setPerm(await Notification.requestPermission()); };
   // The switch moves first, even while the phone is still asking for permission.
-  const flip = async (key: "water" | "bedtime" | "checkin") => {
+  const flip = async (key: "water" | "bedtime" | "checkin" | "waiting") => {
     const on = !prefs.notify[key];
     await updatePrefs((p) => ({ notify: { ...p.notify, [key]: on } }));
     if (on) await ask();
@@ -51,6 +51,7 @@ export function Alerts() {
         pick(t("set.stand"), STANDS, stand, (v) => void updateSettings({ standEveryMin: v }), (v) => t("set.everyMin", { n: v })))}
       {row("checkin", "pen", t("eve.title"), prefs.notify.checkin, () => void flip("checkin"),
         <label className="s-time"><b className="u-big u-num" dir="ltr">{prefs.notify.checkinAt}</b><input type="time" className="s-over" aria-label={t("rem.checkinAt")} value={prefs.notify.checkinAt} onChange={(e) => e.target.value && void updatePrefs((p) => ({ notify: { ...p.notify, checkinAt: e.target.value } }))} /></label>)}
+      {row("waiting", "dice", t("rem.waiting"), prefs.notify.waiting, () => void flip("waiting"))}
       {row("bedtime", "moon", t("rem.bedtime"), prefs.notify.bedtime, () => void flip("bedtime"))}
       {row("wind", "wind", t("rem.windMode"), prefs.windDownMode, () => void updatePrefs((p) => ({ windDownMode: !p.windDownMode })))}
     </div>

@@ -1,9 +1,11 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DIRTY_EVENT, updateSettings } from "@/lib/actions";
 import { closeAll, layerCount, shellBack } from "@/lib/back";
-import { openGame, show } from "@/lib/duo/overlay";
+import { inFront, nightOf, notesToOpen, wokeUp } from "@/lib/duo/night";
+import { nudgeHours } from "@/lib/duo/waiting";
+import { openGame, peekOver, show } from "@/lib/duo/overlay";
 import { bringJobs } from "@/lib/duo/jobs";
 import { tellBlooms, tellDishes } from "@/lib/duo/bloom";
 import { shareNow } from "@/lib/duo/share";
@@ -12,7 +14,8 @@ import { closeLog, openLog } from "@/lib/log";
 import { onPlatesOpen, sendPlates } from "@/lib/plates";
 import { photoData, refresh } from "@/lib/duo/store";
 import { nativePush } from "@/lib/duo/usePush";
-import { useSettings } from "@/lib/hooks";
+import { usePrefs, useSettings } from "@/lib/hooks";
+import { waitsOf } from "./games/view";
 import { isKind } from "./Play";
 import { useUs } from "./useUs";
 
@@ -94,6 +97,62 @@ export function DuoSync() {
     if (me && me.lang !== lang) void rpc("me_set", { p: { lang } }).catch(() => {});
   }, [me, lang]);
 
+  // Up in the morning, and what they left last night opens in front of me. Read while Life is in front of someone only.
+  const { nights } = s;
+  const front = useRef<{ up?: string; busy?: boolean }>({});
+  useEffect(() => {
+    if (!paired || !s.online || me === undefined) return;
+    const look = async () => {
+      if (document.visibilityState !== "visible") return;
+      inFront();
+      const now = new Date();
+      if (!wokeUp(now) || front.current.busy) return;
+      const mine = nights.find((n) => n.seat === me.seat && n.night === nightOf(now));
+      const notes = notesToOpen(nights, me.seat, now);
+      if (!notes.length && (!mine || mine.up_at || front.current.up === mine.night)) return;
+      front.current.busy = true;
+      try {
+        if (mine && !mine.up_at) { front.current.up = mine.night; await rpc("night_up", { p_night: mine.night }); }
+        let post: string | null = null;
+        for (const n of notes) post = await rpc<string | null>("night_open", { p_night: n.night });
+        refresh(["nights", "posts"], 0);
+        if (post && peekOver() === null && layerCount() === 0) show({ k: "morning", post });
+      } catch { /* the next look tries again */ } finally { front.current.busy = false; }
+    };
+    void look();
+    const id = setInterval(() => void look(), 60_000);
+    const seen = () => void look();
+    document.addEventListener("visibilitychange", seen);
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange", seen); };
+  }, [paired, s.online, nights, me]);
+
+  // Whose turn it is in each game, so the server can say a gentle word when nobody has looked for hours.
+  const told = useRef(new Set<string>());
+  useEffect(() => {
+    if (!paired || !s.online) return;
+    const id = setTimeout(() => {
+      for (const g of s.games) {
+        const seats = g.waits_n === g.moves ? null : waitsOf(s, g), key = `${g.id}-${g.moves}`;
+        if (!seats || told.current.has(key)) continue;
+        told.current.add(key);
+        void rpc("waits", { p_game: g.id, p_n: g.moves, p_seats: seats }).catch(() => {});
+      }
+    }, 2000);
+    return () => clearTimeout(id);
+  }, [paired, s]);
+
+  // When this phone may be nudged. Only sent when it changed.
+  const settings = useSettings(), prefs = usePrefs();
+  const nudged = !!settings?.remindersEnabled && prefs.notify.waiting && !prefs.quiet;
+  const [from, to] = nudgeHours(prefs.wake, prefs.bedtime);
+  useEffect(() => {
+    if (!paired || !s.online || !settings) return;
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone, KEY = "life-duo-nudge", now = [s.couple?.id, nudged, zone, from, to].join();
+    if (localStorage.getItem(KEY) === now) return;
+    const id = setTimeout(() => void rpc("nudge_set", { p_on: nudged, p_zone: zone, p_from: from, p_to: to }).then(() => localStorage.setItem(KEY, now)).catch(() => {}), 1500);
+    return () => clearTimeout(id);
+  }, [paired, s.online, settings, s.couple?.id, nudged, from, to]);
+
   // /?go=chat, reveal, us, camera or game: from a notification in a browser, or handed over by the Android app.
   const [go, setGo] = useState<string | null>(null);
   useEffect(() => {
@@ -140,6 +199,8 @@ export function DuoSync() {
           if (isKind(g)) openGame(g);
           router.push("/play");
         } else if (to === "camera") openLog("food");
+        else if (to === "night") show({ k: "night" });
+        else if (to === "cake" && id) show({ k: "cake", job: id });
         else if (r) show(r.kind === "meal" ? { k: "plate", day: r.day, slot: r.slot as "lunch" } : { k: "question", day: r.day });
         else if (to === "duel" || to === "goal" || to === "jobs") show({ k: to });
         else router.push("/");

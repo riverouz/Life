@@ -15,7 +15,9 @@ import { Bean, type BeanProps, type Face } from "./Bean";
 import { GameArt } from "./games/art";
 import { End, useEnded } from "./games/End";
 import { Preview } from "./games/Preview";
+import { Know } from "./games/Know";
 import { Table } from "./games/Table";
+import { PokeButton } from "./Meet";
 import { DotsBoard, DrawBoard, FourBoard, MeldBoard, PairsBoard, TugBoard } from "./games/boards";
 import { gameView, movesOf, setupOf } from "./games/view";
 import { Over } from "./parts";
@@ -23,7 +25,7 @@ import { lookAt } from "./pea/stage";
 import { useUs, type Us } from "./useUs";
 
 const KINDS: { k: GameKind; tone: string }[] = [
-  { k: "draw", tone: "u-coral" }, { k: "four", tone: "u-blue" }, { k: "tug", tone: "u-skybg" }, { k: "meld", tone: "u-sun" }, { k: "dots", tone: "u-mist" }, { k: "pairs", tone: "u-blue" },
+  { k: "draw", tone: "u-coral" }, { k: "four", tone: "u-blue" }, { k: "tug", tone: "u-skybg" }, { k: "meld", tone: "u-sun" }, { k: "dots", tone: "u-mist" }, { k: "pairs", tone: "u-blue" }, { k: "know", tone: "u-coral" },
 ];
 export const isKind = (x: string | null): x is GameKind => KINDS.some(({ k }) => k === x);
 
@@ -70,14 +72,14 @@ export function Play() {
             </button>
           );
         })}
-        <button className="u-mist" onClick={() => { vibrate("confirm"); const free = rest.filter((k) => !live(k)); const from = free.length ? free : rest; openGame(from[Math.floor(Math.random() * from.length)]); }}><Icon name="dice" className="size-12" /><b>{w("play.any")}</b></button>
+        <button className="u-mist y-any" onClick={() => { vibrate("confirm"); const free = rest.filter((k) => !live(k)); const from = free.length ? free : rest; openGame(from[Math.floor(Math.random() * from.length)]); }}><Icon name="dice" className="size-12" /><b>{w("play.any")}</b></button>
       </div>
-      {open && s.phase === "paired" && <GameScreen key={open} us={us} kind={open} close={() => openGame(null)} />}
+      {open && s.phase === "paired" && (open === "know" ? <Know us={us} close={() => openGame(null)} /> : <GameScreen key={open} us={us} kind={open} close={() => openGame(null)} />)}
     </div>
   );
 }
 
-function GameScreen({ us, kind, close }: { us: Us; kind: GameKind; close: () => void }) {
+function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know">; close: () => void }) {
   const { s, w, wt, myRole, theirRole, tryIt } = us;
   // Stays on the game that was open when it ended, so the result can be seen.
   const [id, setId] = useState<string | null>(() => (s.games.find((g) => g.kind === kind && !g.over_at) ?? null)?.id ?? null);
@@ -189,11 +191,13 @@ function GameScreen({ us, kind, close }: { us: Us; kind: GameKind; close: () => 
       </Over>
     );
   }
+  // Their turn: a bell for them, unless they're sitting here already.
+  const bell = !over && !view.mine && moves.length > 0 && !more.length && !s.here.on ? <PokeButton us={us} id={g.id} /> : undefined;
   if (kind === "four" || kind === "dots" || kind === "pairs") {
     // At the end the winner's half stays lit; a level game lights both.
     const on = (mine: boolean) => (over ? winner === null || (winner === s.me) === mine : view.mine === mine);
     return (
-      <Over title={w(`game.${kind}`)} tone={`g-over g-top-${theirRole} ${on(false) ? "g-top-on" : ""}`} onClose={close}>
+      <Over title={w(`game.${kind}`)} tone={`g-over g-top-${theirRole} ${on(false) ? "g-top-on" : ""}`} right={bell} onClose={close}>
         <Table slot={setSlot} foot={over ? again : undefined}
           them={{ role: theirRole, on: on(false), score: at(them), says: over ? (winner === them ? wt("play.lost") : null) : view.mine ? null : wt("play.theirs"), bean: bean(false) }}
           me={{ role: myRole, on: on(true), score: at(s.me), says: over ? (winner === null ? w("play.level") : winner === s.me ? w("play.won") : null) : view.mine ? w("play.yours") : null, bean: bean(true) }}>
@@ -203,7 +207,7 @@ function GameScreen({ us, kind, close }: { us: Us; kind: GameKind; close: () => 
     );
   }
   return (
-    <Over title={w(`game.${kind}`)} tone="u-skybg" onClose={close}>
+    <Over title={w(`game.${kind}`)} tone="u-skybg" right={bell} onClose={close}>
       <div className="u-game">
         <Board {...props} />
         {over && look && (

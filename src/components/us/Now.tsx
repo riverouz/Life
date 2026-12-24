@@ -8,6 +8,7 @@ import { useDayCheckin } from "@/lib/hooks";
 import { clock, openLog } from "@/lib/log";
 import { Icon } from "../Icon";
 import { Bean, Cloche, type Face } from "./Bean";
+import { CrumbArt } from "./cake/art";
 import { GameArt } from "./games/art";
 import { myMoves } from "./news";
 import { Photo, PickPhoto } from "./parts";
@@ -28,7 +29,7 @@ export function PlateLead({ us, slot, r }: { us: Us; slot: MealSlot; r?: Reveal 
   return (
     <section data-card className="n-lead n-plates" aria-label={w(`slot.${slot}`)}>
       <button className={`n-half ${toneOf(theirRole)}`} onClick={go}>
-        {st === "open" ? <Photo path={theirs?.photo} className="n-photo" /> : (
+        {st === "eaten" && !theirs ? <span className="n-dish"><CrumbArt size={96} /></span> : st === "open" || st === "eaten" ? <Photo path={theirs?.photo} className="n-photo" /> : (
           <span className="n-dish">
             {theirIn && <Bean role={theirRole} face="happy" look={3} size={68} bust className="u-over-lid" />}
             <Cloche role={theirRole} size={108} className={theirIn ? "" : "n-idle"} />
@@ -43,7 +44,7 @@ export function PlateLead({ us, slot, r }: { us: Us; slot: MealSlot; r?: Reveal 
         </PickPhoto>
       ) : (
         <button className={`n-half ${toneOf(myRole)}`} onClick={go}>
-          {st === "open" ? <Photo path={mine?.photo} className="n-photo" /> : (
+          {st === "eaten" && !mine ? <span className="n-dish"><CrumbArt size={96} /></span> : st === "open" || st === "eaten" ? <Photo path={mine?.photo} className="n-photo" /> : (
             <span className="n-dish"><Bean role={myRole} face="wink" look={-3} size={68} bust className="u-over-lid" /><Cloche role={myRole} size={108} /></span>
           )}
           <b>{w("you")}</b>
@@ -60,12 +61,12 @@ export function PlateTile({ us, slot, r }: { us: Us; slot: MealSlot; r?: Reveal 
   return (
     <button className="u-tile u-sun n-tile" onClick={() => show({ k: "plate", day: today, slot })} data-news={st === "theirs" || undefined}>
       <span className="n-art">
-        {st === "open"
+        {st === "eaten" ? <CrumbArt size={92} /> : st === "open"
           ? <span className="n-duo"><Photo path={partOf(s.parts, r, us.them?.user_id)?.photo} /><Photo path={partOf(s.parts, r, s.me)?.photo} /></span>
           : <Cloche role={st === "mine" ? myRole : theirRole} size={78} up={st === "empty"} />}
       </span>
       <h2 className="u-h2">{w(`slot.${slot}`)}</h2>
-      <small>{st === "open" ? w("plate.open") : st === "mine" ? w("plate.wait") : st === "theirs" ? wt("plate.theirs") : w("plate.hide")}</small>
+      <small>{st === "open" ? w("plate.open") : st === "eaten" ? w("plate.eaten") : st === "mine" ? w("plate.wait") : st === "theirs" ? wt("plate.theirs") : w("plate.hide")}</small>
     </button>
   );
 }

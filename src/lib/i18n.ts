@@ -904,6 +904,7 @@ const COPY = {
   "journal.chart": { en: "Last 14 days", ar: "آخر 14 يومًا" },
   "rem.sub": { en: "Pings while the app is open or installed", ar: "تنبيهات والتطبيق مفتوح أو مثبّت" },
   "rem.water": { en: "Water", ar: "الماء" },
+  "rem.waiting": { en: "What waits for you", ar: "ما ينتظرك" },
   "rem.bedtime": { en: "Phone away and bedtime", ar: "إبعاد الهاتف وموعد النوم" },
   "rem.allow": { en: "Allow notifications", ar: "اسمح بالإشعارات" },
   "rem.blocked": { en: "Notifications are blocked in your browser settings.", ar: "الإشعارات محظورة من إعدادات المتصفح." },
