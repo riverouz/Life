@@ -38,7 +38,7 @@ export function Ticks({ us, day, open, early, all, isDone, onTick, onEarly, onEd
         })}
         {early.length > 0 && (
           <button className="l-hab l-early" aria-label={`${w("log.did")}: ${early.length}`} onClick={() => { vibrate("tap"); onEarly(); }}>
-            {whole && !open.length ? <><b>{w("hab.alldone")}</b><Bean role={myRole} face="star" size={62} bust act={{ key: 1, do: ["cheer", "dance"] }} /></> : <><i aria-hidden><Icon name="check" className="size-6" /></i><span aria-hidden>{early.slice(0, 3).map((h) => <em key={h.id}>{h.emoji}</em>)}</span>{early.length > 3 && <b className="u-num" dir="ltr">+{early.length - 3}</b>}</>}
+            {whole && !open.length ? <><b>{w("hab.alldone")}</b><Bean role={myRole} face="star" size={62} bust act={{ key: 1, do: ["cheer", "dance"] }} /></> : <><i aria-hidden><Icon name="check" className="size-6" /></i>{early.length === 1 ? <b dir="auto">{displayName(early[0].name, lang)}</b> : <span aria-hidden>{early.slice(0, 3).map((h) => <em key={h.id}>{h.emoji}</em>)}</span>}{early.length > 3 && <b className="u-num" dir="ltr">+{early.length - 3}</b>}</>}
           </button>
         )}
       </div>
