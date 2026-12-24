@@ -7,7 +7,8 @@ import { playDraw, playMeld } from "@/lib/duo/games/words";
 import type { Game, GameKind } from "@/lib/duo/types";
 import type { Us } from "../useUs";
 import { GameArt } from "./art";
-import { roleOf, Strokes } from "./boards";
+import { roleOf } from "./boards";
+import { Strokes } from "./Draw";
 import { movesOf, setupOf } from "./view";
 
 const FILL = { bride: "#ffc531", groom: "#3f7bf6" } as const;

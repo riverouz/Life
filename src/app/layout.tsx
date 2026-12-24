@@ -34,6 +34,7 @@ import "./together.css";
 import "./inner.css";
 import "./motion.css";
 import "./chat.css";
+import "./games.css";
 import "./onward.css";
 import "./health.css";
 import "./feel.css";

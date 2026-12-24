@@ -17,6 +17,7 @@ export function News() {
   const router = useRouter();
   const [post, setPost] = useState<Post | null>(null);
   const seen = useRef<string | null>(null);
+  const told = useRef("");
   const last = s.posts.filter((p) => p.author !== s.me && !p.gone_at && ["text", "photo", "sticker", "voice"].includes(p.kind) && !p.meta.night).at(-1);
 
   useEffect(() => {
@@ -28,6 +29,9 @@ export function News() {
       return;
     }
     seen.current = at;
+    // It came straight from their phone a moment ago, and this is the server's own copy of it.
+    if (told.current === last.id) return;
+    told.current = last.id;
     const chatting = path === "/chat" && layerCount() === 0;
     const onHome = path === "/" && layerCount() === 0 && window.scrollY < 240;
     if (chatting || onHome || document.visibilityState !== "visible") return;

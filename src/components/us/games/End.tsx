@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Game, Role } from "@/lib/duo/types";
 import { vibrate } from "../../ui";
 import { Duo, type Face } from "../Bean";
@@ -21,8 +21,10 @@ export function useEnded(id: string | null): boolean {
 
 const FIELD = [-70, 0, 530, 440] as const, PLACE = { mid: 195, ground: 414, apart: 78, size: 1.5 };
 /** The end of a game: who won, the count between the two, and the next game one tap away. */
-export function End({ us, g, won, winner, both, title, sub, asked, onAgain, onBoard }: {
+export function End({ us, g, won, winner, both, title, sub, wall, asked, onAgain, onBoard }: {
   us: Us; g: Game; won: Role | null; winner: string | null; both: boolean | null; title: string | null; sub: string | null;
+  /** What they made in it, to look back at. */
+  wall?: ReactNode;
   /** The other one already started the next game. */
   asked: boolean; onAgain: () => void; onBoard: () => void;
 }) {
@@ -46,7 +48,8 @@ export function End({ us, g, won, winner, both, title, sub, asked, onAgain, onBo
           {([theirRole, myRole] as const).map((r, i) => <b key={r} data-role={r} data-up={(up && r === won) || undefined} className="u-num u-live"><Count n={up ? now(!!i) : before(!!i)} /></b>)}
         </p>
       )}
-      <div className="f-stage">
+      {wall}
+      <div className="f-stage" data-low={!!wall || undefined}>
         <svg viewBox="0 0 390 120" preserveAspectRatio="none" aria-hidden><path d="M0 46Q150-14 390 40V120H0Z" fill="var(--u-grass)" /></svg>
         <Duo box={FIELD} at={PLACE} left={left} right={right} faces={[face(left), face(right)]} moments={false} as={Ending} tune={(d) => { const e = d as Ending; e.won = won; e.both = both; e.start(); }} />
       </div>

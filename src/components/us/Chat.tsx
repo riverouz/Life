@@ -1,8 +1,10 @@
 "use client";
 import { useDraft } from "@/lib/drafts";
-import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { formatDay, localDay } from "@/lib/dates";
-import { firstNew, lastRead } from "@/lib/duo/chat";
+import { firstNew, lastRead, rowsOf } from "@/lib/duo/chat";
+import { openGame } from "@/lib/duo/overlay";
 import { editPost, loadBackTo, loadOlder, peekDuo, post, sendLive, setPlace, tellRead } from "@/lib/duo/store";
 import type { Post } from "@/lib/duo/types";
 import { playVoice, stopVoice, useVoice, whenEnded } from "@/lib/duo/voice";
@@ -13,15 +15,17 @@ import { Icon } from "../Icon";
 import { Bean, FACES, isFace, type Face } from "./Bean";
 import { EmojiPad } from "./chat/Emoji";
 import { gist, Line, when } from "./chat/Line";
-import { Menu, savePhoto } from "./chat/Menu";
+import { Menu } from "./chat/Menu";
 import { Plus } from "./chat/Plus";
 import { Room } from "./chat/Room";
+import { Viewer } from "./chat/Viewer";
+import { GameArt } from "./games/art";
+import { isKind } from "./games/view";
 import { HereButtons } from "./Meet";
 import { markRead, readAt } from "./news";
-import { Over, Pan, Photo, PickPhoto } from "./parts";
+import { Pan, PickPhoto } from "./parts";
 import { useUs } from "./useUs";
 import { RecordBar, useRecorder } from "./Voice";
-import { canSaveFile } from "@/lib/saveFile";
 
 const QUICK: Face[] = ["love", "laugh", "kiss", "wink", "shock"];
 /** The writing line is the last thing on the page, however tall it is, so the end of the page is the newest message right above it. */
@@ -34,6 +38,7 @@ type Pic = { id: string; blob: Blob; url: string; w: number; h: number };
 
 export function Chat() {
   const us = useUs();
+  const router = useRouter();
   const { s, w, wt, theirRole, name, today } = us;
   const [text, setText] = useDraft("chat");
   const [replyTo, setReplyTo] = useDraft("chat-reply");
@@ -65,7 +70,9 @@ export function Chat() {
   // The last screenful first, so the chat is there at once, and what lies above it a moment later.
   const [whole, setWhole] = useState(false);
   useEffect(() => { const id = setTimeout(() => startTransition(() => setWhole(true)), 60); return () => clearTimeout(id); }, []);
-  const skip = whole ? 0 : Math.max(0, Math.min(s.posts.length - FIRST, newest ? s.posts.findIndex((p) => p.id === newest) - 1 : Infinity));
+  const rows = useMemo(() => rowsOf(s.posts), [s.posts]);
+  const holds = (x: { p: Post; more: Post[] }, id: string | null) => !!id && (x.p.id === id || x.more.some((m) => m.id === id));
+  const skip = whole ? 0 : Math.max(0, Math.min(rows.length - FIRST, newest ? rows.findIndex((x) => holds(x, newest)) - 1 : Infinity));
   useLayoutEffect(() => { if (whole && near.current) toEnd(); }, [whole]);
   useEffect(() => {
     const fn = () => {
@@ -114,7 +121,7 @@ export function Chat() {
     if (near.current || (last?.author === s.me && last?.waiting)) toEnd();
   }, [last?.id, last?.created_at, last?.author, last?.waiting, s.me, s.here.typing, reply?.id, edit?.p.id, pics.length]);
   // What is on the screen in front of me is read, and they can see that it is.
-  const theirs = s.posts.findLast((p) => p.author !== s.me && p.author !== null && !p.waiting)?.created_at;
+  const theirs = s.posts.findLast((p) => p.author !== s.me && p.author !== null && !p.waiting && !p.live)?.created_at;
   const lastAt = last?.created_at;
   useEffect(() => {
     const look = () => {
@@ -222,7 +229,17 @@ export function Chat() {
   const sent = s.posts.filter((p) => p.kind === "sticker" && p.author === s.me && isFace(p.meta.face)).map((p) => p.meta.face as Face);
   const often = [...new Set(sent)].sort((a, b) => sent.filter((f) => f === b).length - sent.filter((f) => f === a).length);
   const quick = [...new Set([...often.slice(0, 3), ...QUICK])].slice(0, 4);
-  const status = s.here.typing ? wt("chat.typing") : s.here.on ? w("chat.here") : us.them ? w("chat.seen", { when: when(us, us.them.seen_at) }) : "";
+  // Telling them that something is being said, for as long as it is.
+  const saying = rec.phase === "held" || rec.phase === "open";
+  useEffect(() => {
+    if (!saying) return;
+    const tell = () => sendLive("typing", { doing: "voice" });
+    tell();
+    const id = setInterval(tell, 2500);
+    return () => clearInterval(id);
+  }, [saying]);
+  const inGame = s.here.on && isKind(s.here.place) ? s.here.place : null;
+  const status = s.here.typing ? wt(s.here.doing === "photo" ? "chat.sending" : s.here.doing === "voice" ? "chat.talking" : "chat.typing") : inGame ? w(`game.${inGame}`) : s.here.on ? w("chat.here") : us.them ? w("chat.seen", { when: when(us, us.them.seen_at) }) : "";
   const here = lastRead(s.posts, s.me, us.them);
   const missed = away === null ? 0 : s.posts.filter((p) => p.author !== s.me && !p.gone_at && Date.parse(p.created_at) > away).length;
 
@@ -230,8 +247,8 @@ export function Chat() {
     <div className={`u u-chat ${typing ? "u-kb" : ""}`}>
       <header className={`u-chat-head ${theirRole === "bride" ? "u-sun" : "u-blue"}`}>
         <Bean role={theirRole} face={s.here.typing ? "look" : s.here.on ? "happy" : "calm"} size={64} bust touch talking={s.here.typing || speaks} act={heard ? { key: heard, do: heardFrom === s.me ? "nod" : "hop" } : undefined} />
-        <button className="c-who" onClick={() => setOpen("room")}><h1 className="u-h">{name}</h1><p data-here={s.here.on || undefined}>{status}</p></button>
-        <HereButtons us={us} hugOnly />
+        <button className="c-who" onClick={() => setOpen("room")}><h1 className="u-h" data-long={name.length > 5 || undefined}>{name}</h1><p data-here={s.here.on || undefined}>{status}</p></button>
+        {inGame ? <button key="game" className="u-round c-look c-join u-pop" aria-label={w("chat.join")} onClick={() => { vibrate("tap"); openGame(inGame); router.push("/play"); }}><GameArt kind={inGame} size={30} /></button> : <HereButtons us={us} hugOnly />}
         <button className="u-round c-look" aria-label={w("chat.search")} onClick={() => setOpen("room")}><Icon name="search" className="size-6" /></button>
       </header>
 
@@ -240,13 +257,13 @@ export function Chat() {
         {!s.posts.length && (
           <div style={{ margin: "auto", display: "grid", justifyItems: "center", gap: 14, paddingBlock: 48 }}><Bean role={theirRole} face="look" size={132} touch act={{ key: 1, do: "wave" }} /><p className="u-h2">{w("chat.empty")}</p></div>
         )}
-        {s.posts.map((p, i) => {
+        {rows.map((x, i) => {
           if (i < skip) return null;
-          const prev = s.posts[i - 1], next = s.posts[i + 1];
+          const { p, more, prev, next } = x;
           const day = localDay(p.created_at);
           return (
-            <Line key={p.id} us={us} p={p} prev={prev} next={next} fresh={p.id === newest} theyAreHere={p.id === here}
-              onMenu={() => { vibrate("confirm"); setMenu(p); }} onReply={() => { setEdit(null); setReply(p); focus(); }} onZoom={() => setZoom(p)} onJump={(id) => void jump(peekDuo().posts.find((x) => x.id === id) ?? { id })}
+            <Line key={p.id} us={us} p={p} more={more} prev={prev} next={next} fresh={holds(x, newest)} theyAreHere={holds(x, here)}
+              onMenu={(m) => { vibrate("confirm"); setMenu(m); }} onReply={() => { setEdit(null); setReply(p); focus(); }} onZoom={setZoom} onJump={(id) => void jump(peekDuo().posts.find((x) => x.id === id) ?? { id })}
               bloom={(!next || localDay(next.created_at) !== day) ? s.blooms.find((b) => b.day === day) : undefined}
               day={!prev || localDay(prev.created_at) !== day ? (day === today ? w("me.today") : formatDay(day, { weekday: "long", day: "numeric", month: "long" })) : null} />
           );
@@ -320,9 +337,7 @@ export function Chat() {
       {open === "plus" && <Plus us={us} onClose={() => setOpen(null)} onPick={(b) => void addPic(b)} onFaces={() => setOpen("stickers")} />}
       {open === "room" && <Room us={us} onClose={() => setOpen(null)} onJump={(p) => { setOpen(null); setTimeout(() => void jump(p), 60); }} />}
       {menu && <Menu us={us} p={menu} quick={quick} onClose={() => setMenu(null)} onReply={() => { setEdit(null); setReply(menu); focus(); }} onEdit={() => { setEdit({ p: menu, text: menu.body ?? "" }); focus(); }} />}
-      {zoom && <Over title={zoom.author === s.me ? w("you") : name} onClose={() => setZoom(null)} right={canSaveFile() ? <button className="u-round u-mist" aria-label={w("chat.save")} onClick={() => void savePhoto(us, zoom)}><Icon name="save" className="size-6" /></button> : undefined}>
-        <div className="c-zoom"><Photo path={zoom.photo} className="u-zoom" />{zoom.body && <p dir="auto">{zoom.body}</p>}</div>
-      </Over>}
+      {zoom && <Viewer us={us} all={s.posts} at={zoom} onClose={() => setZoom(null)} />}
     </div>
   );
 }

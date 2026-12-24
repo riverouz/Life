@@ -100,3 +100,36 @@ html[data-theme="dark"] .u .c-faces button[aria-pressed="true"] { background: #f
 /* ---------- a voice message can go faster */
 .v-foot { display: flex; align-items: center; justify-content: space-between; min-height: 1.5rem; }
 .u .v-rate { position: relative; min-width: 2.75rem; padding: 0.0625rem 0.5rem; border-radius: 1rem; background: rgb(0 0 0 / 0.1); font-size: calc(0.8125rem * var(--zt)); font-weight: 800; text-align: center; animation: u-pop 0.3s var(--u-spring); } .u-bub-groom .v-rate { background: rgb(255 255 255 / 0.22); } .v-rate::after { content: ""; position: absolute; inset: -0.625rem -0.25rem; }
+
+/* ---------- photos sent in one go stand together */
+.c-wall { display: grid; position: relative; grid-template-columns: 1fr 1fr; gap: 0.1875rem; width: min(76vw, 19.5rem); border-radius: 1.875rem; overflow: hidden; }
+.u .c-wall > button { position: relative; display: block; min-width: 0; aspect-ratio: 1; background: var(--u-mist); overflow: hidden; }
+.c-wall > button > :is(img, span) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.c-wall[data-n="2"] > button { aspect-ratio: 0.78; }
+.c-wall[data-n="3"] > button:first-of-type { grid-column: 1 / -1; aspect-ratio: 1.5; }
+.c-wall b { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(20 28 58 / 0.52); color: #fff; font-size: calc(2rem * var(--zh)); }
+.c-wall > i { position: absolute; bottom: 0; }
+.c-shot > .c-wall { width: 100%; border-radius: 1.5625rem; }
+
+/* ---------- the top: a long name takes a smaller size before it loses its end; a game they are in leads there */
+.c-who .u-h[data-long] { font-size: calc(1.3125rem * var(--zt)); }
+.u .c-join { background: var(--u-paper); animation: u-pop 0.32s var(--u-spring); }
+
+/* ---------- looking at a photo: the room goes dark, the picture gets it all */
+.u.vw { background: #0e1430; color: #fff; overflow: hidden; }
+.vw .u-over-in { height: 100%; max-width: none; }
+.vw-top { display: flex; align-items: center; gap: 0.5rem; padding: calc(env(safe-area-inset-top) + 0.625rem) 0.75rem 0.5rem; }
+.vw-top > p { flex: 1; min-width: 0; display: grid; line-height: 1.2; } .vw-top b { font-weight: 800; font-size: calc(1.125rem * var(--zb)); } .vw-top p > span { color: #b9c3e6; font-weight: 600; font-size: calc(0.875rem * var(--zb)); }
+.vw-n { padding: 0.125rem 0.875rem; border-radius: 1rem; background: rgb(255 255 255 / 0.14); font-weight: 700; font-size: calc(0.9375rem * var(--zb)); }
+.vw-strip { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x; }
+.vw-strip:has([data-close]) { overflow-x: hidden; touch-action: none; }
+.vw-strip > figure { flex: none; width: 100%; height: 100%; margin: 0; scroll-snap-align: center; scroll-snap-stop: always; overflow: hidden; }
+.vw-pic { display: grid; place-items: center; width: 100%; height: 100%; } .vw-pic img { max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
+.vw-pic > img { width: 100%; height: 100%; }
+.vw-foot { display: grid; gap: 0.75rem; justify-items: center; padding: 0.75rem 1rem calc(env(safe-area-inset-bottom) + 1.25rem); }
+.vw-foot > p { max-width: 34ch; max-height: 6.5em; overflow-y: auto; text-align: center; font-weight: 600; }
+.vw-foot > div { display: flex; gap: 0.875rem; }
+.u .vw-foot .u-round { position: relative; width: 3.5rem; height: 3.5rem; background: rgb(255 255 255 / 0.14); color: #fff; } .u .vw-top .u-round { background: none; color: #fff; }
+.vw-foot svg { width: 1.75rem; height: 1.75rem; }
+.u .vw-foot [data-on] { background: #fff; animation: u-tock 0.3s var(--u-spring); }
+.vw-foot button > i { position: absolute; top: 0; inset-inline-end: 0; width: 1rem; height: 1rem; border-radius: 50%; border: 3px solid #0e1430; background: #3f7bf6; } .vw-foot button > i[data-role="bride"] { background: #ffc531; }
