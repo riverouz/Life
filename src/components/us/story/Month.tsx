@@ -209,5 +209,5 @@ export const offersMonth = (today: Day, seen: readonly string[]) => freshMonth(t
 export function MonthTell({ us, start }: { us: Us; start?: Day }) {
   const got = useMonth(us, start);
   if (!got) return null;
-  return <button className="u-btn u-btn-soft m-tell" onClick={() => { vibrate("tap"); show({ k: "month", start: got.start }); }}><Icon name="spark" className="size-6" />{us.w("mon", { m: monthName(got.start) })}</button>;
+  return <button className="u-btn u-btn-soft m-tell" onClick={() => { vibrate("tap"); show({ k: "month", start: got.start }); }}><Icon name="calendar" className="size-6" />{us.w("mon", { m: monthName(got.start) })}</button>;
 }

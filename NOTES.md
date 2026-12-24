@@ -207,6 +207,15 @@ Asked for: better health tracking, more about habits and health. Styles in `src/
 - **The shared habit on Home** (`habits/TwoStrip.tsx`) stands under the pile, and is left out of the pile.
 - **A screen of several pages** passes `turn` to `Over`: back then turns a page. Doing that in `onClose` leaves the screen shrunk away and still there.
 
+## A shape for each thing (Dec 25)
+Asked for: better visuals, movement and layout. Styles in `src/app/look.css`, just before `feel.css`, prefix lk-.
+- **Habits** (`health/Board.tsx`): round buttons in a ring of their own last seven days. Three to a row, and `rowOf` never leaves one alone on a row. Nothing changes its place when it's ticked, and what was done earlier stays in the grid. The last tick sends a wave through all of them.
+- **The body** (`health/Tiles.tsx`): no equal tiles. The nights lie on one clock (`lib/nights.ts`: with fewer than three known hours they only stand as long as they were), the weight is a slope to the card's edge, moods are me on steps, the resting heart beats at its own pace six times. `RIDES` says which number sits on another one's card. A new number gets the small card with bars or a line until it has a shape.
+- **A card with more than one tap** is a `div[data-card]` with `.lk-cover` over it for the number itself and `.lk-ride` above that. Everything else in it lets the finger through.
+- **The small rings** (`health/Peek.tsx`) come down at the top edge once the big ones are scrolled away, on Home and on the health page.
+- **Home's deck** (`Deck` in `Home.tsx`): what takes both of them today, pushed sideways. The clothes are only on the hanger in the picture, not in the shelf or on the health page as well.
+- **What follows a finger** (the picture staying behind the sheet, the card leaning in) is `animation-timeline`, so no script runs while scrolling; an older WebView simply shows it at rest. In Arabic the inline view timeline runs from right to left, so the leading edge is `exit`. All of it follows the app's own movement switch (`data-moves`), not the phone's.
+
 ## Left for later
 - Prayer-time anchors (skipped on purpose).
 

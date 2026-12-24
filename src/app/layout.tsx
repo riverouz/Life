@@ -38,6 +38,7 @@ import "./games.css";
 import "./onward.css";
 import "./health.css";
 import "./rhythm.css";
+import "./look.css";
 import "./learn.css";
 import "./feel.css";
 
