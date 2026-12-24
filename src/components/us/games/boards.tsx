@@ -1,6 +1,6 @@
 "use client";
 import { draft, setDraft, useDraft } from "@/lib/drafts";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BOX, FLAT, LINES, playDots } from "@/lib/duo/games/dots";
 import { COLS, dropRow, playFour, ROWS } from "@/lib/duo/games/four";
@@ -160,17 +160,15 @@ export function PairsBoard({ us, setup, moves, myTurn, play }: BoardProps) {
   );
 }
 
+const Line = memo(function Line({ s }: { s: Stroke }) {
+  if (s.p.length === 2) return <circle cx={s.p[0]} cy={s.p[1]} r={s.w / 2} fill={COLORS[s.c]} />;
+  let d = `M${s.p[0]} ${s.p[1]}`;
+  for (let k = 2; k < s.p.length; k += 2) d += `L${s.p[k]} ${s.p[k + 1]}`;
+  return <path d={d} stroke={COLORS[s.c]} strokeWidth={s.w} fill="none" strokeLinecap="round" strokeLinejoin="round" />;
+});
+/** Every line keeps itself: a long drawing costs no more per move of the finger than its last line. */
 export function Strokes({ list }: { list: Stroke[] }) {
-  return (
-    <>
-      {list.map((s, i) => {
-        if (s.p.length === 2) return <circle key={i} cx={s.p[0]} cy={s.p[1]} r={s.w / 2} fill={COLORS[s.c]} />;
-        let d = `M${s.p[0]} ${s.p[1]}`;
-        for (let k = 2; k < s.p.length; k += 2) d += `L${s.p[k]} ${s.p[k + 1]}`;
-        return <path key={i} d={d} stroke={COLORS[s.c]} strokeWidth={s.w} fill="none" strokeLinecap="round" strokeLinejoin="round" />;
-      })}
-    </>
-  );
+  return <>{list.map((s, i) => <Line key={i} s={s} />)}</>;
 }
 
 /** A drawing that wasn't sent yet. */
@@ -246,7 +244,7 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play, over, bean }: Boa
           put([...list.slice(0, -1), now.current], false);
         }}
         onPointerUp={() => { if (now.current) { now.current = null; put(list); } }}
-        onPointerCancel={() => { now.current = null; }}
+        onPointerCancel={() => { if (now.current) { now.current = null; put(list); } }}
       ><Strokes list={strokes} /></svg>
       {mine && !v.sent && (
         <>

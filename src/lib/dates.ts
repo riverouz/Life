@@ -106,3 +106,8 @@ export function zonedTime(day: Day, hhmm: string, tz: string): Date {
   }
   return new Date(utc);
 }
+
+/** The small "already said that day" notes of days before `before`. One is written for every reminder, and nothing else takes them away. */
+export function staleKeys(keys: readonly string[], before: Day): string[] {
+  return keys.filter((k) => { const m = /^life-(?:water|checkin|phone|mission|heavy|daydone|bednudge|monthago)[-:](\d{4}-\d{2}-\d{2})(?:-\d+)?$/.exec(k); return !!m && m[1] < before; });
+}

@@ -22,7 +22,7 @@ html[data-theme="light"] .u-scene[data-part="night"] { --on-wall: #dcd6f5; }
 .u-over-in > .w-tabs { margin-inline: 1.125rem; }
 .w-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; padding: 0.875rem 1.125rem 1rem; }
 .u .w-list button { position: relative; display: grid; align-content: space-between; justify-items: center; min-height: 8.25rem; padding: 0.5rem 0.25rem 0.625rem; border-radius: 1.625rem; background: var(--u-mist); text-align: center; transition: background 0.16s, color 0.16s, transform 0.36s var(--u-spring); }
-.w-list svg:first-child { width: 100%; height: 5.5rem; }
+.w-list button > svg:first-child { width: 100%; height: 5.5rem; }
 .w-list b { font-size: calc(1rem * var(--zt)); font-weight: 700; line-height: 1.15; }
 .u .w-list [aria-pressed="true"] { background: var(--u-dock); color: #fff; }
 .w-list [data-shut] > svg:first-child { opacity: 0.32; }

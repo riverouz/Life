@@ -4,7 +4,7 @@ import { startUpdates } from "@/lib/updates";
 import { useEffect } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { claimDevice, clearLocalBook, DIRTY_EVENT, ensureSeed, getSettings } from "@/lib/actions";
-import { DEFAULT_TZ } from "@/lib/dates";
+import { addDays, DEFAULT_TZ, staleKeys, todayIn } from "@/lib/dates";
 import { initHealth, isNativeApp, syncHealth } from "@/lib/healthBridge";
 import { loadSupabase, supabaseConfigured } from "@/lib/supabase";
 import { seedDemo, wantsDemo } from "@/lib/demo";
@@ -69,6 +69,7 @@ export function Boot() {
     let stop: (() => void) | null = null;
     let cancelled = false;
     const start = window.setTimeout(() => {
+      try { for (const k of staleKeys(Object.keys(localStorage), addDays(todayIn(), -40))) localStorage.removeItem(k); } catch {} // full or closed storage: nothing to tidy
       void loadSupabase().then((sb) => {
         if (!sb || cancelled) return;
         stop = startSync(sb);

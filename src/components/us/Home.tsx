@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRef, type MouseEvent } from "react";
-import { daysBetween } from "@/lib/dates";
+import { daysBetween, localDay } from "@/lib/dates";
 import { countForm } from "@/lib/duo/copy";
 import { show } from "@/lib/duo/overlay";
 import { homeOrder, partOf24 } from "@/lib/duo/now";
@@ -156,10 +156,10 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
   const tune = useMeetShow(us);
   const theirFace: Face = night?.theirs && !s.here.on ? "sleep" : pull === null ? (fresh ? "happy" : s.here.on || !late ? "calm" : "sleep") : pull < -0.08 ? "laugh" : pull > 0.08 ? "grit" : "calm";
   const myFace: Face = night?.mine ? "sleep" : pull === null ? "happy" : pull > 0.08 ? "laugh" : pull < -0.08 ? "grit" : "calm";
-  const lastAt = s.posts.at(-1)?.created_at, today0 = new Date().toISOString().slice(0, 10);
+  const lastAt = s.posts.at(-1)?.created_at;
   const garden = useGarden(us);
   const seen = useBuilt(left);
-  const quiet = hour !== null && !!lastAt && lastAt.slice(0, 10) !== today0;
+  const quiet = hour !== null && !!lastAt && localDay(lastAt) !== us.today;
 
   // A tap on a flower opens its day. One of the two in front of it gets the tap first.
   const poked = useRef(0);

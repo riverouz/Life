@@ -161,6 +161,17 @@ Asked for: the app more about habits and health, with better tracking. Styles in
 - **Ticks itself** (`lib/auto.ts` pure, `lib/autoRun.ts`, `health/AutoTicks.tsx`): kept in the preferences under `auto` by habit id. A hand always wins; its own tick is taken back when the number falls. It looks at today and the two days before, because a watch tells late. Such a habit is left out of the older rules by name in `healthImport.ts`.
 - **Runs** everywhere on these screens come from `statsOf` (it uses `trueStart`), so two screens can't disagree.
 
+## Faster, and fewer bugs (Dec 25)
+- **Dates**: `Intl.DateTimeFormat` is costly to make on a phone. Take one from `dateFormat(locale, opts)` (`lib/dates.ts`), which keeps them. A day out of a timestamp is `localDay(iso)`, never `iso.slice(0, 10)`: until 3 AM in Baghdad that is still yesterday.
+- **Duo store**: `asBefore` hands back the old rows when nothing changed, so a refresh that brings nothing new draws nothing. Keep rows immutable. The first read on the live channel isn't repeated.
+- **Nothing on `<html>` per scroll or per pause**: an attribute there restyles the whole page. `MotionCalm` marks only what loops, with `data-paused`.
+- **The characters nap**: at rest the stage waits with a timer until the next change instead of asking for every frame. It measures nothing while the page comes up.
+- **Chat**: the last 24 lines are drawn first, the rest a moment later; `Line` is a `memo` with its own comparison (`same`), so a new thing a line shows must go in there.
+- **Going back** (`lib/back.ts`): a step back takes a moment, and a tab tapped in it used to be lost. `afterStep` runs a thing once the step has landed; `Nav` clicks again by itself.
+- **Around midnight**: `mealNow(today, hour)` in `duo/rules.ts` says which day and meal a photo belongs to. Never put `today` next to `slotNow` by hand.
+- **Signing out**: only `leaveOnPurpose()` (the button) lets `Boot` empty the phone. A sign-in that the server ends leaves everything where it is.
+- **Narrow phones**: look at 320 px too. Under 360 px the countdown makes room for the hanger.
+
 ## Left for later
 - Prayer-time anchors (skipped on purpose).
 
