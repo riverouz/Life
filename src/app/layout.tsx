@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Boot } from "@/components/Boot";
 import { Reminders } from "@/components/Reminders";
 import { Dock } from "@/components/us/Dock";
+import { Hello } from "@/components/us/Hello";
 import { LogHost } from "@/components/us/log/Log";
 import { Overlays } from "@/components/us/Overlays";
 import { Alive } from "@/components/us/pea/Alive";
@@ -16,7 +17,7 @@ import { Toaster } from "@/components/Toaster";
 import { UndoBar } from "@/components/UndoBar";
 import { Safe } from "@/components/Safe";
 import { LOCALE_SCRIPT } from "@/lib/i18n";
-import { TEXT_SCALE_SCRIPT, THEME_SCRIPT } from "@/lib/theme";
+import { HELLO_SCRIPT, TEXT_SCALE_SCRIPT, THEME_SCRIPT } from "@/lib/theme";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/readex-pro";
 import "./globals.css";
@@ -32,6 +33,7 @@ import "./together.css";
 import "./inner.css";
 import "./motion.css";
 import "./chat.css";
+import "./onward.css";
 import "./feel.css";
 
 const FIRST_PAINT_CSS = 'html{background:#ffffff;color:#1b2445}html[data-theme="dark"]{background:#141b36;color:#f2f5ff}';
@@ -71,8 +73,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: TEXT_SCALE_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: LOCALE_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: HELLO_SCRIPT }} />
       </head>
       <body className="min-h-full">
+        <Safe name="Hello">
+          <Hello />
+        </Safe>
         {/* Each piece of the frame is caught on its own: one breaking can't take the whole app down. */}
         <Safe name="Boot">
           <Boot />

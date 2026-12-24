@@ -11,6 +11,8 @@ import { toast } from "@/lib/toast";
 import { Icon, type IconName } from "../../Icon";
 import { vibrate } from "../../ui";
 import { Bean, FACES, type Face } from "../Bean";
+import { recentEmoji, usedEmoji } from "@/lib/emoji";
+import { EmojiPad } from "./Emoji";
 import { Pan } from "../parts";
 import type { Us } from "../useUs";
 import { timeOf } from "./Line";
@@ -29,10 +31,13 @@ export async function savePhoto(us: Us, p: Post): Promise<void> {
   }
 }
 
+const HEARTS = ["❤️", "😂", "😮", "🥺", "👍", "🔥", "🙏"];
 /** Held or tapped: a face for it, and what else can be done with it. */
 export function Menu({ us, p, quick, onClose, onReply, onEdit }: { us: Us; p: Post; /** The faces I use most. */ quick: Face[]; onClose: () => void; onReply: () => void; onEdit: () => void }) {
   const { s, w, myRole, today, them } = us;
   const [all, setAll] = useState(false);
+  const [pad, setPad] = useState(false);
+  const [row] = useState(() => [...new Set([...recentEmoji().slice(0, 3), ...HEARTS])].slice(0, 6));
   /** Taking a message back can't be undone, so it takes two taps. */
   const [sure, setSure] = useState(false);
   const [now] = useState(() => Date.now());
@@ -54,16 +59,22 @@ export function Menu({ us, p, quick, onClose, onReply, onEdit }: { us: Us; p: Po
     ...(p.kind === "photo" && canSaveFile() ? [{ icon: "save" as const, label: w("chat.save"), go: () => void savePhoto(us, p) }] : []),
     ...(mine ? [{ icon: "trash" as const, label: w(sure ? "chat.sure" : "chat.unsend"), bad: true, on: sure, go: () => void unsendPost(p.id) }] : []),
   ];
+  const react = (f: string) => {
+    vibrate(face === f ? "off" : "confirm");
+    reactTo(p.id, f);
+    onClose();
+    if (face !== f) setTimeout(() => burst(document.getElementById(`m-${p.id}`)?.querySelector(".u-react") ?? document.getElementById(`m-${p.id}`), myRole, 8), 60);
+  };
+  if (pad) return <Pan onClose={onClose} title={w("chat.emoji")}><EmojiPad us={us} onPick={react} /></Pan>;
   return (
     <Pan onClose={onClose}>
+      <div className="e-row">
+        {row.map((e) => <button key={e} aria-pressed={face === e} onClick={() => { usedEmoji(e); react(e); }}>{e}</button>)}
+        <button className="c-more" aria-label={w("chat.emoji")} onClick={() => { vibrate("tick"); setPad(true); }}><Icon name="plus" className="size-6" /></button>
+      </div>
       <div className="c-faces" data-all={all || undefined}>
         {(all ? FACES : quick).map((f) => (
-          <button key={f} aria-label={f} aria-pressed={face === f} onClick={() => {
-            vibrate(face === f ? "off" : "confirm");
-            reactTo(p.id, f);
-            onClose();
-            if (face !== f) setTimeout(() => burst(document.getElementById(`m-${p.id}`)?.querySelector(".u-react") ?? document.getElementById(`m-${p.id}`), myRole, 8), 60);
-          }}><Bean role={myRole} face={f} size={52} bust /></button>
+          <button key={f} aria-label={f} aria-pressed={face === f} onClick={() => react(f)}><Bean role={myRole} face={f} size={52} bust /></button>
         ))}
         {!all && <button className="c-more" aria-label={w("chat.faces")} onClick={() => { vibrate("tick"); setAll(true); }}><Icon name="plus" className="size-6" /></button>}
       </div>

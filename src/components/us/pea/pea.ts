@@ -1,7 +1,8 @@
+import { wornBy } from "@/lib/duo/wear";
 import { deform, KEYS, onBody, REST, toLocal, type Actor, type Bit, type Eyes, type Key, type Mouth, type P2, type Pose } from "./draw";
-import type { Role } from "@/lib/duo/types";
+import type { Role, Wear } from "@/lib/duo/types";
 
-export const FACES = ["happy", "laugh", "love", "kiss", "wink", "shock", "cry", "sad", "grumpy", "sleep", "cool", "strong"] as const;
+export const FACES = ["happy", "laugh", "love", "kiss", "wink", "shock", "cry", "sad", "grumpy", "sleep", "cool", "strong", "star", "lol", "silly", "shy", "please", "yum", "dizzy"] as const;
 export type Face = (typeof FACES)[number] | "calm" | "grit" | "look";
 export const isFace = (x: unknown): x is Face => typeof x === "string" && ([...FACES, "calm", "grit", "look"] as string[]).includes(x);
 
@@ -22,6 +23,13 @@ export const LOOKS: Record<Face, { eyes: [Eyes, Eyes]; mouth: Mouth; brow?: "sad
   cool: { eyes: ["shades", "shades"], mouth: "smile" },
   strong: { eyes: ["arc", "arc"], mouth: "grit" },
   grit: { eyes: ["tight", "tight"], mouth: "grit" },
+  star: { eyes: ["star", "star"], mouth: "laugh" },
+  lol: { eyes: ["tight", "tight"], mouth: "laugh" },
+  silly: { eyes: ["wide", "shut"], mouth: "tongue" },
+  shy: { eyes: ["arc", "arc"], mouth: "tiny" },
+  please: { eyes: ["puppy", "puppy"], mouth: "tiny", brow: "sad" },
+  yum: { eyes: ["arc", "arc"], mouth: "tongue" },
+  dizzy: { eyes: ["cross", "cross"], mouth: "wave" },
 };
 
 /** How quickly each part follows, and how much it wobbles when it arrives. */
@@ -42,6 +50,7 @@ export const hearts = (air: Air, [x, y]: P2, n = 3) => { for (let i = 0; i < n; 
 export const confetti = (air: Air, [x, y]: P2, n = 24) => { for (let i = 0; i < n; i++) add(air, { kind: "paper", x, y, vx: rnd(-150, 150), vy: -rnd(120, 330), g: 420, size: rnd(5, 8), turn: rnd(0, 6), spin: rnd(-9, 9), life: rnd(1.1, 1.9), sway: 12, col: PARTY[i % 5] }); };
 export const dust = (air: Air, x: number, y: number, k = 1) => { for (const s of [-1, 1]) for (let i = 0; i < 2; i++) add(air, { kind: "puff", x: x + s * 26, y: y - 3 - i * 3, vx: s * rnd(28, 60) * k, vy: -rnd(6, 20), size: 3.5 * k, life: 0.42 }); };
 export const clapLines = (air: Air, [x, y]: P2) => { for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.28 + 0.5; add(air, { kind: "dash", x: x + Math.cos(a) * 9, y: y + Math.sin(a) * 9, vx: Math.cos(a) * 80, vy: Math.sin(a) * 80, turn: a, size: 4, life: 0.32, col: "#ffc531" }); } };
+export const note = (air: Air, [x, y]: P2) => add(air, { kind: "note", x: x + rnd(-6, 6), y, vx: rnd(4, 16), vy: -rnd(26, 40), size: rnd(8, 11), life: 1.5, sway: 14, turn: rnd(-0.2, 0.2), col: Math.random() < 0.5 ? "#7a56c9" : "#ff5d4d" });
 export function drift(air: Air, dt: number): void {
   for (let i = air.length - 1; i >= 0; i--) {
     const b = air[i];
@@ -79,11 +88,21 @@ export const MOVES = {
   tap: { len: 2.2, do: (T, t) => { const k = hold(t, 2.2); T.fry += Math.max(0, Math.sin(t * 13)) * 5 * k; T.gx += 2.6 * k; T.gy -= 2 * k; T.roll -= 0.05 * k; } },
   shy: { len: 1.9, do: (T, t) => { const k = hold(t, 1.9, 0.2, 0.4); T.blush = 1 + 0.45 * k; T.gx -= 3 * k; T.gy += 2 * k; T.fx -= 5 * k; T.fy += 2 * k; T.roll += (-0.06 + Math.sin(t * 6) * 0.05) * k; } },
   sway: { len: 2.8, do: (T, t) => { const k = hold(t, 2.8, 0.4, 0.5); T.roll += Math.sin(t * 4.5) * 0.12 * k; T.fx += Math.sin(t * 4.5 - 0.6) * 3 * k; } },
+  stretch: { len: 2.2, do: (T, t) => { const k = hold(t, 2.2, 0.5, 0.5); T.squash += 0.13 * k; T.fy -= 5 * k; T.roll += Math.sin(t * 2.8) * 0.08 * k; both(T, 46, -140, k); } },
+  bounce: { len: 1.5, do: (T, t) => { const k = hold(t, 1.5, 0.15, 0.3), s = Math.abs(Math.sin(t * 8.4)); T.squash += (s - 0.5) * 0.17 * k; T.roll += Math.sin(t * 8.4) * 0.07 * k; both(T, 50, -64, k * 0.8, s * 8); } },
+  wiggle: { len: 1.3, do: (T, t) => { const k = hold(t, 1.3), s = Math.sin(t * 19); T.roll += s * 0.1 * k; T.fx -= s * 4 * k; T.belly += Math.abs(s) * 0.06 * k; } },
+  peek: { len: 2.4, do: (T, t) => { const k = hold(t, 2.4, 0.25, 0.3), s = t < 1.2 ? 1 : -1; T.roll += 0.24 * s * k; T.fx += 6 * s * k; T.gx = 3.4 * s * k; T.squash -= 0.05 * k; } },
+  hum: { len: 3, at: [0.2, 0.9, 1.6, 2.3].map((w) => [w, (me: Pea) => note(me.air, me.spot(30, -112))] as [number, (me: Pea) => void]), do: (T, t) => { const k = hold(t, 3, 0.3, 0.4), s = Math.sin(t * 6.3); T.roll += s * 0.11 * k; T.fy += Math.abs(s) * 4 * k; T.fly += Math.max(0, s) * 6 * k; } },
+  tip: { len: 1.5, do: (T, t) => { const k = hold(t, 1.5, 0.25, 0.35); T.bout = k; T.bx = 38; T.by = -128 - bump((t - 0.4) / 0.6) * 12; T.hairUp += bump((t - 0.4) / 0.6) * 0.5; T.fy += 4 * bump((t - 0.4) / 0.6); T.roll += 0.06 * k; } },
+  clap: { len: 1.5, do: (T, t) => { const k = hold(t, 1.5, 0.1), s = Math.abs(Math.sin(t * 12)); T.aout = T.bout = k; T.ax = -10 - s * 26; T.bx = 10 + s * 26; T.ay = T.by = -52; T.squash += (0.5 - s) * 0.05 * k; } },
   push: { len: 0.8, do: (T, t) => { const k = hold(t, 0.8, 0.1, 0.3); T.roll += 0.3 * k; T.fx += 5 * k; T.bout = k; T.bx = 76; T.by = -62; } },
 } satisfies Record<string, Move>;
 export type MoveName = keyof typeof MOVES;
-const ENTER: Partial<Record<Face, MoveName>> = { laugh: "giggle", love: "sway", kiss: "blow", shock: "gasp", grumpy: "stomp", strong: "flexing", happy: "hop", cool: "nod", sad: "sigh" };
-const AGAIN: Partial<Record<Face, [MoveName, number]>> = { laugh: ["giggle", 2.6], love: ["sway", 3.6], kiss: ["blow", 3], grumpy: ["stomp", 6], strong: ["flexing", 2.8], sad: ["sigh", 5], happy: ["sway", 5.5] };
+const ENTER: Partial<Record<Face, MoveName>> = { laugh: "giggle", love: "sway", kiss: "blow", shock: "gasp", grumpy: "stomp", strong: "flexing", happy: "hop", cool: "nod", sad: "sigh", star: "cheer", lol: "giggle", silly: "wiggle", shy: "shy", please: "sway", yum: "nod", dizzy: "dizzy" };
+const AGAIN: Partial<Record<Face, [MoveName, number]>> = { laugh: ["giggle", 2.6], love: ["sway", 3.6], kiss: ["blow", 3], grumpy: ["stomp", 6], strong: ["flexing", 2.8], sad: ["sigh", 5], happy: ["sway", 5.5], star: ["bounce", 3], lol: ["giggle", 1.9], silly: ["wiggle", 2.6], shy: ["shy", 3.4], please: ["sway", 3.6], yum: ["nod", 3.4], dizzy: ["dizzy", 3] };
+/** What one of them gets up to when nothing is going on, and what its clothes put into its head. */
+const IDLE: MoveName[] = ["stretch", "bounce", "wiggle", "peek", "think", "sway", "tap", "yawn"];
+const WITH: Partial<Record<string, MoveName>> = { phones: "hum", tophat: "tip", sunhat: "tip", wizard: "tip", cap: "tip", crown: "tip", cape: "flexing", tutu: "dance", kit: "bounce", medal: "flexing", halo: "sway", frog: "hop" };
 
 const G = 1500;
 export type PeaOptions = { legs?: boolean; face?: Face; look?: number; air?: Air; flip?: 1 | -1; x?: number; y?: number;
@@ -100,8 +119,12 @@ export class Pea implements Actor {
   dim = 1;
   pokeAt: P2 = [0, -70];
   eyes: [Eyes, Eyes]; lids: [number, number] = [1, 1]; mouthKind: Mouth; browKind: "sad" | "grumpy" | null = null;
-  extra: "cry" | "sleep" | null = null; arms: "none" | "flex" | "pull" = "none";
+  extra: "cry" | "sleep" | "lol" | null = null; arms: "none" | "flex" | "pull" = "none";
   clock = 0;
+  /** Tried on in the wardrobe. Null: what this one really has on. */
+  dress: Wear | null = null;
+  /** Finds something to do by itself: one that stands alone, whole, with nobody to play with. */
+  idles = false;
   air: Air;
   face: Face;
   /** Where the eyes rest, in the units of the drawing: 3 is towards its front. */
@@ -155,7 +178,7 @@ export class Pea implements Actor {
     const l = LOOKS[f];
     this.drawn = f;
     this.eyes = [...l.eyes]; this.mouthKind = l.mouth; this.browKind = l.brow ?? null;
-    this.extra = f === "cry" || f === "sleep" ? f : null;
+    this.extra = f === "cry" || f === "sleep" || f === "lol" ? f : null;
     this.arms = this.pulling ? "pull" : f === "strong" ? "flex" : "none";
   }
 
@@ -183,6 +206,10 @@ export class Pea implements Actor {
   rest(look: number): void { this.look = look; }
   wakeUp(): void { this.mood = null; }
   do(...names: MoveName[]): void { this.then = names.slice(1); this.begin(names[0]); }
+  private whim(): MoveName {
+    const on = this.dress ?? wornBy(this.role), its = [on.hat, on.neck, on.body].flatMap((x) => (x && WITH[x]) || []);
+    return its.length && Math.random() < 0.45 ? its[Math.floor(Math.random() * its.length)] : IDLE[Math.floor(Math.random() * IDLE.length)];
+  }
   private begin(name: MoveName) { this.act = { m: MOVES[name], t: 0, done: 0 }; }
   jump(h: number): void { if (this.wait >= 0) return; this.power = Math.sqrt(2 * G * h); this.wait = 0.085; }
   thud(s: number): void { this.v.squash -= 2; this.v.roll += s * 0.4; if (this.legs) dust(this.air, this.pose.x, this.ground, 0.7); }
@@ -257,6 +284,9 @@ export class Pea implements Actor {
     if (face === "sad") { T.squash -= 0.03; T.fy += 2; T.gy += 2; }
     if (face === "sleep") { T.roll += Math.sin(t * 0.75) * 0.05; T.fy += 2; }
     if (face === "grit") { T.squash += Math.sin(t * 42) * 0.01; T.roll += Math.sin(t * 5.5) * 0.028; }
+    if (face === "shy") { T.blush = 1.5; T.fy += 2; }
+    if (face === "please") { T.wide = 1 + Math.sin(t * 5) * 0.05; T.gy -= 1.5; T.fy -= 2; }
+    if (face === "star") T.wide = 1 + Math.sin(t * 8) * 0.1;
     if (face === "love") T.wide = 1 + Math.sin(t * 7) * 0.12;
     if (this.talkTill > t) T.talk = Math.max(0, Math.sin(t * 17) * 0.6 + Math.sin(t * 11.3) * 0.5) + 0.1;
 
@@ -279,7 +309,10 @@ export class Pea implements Actor {
       a.t += dt;
       m.at?.forEach(([when, fn], i) => { if (a.t >= when && !(a.done & (1 << i))) { a.done |= 1 << i; fn(this); } });
       if (a.t >= m.len) { this.act = null; const n = this.then.shift(); if (n) this.begin(n); } else m.do(T, a.t, this);
-    } else if (t > this.again) { const r = AGAIN[face]; this.again = t + (r ? r[1] + rnd(0, 1.4) : 5); if (r) this.begin(r[0]); }
+    } else if (t > this.again) { const r = AGAIN[face]; this.again = t + (r ? r[1] + rnd(0, 1.4) : rnd(6, 11));
+      if (r) this.begin(r[0]);
+      else if (this.idles && face === "calm" && !this.pulling && !this.walk && !this.pull && !Object.keys(this.base).length) this.begin(this.whim());
+    }
 
     if (this.walk) {
       const d = this.walk.to - p.x, s = Math.sign(d), left = Math.abs(d), front = s * this.flip;

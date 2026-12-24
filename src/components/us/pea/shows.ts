@@ -9,7 +9,7 @@ const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 export class Solo implements Show {
   pea: Pea;
   air: Air = [];
-  constructor(role: Role, face: Face, look: number, bust: boolean, readonly box: Show["box"], readonly own = false) { this.pea = new Pea(role, { face, look, legs: !bust, air: this.air, moody: !bust }); }
+  constructor(role: Role, face: Face, look: number, bust: boolean, readonly box: Show["box"], readonly own = false) { this.pea = new Pea(role, { face, look, legs: !bust, air: this.air, moody: !bust }); this.pea.idles = !bust; }
   get busy() { return this.pea.busy || this.air.some((b) => b.kind === "paper"); }
   attend(at: P2, secs: number) { if (this.pea.now !== "sleep") this.pea.see(at, secs); }
   /** The button it stands on was pressed. */
@@ -87,10 +87,14 @@ export class Duet implements Show {
     whisper: () => { const [a, b] = this.pair(); this.play([[0, () => { this.near = "close"; this.come(52); a.see(b.top(), 1.4); }], [0.4, () => { a.base = { roll: 0.2, fx: 6 }; a.talk(0.9); }], [1.35, () => { this.part(); b.feel("laugh", 1.4); }], [1.6, () => a.feel("laugh", 1.1, false)], [3, () => {}]]); },
     hops: () => { const [a, b] = this.pair(); this.play([[0, () => a.do("hop")], [0.4, () => b.do("hop")], [0.8, () => a.do("hop")], [1.25, () => { a.do("hop"); b.do("hop"); }], [2, () => {}]]); },
     hello: () => this.play([[0, () => this.L.do("wave")], [0.18, () => this.R.do("wave")], [1.8, () => {}]]),
+    selfie: () => { const [a, b] = this.pair(); this.play([[0, () => { this.near = "close"; this.come(50); }], [0.5, () => { for (const p of [this.L, this.R]) { p.see([this.mid, this.ground - 210], 1.8); p.feel("cool", 1.9, false); } a.base = { bout: 1, bx: 58, by: -128 }; }], [1.5, () => { clapLines(this.air, [this.mid, this.ground - 176 * a.size]); }], [1.9, () => { a.feel("laugh", 1.2); b.feel("silly", 1.3, false); this.part(); }], [3.2, () => {}]]); },
+    copy: () => { const [a, b] = this.pair(), m = (["stretch", "bounce", "wiggle", "clap", "tip"] as const)[Math.floor(Math.random() * 5)]; this.play([[0, () => { b.see(a.top(), 1.6); a.do(m); }], [1.7, () => { a.see(b.top(), 2); b.do(m); }], [2.9, () => a.feel("lol", 1.3)], [3.5, () => b.feel("shy", 1.4)], [4.8, () => {}]]); },
+    tickle: () => { const [a, b] = this.pair(); this.play([[0, () => { this.near = "close"; this.come(52); a.see(b.top(), 1); }], [0.45, () => { a.do("push", "push"); b.feel("lol", 1.7); }], [2, () => { this.part(); b.do("push"); a.feel("laugh", 1.2); }], [3.3, () => {}]]); },
+    twist: () => this.play([[0, () => { this.L.do("wiggle", "bounce"); }], [0.65, () => { this.R.do("wiggle", "bounce"); }], [2.2, () => { for (const p of [this.L, this.R]) { p.do("clap"); p.feel("star", 1.4, false); } }], [3.8, () => {}]]),
     bored: () => { const [a, b] = this.pair(); this.play([[0, () => a.do("sigh")], [1, () => b.do("tap")], [3.2, () => { a.see(b.top(), 1); a.do("push"); }], [3.45, () => { b.bump(-1); b.feel("laugh", 1.1, false); }], [4.7, () => {}]]); },
   };
   skit(name?: string) {
-    const pool = this.mood.quiet ? ["bored", "bored", "glance", "hello", "whisper"] : this.mood.close ? ["dance", "hops", "hug", "kiss", "five", "glance"] : ["glance", "hands", "hug", "kiss", "five", "dance", "show", "whisper", "hops", "hello"];
+    const pool = this.mood.quiet ? ["bored", "bored", "glance", "hello", "whisper"] : this.mood.close ? ["dance", "hops", "hug", "kiss", "five", "glance", "twist", "selfie"] : ["glance", "hands", "hug", "kiss", "five", "dance", "show", "whisper", "hops", "hello", "selfie", "copy", "tickle", "twist"];
     let pick = name ?? pool[Math.floor(Math.random() * pool.length)];
     if (!name && pick === this.lastSkit) pick = pool[(pool.indexOf(pick) + 1) % pool.length];
     this.lastSkit = pick;

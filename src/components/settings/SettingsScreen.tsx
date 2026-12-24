@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { addHabit, HABIT_SUGGESTIONS, moveHabit, SUPP_SUGGESTIONS, updateHabit, updateSettings } from "@/lib/actions";
+import { updateSettings } from "@/lib/actions";
 import type { Habit, HabitKind } from "@/lib/db";
+import { show } from "@/lib/duo/overlay";
 import { vibrate } from "@/lib/haptics";
-import { useHabits, usePrefs, useSettings, useToday, useWeights } from "@/lib/hooks";
+import { usePrefs, useSettings, useToday, useWeights } from "@/lib/hooks";
 import { updatePrefs } from "@/lib/entries";
 import type { Prefs } from "@/lib/prefs";
 import { suggestedLitres, unitsFor } from "@/lib/waterGoal";
@@ -17,7 +18,6 @@ import { Card, CardTitle, Skeleton } from "../ui";
 import { AccountSection } from "./AccountSection";
 import { BackupSection } from "./BackupSection";
 import { WatchSection } from "./WatchSection";
-import { HabitSheet, type HabitSheetState } from "./HabitSheet";
 import { Alerts } from "./Alerts";
 import { You } from "./You";
 import { Row, Segmented, Stepper, NumberField, Toggle } from "./fields";
@@ -29,10 +29,9 @@ const SET_TABS = ["you", "alerts", "data"] as const;
 export function SettingsScreen() {
   const { lang, t } = useI18n();
   const settings = useSettings();
-  const lists = useHabits({ includeArchived: true });
   const [tab, setTab] = useSegment("settings", "you", SET_TABS);
 
-  if (!settings || !lists) {
+  if (!settings) {
     return (
       <div className="space-y-4 pt-6" aria-busy>
         <Skeleton className="h-12 w-1/2" />
@@ -41,7 +40,6 @@ export function SettingsScreen() {
     );
   }
 
-  const all = [...lists.habits, ...lists.supplements];
 
   return (
     <div className="stage space-y-4 p-page">
@@ -59,8 +57,6 @@ export function SettingsScreen() {
           <BackupSection />
 
           <AccountSection />
-
-          <ArchivedHabits items={all.filter((h) => h.archived)} />
           </>
         )}
       </div>
@@ -75,41 +71,20 @@ export function DaySetup() {
   const { t } = useI18n();
   const settings = useSettings();
   const today = useToday();
-  const lists = useHabits({ includeArchived: true });
-  const [sheet, setSheet] = useState<HabitSheetState>(null);
   const latestKg = useWeights()?.at(-1)?.weightKg;
-  if (!settings || !lists) return <Skeleton className="h-64" />;
-  const all = [...lists.habits, ...lists.supplements];
+  if (!settings) return <Skeleton className="h-64" />;
   return (
     <>
           <MyDayCard />
           <Card>
-            <CardTitle>{t("set.habits")}</CardTitle>
-            <HabitList items={lists.habits} onEdit={(h) => setSheet({ mode: "edit", habit: h })} />
-            <QuickAdd items={HABIT_SUGGESTIONS} existing={all} />
-            <AddButton label={t("set.addHabit")} onClick={() => setSheet({ mode: "add", kind: "habit" })} />
-          </Card>
-          <Card>
-            <CardTitle
-              right={
-                <Toggle
-                  label={t("set.showSupp")}
-                  checked={settings.supplementsEnabled}
-                  onChange={(v) => updateSettings({ supplementsEnabled: v })}
-                />
-              }
-            >
-              {t("set.supp")}
-            </CardTitle>
-            {settings.supplementsEnabled ? (
-              <>
-                <HabitList items={lists.supplements} onEdit={(h) => setSheet({ mode: "edit", habit: h })} />
-                <QuickAdd items={SUPP_SUGGESTIONS} existing={all} />
-                <AddButton label={t("set.addSupp")} onClick={() => setSheet({ mode: "add", kind: "supplement" })} />
-              </>
-            ) : (
-              <p className="text-ink-2">{t("set.suppOff")}</p>
-            )}
+            <button className="press flex min-h-14 w-full items-center gap-3 text-start" onClick={() => show({ k: "habits" })}>
+              <Icon name="check" className="size-6" />
+              <span className="flex-1 text-lg font-bold">{t("set.habits")}</span>
+              <Icon name="chevronRight" className="size-5" />
+            </button>
+            <Row label={t("set.supp")}>
+              <Toggle label={t("set.showSupp")} checked={settings.supplementsEnabled} onChange={(v) => updateSettings({ supplementsEnabled: v })} />
+            </Row>
           </Card>
           <Card>
             <CardTitle>{t("set.shows")}</CardTitle>
@@ -175,108 +150,7 @@ export function DaySetup() {
               />
             </Row>
           </Card>
-      <HabitSheet state={sheet} onClose={() => setSheet(null)} />
     </>
-  );
-}
-
-function HabitList({ items, onEdit }: { items: Habit[]; onEdit: (h: Habit) => void }) {
-  const { lang, t } = useI18n();
-  const active = items.filter((h) => !h.archived);
-  const [sorting, setSorting] = useState(false);
-  return (
-    <>
-    <ul className="plan-list">
-      {active.map((h, i) => {
-        const at = scheduleOf(h).remindAt;
-        const when = formatSchedule({ ...h, remindAt: null }, lang);
-        return (
-          <li key={h.id} className="plan-row flex min-h-16 items-center gap-1 rounded-2xl pe-1">
-            <button onClick={() => onEdit(h)} className="press flex min-h-16 min-w-0 flex-1 items-center gap-3 px-3 text-start">
-              <span className="plan-emoji grid size-11 shrink-0 place-items-center rounded-2xl text-xl" aria-hidden>
-                {h.emoji}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold"><bdi>{displayName(h.name, lang)}</bdi></span>
-                {when && <span className="block truncate text-[0.8125rem] text-ink-3">{when}</span>}
-              </span>
-              {!sorting && <span className={`plan-time tabular shrink-0 ${at ? "" : "plan-time-off"}`} aria-label={at ? t("plan.pingAt", { time: at }) : t("plan.noPing")}>
-                <Icon name="bell" className="size-3.5" />
-                {at ?? t("plan.addTime")}
-              </span>}
-            </button>
-            {sorting && <span className="flex">
-              <button onClick={() => moveHabit(h.id, -1)} disabled={i === 0} aria-label={t("set.up")} className="press p-move"><Icon name="up" className="size-6" /></button>
-              <button onClick={() => moveHabit(h.id, 1)} disabled={i === active.length - 1} aria-label={t("set.down")} className="press p-move"><Icon name="down" className="size-6" /></button>
-            </span>}
-          </li>
-        );
-      })}
-    </ul>
-    {active.length > 1 && <button className="press mt-2 min-h-11 px-2 font-semibold text-ink-2" aria-pressed={sorting} onClick={() => setSorting(!sorting)}>{t(sorting ? "set.sorted" : "set.sort")}</button>}
-    </>
-  );
-}
-
-/** Starters you don't have yet, one tap each. Gone once added. */
-function QuickAdd({ items, existing }: { items: { name: string; emoji: string; kind: HabitKind; remindAt?: string }[]; existing: Habit[] }) {
-  const { lang, t } = useI18n();
-  const taken = new Set(existing.filter((h) => !h.archived).map((h) => h.name.toLowerCase()));
-  const left = items.filter((s) => !taken.has(s.name.toLowerCase()));
-  if (!left.length) return null;
-  return (
-    <div className="mt-3">
-      <p className="mb-2 text-[0.8125rem] font-semibold text-ink-3">{t("hs.oneTap")}</p>
-      <div className="plan-chips flex flex-wrap gap-2">
-        {left.map((s) => (
-          <button
-            key={s.name}
-            type="button"
-            onClick={() => {
-              vibrate("tick");
-              void addHabit(s);
-            }}
-            className="plan-chip press"
-          >
-            <Icon name="plus" className="size-3.5" />
-            <span aria-hidden>{s.emoji}</span> <bdi>{displayName(s.name, lang)}</bdi>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ArchivedHabits({ items }: { items: Habit[] }) {
-  const { lang, t } = useI18n();
-  if (!items.length) return null;
-  return (
-    <Card>
-      <CardTitle>{t("set.archived")}</CardTitle>
-      <ul className="space-y-2">
-        {items.map((h) => (
-          <li key={h.id} className="todo-row flex min-h-14 items-center justify-between gap-3 rounded-2xl px-3">
-            <span className="font-semibold text-ink-2">
-              {h.emoji} <bdi>{displayName(h.name, lang)}</bdi>
-            </span>
-            <button onClick={() => updateHabit(h.id, { archived: false })} className="press min-h-10 rounded-xl bg-accent-soft px-3 font-semibold text-accent">
-              {t("set.restore")}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
-}
-
-function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-sunken font-semibold text-ink-2 press"
-    >
-      <Icon name="plus" /> {label}
-    </button>
   );
 }
 

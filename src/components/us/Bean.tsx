@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useRef, type CSSProperties, type PointerEvent, type RefObject } from "react";
-import type { Role } from "@/lib/duo/types";
+import type { Role, Wear } from "@/lib/duo/types";
+import { asleepIn, pieceOf, useWorn, type Bit } from "@/lib/duo/wear";
 import { vibrate } from "../ui";
+import { STAR, TEAR, TONGUE } from "./pea/draw";
 import { onMoment } from "./pea/moments";
 import type { Face, MoveName, Pea } from "./pea/pea";
 import { Duet, Solo, type Moment, type Place } from "./pea/shows";
@@ -25,6 +27,9 @@ function Eye({ x, kind, look }: { x: number; kind: string; look: number }) {
     case "shut": return <path d={`M${x - 8}-90q8 9 16 0`} {...line} />;
     case "tight": return <path d={x < 0 ? `M${x - 6}-94l12 6-12 6` : `M${x + 6}-94l-12 6 12 6`} {...line} />;
     case "heart": return <path d={HEART} transform={`translate(${x} -86)`} fill="#ff5d4d" />;
+    case "star": return <path d={STAR} transform={`translate(${x} -87) scale(1.1)`} fill="#fff" stroke="#ff9f2e" strokeWidth={3} strokeLinejoin="round" />;
+    case "cross": return <path d={`M${x - 7}-95l14 14M${x + 7}-95l-14 14`} {...line} />;
+    case "puppy": return (<><circle cx={x} cy={-88} r={12} fill="#fff" /><circle cx={x} cy={-87} r={9} fill={INK} /><circle cx={x + 3.5} cy={-91.5} r={3.4} fill="#fff" /><circle cx={x - 3} cy={-83.5} r={1.8} fill="#fff" /></>);
     case "wide": return (<><circle cx={x} cy={-88} r={11.5} fill="#fff" /><circle cx={x} cy={-88} r={4} fill={INK} /></>);
     default: return (
       <g className="bean-eye">
@@ -51,6 +56,13 @@ const LOOKS: Record<Face, { eyes: [string, string]; mouth: string; brow?: boolea
   cool: { eyes: ["shades", "shades"], mouth: "smile" },
   strong: { eyes: ["arc", "arc"], mouth: "grit" },
   grit: { eyes: ["tight", "tight"], mouth: "grit" },
+  star: { eyes: ["star", "star"], mouth: "laugh" },
+  lol: { eyes: ["tight", "tight"], mouth: "laugh" },
+  silly: { eyes: ["wide", "shut"], mouth: "tongue" },
+  shy: { eyes: ["arc", "arc"], mouth: "tiny" },
+  please: { eyes: ["puppy", "puppy"], mouth: "tiny", brow: true },
+  yum: { eyes: ["arc", "arc"], mouth: "tongue" },
+  dizzy: { eyes: ["cross", "cross"], mouth: "wave" },
 };
 
 function Mouth({ kind }: { kind: string }) {
@@ -61,34 +73,45 @@ function Mouth({ kind }: { kind: string }) {
     case "sad": return <path d="M-8-63q8-9 16 0" {...line} />;
     case "flat": return <path d="M-8-66h16" {...line} />;
     case "tiny": return <path d="M-4-67q4 4 8 0" {...line} />;
+    case "tongue": return (<><path d={TONGUE} fill="#ff6b6b" /><path d="M-11-69q11 8 22 0" {...line} /></>);
+    case "wave": return <path d="M-11-66q5.5-6 11 0t11 0" {...line} />;
     case "kiss": return <path d={HEART} transform="translate(2 -65) scale(.75)" fill="#ff5d4d" />;
     default: return <path d="M-8-70q8 8 16 0" {...line} />;
   }
 }
 
+const Cloth = ({ bits }: { bits: readonly Bit[] | undefined }) => <>{bits?.map(([d, col, w], i) => <path key={i} d={d} {...(w ? { fill: "none", stroke: col, strokeWidth: w, strokeLinecap: "round" as const, strokeLinejoin: "round" as const } : { fill: col })} />)}</>;
+
 /** Drawn at the feet: (0,0) is the ground under it. About 96 wide and 150 tall. */
-export function BeanShape({ role, face = "calm", look = 0, legs = true, pull = false }: { role: Role; face?: Face; look?: number; legs?: boolean; pull?: boolean }) {
+export function BeanShape({ role, face = "calm", look = 0, legs = true, pull = false, wear }: { role: Role; face?: Face; look?: number; legs?: boolean; pull?: boolean; /** Tried on, in place of what they have on. */ wear?: Wear }) {
+  const own = useWorn(role), on = face === "sleep" ? asleepIn(wear ?? own) : wear ?? own;
+  const hat = pieceOf(on.hat), specs = pieceOf(on.face), neck = pieceOf(on.neck), top = pieceOf(on.body);
   const [body, shade] = SKIN[role];
   const f = LOOKS[face];
   const arm = { stroke: shade, strokeWidth: 12, fill: "none", strokeLinecap: "round" } as const;
   return (
     <>
+      <Cloth bits={hat?.back} /><Cloth bits={top?.back} />
       {legs && <path d="M-18-14V-3h-9M18-14V-3h9" stroke={INK} strokeWidth={7} fill="none" strokeLinecap="round" strokeLinejoin="round" />}
       <path d="M-46-54C-48-104-30-130 0-130S48-104 46-54C45-22 30-10 0-10S-45-22-46-54Z" fill={body} />
       <path d="M-46-54C-45-22-30-10 0-10S45-22 46-54C38-30 24-24 0-24S-38-30-46-54Z" fill={shade} />
-      {role === "bride"
+      <Cloth bits={top?.bits} /><Cloth bits={neck?.bits} />
+      {hat?.tops ? null : role === "bride"
         ? <g fill={shade}><path d="M-4-128q-16-20-2-26 12 2 6 26Z" /><path d="M0-128q14-18 24-8-2 12-24 8Z" /></g>
         : <path d="M-22-124q6-16 16-6 6-16 14-3 12-9 14 8-20-9-44 1Z" fill={shade} />}
-      <circle cx={-31} cy={-72} r={6} fill="#ff8a6b" opacity={0.75} />
-      <circle cx={33} cy={-72} r={6} fill="#ff8a6b" opacity={0.75} />
+      <Cloth bits={hat?.bits} />
+      <circle cx={-31} cy={-72} r={face === "shy" ? 9 : 6} fill="#ff8a6b" opacity={0.75} />
+      <circle cx={33} cy={-72} r={face === "shy" ? 9 : 6} fill="#ff8a6b" opacity={0.75} />
       {face === "cool" ? (
         <path d="M-30-97h60v5h-3q-1 14-12 14t-13-14h-4q-2 14-13 14t-12-14h-3Z" fill={INK} />
       ) : (
         <><Eye x={-15} kind={f.eyes[0]} look={look} /><Eye x={17} kind={f.eyes[1]} look={look} /></>
       )}
-      {f.brow && <path d={face === "sad" ? "M-24-103l14-5M26-103l-14-5" : "M-25-107l15 6M27-107l-15 6"} {...line} />}
+      {f.brow && <path d={face !== "grumpy" ? "M-24-103l14-5M26-103l-14-5" : "M-25-107l15 6M27-107l-15 6"} {...line} />}
       <Mouth kind={f.mouth} />
+      {face !== "cool" && <Cloth bits={specs?.bits} />}
       {face === "cry" && <path d="M-27-82q-7 13 0 17 8-4 0-17ZM30-82q-7 13 0 17 8-4 0-17Z" fill="#7cc3f7" stroke={INK} strokeWidth={1.5} />}
+      {face === "lol" && <>{[-37, 39].map((x) => <path key={x} d={TEAR} transform={`translate(${x} -86) rotate(${x < 0 ? 28 : -28})`} fill="#7cc3f7" stroke={INK} strokeWidth={1.5} />)}</>}
       {face === "sleep" && <path d="M30-128h13l-13 15h13M49-146h9l-9 11h9" {...line} strokeWidth={3.5} />}
       {face === "strong" && <path d="M-42-56q-20-2-20-20 0-10 8-12M42-56q20-2 20-20 0-10-8-12" {...arm} />}
       {pull && <path d="M34-50Q48-44 56-52M30-40Q44-32 58-40" {...arm} />}
@@ -134,10 +157,12 @@ export type BeanProps = {
   touch?: boolean;
   /** Moves its mouth. */
   talking?: boolean;
+  /** Tried on, in place of what they have on. */
+  wear?: Wear;
 };
 
 /** One of them on their own, cropped to fit a box. The bust is the head and shoulders, for round frames, stickers and list rows. */
-export function Bean({ role, face = "calm", look = 0, size = 96, bust = false, className = "", title, act, touch = false, talking = false }: BeanProps) {
+export function Bean({ role, face = "calm", look = 0, size = 96, bust = false, className = "", title, act, touch = false, talking = false, wear }: BeanProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const show = useRef<Solo | null>(null);
   const first = useRef({ face, look });
@@ -157,6 +182,7 @@ export function Bean({ role, face = "calm", look = 0, size = 96, bust = false, c
     p.setFace(face);
     wake();
   }, [face, look, role, bust, touch]);
+  useEffect(() => { if (show.current) { show.current.pea.dress = wear ?? null; wake(); } }, [wear, role, bust, touch]);
   const key = act?.key;
   useEffect(() => {
     if (key === undefined || !act) return;
@@ -175,7 +201,7 @@ export function Bean({ role, face = "calm", look = 0, size = 96, bust = false, c
   return (
     <span data-pea={role} className={`bean u-live ${bust ? "bean-bust" : ""} ${className}`} style={{ "--w": `${size}px`, ...(touch ? { touchAction: "pan-y" } : null) } as CSSProperties} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true} {...(touch ? hands : null)}>
       <canvas ref={canvas} style={over(box, room)} />
-      <svg viewBox={box.join(" ")}><BeanShape role={role} face={face} look={look} legs={!bust} /></svg>
+      <svg viewBox={box.join(" ")}><BeanShape role={role} face={face} look={look} legs={!bust} wear={wear} /></svg>
     </span>
   );
 }

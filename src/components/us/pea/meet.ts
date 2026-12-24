@@ -79,7 +79,7 @@ export class Meet extends Duet {
     if (name) return super.skit(name);
     if (this.hug || this.up.bride || this.up.groom) return;
     // What takes two waits until there are two.
-    const pool = this.here ? ["glance", "five", "dance", "hops", "whisper", "kiss", "hug", "show"] : this.mood.quiet ? ["miss", "bored", "hello", "miss"] : ["miss", "show", "hello", "dance", "hops", "glance"];
+    const pool = this.here ? ["glance", "five", "dance", "hops", "whisper", "kiss", "hug", "show", "selfie", "copy", "tickle", "twist"] : this.mood.quiet ? ["miss", "bored", "hello", "miss"] : ["miss", "show", "hello", "dance", "hops", "glance", "copy", "twist"];
     let pick = pool[Math.floor(Math.random() * pool.length)];
     if (pick === this.lastSkit) pick = pool[(pool.indexOf(pick) + 1) % pool.length];
     this.lastSkit = pick;

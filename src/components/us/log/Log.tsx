@@ -7,6 +7,7 @@ import { celebrationFor, kgMilestone } from "@/lib/celebrate";
 import { chime } from "@/lib/chime";
 import { addDays, DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
 import { db, type Habit, type Mood } from "@/lib/db";
+import { show } from "@/lib/duo/overlay";
 import { slotAt } from "@/lib/duo/rules";
 import { putEntry, removeEntry, restoreEntry } from "@/lib/entries";
 import { burst } from "@/lib/burst";
@@ -267,7 +268,7 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
 
         {due.length > 0 && (
           <section id="log-habits" className="l-group">
-            <h2 className="u-h2">{w("log.ticks")}</h2>
+            <header className="l-with"><h2 className="u-h2 u-grow">{w("log.ticks")}</h2><button className="u-chip" onClick={() => { vibrate("tap"); closeLog(); show({ k: "habits" }); }}><Icon name="pen" className="size-5" />{w("hab.edit")}</button></header>
             <div className="l-ticks">
               {still.map(tickRow)}
               {early.length > 0 && (grown.has("did") ? early.map(tickRow) : (

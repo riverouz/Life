@@ -16,6 +16,7 @@ import { onPlatesOpen, sendPlates } from "@/lib/plates";
 import { photoData, refresh } from "@/lib/duo/store";
 import { nativePush } from "@/lib/duo/usePush";
 import { usePrefs, useSettings } from "@/lib/hooks";
+import { setWorn } from "@/lib/duo/wear";
 import { waitsOf } from "./games/view";
 import { isKind } from "./Play";
 import { useUs } from "./useUs";
@@ -29,6 +30,12 @@ export function DuoSync() {
   const router = useRouter();
   const shared = Object.keys(me?.share ?? {}).join();
   const duel = s.duels.find((d) => !d.closed_at && d.accepted_at)?.id;
+
+  // What the two are wearing, for every place they are drawn in.
+  const wears = JSON.stringify(Object.fromEntries(s.members.map((m) => [m.role, m.wear ?? {}])));
+  useEffect(() => {
+    if (s.phase !== "loading") setWorn(JSON.parse(wears) as Parameters<typeof setWorn>[0]);
+  }, [wears, s.phase]);
 
   useEffect(() => {
     if (!paired) return;
@@ -210,6 +217,8 @@ export function DuoSync() {
           router.push("/play");
         } else if (to === "camera") openLog("food");
         else if (to === "night") show({ k: "night" });
+        else if (to === "vote") show({ k: "vote", id: id ?? undefined });
+        else if (to === "wear") show({ k: "wear" });
         else if (to === "cake" && id) show({ k: "cake", job: id });
         else if (r) show(r.kind === "meal" ? { k: "plate", day: r.day, slot: r.slot as "lunch" } : { k: "question", day: r.day });
         else if (to === "duel" || to === "goal" || to === "jobs") show({ k: to });

@@ -14,7 +14,13 @@ export type Over =
   | { k: "share" }
   | { k: "album" }
   | { k: "day"; day: string }
-  | { k: "week" };
+  | { k: "week" }
+  | { k: "wear"; /** Whose clothes: mine when left out. */ them?: boolean }
+  | { k: "vote"; /** One of them, or the list with a new one. */ id?: string }
+  | { k: "letters" }
+  | { k: "trip"; list?: "pack" | "trip" }
+  | { k: "house" }
+  | { k: "habits"; /** One habit, or "new" to add one. */ id?: string };
 let over: Over | null = null;
 const subs = new Set<() => void>();
 export function show(next: Over | null): void {

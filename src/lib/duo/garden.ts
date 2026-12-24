@@ -115,7 +115,10 @@ export function lookOf(day: Day, kind?: string): Look {
   return { kind: isSpecial(kind) ? kind : plain, petals, heart };
 }
 
-/** All flowers so far. After the wedding the garden stays as it was on the day. */
+/**
+ * All flowers so far. The wedding fills the last spot on the arch, and what grew there stays. After it the meadow
+ * is planted anew, a day at a time from the front: each new flower takes the place of an old one, year after year.
+ */
 export function gardenOf(blooms: readonly Bloom[], wedding: Day | null): Flower[] {
   if (!blooms.length) return [];
   const list = [...blooms].sort((a, b) => a.day.localeCompare(b.day));
@@ -124,15 +127,23 @@ export function gardenOf(blooms: readonly Bloom[], wedding: Day | null): Flower[
   const span = daysBetween(first, last) + 1;
   const place = spots(span);
   const out: Flower[] = [];
+  const after: Bloom[] = [];
   const taken = new Set<number>();
   for (const { day, kind } of list) {
-    if (day > last) break;
+    if (day > last) { if (wedding && day > wedding) after.push({ day, kind }); continue; }
     const i = Math.min(place.length - 1, Math.floor((daysBetween(first, day) * place.length) / span));
     if (taken.has(i)) continue; // more days than spots: two share one
     taken.add(i);
     out.push({ ...place[i], day, look: lookOf(day, kind) });
   }
-  return out;
+  if (!after.length || !wedding) return out;
+  const own = place.filter((p) => !p.arch), meadow = own.length >= 40 ? own : spots(60).filter((p) => !p.arch);
+  const now = new Map<Spot, Flower>();
+  for (const { day, kind } of after) {
+    const spot = meadow[(daysBetween(wedding, day) - 1) % meadow.length];
+    now.set(spot, { ...spot, day, look: lookOf(day, kind) });
+  }
+  return [...out.filter((f) => ![...now.keys()].some((p) => p.x === f.x && p.y === f.y)), ...now.values()];
 }
 /** Where a day's flower will stand. */
 export function spotFor(day: Day, blooms: readonly Bloom[], wedding: Day | null): Spot | null {

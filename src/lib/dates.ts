@@ -27,6 +27,9 @@ export function toDay(date: Date): Day {
   return date.toISOString().slice(0, 10);
 }
 
+/** The day a moment falls on where this phone is. */
+export const localDay = (iso: string): Day => toDay(new Date(Date.parse(iso) - new Date(iso).getTimezoneOffset() * 60_000));
+
 export function addDays(day: Day, n: number): Day {
   return toDay(new Date(parseDay(day).getTime() + n * DAY_MS));
 }

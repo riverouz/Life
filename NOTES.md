@@ -139,6 +139,18 @@ Sheets, gym, body, food, calm, wedding tools and the day page in the shapes of t
 - **Who is who**: the pair in the database says who is the bride. `DuoSync` keeps `prefs.role` the same, so a new phone or a restore can't give her half his app.
 - **Her colours**: `--accent` is her yellow for surfaces and lines, always with ink on it. `--accent-text` is for words, and is ink for her in the light. Never darken the yellow for text: that's brown. `--p-mine` is "my colour" in a chart.
 
+## Further on together (Dec 24)
+Asked for: votes, messages for later, life after the wedding, the honeymoon, clothes, habits, a better opening. **A guest list and a budget were turned down: don't build them.** Styles in `src/app/onward.css`, just before `feel.css`.
+- **Database**: `20261224000020_duo_onward.sql`: `duo_members.wear`, `duo_votes`, `duo_letters`, `duo_things`, the trip on `duo_couples`, cron `life-duo-letters` (every five minutes). Life also runs without it. Going live: migration, then the `duo-push` function (`dress`, `vote_*` have words and a place to land), then main.
+- **Clothes** (`lib/duo/wear.ts`, `onward/Wardrobe.tsx`): a piece is a few flat paths in the character's own coordinates, drawn by both `BeanShape` and `pea/draw.ts`. Pieces open with flowers in the garden, a month before the wedding, or once the trip has dates. Either of the two can dress either one. An id is only ever added: the database keeps it. The Android widget draws them without clothes.
+- **Quick votes** (`lib/duo/vote.ts`): their pick is hidden until both are in; the database decides that, not the screen. When the two differ the peas settle it from the vote's id, the same on both phones.
+- **Messages for later** (`lib/duo/letters.ts`): only the writer can read what waits. Sent by the cron as an ordinary chat post with `meta.later`; no time means 7 in the morning of the wedding.
+- **Lists** (`lib/duo/things.ts`): the home, the suitcase and the bookings are one table, `list` tells them apart.
+- **After the wedding**: the count turns to days married, `marks.ts` says which days are marked and what of the house stands behind the arch (first piece on day 8, last on day 365).
+- **The day's small thing** (`lib/duo/mission.ts`): from the couple's id and the day, nothing stored; it is done when what it asks for is there.
+- **Habits** (`us/habits/Habits.tsx`, `lib/habitMonth.ts`, `lib/habitIdeas.ts`): the one place to add, change, sort and rest a habit; the plan, the log and Me lead there, and it opens without a pair. Past days are ticked right in the month: the one exception to "what is entered goes in the log". `trueStart` moves a habit's start back over filled days, never across a gap. An idea is stored under its English name so it reads right in both languages. There is no delete, only rest.
+- **The opening** (`us/Hello.tsx`, `HELLO_SCRIPT`): once per start and only to Home, in the colour of the phone's own launch screen. The script takes it away after 2.6 s whatever happens.
+
 ## Left for later
 - Prayer-time anchors (skipped on purpose).
 

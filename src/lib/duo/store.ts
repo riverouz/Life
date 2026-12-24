@@ -3,7 +3,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { clearDrafts } from "../drafts";
 import { DuoError, duoClient, phoneAccount, rpc, signedInBefore } from "./client";
 import { quizGames } from "./know";
-import { EMPTY, type Lang, type Member, type Post, type PostKind, type Role, type Tables } from "./types";
+import { EMPTY, type Lang, type Member, type Post, type PostKind, type Role, type Tables, type Wear } from "./types";
 
 /**
  * Everything the two share, held in memory and copied to this phone, so the app opens
@@ -60,7 +60,7 @@ const TABLE_KEY: Record<string, Key[]> = {
   duo_couples: ["couple"], duo_members: ["members"], duo_posts: ["posts"], duo_reacts: ["reacts"],
   duo_reveals: ["reveals", "parts", "blooms"], duo_duels: ["duels"], duo_duel_days: ["duelDays"], duo_goals: ["goals"],
   duo_goal_adds: ["adds"], duo_days: ["days"], duo_blooms: ["blooms"], duo_marks: ["marks"], duo_album: ["chatYes"], duo_album_out: ["albumOut"], duo_games: ["games", "blooms"], duo_moves: ["moves", "games"], duo_seals: ["seals"], duo_jobs: ["jobs"],
-  duo_nights: ["nights"], duo_cakes: ["cakes", "jobs"], duo_quizzes: ["quizzes"],
+  duo_nights: ["nights"], duo_cakes: ["cakes", "jobs"], duo_quizzes: ["quizzes"], duo_votes: ["votes"], duo_things: ["things"],
 };
 const ALL = Object.keys(EMPTY) as Key[];
 const since = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
@@ -79,11 +79,14 @@ async function read(key: Key): Promise<Partial<Tables>> {
   };
   const none = (e: unknown): [] => { if (missing(e)) return []; throw e; };
   switch (key) {
-    case "couple": return { couple: (await get<Tables["couple"][]>(sb.from("duo_couples").select("id,wedding_on")))[0] ?? null };
+    case "couple": {
+      const some = (cols: string) => get<NonNullable<Tables["couple"]>[]>(sb.from("duo_couples").select(cols));
+      return { couple: (await some("id,wedding_on,trip_to,trip_from,trip_till").catch((e) => { if (missing(e)) return some("id,wedding_on"); throw e; }))[0] ?? null };
+    }
     case "members": {
       const some = (cols: string) => get<Tables["members"]>(sb.from("duo_members").select(cols));
       const cols = "user_id,seat,name,role,lang,share,seen_at";
-      return { members: await some(`${cols},read_at`).catch((e) => { if (missing(e)) return some(cols); throw e; }) };
+      return { members: await some(`${cols},read_at,wear`).catch((e) => { if (missing(e)) return some(cols); throw e; }) };
     }
     case "posts": {
       let q = sb.from("duo_posts").select(POST).order("created_at", { ascending: false });
@@ -114,6 +117,9 @@ async function read(key: Key): Promise<Partial<Tables>> {
     case "seals": return { seals: await get(sb.from("duo_seals").select("game_id,round,user_id,body,opened_at").limit(500)) };
     case "nights": return { nights: await get<Tables["nights"]>(sb.from("duo_nights").select("night,seat,bed_at,up_at,note_at,post_id").order("night", { ascending: false }).limit(20)).catch(none) };
     case "cakes": return { cakes: await get<Tables["cakes"]>(sb.rpc("duo_cakes")).catch(none) };
+    case "votes": return { votes: await get<Tables["votes"]>(sb.rpc("duo_votes")).catch(none) };
+    case "letters": return { letters: await get<Tables["letters"]>(sb.rpc("duo_letters")).catch(none) };
+    case "things": return { things: await get<Tables["things"]>(sb.from("duo_things").select("id,list,title,note,kind,who,day,done_at,done_by,at").is("gone_at", null).order("at").limit(400)).catch(none) };
     case "quizzes": return { quizzes: await get<Tables["quizzes"]>(sb.rpc("duo_quizzes")).catch(none) };
   }
 }
@@ -233,6 +239,9 @@ export function reactTo(id: string, face: string): void {
 }
 /** Says who I am to the pair, and so to this whole phone: DuoSync takes it from there. */
 export const setRole = (role: Role): Promise<void> => later("me_set", { p: { role } }, ["members"], { members: state.members.map((m) => (m.user_id === state.me ? { ...m, role } : m)) });
+
+/** Dresses one of the two. Both phones see it. */
+export const dress = (seat: 0 | 1, wear: Wear): Promise<void> => later("dress", { p_seat: seat, p_wear: wear }, ["members"], { members: state.members.map((m) => (m.seat === seat ? { ...m, wear } : m)) });
 
 // ------------------------------------------------------------------ live
 let channel: RealtimeChannel | null = null;

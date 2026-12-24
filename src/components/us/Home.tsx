@@ -16,6 +16,7 @@ import { numberShows, unitFor } from "@/lib/i18n";
 import { useDayCheckin, useSettings } from "@/lib/hooks";
 import { toast } from "@/lib/toast";
 import { Icon } from "../Icon";
+import { vibrate } from "../ui";
 import { AppUpdateCard } from "../today/AppUpdateCard";
 import { AlbumTile } from "./Album";
 import { Bean, Duo, isFace, type Face } from "./Bean";
@@ -30,6 +31,9 @@ import { Count, Photo } from "./parts";
 import { Meet } from "./pea/meet";
 import { sendPoke } from "./pea/moments";
 import { HereButtons, useMeetShow, WaitsBubble } from "./Meet";
+import { HillHouse, MarkCard, MissionCard, Shelf, TripCard, VoteCall } from "./onward/HomeCards";
+import { HangerArt } from "./onward/art";
+import { daysToTrip, tripState } from "./onward/Things";
 import { useHour, useNight, useUs, type Us } from "./useUs";
 import { Furniture, Guests, Lights, Poles, useBuilt } from "./Wedding";
 
@@ -65,6 +69,8 @@ export function Home() {
       <Scene us={us} pull={score?.pull ?? null} hour={hour} />
       <div className="u-sheet">
         <AppUpdateCard />
+        <MarkCard us={us} />
+        <VoteCall us={us} />
         {on && score ? (
           <button className="u-tugrow" onClick={() => show({ k: "duel" })}>
             <Count className="u-big u-num" n={score.theirs} show={(n) => amount(on.metric, n)} />
@@ -76,10 +82,13 @@ export function Home() {
         ) : null}
 
         {lead === "night" && night ? <NightLead us={us} n={night} /> : lead === "sleep" ? <SleepLead us={us} /> : lead === "question" && q ? <QuestionLead us={us} q={q} r={ask} /> : <PlateLead us={us} slot={slot} r={plate} />}
+        <Shelf us={us} />
         <div className="u-tiles n-rest" data-odd={rest.length % 2 || undefined}>
           {rest.map((c) => c === "plate" ? <PlateTile key={c} us={us} slot={slot} r={plate} /> : c === "question" && q ? <QuestionTile key={c} us={us} q={q} r={ask} /> : c === "game" ? <GameTile key={c} us={us} /> : c === "night" && night ? <NightTile key={c} us={us} n={night} /> : null)}
           <AlbumTile us={us} />
         </div>
+        <MissionCard us={us} />
+        <TripCard us={us} />
         {push.can && !push.on && (
           <button className="u-btn u-btn-soft" style={{ marginTop: 12 }} onClick={() => void push.ask().then((r) => r !== "settings" && toast("", w(r === "on" ? "me.pushOn" : "me.pushNo")))}><Icon name="bell" className="size-6" />{w("me.push")}</button>
         )}
@@ -128,8 +137,10 @@ const SPOTS = { mid: 195, ground: 408, apart: 63, rope: { at: 107, slide: 22, fl
 export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: number | null }) {
   const { s, w, theirRole, myRole, today, wedding, dir } = us;
   const left = wedding ? daysBetween(today, wedding) : null;
-  const count = left === null ? null : Math.abs(left);
-  const label = left === null ? "" : left === 0 ? w("days.today") : w(`${left < 0 ? "wed" : "days"}.${us.lang === "en" ? (count === 1 ? "one" : "many") : countForm(count ?? 0)}`);
+  // Once they are married the next thing to count down to is the trip.
+  const trip = tripState(us), away = left !== null && left < 0 && trip.left !== null && trip.left > 0 ? trip.left : null;
+  const count = away ?? (left === null ? null : Math.abs(left));
+  const label = away !== null ? daysToTrip(us, away) : left === null ? "" : left === 0 ? w("days.today") : w(`${left < 0 ? "wed" : "days"}.${us.lang === "en" ? (count === 1 ? "one" : "many") : countForm(count ?? 0)}`);
   const part = partOf24(hour ?? 12);
   const late = hour !== null && (hour >= 22 || hour < 5);
   const last = [...s.posts].reverse().find((p) => p.author !== s.me && !p.gone_at && !p.meta.night && ["text", "photo", "sticker", "voice"].includes(p.kind));
@@ -166,6 +177,7 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
           <circle cx={X(ORB[part][0])} cy={ORB[part][1]} r={ORB[part][2]} fill="var(--u-orb)" />
           <Poles left={left} />
           <path d="M0 330Q100 262 210 306T390 284V452H0Z" fill="var(--u-grass-2)" />
+          <HillHouse left={left} />
           <ArchArt />
           <Furniture left={left} seen={seen} />
         </svg>
@@ -187,7 +199,8 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
           onTouch={(role, kind) => { poked.current = performance.now(); if (role === theirRole) sendPoke(kind); }}
         />
         <HereButtons us={us} />
-        <div className="u-count">{count !== null && (<>{left !== 0 && numberShows(count, us.lang) && <Count className="u-big u-num" n={count} show={(n) => String(Math.round(n))} />}<span data-solo={!!left && !numberShows(count, us.lang) || undefined}>{label}</span></>)}</div>
+        {us.them && <button className="o-hang" aria-label={w("wear")} onClick={(e) => { e.stopPropagation(); vibrate("tap"); show({ k: "wear" }); }}><HangerArt size={30} /></button>}
+        <div className="u-count">{count !== null && (<>{count !== 0 && numberShows(count, us.lang) && <Count className="u-big u-num" n={count} show={(n) => String(Math.round(n))} />}<span data-solo={!!count && !numberShows(count, us.lang) || undefined}>{label}</span></>)}</div>
         {fresh && (
           <Link href="/chat" className="u-say u-pop" key={fresh.id} style={{ insetInlineStart: "7%", bottom: "63.5%", ["--tail" as string]: rtl ? "calc(100% - 48px)" : "30px" }}><Preview post={fresh} us={us} />{waiting > 1 && <b className="u-more u-num">{waiting > 9 ? "9+" : waiting}</b>}</Link>
         )}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { formatDay } from "@/lib/dates";
 import { rpc } from "@/lib/duo/client";
 import { jobName, keepJobs, tickOwn } from "@/lib/duo/jobs";
+import { show } from "@/lib/duo/overlay";
 import { leave, newCode, refresh } from "@/lib/duo/store";
 import { updatePrefs } from "@/lib/entries";
 import { useDayCheckin, useDoneDays, useHabits, useSettings, useWater, useWeights } from "@/lib/hooks";
@@ -18,6 +19,7 @@ import { Backup } from "./Backup";
 import { ShareList } from "./log/AskShare";
 import { useWeek, WeekGrid } from "./me/WeekGrid";
 import { Pan } from "./parts";
+import { HangerArt } from "./onward/art";
 import { useJobs } from "./useJobs";
 import { useUs } from "./useUs";
 
@@ -54,12 +56,19 @@ export function Me() {
       <header className={`p-hero ${myRole === "bride" ? "u-sun" : "u-blue"}`}>
         <h1 className="u-big u-grow">{paired ? <button onClick={() => { setDraft(me?.name ?? ""); setPan("name"); }}>{me?.name}</button> : me?.name || w("you")}</h1>
         <Bean role={myRole} face={day?.mood ? MOODS[day.mood - 1] : left === 0 && list.length ? "laugh" : "calm"} size={128} bust touch act={left === 0 && list.length ? { key: "all", do: ["party", "dance"] } : { key: `${glasses}-${left}`, do: "hop" }} />
+        {paired && <button className="o-hang" aria-label={w("wear")} onClick={() => { vibrate("tap"); show({ k: "wear" }); }}><HangerArt size={30} /></button>}
       </header>
 
       <Link href="/journey" className="p-card" onClick={() => setSegment("journey", "week")}>
         <span className="p-title"><h2 className="u-h2">{w("me.week")}</h2><Icon name="chevronRight" className="size-6" /></span>
         <WeekGrid week={week} today={today} />
       </Link>
+
+      <button className="p-card hb-door" onClick={() => { vibrate("tap"); show({ k: "habits" }); }}>
+        <span className="u-grow"><h2 className="u-h2">{w("me.habits")}</h2><small>{list.length ? <><b className="u-num" dir="ltr">{list.length - left} / {list.length}</b> {w("me.today")}</> : w("hab.add")}</small></span>
+        <span className="hb-faces" aria-hidden>{list.slice(0, 4).map((h) => <i key={h.id} data-on={isDone(h.id) || undefined}>{h.emoji}</i>)}</span>
+        <Icon name="chevronRight" className="size-6" />
+      </button>
 
       <div className="p-doors">
         <Link href="/journey" className="u-tile u-mist" onClick={() => setSegment("journey", "week")}>
@@ -92,6 +101,7 @@ export function Me() {
       {paired && (
         <section className="u-section">
           <h2 className="u-h2">{w("me.two")}</h2>
+        {([["wear", "dress", { k: "wear" }], ["vote", "scale", { k: "vote" }], ["later", "mail", { k: "letters" }], ["trip", "sun", { k: "trip" }], ["house", "home", { k: "house" }]] as const).map(([k, icon, over]) => <button key={k} className="u-row" onClick={() => show(over)}><Icon name={icon} className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{w(k)}</span><Icon name="chevronRight" className="size-5" /></button>)}
         <button className="u-row" onClick={() => setPan("share")}><Icon name="heart" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{wt("me.sees")}</span><Icon name="chevronRight" className="size-5" /></button>
         {push.can && <button className="u-row" disabled={push.on} onClick={() => void push.ask().then((r) => r !== "settings" && toast("", w(r === "on" ? "me.pushOn" : "me.pushNo")))}><Icon name="bell" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{push.on ? w("me.pushOn") : w("me.push")}</span></button>}
         </section>

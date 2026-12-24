@@ -31,9 +31,16 @@ describe("the garden", () => {
     const few = gardenOf([first, addDays(wedding, -1), wedding], wedding);
     expect(few.map((f) => f.arch)).toEqual([false, true, true]);
   });
-  it("gives each day one flower, and stops at the wedding", () => {
+  it("gives each day one flower, and plants the meadow anew after the wedding", () => {
     expect(gardenOf(dayRange(first, wedding), wedding)).toHaveLength(99);
-    expect(gardenOf(dayRange(first, addDays(wedding, 5)), wedding)).toHaveLength(99);
+    const later = gardenOf(dayRange(first, addDays(wedding, 5)), wedding);
+    expect(later).toHaveLength(99);
+    expect(later.filter((f) => f.arch)).toEqual(gardenOf(dayRange(first, wedding), wedding).filter((f) => f.arch));
+    expect(later.filter((f) => f.day > wedding).map((f) => f.day)).toEqual(dayRange(addDays(wedding, 1), addDays(wedding, 5)));
+    // Years on it's still full, and today's flower always has its place.
+    const old = dayRange(first, addDays(wedding, 800));
+    expect(gardenOf(old, wedding)).toHaveLength(99);
+    expect(gardenOf(old, wedding).some((f) => f.day === addDays(wedding, 800))).toBe(true);
     expect(gardenOf([], wedding)).toEqual([]);
     expect(gardenOf([first], null)).toHaveLength(1);
     expect(spotFor(first, [], wedding)).toEqual(expect.objectContaining({ arch: false }));

@@ -1,6 +1,8 @@
 // One dictionary for the whole app. English stays the stored language of habits
 // the person typed themselves; known starter names get an Arabic label on screen.
 
+import { IDEAS } from "./habitIdeas";
+
 export type Lang = "en" | "ar";
 
 const COPY = {
@@ -20,8 +22,6 @@ const COPY = {
   "pTab.food": { en: "Food", ar: "الطعام" },
   "pTab.calm": { en: "Calm", ar: "الهدوء" },
   "pTab.wedding": { en: "Wedding", ar: "الزفاف" },
-  "set.sort": { en: "Change the order", ar: "تغيير الترتيب" },
-  "set.sorted": { en: "Done", ar: "تم" },
   "hub.week": { en: "this week", ar: "هذا الأسبوع" },
   "hub.meals": { en: "meals a day", ar: "وجبات في اليوم" },
   "wk.nights": { en: "a night", ar: "في الليلة" },
@@ -402,12 +402,9 @@ const COPY = {
   "set.title": { en: "Settings", ar: "الإعدادات" },
   "set.sub": { en: "Set it once, then forget it.", ar: "رتّبها مرة واحدة ثم تفرّغ لأمورك." },
   "set.habits": { en: "Habits", ar: "العادات" },
-  "set.addHabit": { en: "Add a habit", ar: "أضف عادة" },
   "set.fewer": { en: "Fewer is better. Add one only when the others feel automatic.", ar: "الأقل أفضل. أضف عادة جديدة فقط حين تصبح البقية تلقائية." },
   "set.supp": { en: "Supplements", ar: "المكملات" },
   "set.showSupp": { en: "Show supplements", ar: "اعرض المكملات" },
-  "set.addSupp": { en: "Add supplement", ar: "أضف مكمّلًا" },
-  "set.suppOff": { en: "Off. Switch on to track supplements.", ar: "متوقف. فعّله لمتابعة المكملات." },
   "set.shows": { en: "Today shows", ar: "ما يعرضه اليوم" },
   "set.mood": { en: "Mood check-in", ar: "تسجيل المزاج" },
   "set.sleep": { en: "Sleep", ar: "النوم" },
@@ -455,10 +452,6 @@ const COPY = {
   "set.auto": { en: "Auto", ar: "تلقائي" },
   "set.light": { en: "Light", ar: "فاتح" },
   "set.dark": { en: "Dark", ar: "داكن" },
-  "set.archived": { en: "Archived", ar: "مؤرشف" },
-  "set.restore": { en: "Restore", ar: "استعادة" },
-  "set.up": { en: "Move up", ar: "للأعلى" },
-  "set.down": { en: "Move down", ar: "للأسفل" },
   "set.lang": { en: "Language", ar: "اللغة" },
   "set.langHint": { en: "Arabic flips the whole app to the right. Your notes and habit names stay as you typed them.", ar: "العربية تجعل التطبيق كله من اليمين إلى اليسار. تبقى ملاحظاتك وأسماء عاداتك كما كتبتها." },
   "set.notifyOn": { en: "Notifications are on.", ar: "التنبيهات مفعّلة." },
@@ -1653,26 +1646,6 @@ const COPY = {
   "chart.avg": { en: "7-day average", ar: "معدل 7 أيام" },
   "chart.touch": { en: "Touch to read", ar: "المس للقراءة" },
   "wt.aria": { en: "Weight in kilograms", ar: "الوزن بالكيلوغرام" },
-  "hs.edit": { en: "Edit", ar: "تعديل" },
-  "hs.addSupp": { en: "Add a supplement", ar: "أضف مكمّلًا" },
-  "hs.addHabit": { en: "Add a habit", ar: "أضف عادة" },
-  "hs.oneTap": { en: "One tap to add:", ar: "بضغطة واحدة:" },
-  "hs.own": { en: "Or make your own.", ar: "أو أنشئ عادتك الخاصة." },
-  "hs.emoji": { en: "Emoji", ar: "رمز تعبيري" },
-  "hs.name": { en: "Name", ar: "الاسم" },
-  "hs.phSupp": { en: "e.g. Vitamin D", ar: "مثلًا: فيتامين د" },
-  "hs.phHabit": { en: "e.g. Stretch for 2 minutes", ar: "مثلًا: تمدّد دقيقتين" },
-  "hs.time": { en: "Time", ar: "الوقت" },
-  "hs.noPing": { en: "Leave it empty for no reminder.", ar: "اتركه فارغًا إن لم ترد تذكيرًا." },
-  "hs.daily": { en: "Every day", ar: "كل يوم" },
-  "hs.interval": { en: "Every few days", ar: "كل عدة أيام" },
-  "hs.days": { en: "Certain days", ar: "أيام معيّنة" },
-  "hs.fewer": { en: "Fewer days", ar: "أيام أقل" },
-  "hs.more": { en: "More days", ar: "أيام أكثر" },
-  "hs.daysUnit": { en: "days", ar: "أيام" },
-  "hs.save": { en: "Save", ar: "احفظ" },
-  "hs.add": { en: "Add", ar: "أضف" },
-  "hs.archive": { en: "Archive (keeps its history)", ar: "أرشفة (يبقى سجلها)" },
   "chal.title": { en: "This week's challenge", ar: "تحدي الأسبوع" },
   "chal.sub": { en: "{n} of {goal} days", ar: "{n} من {goal} أيام" },
   "chal.week": { en: "This week", ar: "هذا الأسبوع" },
@@ -2110,9 +2083,7 @@ const AR_FEM: Partial<Record<Key, string>> = {
   "wt.save": "احفظي",
   "wt.delete": "احذفي هذا الوزن",
   "wt.touch": "المسي للقراءة",
-  "set.addHabit": "أضيفي عادة",
   "set.fewer": "الأقل أفضل. أضيفي عادة جديدة فقط حين تصبح البقية تلقائية.",
-  "set.addSupp": "أضيفي مكمّلًا",
   "set.showsHint": "هل تبدو كثيرة؟ أوقفي ما تشائين، وسيبقى السجل.",
   "set.awayHint": "الأيام التي تسبق عودتك لا تقطع السلسلة. امسحي التاريخ عند عودتك، أو اضغطي «لقد عدت» في صفحة اليوم.",
   "set.stoodHint": "اضغطي في كل مرة تقومين فيها من مقعدك. ثماني وقفات عدد مناسب ليوم مكتبي.",
@@ -2269,10 +2240,6 @@ const AR_FEM: Partial<Record<Key, string>> = {
   "perm.ok": "التذكيرات مفعّلة. حدّدي وقتًا للعادة.",
   "perm.allow": "اسمحي بالتذكيرات",
   "chart.touch": "المسي للقراءة",
-  "hs.addSupp": "أضيفي مكمّلًا",
-  "hs.addHabit": "أضيفي عادة",
-  "hs.save": "احفظي",
-  "hs.add": "أضيفي",
   "share.btn": "شاركي",
   "mealPhoto.title": "صوّري الطبق",
   "mach.oneTap": "أضيفي بضغطة واحدة:",
@@ -2490,10 +2457,11 @@ const KNOWN: Record<string, string> = {
   "Watch workout": "تمرين الساعة",
 };
 
+const IDEAS_AR = new Map(IDEAS.flatMap((g) => g.ideas.map((i) => i.name)));
 /** Show a known starter name in Arabic. Names the person typed stay as typed. */
 export function displayName(name: string, lang: Lang): string {
   if (lang !== "ar") return name;
-  return KNOWN[name] ?? name;
+  return KNOWN[name] ?? IDEAS_AR.get(name) ?? name;
 }
 
 const LANG_KEY = "life-lang";

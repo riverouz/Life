@@ -24,7 +24,7 @@ export function Dock() {
   const at = spotOf(aim?.to ?? path);
   const tab = (href: string, icon: IconName, label: string, dot = false, n = 0) => (
     <Link href={href} aria-label={n && path !== href ? `${label}, ${n}` : label} aria-current={path === href ? "page" : undefined} data-at={at === spotOf(href) || undefined}
-      onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; vibrate("tick"); if (path !== href) setAim({ to: href, from: path }); }}>
+      onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; vibrate("tick"); if (path !== href) return setAim({ to: href, from: path }); e.preventDefault(); window.scrollTo({ top: href === "/chat" ? document.documentElement.scrollHeight : 0, behavior: "smooth" }); }}>
       <Icon name={icon} className="size-7" />
       {href === "/" && path !== href && paired && s.here.on && <span className="mt-here"><Bean role={us.theirRole} face="happy" size={26} bust /></span>}
       {dot && path !== href && <span key={n} className={`u-dot ${n ? "u-dot-n u-num" : ""}`}>{n > 9 ? "9+" : n || null}</span>}

@@ -1,0 +1,85 @@
+"use client";
+import { useEffect, useState } from "react";
+import { addDays, formatDay } from "@/lib/dates";
+import { useDraft } from "@/lib/drafts";
+import { dropLetter, goesAt, putLetter, waitingLetters, whens, type When } from "@/lib/duo/letters";
+import type { LaterNote } from "@/lib/duo/types";
+import { burst } from "@/lib/burst";
+import { toast } from "@/lib/toast";
+import { offerUndo } from "@/lib/undo";
+import { Icon, type IconName } from "../../Icon";
+import { vibrate } from "../../ui";
+import { Letter } from "../night/art";
+import { Over } from "../parts";
+import type { Us } from "../useUs";
+
+const ART: Record<When, IconName> = { tomorrow: "sunrise", wedding: "heart", year: "cookie", own: "clock" };
+const pad = (n: number) => String(n).padStart(2, "0");
+const local = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const clock = (us: Us, d: Date) => d.toLocaleTimeString(us.lang === "ar" ? "ar-u-nu-latn" : "en-US", { hour: "numeric", minute: "2-digit" });
+
+/** Written today, read some other day. The other one hears nothing of it until it arrives. */
+export function Letters({ us, close }: { us: Us; close: () => void }) {
+  const { s, w, wt, today, wedding, myRole } = us;
+  const [text, setText] = useDraft("letter");
+  const [edit, setEdit] = useState<LaterNote | null>(null);
+  const [mine, setMine] = useState("");
+  const [when, setWhen] = useState<When>("tomorrow");
+  const [day, setDay] = useState(() => addDays(today, 7));
+  const [time, setTime] = useState("20:00");
+  const [now, setNow] = useState(0);
+  useEffect(() => { const tick = () => setNow(Date.now()); tick(); const id = setInterval(tick, 30_000); return () => clearInterval(id); }, []);
+  const list = waitingLetters(s.letters, wedding, now);
+  const choices = whens(today, wedding);
+  const at = when === "own" ? new Date(`${day}T${time}:00`) : (choices.find((c) => c.k === when)?.at ?? null);
+  const body = edit ? mine : text, late = at !== null && now > 0 && at.getTime() <= now;
+  const start = (l: LaterNote) => {
+    const d = goesAt(l, wedding);
+    vibrate("tick");
+    setEdit(l); setMine(l.body); setWhen(l.at ? "own" : "wedding");
+    if (d) { setDay(local(d)); setTime(`${pad(d.getHours())}:${pad(d.getMinutes())}`); }
+    document.querySelector(".u-over")?.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const said = (l: LaterNote) => {
+    const d = goesAt(l, wedding);
+    return !l.at ? w("later.wedding") : d ? `${formatDay(local(d), { weekday: "short", day: "numeric", month: "long", ...(d.getFullYear() !== +today.slice(0, 4) ? { year: "numeric" } : {}) })}, ${clock(us, d)}` : "";
+  };
+  return (
+    <Over title={w("later")} onClose={close}>
+      <form className="l-one" onSubmit={(e) => {
+        e.preventDefault();
+        if (!body.trim() || late) return;
+        vibrate("done");
+        burst(e.currentTarget.querySelector(".l-seal"), myRole, 14);
+        void putLetter(body, when === "wedding" ? null : at, edit?.id);
+        if (edit) setEdit(null); else setText("");
+        toast("", w("later.saved"));
+      }}>
+        <div className="l-paper"><textarea dir="auto" maxLength={2000} value={body} placeholder={wt("later.write")} aria-label={wt("later.write")} onChange={(e) => (edit ? setMine : setText)(e.target.value)} /><span className="l-seal" aria-hidden><Letter role={myRole} size={64} /></span></div>
+        <div className="l-when" role="radiogroup">
+          {choices.map((c) => <button key={c.k} type="button" role="radio" aria-checked={when === c.k} onClick={() => { vibrate("tick"); setWhen(c.k); }}><Icon name={ART[c.k]} className="size-6" /><b>{w(`later.${c.k}`)}</b></button>)}
+        </div>
+        {when === "own" && (
+          <div className="l-pick u-pop">
+            <label className="j-day"><Icon name="calendar" className="size-6" /><span className="u-grow">{formatDay(day, { day: "numeric", month: "long", year: "numeric" })}</span><input type="date" min={today} value={day} aria-label={w("thing.day")} onChange={(e) => e.target.value && setDay(e.target.value)} /></label>
+            <label className="j-day"><Icon name="clock" className="size-6" /><span className="u-grow">{clock(us, new Date(`${day}T${time}:00`))}</span><input type="time" value={time} aria-label={w("later.own")} onChange={(e) => e.target.value && setTime(e.target.value)} /></label>
+          </div>
+        )}
+        {late && <p style={{ color: "var(--u-coral)", fontWeight: 700 }}>{w("later.gone")}</p>}
+        <button className="u-btn" disabled={!body.trim() || late}><Icon name="mail" className="size-6" />{w("later.save")}</button>
+        {edit ? <button type="button" className="u-btn u-btn-soft" onClick={() => setEdit(null)}>{w("cancel")}</button> : <p className="u-quiet" style={{ textAlign: "center" }}>{wt("later.secret")}</p>}
+      </form>
+      {list.length > 0 && (
+        <section className="l-list">
+          <h2 className="u-h2">{w("later.wait")}</h2>
+          {list.map((l) => (
+            <div key={l.id} className="l-row" data-on={edit?.id === l.id || undefined}>
+              <button className="u-grow" onClick={() => start(l)}><b>{said(l)}</b><small dir="auto">{l.body}</small></button>
+              <button className="u-round" aria-label={w("delete")} onClick={() => { vibrate("off"); if (edit?.id === l.id) setEdit(null); void dropLetter(l.id); offerUndo(said(l), () => putLetter(l.body, l.at ? new Date(l.at) : null)); }}><Icon name="trash" className="size-5" /></button>
+            </div>
+          ))}
+        </section>
+      )}
+    </Over>
+  );
+}

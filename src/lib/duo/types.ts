@@ -4,8 +4,10 @@ export const SHARE_KEYS = ["food", "water", "drinks", "mood", "sleep", "weight",
 export type ShareKey = (typeof SHARE_KEYS)[number];
 export type DayData = Partial<Record<ShareKey, number | boolean>>;
 
-export type Couple = { id: string; wedding_on: string | null };
-export type Member = { user_id: string; seat: 0 | 1; name: string; role: Role; lang: Lang; share: Partial<Record<ShareKey | "asked", true>>; seen_at: string; /** How far they have read in the chat. Not there on an older server. */ read_at?: string | null };
+/** What a character has on: a name from wear.ts for each place. */
+export type Wear = Partial<Record<"hat" | "face" | "neck" | "body", string>>;
+export type Couple = { id: string; wedding_on: string | null; /** The honeymoon: where, and from when till when. */ trip_to?: string | null; trip_from?: string | null; trip_till?: string | null };
+export type Member = { user_id: string; seat: 0 | 1; name: string; role: Role; lang: Lang; share: Partial<Record<ShareKey | "asked", true>>; seen_at: string; /** How far they have read in the chat. Not there on an older server. */ read_at?: string | null; wear?: Wear };
 export type PostKind = "text" | "photo" | "sticker" | "todo" | "workout" | "reveal" | "duel" | "goal" | "game" | "voice";
 export type Post = {
   id: string;
@@ -51,9 +53,20 @@ export type Cake = { id: string; job_id: string; seed: number; mine: number[] | 
 /** "Who knows who": six answers and six guesses each, "012301|110023" (see know.ts). */
 export type Quiz = { id: string; n: number; by: 0 | 1; created_at: string; mine: string | null; theirs: string | null; theirs_in: boolean; in_at: string | null; done_at: string | null; winner: 0 | 1 | null };
 
+/** A question with two to four answers. `theirs` stays null until both have picked. */
+export type Vote = { id: string; seat: 0 | 1; title: string; options: { t?: string; p?: string }[]; mine: number | null; theirs: number | null; theirs_in: boolean; created_at: string; done_at: string | null };
+/** A message written now that arrives later. Only ever my own. `at` null: on the wedding morning. */
+export type LaterNote = { id: string; body: string; at: string | null; created_at: string };
+/** One line of a list the two share: for the home, the suitcase, or a booking of the trip. */
+export type ThingList = "home" | "pack" | "trip";
+export type Thing = { id: string; list: ThingList; title: string; note: string | null; kind: string | null; who: "0" | "1" | "both" | null; day: string | null; done_at: string | null; done_by: 0 | 1 | null; at: string };
+
 export type Tables = {
   couple: Couple | null;
   members: Member[];
+  votes: Vote[];
+  letters: LaterNote[];
+  things: Thing[];
   posts: Post[];
   reacts: React_[];
   reveals: Reveal[];
@@ -76,4 +89,4 @@ export type Tables = {
   cakes: Cake[];
   quizzes: Quiz[];
 };
-export const EMPTY: Tables = { couple: null, members: [], posts: [], reacts: [], reveals: [], parts: [], duels: [], duelDays: [], goals: [], adds: [], days: [], blooms: [], marks: [], chatYes: [], albumOut: [], games: [], moves: [], seals: [], jobs: [], nights: [], cakes: [], quizzes: [] };
+export const EMPTY: Tables = { votes: [], letters: [], things: [], couple: null, members: [], posts: [], reacts: [], reveals: [], parts: [], duels: [], duelDays: [], goals: [], adds: [], days: [], blooms: [], marks: [], chatYes: [], albumOut: [], games: [], moves: [], seals: [], jobs: [], nights: [], cakes: [], quizzes: [] };

@@ -1,4 +1,5 @@
-import type { Role } from "@/lib/duo/types";
+import type { Role, Wear } from "@/lib/duo/types";
+import { asleepIn, pieceOf, wornBy, type Bit as Cut, type Piece } from "@/lib/duo/wear";
 
 /**
  * The same flat drawing as `BeanShape`, line for line, but able to bend: the outline goes through
@@ -9,6 +10,9 @@ export type P2 = [number, number];
 export const INK = "#1b2445", RED = "#ff5d4d";
 export const SKIN: Record<Role, [string, string]> = { bride: ["#ffc531", "#f0a500"], groom: ["#3f7bf6", "#2456c9"] };
 const HEART = "M0 6C-7 1-10-2-10-6A5 5 0 0 1 0-8 5 5 0 0 1 10-6C10-2 7 1 0 6Z";
+
+/** Shared with the still drawing. */
+export const STAR = "M0-11L3-3.5 11-3.3 4.7 1.6 7 9.3 0 4.9-7 9.3-4.7 1.6-11-3.3-3-3.5Z", TONGUE = "M-6-65.5h13v5q0 7-6.5 7t-6.5-7Z", TEAR = "M0 0q-7 13 0 17 8-4 0-17Z";
 
 /** Every movable part, at rest. At rest the drawing is the original one. */
 export const REST = {
@@ -58,12 +62,14 @@ const HAIR: Record<Role, Seg[][]> = {
 const FLEX = [outline("M-42-56q-20-2-20-20 0-10 8-12"), outline("M42-56q20-2 20-20 0-10-8-12")];
 const PULL = [outline("M34-50Q48-44 56-52"), outline("M30-40Q44-32 58-40")];
 
-export type Eyes = "open" | "arc" | "shut" | "tight" | "heart" | "wide" | "shades";
-export type Mouth = "smile" | "laugh" | "o" | "sad" | "flat" | "tiny" | "kiss" | "grit";
+export type Eyes = "open" | "arc" | "shut" | "tight" | "heart" | "wide" | "shades" | "star" | "puppy" | "cross";
+export type Mouth = "smile" | "laugh" | "o" | "sad" | "flat" | "tiny" | "kiss" | "grit" | "tongue" | "wave";
 export type Actor = {
   role: Role; pose: Pose; flip: 1 | -1; legs: boolean; pokeAt: P2;
   eyes: [Eyes, Eyes]; lids: [number, number]; mouthKind: Mouth; browKind: "sad" | "grumpy" | null;
-  extra: "cry" | "sleep" | null; arms: "none" | "flex" | "pull"; clock: number; dim: number;
+  extra: "cry" | "sleep" | "lol" | null; arms: "none" | "flex" | "pull"; clock: number; dim: number;
+  /** Tried on, in place of what this one has on. */
+  dress?: Wear | null;
 };
 
 export const widthOf = (squash: number) => 1 / Math.sqrt(Math.max(0.35, 1 + squash));
@@ -89,6 +95,8 @@ export const onBody = (a: Actor, v: P2): P2 => toScene(a, deform(a.pose, v, a.po
 
 type Ctx = CanvasRenderingContext2D;
 const paths = new Map<string, Path2D>();
+const soft = new Map<string, Seg[]>();
+const cloth = (d: string) => { let o = soft.get(d); if (!o) soft.set(d, (o = outline(d))); return o; };
 const path = (d: string) => { let p = paths.get(d); if (!p) paths.set(d, (p = new Path2D(d))); return p; };
 
 export function drawPea(g: Ctx, a: Actor): void {
@@ -110,6 +118,25 @@ export function drawPea(g: Ctx, a: Actor): void {
   g.rotate(p.lean);
   g.lineCap = "round"; g.lineJoin = "round";
 
+  const own = a.dress ?? wornBy(a.role), on = a.extra === "sleep" ? asleepIn(own) : own;
+  const hat = pieceOf(on.hat), specs = pieceOf(on.face), neck = pieceOf(on.neck), top = pieceOf(on.body);
+  const wide = widthOf(p.squash) * (1 + p.belly * 0.4), high = 1 + p.squash;
+  const ink = ([, col, w]: Cut, d?: Path2D) => {
+    if (w) { g.lineWidth = w; g.strokeStyle = col; if (d) g.stroke(d); else g.stroke(); } else { g.fillStyle = col; if (d) g.fill(d); else g.fill(); }
+  };
+  /** Clothes: soft ones bend with the body, the rest ride on it as one piece, held at (0, y). */
+  const lay = (bits: readonly Cut[] | undefined, y: number, turn = 0, lift = 0, slide = 0) => {
+    if (!bits) return;
+    const at = bend([p.fx * slide, y + p.fy * slide]);
+    g.save();
+    g.translate(at[0], at[1] - lift); g.rotate((p.roll * -y) / 130 + turn); g.scale(wide, high); g.translate(0, -y);
+    for (const b of bits) ink(b, path(b[0]));
+    g.restore();
+  };
+  const put_on = (c: Piece | undefined, y: number) => { if (c?.soft) for (const b of c.bits) { trace(cloth(b[0])); ink(b); } else lay(c?.bits, y); };
+  // What hangs behind follows late, like the hair.
+  lay(hat?.back, -118, p.hair * 0.12); lay(top?.back, -56, p.hair * 0.14);
+
   // a hand that isn't in front grows out from behind the body
   for (const [x, y, out, side] of [[p.ax, p.ay, p.aout, -1], [p.bx, p.by, p.bout, 1]] as const) {
     if (out < 0.03) continue;
@@ -127,14 +154,18 @@ export function drawPea(g: Ctx, a: Actor): void {
   }
   trace(BODY); g.fillStyle = body; g.fill();
   trace(SHADE); g.fillStyle = shade; g.fill();
+  put_on(top, -32); put_on(neck, -44);
   const root = a.role === "bride" ? -128 : -122;
-  HAIR[a.role].forEach((s, i) => {
+  if (!hat?.tops) HAIR[a.role].forEach((s, i) => {
     trace(s, ([x, y]) => { const up = Math.max(0, root - y); return bend([x + p.hair * up * (i ? 1.25 : 1), root + (y - root) * p.hairUp]); });
     g.fillStyle = shade; g.fill();
   });
 
+  // A hat hops off the head a little when they land or leap.
+  lay(hat?.bits, -116, p.hair * 0.09, Math.max(0, (p.hairUp - 1) * 34), 0.3);
+
   // The face rides on the body: each piece keeps its own drawing and is only moved, turned and squeezed.
-  const w = widthOf(p.squash) * (1 + p.belly * 0.4), tall = 1 + p.squash;
+  const w = wide, tall = high;
   const put = (x: number, y: number, k: number, draw: () => void, sx = 1, sy = 1) => {
     const at = bend([x + p.fx * k, y + p.fy * k]);
     g.save();
@@ -156,6 +187,13 @@ export function drawPea(g: Ctx, a: Actor): void {
     else if (kind === "shut") { g.moveTo(x - 8, -90); g.quadraticCurveTo(x, -81, x + 8, -90); stroke(4); }
     else if (kind === "tight") { const s = x < 0 ? 1 : -1; g.moveTo(x - 6 * s, -94); g.lineTo(x + 6 * s, -88); g.lineTo(x - 6 * s, -82); stroke(4); }
     else if (kind === "heart") { g.save(); g.translate(x, -86); g.scale(p.wide, p.wide); g.fillStyle = RED; g.fill(path(HEART)); g.restore(); }
+    else if (kind === "star") { g.save(); g.translate(x, -87); g.scale(p.wide * 1.1, p.wide * 1.1); g.fillStyle = "#fff"; g.lineWidth = 3; g.strokeStyle = "#ff9f2e"; g.fill(path(STAR)); g.stroke(path(STAR)); g.restore(); }
+    else if (kind === "cross") { g.moveTo(x - 7, -95); g.lineTo(x + 7, -81); g.moveTo(x + 7, -95); g.lineTo(x - 7, -81); stroke(4); }
+    else if (kind === "puppy") {
+      g.arc(x, -88, 12, 0, 7); g.fillStyle = "#fff"; g.fill();
+      g.beginPath(); g.arc(x + p.gx * 0.4, -87 + p.gy * 0.4, 9 * p.wide, 0, 7); g.fillStyle = INK; g.fill();
+      g.beginPath(); g.arc(x + 3.5, -91.5, 3.4, 0, 7); g.arc(x - 3, -83.5, 1.8, 0, 7); g.fillStyle = "#fff"; g.fill();
+    }
     else {
       const big = kind === "wide";
       if (big) g.arc(x, -88, 11.5, 0, 7); else g.ellipse(x, -88, 8.5, 10.5, 0, 0, 7);
@@ -172,7 +210,7 @@ export function drawPea(g: Ctx, a: Actor): void {
     stroke(4);
   });
 
-  const m = a.mouthKind, my = { laugh: -67, grit: -70, o: -66, sad: -66, flat: -66, tiny: -65, kiss: -65, smile: -68 }[m];
+  const m = a.mouthKind, my = { laugh: -67, grit: -70, o: -66, sad: -66, flat: -66, tiny: -65, kiss: -65, smile: -68, tongue: -66, wave: -66 }[m];
   put(0, my, 1, () => {
     if (p.talk > 0.08) { g.beginPath(); g.ellipse(0, -66, 6 + p.talk * 1.5, 1.8 + p.talk * 6, 0, 0, 7); g.fillStyle = INK; g.fill(); return; }
     g.beginPath();
@@ -183,9 +221,12 @@ export function drawPea(g: Ctx, a: Actor): void {
     else if (m === "sad") { g.moveTo(-8, -63); g.quadraticCurveTo(0, -72, 8, -63); stroke(4); }
     else if (m === "flat") { g.moveTo(-8, -66); g.lineTo(8, -66); stroke(4); }
     else if (m === "tiny") { g.moveTo(-4, -67); g.quadraticCurveTo(0, -63, 4, -67); stroke(4); }
+    else if (m === "tongue") { g.fillStyle = "#ff6b6b"; g.fill(path(TONGUE)); g.moveTo(-11, -69); g.quadraticCurveTo(0, -61, 11, -69); stroke(4); }
+    else if (m === "wave") { g.moveTo(-11, -66); g.quadraticCurveTo(-5.5, -72, 0, -66); g.quadraticCurveTo(5.5, -60, 11, -66); stroke(4); }
     else { g.moveTo(-8, -70); g.quadraticCurveTo(0, -62, 8, -70); stroke(4); }
   }, 1 + (1 - p.mouth) * 0.35, Math.max(0.1, p.mouth));
 
+  if (specs && a.eyes[0] !== "shades") put(1, -88, 1, () => { for (const b of specs.bits) ink(b, path(b[0])); });
   if (a.extra === "cry") for (const [i, x] of [-27, 30].entries()) {
     // Each tear swells under the eye, then runs down the cheek and off.
     const u = (a.clock * 0.72 + i * 0.5) % 1, run = u < 0.45 ? 0 : ((u - 0.45) / 0.55) ** 2, k = u < 0.18 ? u / 0.18 : 1;
@@ -194,6 +235,7 @@ export function drawPea(g: Ctx, a: Actor): void {
       g.fillStyle = "#7cc3f7"; g.fill(path("M0 0q-7 13 0 17 8-4 0-17Z")); g.lineWidth = 1.5; g.strokeStyle = INK; g.stroke(path("M0 0q-7 13 0 17 8-4 0-17Z"));
     });
   }
+  if (a.extra === "lol") for (const x of [-37, 39]) put(x, -84, 1, () => { g.translate(x, -88 + Math.abs(Math.sin(a.clock * 7)) * 5); g.rotate(x < 0 ? 0.5 : -0.5); g.fillStyle = "#7cc3f7"; g.fill(path(TEAR)); g.lineWidth = 1.5; g.strokeStyle = INK; g.stroke(path(TEAR)); });
   if (a.extra === "sleep") for (const [d, by] of [["M30-128h13l-13 15h13", 0], ["M49-146h9l-9 11h9", 0.5]] as const) {
     const u = (a.clock * 0.3 + by) % 1, lift = Math.sin(u * 6.28) * 3.2;
     g.save(); g.translate(p.roll * 60, lift + p.squash * -120); g.globalAlpha *= 0.72 + 0.28 * Math.sin(u * 6.28 + 1.2); g.lineWidth = 3.5; g.strokeStyle = INK; g.stroke(path(d)); g.restore();
@@ -212,7 +254,7 @@ export function drawPea(g: Ctx, a: Actor): void {
   g.restore();
 }
 
-export type Bit = { kind: "heart" | "paper" | "puff" | "dash"; x: number; y: number; vx: number; vy: number; g: number; size: number; turn: number; spin: number; sway: number; age: number; life: number; col: string };
+export type Bit = { kind: "heart" | "paper" | "puff" | "dash" | "note"; x: number; y: number; vx: number; vy: number; g: number; size: number; turn: number; spin: number; sway: number; age: number; life: number; col: string };
 export function drawBits(g: Ctx, list: Bit[]): void {
   for (const b of list) {
     if (b.age < 0) continue;
@@ -223,6 +265,7 @@ export function drawBits(g: Ctx, list: Bit[]): void {
     g.fillStyle = b.col;
     if (b.kind === "heart") { g.scale(s / 10, s / 10); g.fill(path(HEART)); }
     else if (b.kind === "paper") { g.scale(1, Math.abs(Math.cos(b.age * 9 + b.turn)) * 0.8 + 0.2); g.fillRect(-s / 2, -s * 0.75, s, s * 1.5); }
+    else if (b.kind === "note") { g.scale(s / 10, s / 10); g.fill(path("M-2 8a5 4 0 1 1-3-3.7V-9L7-12V-6L-2-3.7Z")); }
     else if (b.kind === "puff") { g.beginPath(); g.arc(0, 0, s + b.age * 14, 0, 7); g.fill(); }
     else { g.lineCap = "round"; g.lineWidth = 3.5; g.strokeStyle = b.col; g.beginPath(); g.moveTo(-s, 0); g.lineTo(s, 0); g.stroke(); }
     g.restore();

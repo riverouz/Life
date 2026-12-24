@@ -8,6 +8,7 @@ import { Bean } from "../Bean";
 import { LidArt } from "../cake/art";
 import { GameArt } from "../games/art";
 import { Pan, PickPhoto } from "../parts";
+import { HangerArt, TimeArt, VoteArt } from "../onward/art";
 import { useNight, type Us } from "../useUs";
 
 /** Everything there is to send or start from the chat. */
@@ -24,6 +25,9 @@ export function Plus({ us, onClose, onPick, onFaces }: { us: Us; onClose: () => 
         <PickPhoto className="u-skybg" many onPick={pick}><i>{art("image")}</i><b>{w("chat.photos")}</b></PickPhoto>
         <PickPhoto className="u-blue" camera onPick={pick}><i>{art("camera")}</i><b>{w("chat.shoot")}</b></PickPhoto>
         <button className="u-sun" onClick={go(onFaces)}><i><Bean role={myRole} face="laugh" size={52} bust /></i><b>{w("chat.stickers")}</b></button>
+        <button className="u-coral" onClick={go(() => show({ k: "vote" }))}><i><VoteArt size={46} /></i><b>{w("vote")}</b></button>
+        <button className="u-mist" onClick={go(() => show({ k: "letters" }))}><i><TimeArt size={46} /></i><b>{w("later")}</b></button>
+        <button className="u-skybg" onClick={go(() => show({ k: "wear", them: true }))}><i><HangerArt size={46} /></i><b>{w("wear")}</b></button>
         <button className="u-coral" onClick={go(() => show({ k: "question", day: today }))}><i>{art("mail")}</i><b>{w("q.title")}</b></button>
         <button className="u-mist" onClick={go(() => show({ k: "plate", day: today, slot: slotAt(new Date().getHours()) }))}><i><LidArt role={myRole} size={52} /></i><b>{w("plate.hide")}</b></button>
         <button className="u-skybg" onClick={go(() => router.push("/play"))}><i><GameArt kind="four" size={40} /></i><b>{w("tab.play")}</b></button>

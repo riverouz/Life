@@ -11,14 +11,21 @@ import { DayPage } from "./Day";
 import { ShareList } from "./log/AskShare";
 import { CakeGame } from "./cake/Cake";
 import { Morning, Night } from "./night/Night";
+import { Habits } from "./habits/Habits";
+import { Letters } from "./onward/Letters";
+import { House, Trip } from "./onward/Things";
+import { Votes } from "./onward/Votes";
+import { Wardrobe } from "./onward/Wardrobe";
 import { useUs } from "./useUs";
 
 export function Overlays() {
   const over = useOver();
   const us = useUs();
   if (!over || us.s.phase === "loading") return null;
-  if (us.s.phase !== "paired") return null;
   const close = () => show(null);
+  // Habits belong to one person, so they open on a phone that isn't paired too.
+  if (over.k === "habits") return <Habits key={over.id ?? "all"} us={us} id={over.id} close={close} />;
+  if (us.s.phase !== "paired") return null;
   switch (over.k) {
     case "plate": return <Plate key={over.day + over.slot} us={us} day={over.day} slot={over.slot} first={over.file} close={close} />;
     case "question": return <Ask us={us} day={over.day} close={close} />;
@@ -31,6 +38,11 @@ export function Overlays() {
     case "album": return <Album us={us} close={close} />;
     case "day": return <DayPage key={over.day} us={us} day={over.day} close={close} />;
     case "week": return <Week us={us} close={close} />;
+    case "wear": return <Wardrobe us={us} them={over.them} close={close} />;
+    case "vote": return <Votes key={over.id ?? "all"} us={us} id={over.id} close={close} />;
+    case "letters": return <Letters us={us} close={close} />;
+    case "trip": return <Trip us={us} first={over.list} close={close} />;
+    case "house": return <House us={us} close={close} />;
     case "share": return <Pan title={us.wt("me.sees")} onClose={close}><ShareList us={us} /></Pan>;
   }
 }

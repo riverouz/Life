@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { burst } from "@/lib/burst";
-import { formatDay, toDay } from "@/lib/dates";
+import { formatDay, localDay } from "@/lib/dates";
 import { EVENTS, magicOf, onlyEmoji, pieces, together } from "@/lib/duo/chat";
 import { show } from "@/lib/duo/overlay";
 import type { Bloom, Post } from "@/lib/duo/types";
@@ -18,7 +18,6 @@ import { VoiceBody } from "../Voice";
 import { Event } from "./Event";
 
 const KIND_NAMES = { "kind.agreed": 1, "kind.game": 1, "kind.plates": 1, "kind.kebab": 1 } as const;
-export const localDay = (iso: string) => toDay(new Date(Date.parse(iso) - new Date(iso).getTimezoneOffset() * 60_000));
 
 export const timeOf = (us: Us, iso: string): string => new Date(iso).toLocaleTimeString(us.lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", { hour: "2-digit", minute: "2-digit" });
 /** A time for today, a date for anything older. */
@@ -99,11 +98,12 @@ export function Line({ us, p, prev, next, day, bloom, fresh, theyAreHere, onMenu
     }
     if (p.kind === "voice") return <div className={`u-bub u-bub-${role}`} {...press}>{quote}<VoiceBody us={us} p={p} held={() => held.current} /></div>;
     if (p.kind === "sticker" && isFace(p.meta.face)) return <>{quote && <div className={`u-bub u-bub-${role} c-only`}>{quote}</div>}<button {...press} onClick={() => !held.current && onMenu()} aria-label={String(p.meta.face)}><Bean role={role} face={p.meta.face} size={112} bust className={born ? "" : "u-pop"} /></button></>;
-    const big = p.kind === "text" && !quote && !p.meta.night ? onlyEmoji(p.body) : 0;
+    const big = p.kind === "text" && !quote && !p.meta.night && !p.meta.later ? onlyEmoji(p.body) : 0;
     if (big) return <button className="c-emoji" data-n={big} {...press} onClick={() => !held.current && onMenu()}>{p.body}</button>;
     return (
       <div className={`u-bub u-bub-${role}`} {...tap(onMenu)}>
         {quote}
+        {typeof p.meta.later === "string" && <span className="u-quote nt-quote l-from"><Letter role={role} size={26} />{w("later.from", { when: formatDay(localDay(p.meta.later), { day: "numeric", month: "long" }) })}</span>}
         {!!p.meta.night && <span className="u-quote nt-quote"><Letter role={role} size={26} />{w("night.from")}</span>}
         {(p.kind === "todo" || p.kind === "workout") && <span className="u-quote" style={{ fontWeight: 700 }}>{w(p.kind === "todo" ? "post.todo" : "post.workout")}</span>}
         <span className="c-text" dir="auto"><Words text={p.body ?? ""} held={() => held.current} /></span>
@@ -123,7 +123,7 @@ export function Line({ us, p, prev, next, day, bloom, fresh, theyAreHere, onMenu
           {body()}
           {foot && (
             <span className="c-under">
-              {react.map((r) => isFace(r.face) && <span key={r.user_id + r.face} className="u-react u-pop u-live"><Bean role={s.members.find((m) => m.user_id === r.user_id)?.role ?? role} face={r.face} size={34} bust /></span>)}
+              {react.map((r) => !isFace(r.face) ? (onlyEmoji(r.face) === 1 ? <span key={r.user_id + r.face} className="u-react c-emo u-pop" data-role={s.members.find((m) => m.user_id === r.user_id)?.role ?? role}>{r.face}</span> : null) : <span key={r.user_id + r.face} className="u-react u-pop u-live"><Bean role={s.members.find((m) => m.user_id === r.user_id)?.role ?? role} face={r.face} size={34} bust /></span>)}
               {(!after || kept || edited || theyAreHere) && (
                 <small className="c-time">
                   {kept && <Icon name="star" className="c-star" />}

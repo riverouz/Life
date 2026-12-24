@@ -1,7 +1,7 @@
 "use client";
 import { useDraft } from "@/lib/drafts";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { formatDay } from "@/lib/dates";
+import { formatDay, localDay } from "@/lib/dates";
 import { firstNew, lastRead } from "@/lib/duo/chat";
 import { editPost, loadBackTo, loadOlder, peekDuo, post, sendLive, setPlace, tellRead } from "@/lib/duo/store";
 import type { Post } from "@/lib/duo/types";
@@ -11,7 +11,8 @@ import { toast } from "@/lib/toast";
 import { vibrate } from "../ui";
 import { Icon } from "../Icon";
 import { Bean, FACES, isFace, type Face } from "./Bean";
-import { gist, Line, localDay, when } from "./chat/Line";
+import { EmojiPad } from "./chat/Emoji";
+import { gist, Line, when } from "./chat/Line";
 import { Menu, savePhoto } from "./chat/Menu";
 import { Plus } from "./chat/Plus";
 import { Room } from "./chat/Room";
@@ -25,6 +26,8 @@ import { canSaveFile } from "@/lib/saveFile";
 const QUICK: Face[] = ["love", "laugh", "kiss", "wink", "shock"];
 /** The writing line is the last thing on the page, however tall it is, so the end of the page is the newest message right above it. */
 const toEnd = (behavior: "instant" | "smooth" = "instant") => window.scrollTo({ top: document.documentElement.scrollHeight, behavior });
+/** A message without its last letter, or its last emoji whole. */
+const cutLast = (t: string) => (typeof Intl !== "undefined" && "Segmenter" in Intl ? [...new Intl.Segmenter("en", { granularity: "grapheme" }).segment(t)].slice(0, -1).map((x) => x.segment).join("") : [...t].slice(0, -1).join(""));
 type Pic = { id: string; blob: Blob; url: string; w: number; h: number };
 
 export function Chat() {
@@ -38,7 +41,7 @@ export function Chat() {
   const [edit, setEdit] = useState<{ p: Post; text: string } | null>(null);
   const [pics, setPics] = useState<Pic[]>([]);
   const [menu, setMenu] = useState<Post | null>(null);
-  const [open, setOpen] = useState<"stickers" | "plus" | "room" | null>(null);
+  const [open, setOpen] = useState<"stickers" | "emoji" | "plus" | "room" | null>(null);
   const [zoom, setZoom] = useState<Post | null>(null);
   const [typing, setTyping] = useState(false);
   const [more, setMore] = useState(true);
@@ -211,7 +214,7 @@ export function Chat() {
   // The faces I send most stand ready under my thumb; the usual ones fill up the rest.
   const sent = s.posts.filter((p) => p.kind === "sticker" && p.author === s.me && isFace(p.meta.face)).map((p) => p.meta.face as Face);
   const often = [...new Set(sent)].sort((a, b) => sent.filter((f) => f === b).length - sent.filter((f) => f === a).length);
-  const quick = [...new Set([...often.slice(0, 3), ...QUICK])].slice(0, 5);
+  const quick = [...new Set([...often.slice(0, 3), ...QUICK])].slice(0, 4);
   const status = s.here.typing ? wt("chat.typing") : s.here.on ? w("chat.here") : us.them ? w("chat.seen", { when: when(us, us.them.seen_at) }) : "";
   const here = lastRead(s.posts, s.me, us.them);
   const missed = away === null ? 0 : s.posts.filter((p) => p.author !== s.me && !p.gone_at && Date.parse(p.created_at) > away).length;
@@ -249,6 +252,7 @@ export function Chat() {
       {!typing && !write && !rec.busy && !reply && !edit && !pics.length && (
         <div className="c-quick">
           {quick.map((f) => <button key={f} aria-label={f} onClick={() => { vibrate("tap"); face(f); }}><Bean role={us.myRole} face={f} size={50} bust /></button>)}
+          <button className="c-all c-emo-all" aria-label={w("chat.emoji")} onClick={() => setOpen("emoji")}>😊</button>
           <button className="c-all" aria-label={w("chat.stickers")} onClick={() => setOpen("stickers")}><Icon name="smile" className="size-6" /></button>
         </div>
       )}
@@ -295,11 +299,14 @@ export function Chat() {
 
       </div>
 
-      {open === "stickers" && (
-        <Pan title={w("chat.stickers")} onClose={() => setOpen(null)}>
-          <div className="u-stickers">
+      {(open === "stickers" || open === "emoji") && (
+        <Pan onClose={() => setOpen(null)}>
+          <div className="w-tabs" role="tablist">{(["stickers", "emoji"] as const).map((k) => <button key={k} role="tab" aria-selected={open === k} onClick={() => { vibrate("tick"); setOpen(k); }}>{w(`chat.${k}`)}</button>)}</div>
+          {open === "emoji" && <><EmojiPad us={us} onPick={(e) => (edit ? setEdit({ ...edit, text: edit.text + e }) : setText(text + e))} />
+            <div className="e-write"><p dir="auto" data-empty={!write || undefined}>{write || w("chat.write")}</p><button className="u-round" aria-label={w("chat.remove")} disabled={!write} onClick={() => { const cut = cutLast(write); vibrate("tick"); if (edit) setEdit({ ...edit, text: cut }); else setText(cut); }}><Icon name="undo" className="size-6" /></button><button className="u-round u-go" aria-label={w("send")} disabled={!ready} onClick={() => { send(); setOpen(null); }}><Icon name="send" className="size-6" /></button></div></>}
+          {open === "stickers" && <div className="u-stickers">
             {FACES.map((f) => <button key={f} aria-label={f} onClick={() => { vibrate("tap"); face(f); setOpen(null); }}><Bean role={us.myRole} face={f} size={76} bust /></button>)}
-          </div>
+          </div>}
         </Pan>
       )}
       {open === "plus" && <Plus us={us} onClose={() => setOpen(null)} onPick={(b) => void addPic(b)} onFaces={() => setOpen("stickers")} />}
