@@ -6,15 +6,18 @@ import { show } from "@/lib/duo/overlay";
 import { markSeen, updatePrefs } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
 import { useDoneDays, useHabits, usePrefs, useSettings, useWatchDays } from "@/lib/hooks";
+import { dishArt, dishShown } from "@/lib/dishNames";
 import { displayName } from "@/lib/i18n";
 import { freshMonth, monthTale, monthToTell, PLACES, reached, type MonthPage, type MonthTale } from "@/lib/monthStory";
 import { firstOn } from "@/lib/prefs";
+import type { Plate } from "@/lib/table";
 import { dayIsAway } from "@/lib/streaks";
 import { Icon } from "../../Icon";
 import { Bean } from "../Bean";
 import { Disc } from "../habits/Two";
 import { told, useSeries } from "../health/data";
 import { MOOD_FACES } from "../health/Tiles";
+import { Dish, usePlates } from "../food/Table";
 import { useFindings, Went } from "../health/Together";
 import { Over } from "../parts";
 import type { Us } from "../useUs";
@@ -26,18 +29,18 @@ const monthName = (start: Day) => formatDay(start, { month: "long" });
 export function useMonth(us: Us, asked?: Day) {
   const { today, s, me } = us, start = asked ?? monthToTell(today), last = monthEnd(start);
   const series = useSeries(today), lists = useHabits(), done = useDoneDays(), settings = useSettings(), watch = useWatchDays(start);
-  const till = last < today ? last : today, found = useFindings(till, series);
+  const till = last < today ? last : today, found = useFindings(till, series), plates = usePlates(start, till);
   const shared = sharedNow(s).map((h) => h.id).join(), seat = me?.seat ?? 0, { halves } = s;
   return useMemo(() => {
-    if (!series || !lists || !done || !settings || !watch || !found) return null;
+    if (!series || !lists || !done || !settings || !watch || !found || !plates) return null;
     const whole = shared ? shared.split(",").reduce((n, id) => { const x = halvesOf(halves, id, seat); return n + [...x.mine].filter((d) => d >= start && d <= last && x.theirs.has(d)).length; }, 0) : 0;
     const km = new Map([...watch].flatMap(([d, x]) => (x.km ? [[d, x.km] as const] : [])));
-    const tale = monthTale({ start, today, series, km, habits: lists.habits, done, away: (d) => dayIsAway(d, settings.awayFrom, settings.awayUntil), whole, found: found.list[0] ?? null });
+    const tale = monthTale({ start, today, series, km, habits: lists.habits, done, away: (d) => dayIsAway(d, settings.awayFrom, settings.awayUntil), whole, found: found.list[0] ?? null, plates });
     return tale && { tale, start, whole, goals: found.goals, habits: found.habits };
-  }, [series, lists, done, settings, watch, found, shared, halves, seat, start, last, today]);
+  }, [series, lists, done, settings, watch, found, shared, halves, seat, start, last, today, plates]);
 }
 
-const TONE: Record<MonthPage, string> = { days: "m-mine", habit: "u-sun", nights: "m-night", walk: "m-green", weight: "u-mist", mood: "u-sun hh-soft", found: "u-skybg", two: "u-coral", next: "u-mist" };
+const TONE: Record<MonthPage, string> = { days: "m-mine", habit: "u-sun", nights: "m-night", walk: "m-green", weight: "u-mist", mood: "u-sun hh-soft", food: "u-coral hh-food", found: "u-skybg", two: "u-coral", next: "u-mist" };
 
 /** The month in a few pictures. Nothing here says well done or not enough: it shows what there was. */
 export function Month({ us, start: asked, close }: { us: Us; start?: Day; close: () => void }) {
@@ -74,6 +77,11 @@ export function Month({ us, start: asked, close }: { us: Us; start?: Day; close:
       <div className="m-say"><h2 className="u-h">{w("mon.mood")}</h2></div>
       <div className="hh-faces">{x.mood.counts.map((n, i) => { const hi = Math.max(...x.mood.counts); return <span key={i} data-top={n === hi || undefined} style={{ "--v": n / hi, "--i": i } as CSSProperties}><b className="u-num">{n || ""}</b><i data-none={!n || undefined}><Bean role={myRole} face={MOOD_FACES[i]} size={60} bust act={n === hi ? { key: 1, do: "hop" } : undefined} /></i></span>; })}</div>
     </>,
+    food: () => <>
+      {lead(x.food.plates.length, w("table.on"))}
+      <RoundTable plates={x.food.plates}><Bean role={myRole} face="yum" size={92} touch act={{ key: 1, do: "nod" }} /></RoundTable>
+      {x.food.dishes.length > 0 && <ul className="hh-rows">{x.food.dishes.slice(0, 3).map((d, i) => <li key={d.key}><i aria-hidden>{dishArt(d.name)}</i><b className="u-grow dd-name" dir="auto">{dishShown(d.name, lang)}</b><b className="u-num" dir="ltr" style={{ "--i": i } as CSSProperties}>{d.n}×</b></li>)}</ul>}
+    </>,
     found: () => x.found && <>
       <div className="m-say"><h2 className="u-h">{w("go")}</h2></div>
       <Went us={us} f={x.found} goals={got.goals} habits={got.habits} />
@@ -100,6 +108,16 @@ export function Month({ us, start: asked, close }: { us: Us; start?: Day; close:
   );
 }
 
+/** A table seen from above with the month's plates round it, photos first, and room for one who eats. */
+function RoundTable({ plates, children }: { plates: readonly Plate[]; children: ReactNode }) {
+  const rank = (p: Plate) => (p.photo ? 0 : p.name ? 1 : 2), shown = [...plates].reverse().sort((a, b) => rank(a) - rank(b)).filter((p, i, all) => p.photo || all.findIndex((q) => !q.photo && q.name === p.name) === i).slice(0, 9), n = shown.length;
+  return (
+    <div className="dd-round">
+      {shown.map((p, i) => { const a = (i / n) * Math.PI * 2 - Math.PI / 2; return <span key={p.day + p.slot} style={{ left: `${50 + Math.cos(a) * 34}%`, top: `${50 + Math.sin(a) * 34}%`, "--i": i } as CSSProperties}><Dish photo={p.photo} name={p.name} /></span>; })}
+      <b>{children}</b>
+    </div>
+  );
+}
 /** Every day of the month as a disc that is as full as its habits were. */
 function DaysPage({ x, today }: { x: MonthTale; today: Day }) {
   return <Calendar x={x} today={today} cell={(d, i) => { const v = x.habits.v[i]; return <span className="hh-day" data-none={v === null || undefined} data-full={(v !== null && v >= 100) || undefined} style={{ "--v": (v ?? 0) / 100 } as CSSProperties}><s /><em className="u-num">{i + 1}</em></span>; }} />;

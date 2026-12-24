@@ -66,6 +66,8 @@ export type NumProps = {
   lit?: boolean;
   /** The number lies on a ruler that can be pushed along under a finger. */
   slide?: Slide;
+  /** Asks for the hours themselves instead of how many. */
+  onWhen?: () => void;
 };
 export type Slide = { at: number; by: number; min: number; max: number; /** Marks between two long ones. */ long: number; show: (v: number) => string; put: (v: number) => void };
 
@@ -126,7 +128,7 @@ export function Num(p: NumProps) {
   return (
     <section id={p.id} className={`l-tile ${p.tone}`} data-wide={p.wide || undefined} data-main={p.main || undefined} data-art={p.art ? "" : undefined} data-slide={p.slide ? "" : undefined} data-lit={p.lit || undefined} aria-label={p.title}>
       {p.art && <span className="l-art">{p.art}</span>}
-      <h2 className="l-name">{!p.art && <Icon name={p.icon} className="size-6" />}<span>{p.title}</span>{p.fromWatch && <span className="l-watch" role="img" aria-label={w("log.watch")}><Icon name="watch" className="size-5" /></span>}</h2>
+      <h2 className="l-name">{!p.art && <Icon name={p.icon} className="size-6" />}<span>{p.title}</span>{p.fromWatch && <span className="l-watch" role="img" aria-label={w("log.watch")}><Icon name="watch" className="size-5" /></span>}{p.onWhen && <button className="dd-when" aria-label={w("night.when")} onClick={p.onWhen}><Icon name="clock" className="size-5" /></button>}</h2>
       {p.carried && live === null ? (
         <button className="l-value" data-carried onClick={p.onKeep} aria-label={`${w("log.keep")}: ${p.value}`}>{number}</button>
       ) : (

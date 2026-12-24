@@ -16,3 +16,22 @@ export function dishPicks(history: readonly NamedMeal[], favs: readonly string[]
   const rest = DISH_NAMES[slot].filter(([en, ar]) => !has.has(en.toLocaleLowerCase()) && !has.has(ar)).map(([en, ar]): MealPick => ({ name: lang === "ar" ? ar : en, quality: null, fav: false, count: 0 }));
   return [...own, ...rest].slice(0, limit);
 }
+
+/** A picture for each dish on that list, for a plate that has a name and no photo. */
+const DISH_ART: Record<string, string> = {
+  "Eggs with tomato": "🍳", "Kahi and geymar": "🥐", Makhlama: "🍳", "Bagilla bil dihin": "🫘", "Cheese and samoon": "🥖", "Lentil soup": "🥣", Falafel: "🧆", Bamya: "🥘",
+  "Rice and stew": "🍛", Dolma: "🫑", Biryani: "🍚", Tashreeb: "🍲", Quzi: "🍖", Kubba: "🥟", Tepsi: "🍆", Masgouf: "🐟", Maqluba: "🥘", "Grilled chicken": "🍗",
+  Kebab: "🍢", Shawarma: "🌯", Tikka: "🍢", Uruk: "🥩", Salad: "🥗", Burger: "🍔", Pizza: "🍕",
+};
+/** What a dish somebody typed most likely looks like, by a word in its name. */
+const LIKE: readonly (readonly [RegExp, string])[] = [
+  [/salad|سلطة/i, "🥗"], [/soup|شوربة|حساء/i, "🥣"], [/shawarma|شاورما|wrap|لفة|غص/i, "🌯"], [/kebab|كباب|tikka|تكة/i, "🍢"], [/fish|سمك|tuna|تونة|masgouf|مسكوف/i, "🐟"], [/chicken|دجاج/i, "🍗"], [/egg|بيض/i, "🍳"],
+  [/burger|برغر|همبرغر/i, "🍔"], [/pizza|بيتزا/i, "🍕"], [/pasta|spaghetti|معكرونة|باستا/i, "🍝"], [/rice|تمن|أرز|رز/i, "🍚"], [/yogh?urt|لبن|labneh|لبنة/i, "🥛"], [/oat|شوفان|cereal/i, "🥣"], [/fruit|فواكه|فاكهة/i, "🍎"], [/dates?\b|تمر/i, "🌴"], [/bread|sandwich|خبز|صمون|سندويش|ساندويش/i, "🥪"], [/meat|لحم/i, "🥩"], [/cake|كيك|sweet|حلوى/i, "🍰"],
+];
+const KNOWN = new Map(Object.values(DISH_NAMES).flat().flatMap((d) => [[d[0].toLocaleLowerCase(), d], [d[1], d]] as const));
+/** The dish on the list this name stands for, in either language. */
+const known = (name: string) => KNOWN.get(cleanName(name).toLocaleLowerCase());
+/** The same dish counts as one, whichever language it was tapped in. */
+export const dishKey = (name: string): string => (known(name)?.[0] ?? cleanName(name)).toLocaleLowerCase();
+export const dishShown = (name: string, lang: Lang): string => known(name)?.[lang === "ar" ? 1 : 0] ?? cleanName(name);
+export const dishArt = (name: string): string => { const k = known(name); return (k && DISH_ART[k[0]]) ?? LIKE.find(([like]) => like.test(name))?.[1] ?? "🍽️"; };

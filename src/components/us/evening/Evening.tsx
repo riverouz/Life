@@ -11,7 +11,6 @@ import { jobName } from "@/lib/duo/jobs";
 import { show } from "@/lib/duo/overlay";
 import { putEntry, removeEntry, updatePrefs } from "@/lib/entries";
 import { EVENING_KIND, eveningId, eveningOf, eveningRun, eveningSteps, type EveningStep } from "@/lib/evening";
-import { holdStill } from "@/lib/feel";
 import { useDayCheckin, useDoneDays, useEntries, useHabits, usePrefs, useSets, useSettings, useWater } from "@/lib/hooks";
 import { displayName, MOOD_KEYS, t } from "@/lib/i18n";
 import { firstOn } from "@/lib/prefs";
@@ -28,6 +27,7 @@ import { asHabit, LOOK } from "../health/data";
 import { Rings } from "../health/Rings";
 import { MOOD_FACES } from "../health/Tiles";
 import { Glass } from "../log/art";
+import { WhyChips } from "../log/Mood";
 import { Num } from "../log/Stepper";
 import { Moon, Stars } from "../night/art";
 import { Over } from "../parts";
@@ -123,22 +123,14 @@ export function Evening({ us, day: asked, close }: { us: Us; day?: Day; close: (
 function MoodPage({ us, day, mood, next }: { us: Us; day: Day; mood: Mood | null; next: () => void }) {
   const { w, lang, myRole } = us;
   const face: Face = mood ? MOOD_FACES[mood - 1] : "calm";
-  const wait = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(wait.current), []);
   return (
-    <div className="k-mood">
-      <h2 className="u-h">{w("eve.mood")}</h2>
-      <Bean role={myRole} face={face} size={248} touch act={{ key: mood ?? 0, do: mood ? (mood > 3 ? ["party", "cheer"] : "nod") : "wave" }} />
+    <div className="k-mood" data-set={mood || undefined}>
+      <h2 className="u-h">{w(mood ? "why" : "eve.mood")}</h2>
+      <Bean role={myRole} face={face} size={mood ? 168 : 248} touch act={{ key: mood ?? 0, do: mood ? (mood > 3 ? ["party", "cheer"] : "nod") : "wave" }} />
       <div className="k-faces" role="radiogroup" aria-label={w("eve.mood")} data-set={mood || undefined}>
-        {MOOD_FACES.map((f, i) => <button key={f} role="radio" aria-checked={mood === i + 1} aria-label={t(lang, MOOD_KEYS[i])} onClick={() => {
-          vibrate("confirm");
-          void setMood(day, (i + 1) as Mood);
-          // One tap is the whole answer: the page turns by itself once the face has been seen.
-          clearTimeout(wait.current);
-          wait.current = setTimeout(next, holdStill() ? 450 : 850);
-        }}><Bean role={myRole} face={f} size={58} bust /></button>)}
+        {MOOD_FACES.map((f, i) => <button key={f} role="radio" aria-checked={mood === i + 1} aria-label={t(lang, MOOD_KEYS[i])} onClick={() => { vibrate("confirm"); void setMood(day, (i + 1) as Mood); }}><Bean role={myRole} face={f} size={58} bust /></button>)}
       </div>
-      <button className="u-chip k-skip" onClick={() => { vibrate("tap"); next(); }}>{w("eve.skip")}</button>
+      {mood ? <><WhyChips us={us} day={day} wrap /><div className="k-foot"><button className="u-btn k-next" onClick={() => { vibrate("tap"); next(); }}>{w("pair.next")}</button></div></> : <button className="u-chip k-skip" onClick={() => { vibrate("tap"); next(); }}>{w("eve.skip")}</button>}
     </div>
   );
 }

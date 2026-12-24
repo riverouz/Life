@@ -19,10 +19,12 @@ import { Fix } from "./Fix";
 import { Lately, Road } from "./Road";
 import { factorName } from "./Together";
 import { MOOD_FACES } from "./Tiles";
+import { Tonight } from "./Tonight";
+import { Whys } from "./Whys";
 
 /** Saturday first, as on every calendar here. */
 const WEEK = [6, 0, 1, 2, 3, 4, 5].map((n) => ({ n, day: `2026-12-${13 + n}` as Day }));
-const UNIT: Partial<Record<StatId, Word>> = { weight: "kg", waist: "cm", heart: "st.bpm" };
+const UNIT: Partial<Record<StatId, Word>> = { weight: "kg", waist: "cm", heart: "st.bpm", calm: "st.min" };
 
 /** One number and its story: how the week, the month or three months went, against the time before. */
 export function Stat({ us, id, close }: { us: Us; id: StatId; close: () => void }) {
@@ -33,7 +35,7 @@ export function Stat({ us, id, close }: { us: Us; id: StatId; close: () => void 
   const tabs = useRef<HTMLDivElement>(null);
   useEffect(() => { tabs.current?.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest", inline: "center" }); }, [id, !series]); // eslint-disable-line react-hooks/exhaustive-deps
   const look = LOOK[id], unit = UNIT[id];
-  const right = look.at ? <button className="u-round u-go" aria-label={w("log")} onClick={() => { vibrate("tap"); openLog(look.at); }}><Icon name="plus" className="size-7" /></button> : undefined;
+  const right = look.at ? <button className="u-round u-go" aria-label={w("log")} onClick={() => { vibrate("tap"); openLog(look.at); }}><Icon name="plus" className="size-7" /></button> : id === "calm" ? <button className="u-round u-go" aria-label={w("calm.go")} onClick={() => { vibrate("tap"); show({ k: "calm" }); }}><Icon name="wind" className="size-6" /></button> : undefined;
   if (!series || !lists || !done) return <Over title={w(`st.${id}`)} onClose={close} right={right}><span /></Over>;
 
   const s = series[id], goal = goals[id], sum = summarize(id, s, today, range, goal);
@@ -78,7 +80,9 @@ export function Stat({ us, id, close }: { us: Us; id: StatId; close: () => void 
         {aims(id) && has.length > 0 && (goal || id === "weight") && <button className="hh-goal" onClick={() => { vibrate("tap"); setAim(true); }}><i><Icon name="flag" className="size-5" /></i><span className="u-grow">{w("aim")}</span>{goal ? <b className="u-num" dir="ltr">{told(id, goal)}</b> : null}<Icon name="pen" className="size-5" /></button>}
         {aim && aims(id) && <Aim us={us} id={id} series={s} onClose={() => setAim(false)} />}
         {id === "weight" && <Road us={us} />}
+        {id === "sleep" && <Tonight us={us} />}
         {id === "sleep" && <BedTimes us={us} />}
+        {id === "mood" && <Whys us={us} moods={s} />}
         {found.length > 0 && (
           <section className="v-box"><h2 className="u-h2">{w("st.links")}</h2>
             <ul>{found.map((f) => { const n = factorName(us, f.id, goals, lists.habits), gap = f.withAvg - f.without; return <li key={f.id}><i aria-hidden>{n.art}</i><b className="u-grow" dir="auto">{n.name}</b><em className="u-num" dir="ltr">{gap > 0 ? "+" : "−"}{told(id, Math.abs(gap), true)}</em></li>; })}</ul>

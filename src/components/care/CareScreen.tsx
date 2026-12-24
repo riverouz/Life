@@ -16,7 +16,7 @@ import { usePrefs } from "@/lib/hooks";
 import { ShareCountdownCard } from "./ShareCountdown";
 import { ChecklistCard } from "./Checklist";
 import { CalmPage } from "./CalmPage";
-import { SupplementShelf } from "./Cards";
+import { ShelfDoor } from "../us/health/ShelfDoor";
 import { FoodPage } from "./FoodPage";
 import { GroomingCard, DanceCard, LetterCard, NervesCard, TimelineCard } from "./Wedding";
 import { SuitCard } from "../weight/Suit";
@@ -52,7 +52,7 @@ export const AREA_HUE: Record<Tab, string> = {
 export const CARDS: Record<Tab, PlanCard[]> = {
   habits: [
     { id: "setup", render: () => <DaySetup /> },
-    { id: "shelf", render: ({ today }) => <SupplementShelf today={today} /> },
+    { id: "shelf", render: () => <ShelfDoor /> },
   ],
   gym: [{ id: "gym", render: () => <WorkoutScreen embedded /> }],
   food: [{ id: "food", render: () => <FoodPage /> }],

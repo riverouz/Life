@@ -113,6 +113,13 @@ const W = {
   "aim": ["Your goal", "هدفك"], "aim.usual": ["Your usual day", "يومك المعتاد"], "fix": ["Edit", "تصحيح"], "fix.out": ["Delete", "حذف"],
   "bed": ["Asleep and awake", "النوم والاستيقاظ"], "bed.from": ["Asleep", "النوم"], "bed.to": ["Awake", "الاستيقاظ"], "bed.off": ["Give or take", "بفارق"],
   "two.theirs": ["{name} did it", "أنجزها {name}", "أنجزتها {name}"], "two.mine": ["Yours is in", "تم من جهتك"], "two.whole": ["Both of you!", "أنجزتماها معًا!"],
+  "st.calm": ["Calm", "الهدوء"], "st.min": ["min", "د"], "auto.meal": ["Healthy meal", "وجبة صحية"], "calm.did": ["Some calm", "دقائق هدوء"], "calm.min": ["Breathe for a minute", "تنفّس دقيقة", "تنفّسي دقيقة"], "calm.go": ["Breathe", "تنفّس", "تنفّسي"],
+  "table": ["Your table", "مائدتك"], "table.often": ["Most often", "الأكثر حضورًا"], "table.when": ["When you eat", "أوقات وجباتك"], "table.name": ["What was this?", "ما هذا الطبق؟"], "table.none": ["Your plates will gather here", "ستجتمع أطباقك هنا"], "table.meals": ["{n} meals", "{n} وجبات"], "table.kinds": ["{n} dishes", "{n} أطباق مختلفة"], "table.on": ["on your table", "على مائدتك"], "table.week": ["Week before", "الأسبوع السابق"], "table.next": ["Week after", "الأسبوع التالي"], "table.skip": ["Leave it", "تخطَّ", "تخطّي"],
+  "why": ["What was it about?", "ما سبب ذلك؟"], "why.days": ["What the days were about", "عمّ كانت أيامك؟"], "why.good": ["Good days", "أيام جيدة"], "why.hard": ["Hard days", "أيام صعبة"],
+  "why.work": ["Work", "العمل"], "why.family": ["Family", "العائلة"], "why.us": ["Us two", "نحن الاثنان"], "why.wedding": ["Wedding", "الزفاف"], "why.sleep": ["Sleep", "النوم"], "why.health": ["Health", "الصحة"], "why.move": ["Moving", "الحركة"], "why.food": ["Food", "الطعام"], "why.friends": ["Friends", "الأصدقاء"], "why.rest": ["Rest", "الراحة"], "why.money": ["Money", "المال"], "why.news": ["News", "الأخبار"],
+  "tonight": ["Tonight", "الليلة"], "tonight.by": ["Asleep by", "النوم قبل"], "tonight.up": ["Up at", "الاستيقاظ عند"], "night.when": ["From when to when?", "من متى إلى متى؟"],
+  "shelf": ["Supplements", "المكمّلات"], "shelf.till": ["until {d}", "تكفي حتى {d}"], "shelf.count": ["How many are left?", "كم بقي؟"], "shelf.set": ["Count what's left", "احسب ما بقي", "احسبي ما بقي"], "shelf.none": ["Used up", "انتهت الكمية"], "shelf.left": ["left", "متبقية"], "shelf.ask": ["General timing. Taking medicine? Ask a pharmacist.", "توقيت عام. تتناول أدوية؟ اسأل الصيدلي.", "توقيت عام. تتناولين أدوية؟ اسألي الصيدلي."], "shelf.add": ["New tub", "عبوة جديدة"],
+  "two.months": ["Month by month", "شهرًا بشهر"],
   "chat.emoji": ["Emoji", "الرموز"], "chat.recent": ["Recent", "الأخيرة"],
 } as const satisfies Record<string, readonly [string, string] | readonly [string, string, string]>;
 

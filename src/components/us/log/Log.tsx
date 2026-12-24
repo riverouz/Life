@@ -6,14 +6,13 @@ import { nowMinIn, pastCutoff } from "@/lib/care";
 import { celebrationFor, kgMilestone } from "@/lib/celebrate";
 import { chime } from "@/lib/chime";
 import { addDays, DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
-import { db, type Habit, type Mood } from "@/lib/db";
+import { db, type Habit } from "@/lib/db";
 import { show } from "@/lib/duo/overlay";
 import { mealNow } from "@/lib/duo/rules";
 import { putEntry, removeEntry, restoreEntry } from "@/lib/entries";
 import { burst } from "@/lib/burst";
 import { vibrate } from "@/lib/haptics";
 import { useDayCheckin, useDoneDays, useEntries, useHabits, useImported, usePrefs, useSettings, useStand, useToday, useWaists, useWater, useWeights } from "@/lib/hooks";
-import { MOOD_KEYS } from "@/lib/i18n";
 import { clock, closeLog, step, useLog, type LogAt, type LogOpen } from "@/lib/log";
 import { byUse, keptOpen, notedOn, REST, spans, usedLately, type Rest, type Used } from "@/lib/logUse";
 import { isDue, scheduleOf } from "@/lib/schedule";
@@ -22,19 +21,21 @@ import { toast } from "@/lib/toast";
 import { offerUndo, runUndo, undoNow, useUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
 import { Icon, type IconName } from "../../Icon";
-import { Bean, type Face } from "../Bean";
+import { Bean } from "../Bean";
 import { Over } from "../parts";
 import { useHour, useUs } from "../useUs";
 import { firstOn } from "@/lib/prefs";
 import { inTurn } from "../health/data";
+import { MOOD_FACES } from "../health/Tiles";
 import { AskShare } from "./AskShare";
 import { Coffee, Glass, Tea } from "./art";
 import { Food } from "./Food";
+import { NightPan } from "./NightPan";
+import { MoodCard } from "./Mood";
 import { MoreSheet, type Rare } from "./More";
 import { Cup, Mini, Num } from "./Stepper";
 import { Ticks } from "./Ticks";
 
-const MOODS: Face[] = ["cry", "sad", "calm", "happy", "love"];
 const RARE: Rare[] = ["measures", "workout", "journal", "drinks2", "craving", "feast", "photos"];
 const REST_ICON: Record<Rest, IconName> = { waist: "ruler", energy: "flame", stand: "stand", measures: "tape", workout: "dumbbell", journal: "book", drinks2: "box", craving: "cookie", feast: "fork", photos: "camera" };
 
@@ -67,6 +68,7 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
   const hour = useHour();
   // The order of the habits follows the clock at the moment the log opens.
   const [opened] = useState(() => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); });
+  const [night, setNight] = useState(false);
   const warned = useRef(false);
   const [poured, setPoured] = useState(0);
   const water = useWater(day);
@@ -247,24 +249,13 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
 
         {settings.showMeals && <Food us={us} day={day} today={today} now={mealNow(today, hour ?? 12)} lit={lit("food")} />}
 
-        {faces && (
-          <div id="log-mood" className="l-moods u-mist" role="group" aria-label={w("log.mood")} data-set={checkin.mood || undefined} data-lit={lit("mood") || undefined}>
-            {MOODS.map((f, i) => (
-              <button key={f} aria-label={t(MOOD_KEYS[i])} aria-pressed={checkin.mood === i + 1} onClick={() => {
-                vibrate("tap");
-                const was = checkin.mood;
-                undoable(`mood ${day}`, () => setMood(day, was));
-                void setMood(day, was === i + 1 ? null : ((i + 1) as Mood));
-              }}><Bean role={myRole} face={f} size={52} bust act={checkin.mood === i + 1 ? { key: f, do: "nod" } : undefined} /></button>
-            ))}
-          </div>
-        )}
+        {faces && <MoodCard key={`mood${day}`} us={us} day={day} mood={checkin.mood} lit={lit("mood")} onPick={(m) => { const was = checkin.mood; undoable(`mood ${day}`, () => setMood(day, was)); void setMood(day, m); }} />}
         {sized.map(({ id, mini }, i) => {
           const wide = size[i] === "wide";
-          if (id === "mood") return <Mini key={id} id="log-mood" wide={wide} art={<Bean role={myRole} face={MOODS[(checkin.mood ?? 3) - 1]} size={44} bust />} title={w("log.mood")} onOpen={() => grow("mood")} />;
+          if (id === "mood") return <Mini key={id} id="log-mood" wide={wide} art={<Bean role={myRole} face={MOOD_FACES[(checkin.mood ?? 3) - 1]} size={44} bust />} title={w("log.mood")} onOpen={() => grow("mood")} />;
           if (id === "sleep") return mini ? <Mini key={id} id="log-sleep" wide={wide} icon="moon" title={w("log.sleep")} value={clock(hours)} onOpen={() => grow("sleep")} /> : (
             <Num key={id} id="log-sleep" wide={wide} lit={lit("sleep")} icon="moon" title={w("log.sleep")} value={clock(hours)} tone="u-mist" carried={slept == null} onKeep={() => { vibrate("done"); putSleep(hours); }} fromWatch={slept != null && watch?.sleep === slept}
-              slide={{ at: hours, by: 0.25, min: 0.5, max: 16, long: 4, show: clock, put: putSleep }} onMinus={() => putSleep(step(hours, 0.25, -1, 0.5, 16))} onPlus={() => putSleep(step(hours, 0.25, 1, 0.5, 16))} />
+              onWhen={() => { vibrate("tap"); setNight(true); }} slide={{ at: hours, by: 0.25, min: 0.5, max: 16, long: 4, show: clock, put: putSleep }} onMinus={() => putSleep(step(hours, 0.25, -1, 0.5, 16))} onPlus={() => putSleep(step(hours, 0.25, 1, 0.5, 16))} />
           );
           return mini ? <Mini key={id} id="log-weight" wide={wide} icon="scale" title={w("log.weight")} value={kg.toFixed(1)} unit={wide ? w("kg") : undefined} onOpen={() => grow("weight")} /> : (
             <Num key={id} id="log-weight" wide={wide} lit={lit("weight")} icon="scale" title={w("log.weight")} value={kg.toFixed(1)} unit={w("kg")} tone="u-mist" carried={!kgToday} onKeep={() => { vibrate("done"); putKg(kg); }}
@@ -306,6 +297,7 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
       <div className="l" aria-busy={!ready}>{body}</div>
     </Over>
     {/* The older cards bring their own look, so they open beside the log and not inside its styles. */}
+    {night && checkin && <NightPan us={us} day={day} hours={checkin.sleep} close={() => setNight(false)} />}
     <MoreSheet which={rare} close={() => setRare(null)} day={day} />
     </>
   );
