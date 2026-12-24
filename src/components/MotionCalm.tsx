@@ -6,7 +6,7 @@ import { useEffect } from "react";
 export const CALM_AFTER_MS = 25_000;
 /** Everything that moves only to look nice. Each is paused by itself: a mark on `html` would make the
  *  browser work out the looks of the whole page again, just as the finger comes down. */
-const LOOPS = ".wh-art, .falcon, .qa-wave, .ph-float, .night, .wave, .u-cloud, .u-stars";
+const LOOPS = ".wh-art, .falcon, .qa-wave, .ph-float, .night, .wave, .u-cloud, .u-stars, .nt-star";
 
 /** Left alone, the page stands still. Any touch brings its loops back exactly where they stopped. */
 export function MotionCalm() {

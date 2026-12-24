@@ -20,7 +20,7 @@ type Slot = { canvas: HTMLCanvasElement; g: CanvasRenderingContext2D; show: Show
 
 const slots = new Map<HTMLCanvasElement, Slot>();
 const NOWHERE = { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0 } as DOMRect;
-let raf = 0, last = 0, lastTouch = 0, slow = 0, sharp = 3, moved = true, ready = false;
+let raf = 0, nap: ReturnType<typeof setTimeout> | undefined, last = 0, lastTouch = 0, slow = 0, sharp = 3, moved = true, ready = false;
 let seen: IntersectionObserver | null = null, sized: ResizeObserver | null = null;
 export const isStill = () => !peasMove();
 
@@ -92,7 +92,10 @@ export function mount(canvas: HTMLCanvasElement, show: Show): () => void {
 
 export function wake(): void {
   if (raf || !slots.size || isStill()) return;
-  last = 0;
+  clearTimeout(nap);
+  // Out of a nap the clock runs on; after a stop it starts anew.
+  if (!nap) last = 0;
+  nap = undefined;
   raf = requestAnimationFrame(frame);
 }
 function frame(now: number) {
@@ -100,9 +103,11 @@ function frame(now: number) {
   if (document.visibilityState === "hidden" || isStill()) return;
   const live = [...slots.values()].filter((s) => s.on && s.cw > 0);
   if (!live.length) return;
-  raf = requestAnimationFrame(frame);
   const idle = (now - lastTouch) / 1000, busy = idle < 1.2 || live.some((s) => s.show.busy);
   const gap = busy ? 10.5 : idle > 60 ? 62 : idle > 25 ? 45 : 31, passed = last ? now - last : 16;
+  // At rest the phone sleeps between two drawings instead of being asked at every refresh, 120 times a second on his.
+  if (busy) raf = requestAnimationFrame(frame);
+  else nap = setTimeout(() => { nap = undefined; if (!raf) raf = requestAnimationFrame(frame); }, Math.max(0, gap - 14 - (last && passed < gap ? passed : 0)));
   if (last && passed < gap) return;
   // A phone that can't keep up gets fewer pixels rather than fewer frames.
   if (busy && last && idle < 6) {
