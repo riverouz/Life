@@ -254,7 +254,7 @@ export function PairsBoard({ us, g, setup, moves, myTurn, play, slot, over }: Bo
           </div>}
           {(!myTurn || photos) && <button className="u-round" aria-label={w("pairs.photos")} onClick={() => { vibrate("tap"); setChoose(true); }}><Icon name={myTurn ? "plus" : "image"} className="size-6" /></button>}
         </div>, slot)}
-      {choose && <Pics us={us} close={() => setChoose(false)} />}
+      {choose && createPortal(<Pics us={us} close={() => setChoose(false)} />, document.body)}
       {big && <BigPhoto us={us} path={big} close={() => setBig(null)} />}
     </div>
   );
@@ -270,9 +270,9 @@ function Pack({ paths }: { paths: string[] }) {
   // eslint-disable-next-line @next/next/no-img-element -- from this phone's own store
   return <span className="x-pack">{paths.map((p) => { const url = thumbs.get(p); return url ? <img key={p} src={url} alt="" draggable={false} /> : <i key={p} />; })}</span>;
 }
-/** One photo, as large as the panel is. */
+/** One photo, as large as the panel is. Drawn over the whole page: inside the board their pea would stand in front of it. */
 function BigPhoto({ us, path, close }: { us: Us; path: string; close: () => void }) {
-  return <Pan title={us.w("chat.photo")} onClose={close}><Photo path={path} className="x-big" /></Pan>;
+  return createPortal(<Pan title={us.w("chat.photo")} onClose={close}><Photo path={path} className="x-big" /></Pan>, document.body);
 }
 /** At the end of a game with photos: who found which. */
 export function Found({ us, g, setup, moves }: Pick<BoardProps, "us" | "g" | "setup" | "moves">) {

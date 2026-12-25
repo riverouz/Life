@@ -293,6 +293,15 @@ Built beside the rounds above and brought together with them: what they already 
 - **Several changes in one go**: `later()` takes a function for what is shown meanwhile. Give it one whenever a list is changed in a loop, or each change forgets the others.
 - **`w-` is taken twice**: the wardrobe and the first minutes both use it. `w-room` meant both, and for a while the clothes began a whole screen too low. Look a class up in `src/app` before naming one.
 
+## Games out of the two themselves (Dec 26)
+
+- **Database first.** `20261226000000_duo_games_of_two.sql` adds the table `duo_cards`, the column `duo_quizzes.about` and four doors (`duo_cards`, `duo_card_put`, `duo_stories`, `duo_story_new`). It takes nothing away and can run twice. Without it the site works as before, only without photo cards and stories about the two.
+- **Pairs with photos.** One set for both, at most 60. A photo from the chat is only pointed at (card id = message id) and goes when the message is unsent. One from the phone lies in the same private bucket as chat photos, under the same rules. Ten turn up in a game; with fewer, drawings fill the rest.
+- **Who turns the first card deals.** The ids go out with that first move as `p` (and a moment earlier as the live event `deal`). An older Life ignores `p` and plays the same board with drawings, so a game never breaks between two versions.
+- **Stories about the two** (`src/lib/duo/ours.ts`): eleven, with gaps for names, the wedding date, days and jobs left, the place of the trip, something for the house or the suitcase. The gaps are filled on the phone from what Life already holds and stay fixed in `about` for that story. No fact about anybody is in the code. A story whose fact is missing isn't offered.
+- `duo_lines()` never hands these stories out, so an older Life doesn't meet one. They have their own open slot beside the ordinary stories.
+- Whatever opens over a game board (the photo picker, a photo looked at closely) is drawn into the page itself: inside the board, the near pea stands in front of it.
+
 ## Left for later
 - Prayer-time anchors (skipped on purpose).
 
