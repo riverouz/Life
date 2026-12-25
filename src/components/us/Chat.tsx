@@ -82,15 +82,18 @@ export function Chat() {
   const skip = whole ? 0 : Math.max(0, Math.min(rows.length - FIRST, newest ? rows.findIndex((x) => holds(x, newest)) - 1 : Infinity));
   useLayoutEffect(() => { if (whole && near.current) toEnd(); }, [whole]);
   useEffect(() => {
+    let rest = 0;
     const fn = () => {
       const left = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
+      // Said on the element itself: the day in sight shows while the messages move, with nothing drawn again.
+      feed.current?.setAttribute("data-going", ""); clearTimeout(rest); rest = window.setTimeout(() => feed.current?.removeAttribute("data-going"), 1100);
       near.current = left < 220;
       resting.current = left < 60;
       setFar((f) => left > (f ? 140 : 320));
       setAway((a) => (left < 600 ? null : (a ?? Date.now())));
     };
     window.addEventListener("scroll", fn, { passive: true });
-    return () => window.removeEventListener("scroll", fn);
+    return () => { window.removeEventListener("scroll", fn); clearTimeout(rest); };
   }, []);
   // Arriving from another page, the browser goes to the top once the page is in. Stay at the end until it's settled,
   // or at the first new message when there are more of them than fit.
