@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { place, words } from "../../../supabase/functions/duo-push/words";
 import { addDays } from "../dates";
 import { freeClock, isOn, mineFor, nowPos, planAt, posOf, pushBack, stepsOf } from "./day";
-import { backThen, best } from "./then";
+import { backThen, best, inColour } from "./then";
 import { KINDS } from "./things";
 import type { Post, Thing } from "./types";
 
@@ -69,5 +69,12 @@ describe("what the other phone hears", () => {
     }
     expect(words({ kind: "day_next", info: { title: "Zaffa", clock: "19:00" }, lang: "en", role: "bride", from: "x" }).title).toContain("19:00");
     expect(place("day_next", null)).toBe("/?go=day");
+  });
+});
+
+describe("the emoji in numbers", () => {
+  it("gives an old sign its colour back and leaves the rest alone", () => {
+    expect(inColour("\u2764")).toBe("\u2764\ufe0f");
+    expect(inColour("😂")).toBe("😂");
   });
 });

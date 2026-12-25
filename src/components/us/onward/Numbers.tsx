@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { formatDay, localDay } from "@/lib/dates";
 import { rpc } from "@/lib/duo/client";
 import { shelf } from "@/lib/duo/store";
-import type { Numbers as Nums } from "@/lib/duo/then";
+import { inColour, type Numbers as Nums } from "@/lib/duo/then";
 import type { Role } from "@/lib/duo/types";
 import { Bean } from "../Bean";
 import { Count, Over } from "../parts";
@@ -59,7 +59,7 @@ export function Numbers({ us, close }: { us: Us; close: () => void }) {
             {(n.emoji[0].length > 0 || n.emoji[1].length > 0) && (
               <section>
                 <h2 className="u-h2">{w("nums.emoji")}</h2>
-                <div className="nm-emo">{([[theirRole, n.emoji[1 - seat]], [myRole, n.emoji[seat]]] as const).map(([role, list]) => <div key={role} data-role={role}><Bean role={role} face="cool" size={56} bust />{list.map(([e, c]) => <span key={e}><i>{e}</i><b className="u-num">{c}</b></span>)}</div>)}</div>
+                <div className="nm-emo">{([[theirRole, n.emoji[1 - seat]], [myRole, n.emoji[seat]]] as const).map(([role, list]) => <div key={role} data-role={role}><Bean role={role} face="cool" size={56} bust />{list.map(([e, c]) => <span key={e}><i>{inColour(e)}</i><b className="u-num">{c}</b></span>)}</div>)}</div>
               </section>
             )}
           </>

@@ -36,3 +36,5 @@ export async function thenOf(today: Day): Promise<Then> {
 /** The chat in numbers, everything by seat. */
 type Two = [number, number];
 export type Numbers = { since: string | null; all: Two; photos: Two; voice: Two; faces: Two; first: Two; late: Two; days: number; best: { day: Day; n: number } | null; run: number; hour: number | null; kept: number; emoji: [[string, number][], [string, number][]] };
+/** The server counts signs one by one, so an old one such as ❤ comes back without what gives it its colour. */
+export const inColour = (e: string): string => (/^[\u2600-\u2bff]$/.test(e) ? `${e}\ufe0f` : e);
