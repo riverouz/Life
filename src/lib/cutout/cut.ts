@@ -150,7 +150,8 @@ export function within(line: Mask, found: Mask | null): Mask {
   let all = 0, hit = 0;
   const a = new Float32Array(line.a.length);
   for (let i = 0; i < a.length; i++) { a[i] = line.a[i] * found.a[i]; all += line.a[i]; hit += a[i]; }
-  return hit > all * 0.35 ? clean({ w: line.w, h: line.h, a }) : line;
+  // Drawn all on somebody: then the finger's line is the edge.
+  return hit > all * 0.35 && hit < all * 0.93 ? clean({ w: line.w, h: line.h, a }) : line;
 }
 
 // ------------------------------------------------------------------ the sticker

@@ -257,7 +257,7 @@ const ALONE = {
 } satisfies Record<string, Spec>;
 
 const BOTH = {
-  hug: { still: 1.3 }, kiss: { still: 1.35 }, five: { still: 0.74 }, rain: { still: 1 }, sofa: { still: 1 }, miss: { still: 1.1 },
+  hug: { still: 1.3 }, kiss: { still: 1.35 }, five: { still: 0.98 }, rain: { still: 1 }, sofa: { still: 1 }, miss: { still: 1.1 },
 } satisfies Record<string, { still: number }>;
 
 export type PoseId = keyof typeof ALONE | keyof typeof BOTH;
@@ -328,7 +328,7 @@ class Together extends Duet {
   step(dt: number) {
     const { L, R, t } = this;
     super.step(dt, 0);
-    if (this.next !== Infinity) this.next = Math.min(this.next, this.t + 1.1);
+    if (this.next !== Infinity) this.next = Math.min(this.next, this.t + 0.5);
     if (this.id === "rain") {
       const [a, b] = this.pair();
       a.base = { bout: 1, bx: 40, by: -112, roll: 0.03 + sin(t * 1.8) * 0.03 }; b.base = { roll: 0.08 + sin(t * 1.8 + 1) * 0.03 };
