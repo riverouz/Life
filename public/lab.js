@@ -34,7 +34,7 @@ said[15].reply_to = said[14].id;
 T.duo_reacts.push({ post_id: said[6].id, user_id: HER, face: "❤️", at: ago(2970) }, { post_id: said[17].id, user_id: HIM, face: "love", at: ago(9) });
 const game = (kind, first, moves, over, winner, min, seed = 7) => { const g = { id: uid(), couple_id: C, kind, seed, first, moves: moves.length, over_at: over ? ago(min) : null, winner: winner ?? null, created_at: ago(min + 40), moved_at: ago(min) }; T.duo_games.push(g); moves.forEach(([u, move], n) => T.duo_moves.push({ game_id: g.id, n, user_id: u, move, at: ago(min + moves.length - n) })); return g; };
 if (!q.has("fresh")) {
-  game("four", HIM, [3, 3, 2, 4, 4, 1, 5, 2].map((col, i) => [i % 2 ? HER : HIM, { col }]), false, null, 14);
+  game("four", HIM, [3, 3, 2, 4, 4, 1, 5, 2].map((c, i) => [i % 2 ? HER : HIM, { c }]), false, null, 14);
   game("dots", HER, [], false, null, 200, 3);
   [["four", HIM, 1470], ["four", HER, 2900], ["tug", HER, 3000], ["tug", HER, 1600], ["pairs", HIM, 4200], ["dots", HIM, 1300], ["four", HIM, 9000], ["pairs", HER, 12000], ["draw", null, 1400], ["meld", null, 2500]].forEach(([k, w, m], i) => game(k, i % 2 ? HIM : HER, [], true, w, m, i));
 }
@@ -115,7 +115,8 @@ const drawers = {};
 window.labPhone = (w) => {
   const f = phones[Number(w.name.slice(9))]; if (!f) return;
   const root = w.document.documentElement, me = f.who === "her" ? HER : HIM, box = (drawers[f.i] ??= new Map(Object.entries({ "theme-v4": f.look, theme: f.look, "life-lang": f.lang, "life-role": f.who === "her" ? "bride" : "groom", ...(f.who === "new" ? {} : { "life-duo-auth": JSON.stringify({ ...session(me), user: person(me) }) }), ...(f.flags.includes("still") ? { "life-moves": "0" } : {}) })));
-  if (f.who === "new") box.delete("life-role");
+  if (f.last) { box.delete("life-place"); f.last = false; }
+  if (f.who === "new" && !f.met) { f.met = true; box.delete("life-role"); }
   const store = new Proxy({ getItem: (k) => box.get(String(k)) ?? null, setItem: (k, v) => void box.set(String(k), String(v)), removeItem: (k) => void box.delete(String(k)), clear: () => box.clear(), key: (i) => [...box.keys()][i] ?? null }, { get: (t, k) => (k === "length" ? box.size : t[k] ?? box.get(k)), ownKeys: () => [...box.keys()], getOwnPropertyDescriptor: (t, k) => (box.has(k) ? { value: box.get(k), enumerable: true, configurable: true } : undefined) });
   Object.defineProperty(w, "localStorage", { value: store, configurable: true });
   const held = new Map(); Object.defineProperty(w, "sessionStorage", { configurable: true, value: { getItem: (k) => held.get(k) ?? null, setItem: (k, v) => void held.set(k, String(v)), removeItem: (k) => void held.delete(k), clear: () => held.clear(), key: (i) => [...held.keys()][i] ?? null, get length() { return held.size; } } });
@@ -123,7 +124,8 @@ window.labPhone = (w) => {
   if (q.has("hello")) held.delete("life-hello");
   const idb = w.IDBFactory.prototype, open = idb.open;
   idb.open = function (name, v) { return v === undefined ? open.call(this, `lab${AS}${f.i}-${name}`) : open.call(this, `lab${AS}${f.i}-${name}`, v); };
-  try { Object.defineProperty(w.navigator, "serviceWorker", { value: undefined, configurable: true }); } catch {}
+  try { delete w.Navigator.prototype.serviceWorker; } catch {} // Life asks whether it is there at all
+  w.addEventListener("DOMContentLoaded", () => { const c = w.document.createElement("style"); c.textContent = "::-webkit-scrollbar{display:none}"; w.document.head.append(c); });
   const real = w.fetch.bind(w);
   w.fetch = async (input, init = {}) => {
     const url = new URL(typeof input === "string" ? input : input.url ?? String(input), location.href);
@@ -175,10 +177,28 @@ async function setOut(f, frame) {
   tx.objectStore("entries").put({ ...p, data: { ...p.data, ...(f.who === "new" ? {} : { role: f.who === "her" ? "bride" : "groom" }), seen: [...(p.data.seen ?? []), "welcome", "whatsnew-2026-12-11"] } });
   if (f.who !== "new") for (let i = 0; i < 40; i++) tx.objectStore("meta").put({ key: `health:day:${dayAgo(i)}`, value: JSON.stringify({ steps: i ? 4800 + ((i * 2311) % 6900) : 7420, resting: 58 + ((i * 7) % 6), standHours: 6 + (i % 5), wake: `0${7 + (i % 2)}:${10 + ((i * 13) % 45)}`, deep: 48 + ((i * 17) % 50), km: 3.4 + ((i * 7) % 40) / 10, spo2: 95 + (i % 4) }) });
   await new Promise((ok) => (tx.oncomplete = ok)); d.close();
+  f.last = true;
   await go(f.path);
 }
 (async () => {
   for (const { name } of (await indexedDB.databases?.()) ?? []) if (new RegExp(`^lab${AS}\\d`).test(name)) indexedDB.deleteDatabase(name);
   await Promise.all(phones.map((f) => { const frame = document.createElement("iframe"); frame.name = `life-lab:${f.i}`; frame.title = `${f.who} ${f.i}`; frame.style.width = `${f.w}px`; frame.style.height = `${f.h}px`; document.getElementById("phones").append(frame); return setOut(f, frame); }));
   document.title = "Ready";
+  // &do=phone~what, in order: words on a button (or its label), !type words, !scroll pixels, !wait ms, !go path, !swipe start|end words
+  for (const one of q.getAll("do")) {
+    const [i, ...r] = one.split("~"), what = r.join("~"), frame = document.getElementsByName(`life-lab:${i}`)[0], w = frame?.contentWindow, d = w?.document; if (!w) continue;
+    const seen = (el) => el.getClientRects().length && w.getComputedStyle(el).visibility !== "hidden";
+    const find = (t) => { const all = [...d.querySelectorAll("button, a, [role=button], [role=tab], input, textarea, [data-day]")].filter(seen).reverse(), name = (e) => e.getAttribute("aria-label") ?? e.placeholder ?? e.textContent.trim(); return all.find((e) => name(e) === t) ?? all.find((e) => name(e).includes(t) || e.textContent.includes(t)); };
+    const [, act, arg] = what.match(/^!(\w+) ?(.*)$/s) ?? [];
+    if (act === "wait") { await wait(Number(arg)); continue; }
+    for (let n = 0; n < 40; n++) {
+      if (act === "scroll") { w.scrollBy({ top: Number(arg), behavior: "instant" }); break; }
+      if (act === "go") { find(arg)?.click(); break; }
+      if (act === "type") { const box = [...d.querySelectorAll("input:not([type=file]):not([type=checkbox]), textarea")].filter(seen).pop(); if (!box) { await wait(100); continue; } box.focus(); Object.getOwnPropertyDescriptor(w[box.tagName === "TEXTAREA" ? "HTMLTextAreaElement" : "HTMLInputElement"].prototype, "value").set.call(box, arg); box.dispatchEvent(new w.Event("input", { bubbles: true })); break; }
+      const el = find(what); if (el) { el.scrollIntoView({ block: "nearest" }); el.dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true, pointerId: 1 })); el.dispatchEvent(new w.PointerEvent("pointerup", { bubbles: true, pointerId: 1 })); el.click(); break; }
+      await wait(100); if (n === 39) note({ who: i }, `no "${what}"`);
+    }
+    await wait(350);
+  }
+  document.title = "Done";
 })();

@@ -39,6 +39,7 @@ import "./onward.css";
 import "./health.css";
 import "./rhythm.css";
 import "./look.css";
+import "./fresh.css";
 import "./learn.css";
 import "./feel.css";
 
