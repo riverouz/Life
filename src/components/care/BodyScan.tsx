@@ -1,6 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { calmMinutes } from "@/lib/calm";
+import { todayIn } from "@/lib/dates";
+import { putEntry } from "@/lib/entries";
+import { useToday } from "@/lib/hooks";
 import { vibrate } from "@/lib/haptics";
 import type { Key } from "@/lib/i18n";
 import { falconReact } from "@/lib/mascot";
@@ -19,11 +23,12 @@ export const SCAN = [
 
 export function BodyScanCard() {
   const { t } = useI18n();
-  const [step, setStep] = useState(-1);
+  const [step, setStep] = useState(-1), began = useRef(0), today = useToday() ?? todayIn();
   const done = step >= SCAN.length;
   const next = () => {
     vibrate(step + 1 >= SCAN.length ? "done" : "tick");
-    if (step + 1 >= SCAN.length) falconReact("breathe");
+    if (step < 0) began.current = Date.now();
+    if (step + 1 >= SCAN.length) { falconReact("breathe"); void putEntry({ kind: "calm", day: today, data: { what: "scan", minutes: Math.max(1, calmMinutes((Date.now() - began.current) / 1000)) } }); }
     setStep((s) => s + 1);
   };
   return (

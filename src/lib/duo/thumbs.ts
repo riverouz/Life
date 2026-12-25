@@ -20,8 +20,8 @@ async function turn<T>(job: () => Promise<T>): Promise<T> {
   }
 }
 
-async function shrinkTo(url: string): Promise<Blob | null> {
-  const src = await (await fetch(url)).blob();
+const shrinkTo = async (url: string) => small(await (await fetch(url)).blob());
+async function small(src: Blob): Promise<Blob | null> {
   const whole = await createImageBitmap(src);
   const cut = Math.min(whole.width, whole.height);
   const c = document.createElement("canvas");
@@ -42,13 +42,30 @@ export function thumbUrl(path: string): Promise<string | null> {
     const hit = await box?.match(smallKey(path));
     if (hit) return URL.createObjectURL(await hit.blob());
     const url = await photoUrl(path);
-    const small = url ? await shrinkTo(url).catch(() => null) : null;
-    if (!small) {
+    const tiny = url ? await shrinkTo(url).catch(() => null) : null;
+    if (!tiny) {
       urls.delete(path);
       return url;
     }
-    await box?.put(smallKey(path), new Response(small)).catch(() => {});
-    return URL.createObjectURL(small);
+    await box?.put(smallKey(path), new Response(tiny)).catch(() => {});
+    return URL.createObjectURL(tiny);
+  });
+  urls.set(path, job);
+  return job;
+}
+
+/** The same small copy of a photo that is only on this phone. A photo never changes, so its id is enough to know it by. */
+export function ownThumb(id: string, blob: Blob): Promise<string | null> {
+  const path = `own/${id}`, known = urls.get(path);
+  if (known) return known;
+  const job = turn(async () => {
+    const box = "caches" in window ? await caches.open(PHOTOS).catch(() => null) : null;
+    const hit = await box?.match(smallKey(path));
+    if (hit) return URL.createObjectURL(await hit.blob());
+    const tiny = await small(blob).catch(() => null);
+    if (!tiny) { urls.delete(path); return null; }
+    await box?.put(smallKey(path), new Response(tiny)).catch(() => {});
+    return URL.createObjectURL(tiny);
   });
   urls.set(path, job);
   return job;

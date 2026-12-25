@@ -1,5 +1,6 @@
 import { poke } from "./actions";
 import { autoMet, type AutoFacts } from "./auto";
+import { CALM_KINDS, calmDays } from "./calm";
 import { addDays, type Day } from "./dates";
 import { db, logKey, type Habit } from "./db";
 import { getPrefs } from "./entries";
@@ -7,8 +8,8 @@ import { readImported } from "./healthImport";
 import { isDue, scheduleOf } from "./schedule";
 
 export async function factsOf(day: Day): Promise<AutoFacts> {
-  const [w, s, st, set, watch, me] = await Promise.all([db.water.get(day), db.sleep.get(day), db.stands.get(day), db.sets.where("day").equals(day).filter((x) => !x.deleted).first(), readImported(day), db.settings.get("me")]);
-  return { steps: watch.steps, water: w?.count ?? 0, waterGoal: w?.goal || me?.waterGoal || 8, sleep: s?.hours, workout: !!set, stand: st?.count ?? 0, standGoal: me?.standGoal || 8 };
+  const [w, s, st, set, watch, me, still, meals] = await Promise.all([db.water.get(day), db.sleep.get(day), db.stands.get(day), db.sets.where("day").equals(day).filter((x) => !x.deleted).first(), readImported(day), db.settings.get("me"), db.entries.where("kind").anyOf([...CALM_KINDS]).filter((e) => e.day === day && !e.deleted).toArray(), db.meals.where("day").equals(day).toArray()]);
+  return { steps: watch.steps, water: w?.count ?? 0, waterGoal: w?.goal || me?.waterGoal || 8, sleep: s?.hours, workout: !!set, stand: st?.count ?? 0, standGoal: me?.standGoal || 8, calm: calmDays(still).get(day) ?? 0, meal: meals.some((m) => m.quality === "healthy") };
 }
 
 const markKey = (key: string) => `auto:${key}`;

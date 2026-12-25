@@ -1,5 +1,6 @@
 "use client";
 import { useLayoutEffect, useMemo, useState } from "react";
+import { calmDays } from "@/lib/calm";
 import { addDays, type Day } from "@/lib/dates";
 import type { Entry, Habit, Settings, StandLog } from "@/lib/db";
 import { keepLast } from "@/lib/keepLast";
@@ -19,7 +20,7 @@ const goalsOf = (p: Pick<Prefs, "goals">) => ({ steps: p.goals.steps ?? USUAL_GO
 export const LOOK: Record<StatId, { icon: IconName; hue: string; at?: LogAt }> = {
   habits: { icon: "check", hue: "var(--p-mine)", at: "habits" }, sleep: { icon: "moon", hue: "var(--p-sleep)", at: "sleep" }, steps: { icon: "steps", hue: "var(--v-steps)" },
   weight: { icon: "scale", hue: "var(--v-weight)", at: "weight" }, heart: { icon: "heart", hue: "var(--v-heart)" }, water: { icon: "drop", hue: "var(--p-water)", at: "water" },
-  mood: { icon: "smile", hue: "var(--v-mood)", at: "mood" }, energy: { icon: "flame", hue: "var(--p-gym)", at: "energy" }, stand: { icon: "stand", hue: "var(--v-stand)", at: "stand" },
+  mood: { icon: "smile", hue: "var(--v-mood)", at: "mood" }, energy: { icon: "flame", hue: "var(--p-gym)", at: "energy" }, stand: { icon: "stand", hue: "var(--v-stand)", at: "stand" }, calm: { icon: "leaf", hue: "var(--v-calm)" },
   drinks: { icon: "coffee", hue: "var(--v-cup)", at: "drinks" }, waist: { icon: "ruler", hue: "var(--v-weight)", at: "waist" }, deep: { icon: "moon", hue: "var(--p-sleep)" }, oxygen: { icon: "wind", hue: "var(--p-water)" }, fat: { icon: "scale", hue: "var(--v-stand)" },
 };
 
@@ -36,7 +37,7 @@ export function told(id: StatId, v: number, avg = false): string {
 }
 
 type Asked<T> = NonNullable<T>;
-const countSeries = keepLast((c: Asked<ReturnType<typeof useCheckins>>, watch: Asked<ReturnType<typeof useWatchDays>>, weights: Asked<ReturnType<typeof useWeights>>, waists: Asked<ReturnType<typeof useWaists>>, energy: Entry[], drinks: Entry[], lists: Asked<ReturnType<typeof useHabits>>, done: Asked<ReturnType<typeof useDoneDays>>, settings: Settings, stands: StandLog[], from: Day, today: Day): Record<StatId, Map<Day, number>> => {
+const countSeries = keepLast((c: Asked<ReturnType<typeof useCheckins>>, watch: Asked<ReturnType<typeof useWatchDays>>, weights: Asked<ReturnType<typeof useWeights>>, waists: Asked<ReturnType<typeof useWaists>>, energy: Entry[], drinks: Entry[], breaths: Entry[], still: Entry[], lists: Asked<ReturnType<typeof useHabits>>, done: Asked<ReturnType<typeof useDoneDays>>, settings: Settings, stands: StandLog[], from: Day, today: Day): Record<StatId, Map<Day, number>> => {
   const seen = <K extends "steps" | "resting" | "deep" | "spo2" | "fat">(k: K) => new Map([...watch].flatMap(([d, x]) => (x[k] ? [[d, x[k] as number] as const] : [])));
   const cups = new Map<Day, number>();
   for (const e of drinks) if (e.day && ["tea", "coffee"].includes(String(e.data.type))) cups.set(e.day, (cups.get(e.day) ?? 0) + 1);
@@ -50,17 +51,17 @@ const countSeries = keepLast((c: Asked<ReturnType<typeof useCheckins>>, watch: A
     habits: kept, sleep: new Map([...c.sleep].filter(([, h]) => h > 0)), steps: seen("steps"), weight: new Map(weights.map((x) => [x.day, x.weightKg])), heart: seen("resting"),
     water: new Map([...c.water].flatMap(([d, x]) => (x.count > 0 ? [[d, x.count] as const] : []))), mood: new Map(c.moods),
     energy: new Map(energy.flatMap((e) => (e.day && Number(e.data.level) ? [[e.day, Number(e.data.level)] as const] : []))),
-    stand: new Map(stands.filter((x) => x.count > 0).map((x) => [x.day, x.count])), drinks: cups, waist: new Map(waists.map((x) => [x.day, x.cm])), deep: seen("deep"), oxygen: seen("spo2"), fat: seen("fat"),
+    stand: new Map(stands.filter((x) => x.count > 0).map((x) => [x.day, x.count])), drinks: cups, calm: calmDays([...breaths, ...still]), waist: new Map(waists.map((x) => [x.day, x.cm])), deep: seen("deep"), oxygen: seen("spo2"), fat: seen("fat"),
   };
 });
 
 /** Everything there is to look back on, by day, as far as the longest view reaches. */
 export function useSeries(today: Day): Record<StatId, Map<Day, number>> | null {
   const from = addDays(today, -200);
-  const c = useCheckins(), watch = useWatchDays(from), weights = useWeights(), waists = useWaists(), energy = useEntries("energy"), drinks = useEntries("drink");
+  const c = useCheckins(), watch = useWatchDays(from), weights = useWeights(), waists = useWaists(), energy = useEntries("energy"), drinks = useEntries("drink"), breaths = useEntries("breathe"), still = useEntries("calm");
   const lists = useHabits(), done = useDoneDays(), settings = useSettings(), stands = useAllStands();
-  if (!c || !watch || !weights || !waists || !energy || !drinks || !lists || !done || !settings || !stands) return null;
-  return countSeries(c, watch, weights, waists, energy, drinks, lists, done, settings, stands, from, today);
+  if (!c || !watch || !weights || !waists || !energy || !drinks || !breaths || !still || !lists || !done || !settings || !stands) return null;
+  return countSeries(c, watch, weights, waists, energy, drinks, breaths, still, lists, done, settings, stands, from, today);
 }
 
 /** What each number is measured against, where there is something to reach. */
@@ -75,7 +76,9 @@ export const FEW_CUPS = 2;
 export function factorsOf(series: Record<StatId, Map<Day, number>>, goals: Partial<Record<StatId, number>>, habits: readonly Habit[], done: ReadonlyMap<string, ReadonlySet<Day>>): Factor[] {
   const over = (id: StatId): Factor => ({ id, on: (d) => { const v = series[id].get(d); return v === undefined ? null : v >= (goals[id] ?? 0); } });
   const cups: Factor = { id: "drinks", on: (d) => { const v = series.drinks.get(d); return v === undefined ? null : v <= FEW_CUPS; } };
-  return [over("steps"), over("water"), over("sleep"), cups, ...habits.map((h): Factor => { const s = scheduleOf(h), mine = done.get(h.id) ?? EMPTY_DAYS; return { id: h.id, on: (d) => (d < h.startDay ? null : mine.has(d) ? true : isDue(s, d) ? false : null) }; })];
+  // Before the first time it was tried, a day without it says nothing.
+  const since = [...series.calm.keys()].sort()[0], calm: Factor = { id: "calm", on: (d) => (since === undefined || d < since ? null : series.calm.has(d)) };
+  return [over("steps"), over("water"), over("sleep"), cups, calm, ...habits.map((h): Factor => { const s = scheduleOf(h), mine = done.get(h.id) ?? EMPTY_DAYS; return { id: h.id, on: (d) => (d < h.startDay ? null : mine.has(d) ? true : isDue(s, d) ? false : null) }; })];
 }
 
 /** A habit's run and rate, with days ticked before it was added counted in. */
@@ -93,6 +96,23 @@ export function inTurn(list: readonly Habit[], now: number, auto: Record<string,
 
 /** A thing to do once, in the shape of a habit, so it lies in the same pile. */
 export const asHabit = (x: Task): Habit => ({ id: x.id, name: x.title, emoji: x.emoji, kind: "habit", sortOrder: 1e3, startDay: x.day, archived: false, remindAt: x.time, frequency: "daily", everyN: 1, days: "", updatedAt: "", dirty: 0 });
+
+/** Supplements taken at the same hour lie on Home as one card, so one tap is enough. */
+export const BOX = "box:";
+export function boxed(pile: readonly Habit[]): { pile: Habit[]; boxes: ReadonlyMap<string, Habit[]> } {
+  const by = new Map<string, Habit[]>();
+  for (const h of pile) if (h.kind === "supplement") { const k = scheduleOf(h).remindAt ?? ""; by.set(k, [...(by.get(k) ?? []), h]); }
+  const boxes = new Map<string, Habit[]>();
+  const out = pile.flatMap((h): Habit[] => {
+    const mine = h.kind === "supplement" ? by.get(scheduleOf(h).remindAt ?? "")! : [];
+    if (mine.length < 2) return [h];
+    if (mine[0] !== h) return [];
+    const id = BOX + mine.map((x) => x.id).join();
+    boxes.set(id, mine);
+    return [{ ...h, id, name: id, emoji: "💊" }];
+  });
+  return { pile: out, boxes };
+}
 
 /** Today as three rings and a list: habits, moving (or the night, on a phone with no watch) and water. */
 export function useMyDay(today: Day) {

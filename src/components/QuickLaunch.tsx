@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { addWater, getSettings, toggleHabit } from "@/lib/actions";
 import { closeAll } from "@/lib/back";
@@ -15,7 +14,6 @@ import { cleanQuick, mergeQuick, takeSwQueue, type QuickLog } from "@/lib/quick"
 import { listen } from "@/lib/shell";
 import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
-import { setSegment } from "./Segments";
 
 // Ways into Life from outside: long-press shortcuts and the quick-log widget (Android),
 // buttons on a reminder, and links like /?open=checkin. Taps that log without opening
@@ -63,7 +61,6 @@ async function tickOnce(id: string): Promise<boolean> {
 }
 
 export function QuickLaunch() {
-  const router = useRouter();
   const { t } = useI18n();
   useEffect(() => {
     const p = plugin();
@@ -72,7 +69,9 @@ export function QuickLaunch() {
     const drain = async () => {
       const fromApp = p?.takeQueued ? await p.takeQueued().then((r) => cleanQuick(JSON.parse(r.logs || "[]"))).catch(() => []) : [];
       const fromSw = await takeSwQueue();
-      if (gone || (!fromApp.length && !fromSw.length)) return;
+      // Taking them empties the queue, so what was taken is always applied, even when this effect has ended
+      // meanwhile: it does that once at every start, when the language is known. Dropped here, the tap was lost.
+      if (!fromApp.length && !fromSw.length) return;
       const { water, habits } = await applyQuick([...fromApp, ...fromSw]);
       if (water) toast("💧", t(water === 1 ? "quick.added1" : "quick.addedN", { n: water }));
       else if (habits) toast("✓", t("quick.done", { n: habits }));
@@ -81,9 +80,9 @@ export function QuickLaunch() {
     const open = (q: string | null | undefined) => {
       if (!q) return;
       if (q === "breathe") {
-        setSegment("plan", "calm");
         closeAll();
-        router.push("/plan");
+        closeLog();
+        show({ k: "calm" });
         return;
       }
       if (q === "checkin") {
@@ -101,7 +100,7 @@ export function QuickLaunch() {
     const take = async () => {
       if (!p) return;
       const { q } = await p.takeLaunch().catch(() => ({ q: undefined }));
-      if (gone || !q) return;
+      if (!q) return; // also when this effect has ended: it was taken, so it is nowhere else any more
       if (q === "water") {
         const s = await getSettings();
         await addWater(todayIn(s.timezone || DEFAULT_TZ), 1);
@@ -150,6 +149,6 @@ export function QuickLaunch() {
       document.removeEventListener("visibilitychange", onShow);
       navigator.serviceWorker?.removeEventListener("message", onSw);
     };
-  }, [router, t]);
+  }, [t]);
   return null;
 }

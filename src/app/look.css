@@ -32,7 +32,7 @@ html:not([data-moves]) :is(.lk-disc::after, .lk-disc circle) { transition: none;
 html[data-theme="dark"] .lk-card { --tint: color-mix(in srgb, var(--hue) 24%, var(--u-paper)); }
 .lk-card:has(> .lk-cover:active) { scale: 0.98; transition-duration: 0.09s; }
 .lk-card { content-visibility: auto; contain-intrinsic-size: auto 13rem; } .lk-night { contain-intrinsic-height: auto 18rem; }
-.lk-wide, .lk-body > :last-child:nth-child(even):not(.lk-wide) { grid-column: 1 / -1; }
+.lk-wide, .lk-body > :last-child:nth-child(odd):not(.lk-wide) { grid-column: 1 / -1; }
 .u .lk-cover { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
 .lk-card > :not(.lk-cover) { pointer-events: none; }
 .lk-head { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; min-height: 2.25rem; } .lk-head > .v-name { margin-inline-end: auto; }

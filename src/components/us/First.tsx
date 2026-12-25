@@ -132,7 +132,7 @@ export function First() {
             {step === "code" && (
               <form className="u-stack" onSubmit={(e) => { e.preventDefault(); if (full) void enter(typed); }}>
                 <label className="w-code" key={bad} data-bad={(bad > 0 && full) || undefined}>
-                  <input ref={field} dir="ltr" autoFocus autoComplete="one-time-code" autoCapitalize="characters" autoCorrect="off" spellCheck={false} enterKeyHint="go" value={dashed(typed)} aria-label={w("pair.code")}
+                  <input ref={field} dir="ltr" autoFocus autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} enterKeyHint="go" value={dashed(typed)} aria-label={w("pair.code")}
                     onChange={(e) => { const it = bare(e.target.value); setTyped(it); if (it.length === LONG && it !== typed) void enter(it); }} />
                   <Tiles code={typed} at={busy ? undefined : typed.length} />
                 </label>

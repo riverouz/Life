@@ -22,6 +22,7 @@ import { TogetherCard } from "./health/Together";
 import { MonthTell } from "./story/Month";
 import { LOOK, useMyDay, useSeries } from "./health/data";
 import { Peek } from "./health/Peek";
+import { LowTubs } from "./health/Shelf";
 import { Rings } from "./health/Rings";
 import { MOOD_FACES, Tiles } from "./health/Tiles";
 import { ShareList } from "./log/AskShare";
@@ -81,6 +82,7 @@ export function Me() {
       {day && !day.away && <Peek day={day} watch=".v-stage" />}
       <Moments us={us} />
       {day && (day.away ? <Away us={us} until={day.settings.awayUntil} /> : <Board us={us} day={day} />)}
+      {day && !day.away && <LowTubs us={us} />}
       {day && !day.away && <Ease us={us} />}
       {below && <>
       <TwoHabits us={us} />

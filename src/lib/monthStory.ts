@@ -3,9 +3,10 @@ import type { Habit } from "./db";
 import { isDue, scheduleOf } from "./schedule";
 import { walk } from "./run";
 import type { Finding, StatId } from "./stats";
+import { dishesOf, eaten, type Dish, type Plate } from "./table";
 
 /** A month in a few pictures. All sums, no screen. A page needs enough of a month behind it, and nothing here is a verdict. */
-export type MonthPage = "days" | "habit" | "nights" | "walk" | "weight" | "mood" | "found" | "two" | "next";
+export type MonthPage = "days" | "habit" | "nights" | "walk" | "weight" | "mood" | "food" | "found" | "two" | "next";
 export type MonthKept = { h: Habit; kept: number; due: number; best: number };
 export type MonthTale = {
   /** Every day of the month, the ones still ahead too. */
@@ -17,6 +18,8 @@ export type MonthTale = {
   steps: { sum: number; km: number; best: { day: Day; value: number } | null };
   weight: { from: number; to: number; points: { i: number; kg: number }[] } | null;
   mood: { counts: number[]; noted: number };
+  /** What was on the table: the plates themselves, how many days had one, and the dishes that came most. */
+  food: { plates: Plate[]; days: number; dishes: Dish[] };
   found: Finding | null;
   /** What would gain most from going first next month, weakest first. */
   next: MonthKept[];
@@ -44,7 +47,7 @@ export function monthTale(i: {
   /** The month's first day. */ start: Day; today: Day;
   series: Record<StatId, ReadonlyMap<Day, number>>; km: ReadonlyMap<Day, number>;
   habits: readonly Habit[]; done: ReadonlyMap<string, ReadonlySet<Day>>; away: (d: Day) => boolean;
-  whole?: number; found?: Finding | null;
+  whole?: number; found?: Finding | null; plates?: readonly Plate[];
 }): MonthTale | null {
   const days = dayRange(i.start, monthEnd(i.start)), prevStart = `${addDays(i.start, -1).slice(0, 7)}-01`;
   const of = (id: StatId, list = days) => list.map((d) => (d <= i.today ? (i.series[id].get(d) ?? null) : null));
@@ -74,6 +77,7 @@ export function monthTale(i: {
   const weight = scale.length >= 4 && scale.at(-1)!.i - scale[0].i >= 10 ? { from: mean(scale.slice(0, third).map((x) => x.kg))!, to: mean(scale.slice(-third).map((x) => x.kg))!, points: scale } : null;
 
   const counts = [1, 2, 3, 4, 5].map((m) => moods.filter((x) => Math.round(x) === m).length);
+  const plates = eaten(i.plates ?? []).filter((p) => p.day >= days[0] && p.day <= days.at(-1)!), food = { plates, days: new Set(plates.map((p) => p.day)).size, dishes: dishesOf(plates) };
   const pages: MonthPage[] = [
     ...(enough(habits) ? ["days" as const] : []),
     ...(star && enough(habits) ? ["habit" as const] : []),
@@ -81,6 +85,7 @@ export function monthTale(i: {
     ...(enough(steps) ? ["walk" as const] : []),
     ...(weight ? ["weight" as const] : []),
     ...(moods.length >= ENOUGH_DAYS ? ["mood" as const] : []),
+    ...(food.days >= ENOUGH_DAYS && (food.dishes.length > 2 || plates.some((p) => p.photo)) ? ["food" as const] : []),
     ...(i.found ? ["found" as const] : []),
     ...(i.whole ? ["two" as const] : []),
     ...(next.length ? ["next" as const] : []),
@@ -94,7 +99,7 @@ export function monthTale(i: {
     star, others: ranked.slice(1, 5),
     nights: { v: sleep, avg: mean(nights) ?? 0, was: before("sleep"), long: sleep.indexOf(Math.max(0, ...nights)) },
     steps: { sum: got(steps).reduce((a, b) => a + b, 0), km, best: top ? { day: top, value: i.series.steps.get(top)! } : null },
-    weight, mood: { counts, noted: moods.length }, found: i.found ?? null, next,
+    weight, mood: { counts, noted: moods.length }, food, found: i.found ?? null, next,
   };
 }
 /** The farthest place the month's walking would have reached, and the next one on the way. */
