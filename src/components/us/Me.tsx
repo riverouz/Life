@@ -31,7 +31,7 @@ import { Moments } from "./me/Moments";
 import { Tasks } from "./me/Tasks";
 import { useTale } from "./story/Story";
 import { useWeek, WeekGrid } from "./me/WeekGrid";
-import { Pan } from "./parts";
+import { Pan, useBelow } from "./parts";
 import { useJobs } from "./useJobs";
 import { useUs } from "./useUs";
 
@@ -48,7 +48,7 @@ export function Me() {
   const [pan, setPan] = useState<"share" | "phone" | "leave" | "name" | null>(null);
   const [draft, setDraft] = useState("");
   const [code, setCode] = useState<string | null>(null);
-  const paired = s.phase === "paired";
+  const paired = s.phase === "paired", below = useBelow();
   const all = !!day && day.due.length > 0 && day.did === day.due.length;
   const kg = weights?.[weights.length - 1];
   // Paired, the list is on Home and belongs to both. Alone, it is this phone's own.
@@ -82,6 +82,7 @@ export function Me() {
       <Moments us={us} />
       {day && (day.away ? <Away us={us} until={day.settings.awayUntil} /> : <Board us={us} day={day} />)}
       {day && !day.away && <Ease us={us} />}
+      {below && <>
       <TwoHabits us={us} />
       {day && !day.away && <Tasks us={us} />}
       {series && day && <Tiles us={us} series={series} skip={day.rings.map((r) => r.id)} />}
@@ -134,6 +135,7 @@ export function Me() {
       </section>}
 
       <Backup us={us} />
+      </>}
 
       {pan === "share" && <Pan title={wt("me.sees")} onClose={() => setPan(null)}><ShareList us={us} /></Pan>}
       {pan === "name" && (

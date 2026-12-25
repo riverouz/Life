@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { startTransition, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useRef, type MouseEvent, type ReactNode } from "react";
 import { daysBetween, localDay } from "@/lib/dates";
 import { countForm } from "@/lib/duo/copy";
 import { show } from "@/lib/duo/overlay";
@@ -31,7 +31,7 @@ import { unread } from "./news";
 import { GameArt } from "./games/art";
 import { GameTile, PlateLead, PlateTile, QuestionLead, QuestionTile, SleepLead } from "./Now";
 import { NightLead, NightTile } from "./night/Card";
-import { Count, Photo } from "./parts";
+import { Count, Photo, useBelow } from "./parts";
 import { Meet } from "./pea/meet";
 import { sendPoke } from "./pea/moments";
 import { HereButtons, useMeetShow, WaitsBubble } from "./Meet";
@@ -47,9 +47,7 @@ export function Home() {
   const hour = useHour();
   const push = usePush();
   useAskOnce(push);
-  // The first screenful comes up by itself; what lies under it follows as soon as that stands.
-  const [below, setBelow] = useState(false);
-  useEffect(() => { let id = requestAnimationFrame(() => { id = requestAnimationFrame(() => startTransition(() => setBelow(true))); }); return () => cancelAnimationFrame(id); }, []);
+  const below = useBelow();
   const duel = s.duels.find((d) => !d.closed_at);
   const on = duel?.accepted_at ? duel : undefined;
   const score = on && duelScore(on, s.duelDays, s.me, today);

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { startTransition, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { usePhoto } from "@/lib/duo/useDuo";
 import { holdStill } from "@/lib/feel";
 import { Way } from "@/lib/grow";
@@ -167,4 +167,14 @@ export function Roll({ value, className = "" }: { value: string; className?: str
       })}
     </span>
   );
+}
+
+/** False for the first two frames of a page. The first screenful then comes up by itself, and what lies under it follows once that stands. */
+export function useBelow(): boolean {
+  const [below, setBelow] = useState(false);
+  useEffect(() => {
+    let id = requestAnimationFrame(() => { id = requestAnimationFrame(() => startTransition(() => setBelow(true))); });
+    return () => cancelAnimationFrame(id);
+  }, []);
+  return below;
 }
