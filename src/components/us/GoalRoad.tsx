@@ -32,16 +32,18 @@ export function Goals({ us, id, close }: { us: Us; id?: string; close: () => voi
   const [first] = useState(() => id ?? news ?? all[0]?.id ?? null);
   const [picked, setPicked] = useState<string | null>(first);
   const [stamp, setStamp] = useState<{ id: string; land: boolean } | null>(() => (first && s.goals.some((g) => g.id === first && g.done_at) ? { id: first, land: first === news } : null));
-  const [adding, setAdding] = useState(!first);
+  // Nothing to show yet isn't the same as wanting a new one: the rows may still be on their way.
+  const [adding, setAdding] = useState<boolean | "none">(first ? false : "none");
   const g = s.goals.find((x) => x.id === picked) ?? all[0];
   const fill = useFill(all, us);
   // The last step, by either of them, while this road is on the screen: they arrive first, and then the stamp comes down.
-  const there = !!g?.done_at && !stamp && !adding ? g.id : null;
+  // Opened from a notification, this phone hears of it a moment after the page is up, so a new stamp comes down over another road as well.
+  const here = !!g?.done_at, there = stamp || adding === true ? null : here ? g.id : id ? null : news ?? null;
   useEffect(() => {
     if (!there) return;
-    const t = setTimeout(() => setStamp({ id: there, land: true }), holdStill() ? 500 : 1500);
+    const t = setTimeout(() => setStamp({ id: there, land: true }), !here ? 250 : holdStill() ? 500 : 1500);
     return () => clearTimeout(t);
-  }, [there]);
+  }, [there, here]);
   const reached = stamp && s.goals.find((x) => x.id === stamp.id);
   if (reached) return <StampPage us={us} g={reached} land={stamp.land} close={close} again={(to) => { setPicked(to); setStamp(null); }} />;
   if (adding || !g) return <NewGoal us={us} close={() => (all.length ? setAdding(false) : close())} then={() => { setPicked(null); setAdding(false); }} />;
