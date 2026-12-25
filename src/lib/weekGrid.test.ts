@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { weekGrid, weekPercent } from "./weekGrid";
+import { weekGrid, weekPercent, weekShare } from "./weekGrid";
 
 const end = "2026-12-23";
 const g = weekGrid(end, {
@@ -10,6 +10,13 @@ const g = weekGrid(end, {
 });
 
 describe("the week in dots", () => {
+  it("doesn't hold an unfinished today against the week, and counts it once it's done", () => {
+    expect(weekPercent(g.rows.habits)).toBe(92);
+    expect(weekShare(g, end)).toBe(100);
+    expect(weekShare(g, "2026-12-30")).toBe(92);
+    expect(weekShare({ days: [end], rows: { habits: [1] } }, end)).toBe(100);
+    expect(weekShare({ days: [end], rows: { habits: [0.2] } }, end)).toBeNull();
+  });
   it("ends on the day asked for and holds seven", () => {
     expect(g.days).toHaveLength(7);
     expect([g.days[0], g.days[6]]).toEqual(["2026-12-17", end]);

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { numberShows, unitFor } from "@/lib/i18n";
 import { useDraft } from "@/lib/drafts";
 import { rpc } from "@/lib/duo/client";
@@ -7,33 +7,49 @@ import { ROAD, walked } from "@/lib/duo/road";
 import { goalSteps, goalSum } from "@/lib/duo/rules";
 import { refresh } from "@/lib/duo/store";
 import type { Goal } from "@/lib/duo/types";
+import { newStamp } from "@/lib/duo/stamps";
 import { burst } from "@/lib/burst";
+import { holdStill } from "@/lib/feel";
+import { usePrefs } from "@/lib/hooks";
 import { vibrate } from "../ui";
 import { Icon, type IconName } from "../Icon";
 import { Bean } from "./Bean";
 import { addToGoal, Fill, useFill } from "./GoalCard";
 import { GOALS, goalText } from "./goals";
 import { Count, Over } from "./parts";
+import { StampPage, useStamps } from "./Stamp";
 import type { Us } from "./useUs";
 
 const ART: Record<(typeof GOALS)[number]["title"], { icon: IconName; tone: string }> = {
   "goal.walk": { icon: "steps", tone: "u-skybg" }, "goal.cook": { icon: "fork", tone: "u-coral" }, "goal.read": { icon: "book", tone: "u-sun" }, "goal.train": { icon: "dumbbell", tone: "u-blue" },
 };
 
-/** One goal at a time, as a road the two of them walk together, with the arch at the end of it. */
-export function Goals({ us, close }: { us: Us; close: () => void }) {
-  const { s, w } = us;
-  const all = [...s.goals.filter((g) => !g.done_at), ...s.goals.filter((g) => g.done_at)];
-  const [picked, setPicked] = useState<string | null>(null);
-  const [adding, setAdding] = useState(!all.length);
-  const g = all.find((x) => x.id === picked) ?? all[0];
+/** One goal at a time, as a road the two of them walk together, with the arch at the end of it. One that was reached is a stamp, and those live in the album. */
+export function Goals({ us, id, close }: { us: Us; id?: string; close: () => void }) {
+  const { s, w, today } = us;
+  const all = s.goals.filter((g) => !g.done_at), seen = usePrefs().seen, news = newStamp(useStamps(us), seen, today)?.goal.id;
+  // What this was opened for, else a stamp that nobody here has looked at, else the newest road.
+  const [first] = useState(() => id ?? news ?? all[0]?.id ?? null);
+  const [picked, setPicked] = useState<string | null>(first);
+  const [stamp, setStamp] = useState<{ id: string; land: boolean } | null>(() => (first && s.goals.some((g) => g.id === first && g.done_at) ? { id: first, land: first === news } : null));
+  const [adding, setAdding] = useState(!first);
+  const g = s.goals.find((x) => x.id === picked) ?? all[0];
   const fill = useFill(all, us);
+  // The last step, by either of them, while this road is on the screen: they arrive first, and then the stamp comes down.
+  const there = !!g?.done_at && !stamp && !adding ? g.id : null;
+  useEffect(() => {
+    if (!there) return;
+    const t = setTimeout(() => setStamp({ id: there, land: true }), holdStill() ? 500 : 1500);
+    return () => clearTimeout(t);
+  }, [there]);
+  const reached = stamp && s.goals.find((x) => x.id === stamp.id);
+  if (reached) return <StampPage us={us} g={reached} land={stamp.land} close={close} again={(to) => { setPicked(to); setStamp(null); }} />;
   if (adding || !g) return <NewGoal us={us} close={() => (all.length ? setAdding(false) : close())} then={() => { setPicked(null); setAdding(false); }} />;
   return (
     <Over title={w("goals")} tone="u-skybg" onClose={close} right={<button className="u-round u-paperchip" aria-label={w("goal.new")} onClick={() => setAdding(true)}><Icon name="plus" className="size-6" /></button>}>
       {all.length > 1 && (
         <div className="u p-tabs no-scrollbar g-goals" role="tablist">
-          {all.map((x) => <button key={x.id} role="tab" aria-selected={x.id === g.id} className="u-chip" onClick={(e) => { e.currentTarget.scrollIntoView({ block: "nearest", inline: "center" }); setPicked(x.id); }}>{x.done_at && <Icon name="check" className="size-5" />}<bdi>{goalText(us, x.title)}</bdi></button>)}
+          {all.map((x) => <button key={x.id} role="tab" aria-selected={x.id === g.id} className="u-chip" onClick={(e) => { e.currentTarget.scrollIntoView({ block: "nearest", inline: "center" }); setPicked(x.id); }}><bdi>{goalText(us, x.title)}</bdi></button>)}
         </div>
       )}
       <Road key={g.id} us={us} g={g} fill={fill(g)} />

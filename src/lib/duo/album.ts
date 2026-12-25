@@ -3,7 +3,8 @@ import { addDays, todayIn, type Day } from "../dates";
 import type { Stroke } from "./games/words";
 import { duoClient } from "./client";
 import { peekDuo, shelf } from "./store";
-import type { Mark, MealSlot, Part, Reveal } from "./types";
+import type { Stamp } from "./stamps";
+import type { Goal, Mark, MealSlot, Part, Reveal } from "./types";
 
 /**
  * What the two have made, by day: plates and answers that opened, and drawings whose word is out.
@@ -14,15 +15,15 @@ export type Answer = { id: string; day: Day; parts: Part[] };
 export type Drawing = { id: string; at: string; by: string; word: string; strokes: Stroke[] };
 /** A photo from the chat. These join only while both of them want that. */
 export type ChatPhoto = { id: string; at: string; by: string | null; path: string };
-export type AlbumDay = { day: Day; meals: Meal[]; answer: Answer | null; drawings: Drawing[]; photos: ChatPhoto[]; lines: Mark[]; hearts: number };
-export type Extra = { chat?: readonly ChatPhoto[]; marks?: readonly Mark[] };
+export type AlbumDay = { day: Day; meals: Meal[]; answer: Answer | null; drawings: Drawing[]; photos: ChatPhoto[]; lines: Mark[]; hearts: number; /** Goals the two reached on it. */ stamps: Goal[] };
+export type Extra = { chat?: readonly ChatPhoto[]; marks?: readonly Mark[]; stamps?: readonly Stamp[] };
 
 const ORDER: Record<string, number> = { breakfast: 0, lunch: 1, dinner: 2, snack: 3 };
 
-export function albumDays(reveals: readonly Reveal[], parts: readonly Part[], drawings: readonly Drawing[], tz: string, { chat = [], marks = [] }: Extra = {}): AlbumDay[] {
+export function albumDays(reveals: readonly Reveal[], parts: readonly Part[], drawings: readonly Drawing[], tz: string, { chat = [], marks = [], stamps = [] }: Extra = {}): AlbumDay[] {
   const by = new Map<Day, AlbumDay>();
   const on = (day: Day) => {
-    const d = by.get(day) ?? { day, meals: [], answer: null, drawings: [], photos: [], lines: [], hearts: 0 };
+    const d = by.get(day) ?? { day, meals: [], answer: null, drawings: [], photos: [], lines: [], hearts: 0, stamps: [] };
     by.set(day, d);
     return d;
   };
@@ -42,6 +43,7 @@ export function albumDays(reveals: readonly Reveal[], parts: readonly Part[], dr
     if (m.line) on(m.day).lines.push(m);
     if (m.heart) on(m.day).hearts++;
   }
+  for (const x of stamps) on(x.day).stamps.push(x.goal);
   for (const d of by.values()) {
     d.meals.sort((a, b) => (ORDER[a.slot] ?? 9) - (ORDER[b.slot] ?? 9));
     d.drawings.sort((a, b) => a.at.localeCompare(b.at));

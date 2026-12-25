@@ -293,6 +293,15 @@ Built beside the rounds above and brought together with them: what they already 
 - **Several changes in one go**: `later()` takes a function for what is shown meanwhile. Give it one whenever a list is changed in a loop, or each change forgets the others.
 - **`w-` is taken twice**: the wardrobe and the first minutes both use it. `w-room` meant both, and for a while the clothes began a whole screen too low. Look a class up in `src/app` before naming one.
 
+## Stamps, the Friday duel, one week (Dec 26)
+Asked for: a finished goal earns something, a duel offered on Fridays, the week in one place, a new look for "A month ago". Styles in `src/app/stamps.css` (after `daily.css`): st- stamps, dw- the duel on Home, wk- the week, ag- a month ago. Nothing here needs the database.
+- **Stamps** (`lib/duo/stamps.ts`, `us/Stamp.tsx`): nothing is stored. A goal with a `done_at` is a stamp, so goals reached before this have one too. The picture goes by the ready goal (`lookOfGoal`); one of their own gets the flag in one of three colours. The characters on a stamp wear nothing, so it never changes with the wardrobe.
+- **Where they are**: a row at the top of the album, where a goal under way is a faint stamp that takes on colour from the foot up; on the day it was reached (`AlbumDay.stamps`), in the month's calendar, in the chat, and on Home (`StampCall`) for three days or until this phone looked at it (`stampId` in `prefs.seen`). Removing a finished goal now lives on its stamp.
+- **The goals page** holds roads only. When the last step is taken while it is open, the two arrive first and the stamp comes down after 1.5 s. `show({ k: "goal", id })` opens one road or one stamp.
+- **The Friday duel** (`lib/duo/offer.ts`, `us/DuelCard.tsx`): worked out from what both can see, so both phones offer the same. Friday and Saturday, and it always counts from Friday: a duel closes on its ninth day, so without Saturday every second week would go without. `offerId` in `prefs.seen` is a "not this week". The same card takes a yes or no to a duel the other one asked for.
+- **The week** (`us/me/WeekCard.tsx`) is shown in Progress only, with a step back to earlier weeks. `weekShare` leaves an unfinished today out, like the month does. The health page keeps one number on the door to Progress.
+- **Before the preferences are read** `usePrefs` gives defaults and everything looks unseen: a card on Home that hangs on `prefs.seen` waits for `usePrefsRead`.
+
 ## Left for later
 - Prayer-time anchors (skipped on purpose).
 

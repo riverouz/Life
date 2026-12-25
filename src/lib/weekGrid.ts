@@ -29,6 +29,9 @@ export function weekGrid(end: Day, i: GridInput): { days: Day[]; rows: Record<Gr
   };
 }
 
+/** The same for a week with today in it. Today isn't over, so what is still open today isn't held against the week. */
+export const weekShare = (w: { days: readonly Day[]; rows: Pick<Record<GridRow, (number | null)[]>, "habits"> }, today: Day): number | null => weekPercent(w.rows.habits.map((v, i) => (w.days[i] === today && v !== null && v < 1 ? null : v)));
+
 /** The week as one number from 0 to 100: habits over the days that had any. */
 export function weekPercent(habits: readonly (number | null)[]): number | null {
   const got = habits.filter((x): x is number => x !== null);

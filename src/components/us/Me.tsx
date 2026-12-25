@@ -2,13 +2,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import { formatDay } from "@/lib/dates";
-import { storyWeekDay } from "@/lib/insights";
 import { rpc } from "@/lib/duo/client";
 import { jobName, keepJobs, tickOwn } from "@/lib/duo/jobs";
 import { show } from "@/lib/duo/overlay";
 import { leave, newCode, refresh } from "@/lib/duo/store";
 import { updatePrefs } from "@/lib/entries";
-import { useDayCheckin, useWeights } from "@/lib/hooks";
+import { useDayCheckin } from "@/lib/hooks";
+import { weekShare } from "@/lib/weekGrid";
 import { toast } from "@/lib/toast";
 import { usePush } from "@/lib/duo/usePush";
 import { vibrate } from "../ui";
@@ -19,7 +19,6 @@ import { Backup } from "./Backup";
 import { Board } from "./health/Board";
 import { Ease } from "./health/Ease";
 import { TogetherCard } from "./health/Together";
-import { MonthTell } from "./story/Month";
 import { LOOK, useMyDay, useSeries } from "./health/data";
 import { Peek } from "./health/Peek";
 import { LowTubs } from "./health/Shelf";
@@ -30,20 +29,18 @@ import { Away } from "./health/HomeDay";
 import { TwoHabits } from "./habits/Two";
 import { Moments } from "./me/Moments";
 import { Tasks } from "./me/Tasks";
-import { useTale } from "./story/Story";
-import { useWeek, WeekGrid } from "./me/WeekGrid";
+import { useWeek } from "./me/WeekGrid";
 import { Pan, useBelow } from "./parts";
 import { useJobs } from "./useJobs";
 import { useUs } from "./useUs";
 
-/** My habits and my body first: today's rings, the habits to tick, every number. Then the week, the plan and the app. */
+/** My habits and my body first: today's rings, the habits to tick, every number. Then the ways to progress and the plan, and the app. The week itself is shown in Progress alone. */
 export function Me() {
   const us = useUs();
   const { w, wt, myRole, today, s, me, wedding } = us;
   const day = useMyDay(today);
   const series = useSeries(today);
   const checkin = useDayCheckin(today);
-  const weights = useWeights();
   const jobs = useJobs();
   const push = usePush();
   const [pan, setPan] = useState<"share" | "phone" | "leave" | "name" | null>(null);
@@ -51,11 +48,10 @@ export function Me() {
   const [code, setCode] = useState<string | null>(null);
   const paired = s.phase === "paired", below = useBelow();
   const all = !!day && day.due.length > 0 && day.did === day.due.length;
-  const kg = weights?.[weights.length - 1];
   // Paired, the list is on Home and belongs to both. Alone, it is this phone's own.
   const next = jobs && !jobs.shared ? jobs.all.find((j) => !j.done) : undefined;
   const ready = jobs?.all.filter((j) => j.done).length ?? 0;
-  const week = useWeek(today), tale = useTale(us, storyWeekDay(today));
+  const week = useWeek(today), share = week && weekShare(week, today);
 
   return (
     <div className="u u-pad u-top" style={{ paddingBottom: "var(--u-dock-clear)" }}>
@@ -90,17 +86,11 @@ export function Me() {
       {series && day && <Tiles us={us} series={series} skip={day.rings.map((r) => r.id)} />}
       {series && <TogetherCard us={us} series={series} />}
 
-      <section className="v-sec lk-week">
-        <header><h2 className="u-h">{w("me.week")}</h2>{tale && <button className="u-chip" onClick={() => { vibrate("tap"); show({ k: "story" }); }}><Icon name="spark" className="size-5" />{w("tale.short")}</button>}</header>
-        <Link href="/journey" className="p-card" aria-label={w("me.week")} onClick={() => setSegment("journey", "week")}><WeekGrid week={week} today={today} /></Link>
-        <MonthTell us={us} />
-      </section>
-
       <div className="p-doors">
         <Link href="/journey" className="u-tile u-mist" onClick={() => setSegment("journey", "week")}>
-          <Slope points={weights?.slice(-10).map((x) => x.weightKg) ?? []} />
+          <Fill v={(share ?? 0) / 100} />
           <h2 className="u-h2">{w("me.progress")}</h2>
-          <small>{kg ? <><b className="u-num" dir="ltr">{kg.weightKg.toFixed(1)}</b> {w("kg")}</> : null}</small>
+          <small>{share !== null ? <><b className="u-num" dir="ltr">{share}%</b> {w("me.now")}</> : null}</small>
         </Link>
         <Link href="/plan" className="u-tile u-mist" onClick={() => setSegment("plan", "hub")}>
           <Ring v={jobs ? ready / Math.max(1, jobs.all.length) : 0} />
@@ -155,14 +145,10 @@ export function Me() {
   );
 }
 
-/** The last weigh-ins as one falling line. */
-function Slope({ points }: { points: number[] }) {
-  const { dir } = useUs();
-  if (points.length < 2) return <span className="p-pic"><Icon name="trend" className="size-10" /></span>;
-  const hi = Math.max(...points), lo = Math.min(...points);
-  const xy = points.map((k, i) => { const x = 6 + (i / (points.length - 1)) * 88; return [dir === "rtl" ? 100 - x : x, 8 + ((hi - k) / Math.max(0.3, hi - lo)) * 40]; });
-  const [x, y] = xy[xy.length - 1];
-  return <svg viewBox="0 0 100 56" className="p-pic" aria-hidden><path d={`M${xy.map((p) => p.map((n) => n.toFixed(1)).join(" ")).join("L")}`} fill="none" stroke="var(--p-mine)" strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" /><circle cx={x} cy={y} r={7} fill="var(--u-paper)" stroke="var(--p-mine)" strokeWidth={5} /></svg>;
+/** How much of the last seven days was kept: a disc as full as they were, like the days inside. */
+function Fill({ v }: { v: number }) {
+  const y = 52 - 48 * v;
+  return <svg viewBox="0 0 56 56" className="p-pic" aria-hidden><circle cx={28} cy={28} r={26} fill="var(--p-off)" />{v > 0 && <path d={v >= 1 ? "M28 2a26 26 0 0 1 0 52a26 26 0 0 1 0-52Z" : (() => { const h = Math.sqrt(Math.max(0, 26 ** 2 - (y - 28) ** 2)); return `M${28 - h} ${y}A26 26 0 ${y < 28 ? 1 : 0} 0 ${28 + h} ${y}Z`; })()} fill="var(--p-mine)" />}</svg>;
 }
 /** How much of the wedding list is ticked, round a heart. */
 function Ring({ v }: { v: number }) {
