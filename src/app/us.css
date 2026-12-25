@@ -57,6 +57,9 @@ main:has(> .u), main:has(> * > .u), main:has(.u) { max-width: 30rem; padding: 0;
 .u h1, .u h2, .u h3, .u p { margin: 0; }
 :where(.u button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
 :where(.u button:disabled) { opacity: 0.45; cursor: default; }
+/* An empty field reads from the page's own side: with dir="auto" and nothing typed the hint would stand at the wrong end in Arabic. */
+html[dir="rtl"] .u :is(input, textarea):placeholder-shown { direction: rtl; }
+.u .u-btn:disabled:not([class*="u-btn-"], .e-go) { opacity: 1; background: var(--u-mist); color: color-mix(in srgb, var(--u-ink) 48%, transparent); }
 .u :focus-visible { outline: 3px solid var(--u-blue); outline-offset: 3px; border-radius: 12px; }
 :where(.u input, .u textarea) { font: inherit; color: inherit; }
 .u-big { font-weight: 800; letter-spacing: -0.03em; line-height: 1; }

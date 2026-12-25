@@ -75,7 +75,7 @@ html[data-theme="dark"] .nt-over { --nt-wall: #3a2f58; --nt-frame: #6d62a3; colo
 .nt { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .nt-window { flex: 1 1 0; min-height: 0; width: 100%; padding: 0.25rem 0 0; } .nt-window rect, .nt-window path { transition: stroke 0.8s; }
 .nt-bed { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; padding-top: 1.5rem; }
-.nt-head { position: absolute; top: 2.25rem; inset-inline: 1.25rem; bottom: 0; border-radius: 2.5rem 2.5rem 0 0; background: #b98a5e; } [data-bed] .nt-head { background: #5d4a63; }
+.nt-head { position: absolute; top: 2.25rem; inset-inline: 1.25rem; bottom: 0; border-radius: 2.5rem 2.5rem 0 0; background: #a9c0f7; } [data-bed] .nt-head { background: #5d4a63; }
 .nt-pillow { position: absolute; top: 5.25rem; width: 74%; height: 6.5rem; border-radius: 2.75rem; background: #fff; } [data-bed] .nt-pillow { background: #b9c2e4; } .nt-head, .nt-pillow { transition: background 0.8s; }
 .nt-me { position: relative; margin-bottom: -2.25rem; } .nt .bean.nt-me { transition: transform 0.5s var(--u-spring); }
 .nt-blanket { position: relative; z-index: 2; width: 100%; min-height: 15.5rem; padding: 2.375rem 1.375rem calc(env(safe-area-inset-bottom) + 1.25rem); border-radius: 2rem 2rem 0 0; background: #a9c4ff; color: #1b2445; box-shadow: inset 0 1.375rem #fff; transition: margin-top 0.6s var(--u-spring); display: grid; align-content: center; }
