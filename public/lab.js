@@ -1,7 +1,7 @@
 /*
  * Life on sample phones, side by side, for looking at a screen without a real pair (see NOTES.md, "Sample phones").
  * /lab.html?p=him,ar,light,1.5,/play&p=her,ar,light,1.5,/chat
- * Each p: who (him, her, new) , language, light|dark , text size , page [, width, height, flags]. Flags: next, still.
+ * Each p: who (him, her, new) , language, light|dark , text size , page [, width, height, flags]. Flags: next, still, read (stories already opened).
  * Two made-up people and a small stand-in for the server live in this page's memory. The real server is never asked,
  * and each phone keeps its own drawer in this browser, apart from the real Life. A frame asks for this by its name.
  */
@@ -59,7 +59,7 @@ const SCENES = {
 };
 const SET = JSON.parse(q.get("set") ?? "{}"), seat = (n) => (n === null ? null : n ? HER : HIM);
 (q.get("scene") ?? "").split(",").forEach((k) => SCENES[k] && (SET.games ??= []).push({ seed: 5, ...SCENES[k] }));
-if (q.has("story")) SET.strips = [{ id: uid(), n: Number(q.get("story")), by: 0, created_at: ago(90), mine: [0, 1, 2, 3].map((l) => ({ f: ["happy", "wink", "shock", "love"][l], l })), theirs: [1, 2, 3, 0].map((l) => ({ f: ["lol", "shy", "cool", "grumpy"][l], l })), theirs_in: true, put_at: ago(30), done_at: ago(30), my_marks: null, their_marks: null }];
+if (q.has("story")) SET.strips = q.get("story").split(",").map((n) => ({ id: `00000000-0000-4000-8000-0000000000${String(n).padStart(2, "0")}`, n: Number(n), by: 0, created_at: ago(90 - n), mine: [0, 1, 2, 3].map((l) => ({ f: ["happy", "wink", "shock", "love"][l], l })), theirs: [1, 2, 3, 0].map((l) => ({ f: ["lol", "shy", "cool", "grumpy"][l], l })), theirs_in: true, put_at: ago(30), done_at: ago(30), my_marks: null, their_marks: null }));
 (SET.games ?? []).forEach((x) => {
   T.duo_games = T.duo_games.filter((g) => g.kind !== x.kind || g.over_at || x.over);
   const g = game(x.kind, seat(x.first ?? 0), x.moves.map(([u, m]) => [seat(u), m]), x.over, x.winner === undefined ? null : seat(x.winner), x.min ?? 5, x.seed);
@@ -118,7 +118,7 @@ const session = (id) => ({ access_token: `${b64({ alg: "HS256" })}.${b64({ sub: 
 const drawers = {};
 window.labPhone = (w) => {
   const f = phones[Number(w.name.slice(9))]; if (!f) return;
-  const root = w.document.documentElement, me = f.who === "her" ? HER : HIM, box = (drawers[f.i] ??= new Map(Object.entries({ "theme-v4": f.look, theme: f.look, "life-lang": f.lang, "life-role": f.who === "her" ? "bride" : "groom", ...(f.who === "new" ? {} : { "life-duo-auth": JSON.stringify({ ...session(me), user: person(me) }) }), ...(f.flags.includes("still") ? { "life-moves": "0" } : {}) })));
+  const root = w.document.documentElement, me = f.who === "her" ? HER : HIM, box = (drawers[f.i] ??= new Map(Object.entries({ "theme-v4": f.look, theme: f.look, "life-lang": f.lang, "life-role": f.who === "her" ? "bride" : "groom", ...(f.who === "new" ? {} : { "life-duo-auth": JSON.stringify({ ...session(me), user: person(me) }) }), ...(f.flags.includes("read") ? { "life-duo-lifted": JSON.stringify((SET.strips ?? []).map((x) => x.id)) } : {}), ...(f.flags.includes("still") ? { "life-moves": "0" } : {}) })));
   if (f.last) { box.delete("life-place"); f.last = false; }
   if (f.who === "new" && !f.met) { f.met = true; box.delete("life-role"); }
   const store = new Proxy({ getItem: (k) => box.get(String(k)) ?? null, setItem: (k, v) => void box.set(String(k), String(v)), removeItem: (k) => void box.delete(String(k)), clear: () => box.clear(), key: (i) => [...box.keys()][i] ?? null }, { get: (t, k) => (k === "length" ? box.size : t[k] ?? box.get(k)), ownKeys: () => [...box.keys()], getOwnPropertyDescriptor: (t, k) => (box.has(k) ? { value: box.get(k), enumerable: true, configurable: true } : undefined) });

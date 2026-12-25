@@ -238,10 +238,10 @@ function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know
   const again = look ? <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={rematch}>{w("play.again")}</button> : <div style={{ minHeight: "3.75rem" }} />;
   if (over && ended && !look) {
     const winRole = winner === null ? null : winner === s.me ? myRole : theirRole;
-    const title = together ? (kind === "meld" ? w("meld.won", { n: playMeld(setup, moves).round + 1 }) : view.together ? w("post.game.both") : score) : winner === null ? w("play.level") : winner === s.me ? w("play.won") : wt("play.lost");
+    const title = together ? (kind === "meld" ? w("meld.won") : view.together ? w("post.game.both") : score) : winner === null ? w("play.level") : winner === s.me ? w("play.won") : wt("play.lost");
     // Fewer tries than ever before is worth a word.
-    const tries = moves.length, others = s.games.filter((x) => x.kind === "meld" && x.over_at && x.id !== g.id).map((x) => x.moves);
-    const best = kind !== "meld" || !others.length ? null : tries < Math.min(...others) ? w("meld.record") : w("meld.best", { n: Math.min(...others) });
+    const tries = moves.length, others = s.games.filter((x) => x.kind === "meld" && x.over_at && x.moves > 0 && x.id !== g.id).map((x) => x.moves);
+    const best = kind !== "meld" ? null : [w("meld.tries", { n: tries }), others.length ? (tries < Math.min(...others) ? w("meld.record") : w("meld.best", { n: Math.min(...others) })) : null].filter(Boolean).join(". ");
     return (
       <Over title={w(`game.${kind}`)} tone={`f-over ${winRole ? `f-${winRole}` : ""}`} right={thrown.button} onClose={close}>
         <End us={us} g={g} won={winRole} winner={winner} both={together ? view.together : null} title={title} sub={best}
