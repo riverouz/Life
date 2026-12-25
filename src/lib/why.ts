@@ -2,7 +2,7 @@ import type { Day } from "./dates";
 import type { Entry, Mood } from "./db";
 import { putEntry, removeEntry } from "./entries";
 
-/** What a day's mood was about. It stays on this phone: it is never among what the other one sees. */
+/** What a day's mood was about. Never among what the other one sees; like every entry it goes to the own backup. */
 export const WHY_KIND = "why";
 export const WHYS = [
   { id: "work", art: "💼" }, { id: "family", art: "🏡" }, { id: "us", art: "💛" }, { id: "wedding", art: "💍" }, { id: "sleep", art: "😴" }, { id: "health", art: "🌡️" },
