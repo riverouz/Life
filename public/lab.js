@@ -1,7 +1,7 @@
 /*
  * Life on sample phones, side by side, for looking at a screen without a real pair (see NOTES.md, "Sample phones").
  * /lab.html?p=him,ar,light,1.5,/play&p=her,ar,light,1.5,/chat
- * Each p: who (him, her, new) , language, light|dark , text size , page [, width, height, flags]. Flags: next, still.
+ * Each p: who (him, her, new, new2) , language, light|dark , text size , page [, width, height, flags]. Flags: next, still.
  * Two made-up people and a small stand-in for the server live in this page's memory. The real server is never asked,
  * and each phone keeps its own drawer in this browser, apart from the real Life. A frame asks for this by its name.
  */
@@ -10,6 +10,8 @@ const SERVER = "https://inzpmviywztnhuvmxbor.supabase.co";
 const HIM = "00000000-0000-4000-8000-00000000000a", HER = "00000000-0000-4000-8000-00000000000b", C = "00000000-0000-4000-8000-0000000000cc";
 const q = new URLSearchParams(location.search);
 const phones = q.getAll("p").map((x, i) => { const [who = "him", lang = "ar", look = "light", tz = "1", path = "/", w = "384", h = "832", ...flags] = x.split(","); return { i, who, lang, look, tz: Number(tz), path, w: Number(w), h: Number(h), flags }; });
+/** Phones that have never opened Life: new is his, new2 hers. With one of them here, nobody is in the pair yet. */
+const NEW = (f) => /^new/.test(f.who);
 const AR = (phones[0]?.lang ?? "ar") === "ar", say = (ar, en) => (AR ? ar : en);
 const now = Date.now(), iso = (ms) => new Date(ms).toISOString(), ago = (min) => iso(now - min * 60000), dayAgo = (n) => { const d = new Date(now + 3 * 3600e3 - n * 864e5); return d.toISOString().slice(0, 10); };
 // &as=x: two windows of one browser share its storage, so each takes a drawer of its own.
@@ -64,6 +66,8 @@ if (q.has("story")) SET.strips = [{ id: uid(), n: Number(q.get("story")), by: 0,
 said[11].meta = { game: T.duo_games.find((g) => g.over_at)?.id };
 if (q.has("alone")) T.duo_members.splice(q.get("alone") === "her" ? 0 : 1, 1);
 
+if (phones.some(NEW)) { T.duo_members = []; T.duo_posts = []; T.duo_games = []; T.duo_days = []; }
+
 // ---------------------------------------------------------------- the stand-in for the server
 const frames = new Set(), presence = {};
 const tell = (topic, event, payload, not) => frames.forEach((s) => s.topics.has(topic) && s !== not && s.out([null, null, topic, event, payload]));
@@ -114,9 +118,9 @@ const session = (id) => ({ access_token: `${b64({ alg: "HS256" })}.${b64({ sub: 
 const drawers = {};
 window.labPhone = (w) => {
   const f = phones[Number(w.name.slice(9))]; if (!f) return;
-  const root = w.document.documentElement, me = f.who === "her" ? HER : HIM, box = (drawers[f.i] ??= new Map(Object.entries({ "theme-v4": f.look, theme: f.look, "life-lang": f.lang, "life-role": f.who === "her" ? "bride" : "groom", ...(f.who === "new" ? {} : { "life-duo-auth": JSON.stringify({ ...session(me), user: person(me) }) }), ...(f.flags.includes("still") ? { "life-moves": "0" } : {}) })));
+  const root = w.document.documentElement, me = /^her|2$/.test(f.who) ? HER : HIM, box = (drawers[f.i] ??= new Map(Object.entries({ "theme-v4": f.look, theme: f.look, "life-lang": f.lang, "life-role": f.who === "her" ? "bride" : "groom", ...(NEW(f) ? {} : { "life-duo-auth": JSON.stringify({ ...session(me), user: person(me) }) }), ...(f.flags.includes("still") ? { "life-moves": "0" } : {}) })));
   if (f.last) { box.delete("life-place"); f.last = false; }
-  if (f.who === "new" && !f.met) { f.met = true; box.delete("life-role"); }
+  if (NEW(f) && !f.met) { f.met = true; box.delete("life-role"); }
   const store = new Proxy({ getItem: (k) => box.get(String(k)) ?? null, setItem: (k, v) => void box.set(String(k), String(v)), removeItem: (k) => void box.delete(String(k)), clear: () => box.clear(), key: (i) => [...box.keys()][i] ?? null }, { get: (t, k) => (k === "length" ? box.size : t[k] ?? box.get(k)), ownKeys: () => [...box.keys()], getOwnPropertyDescriptor: (t, k) => (box.has(k) ? { value: box.get(k), enumerable: true, configurable: true } : undefined) });
   Object.defineProperty(w, "localStorage", { value: store, configurable: true });
   const held = new Map(); Object.defineProperty(w, "sessionStorage", { configurable: true, value: { getItem: (k) => held.get(k) ?? null, setItem: (k, v) => void held.set(k, String(v)), removeItem: (k) => void held.delete(k), clear: () => held.clear(), key: (i) => [...held.keys()][i] ?? null, get length() { return held.size; } } });
@@ -170,12 +174,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const book = (name) => new Promise((ok, no_) => { const r = indexedDB.open(name); r.onsuccess = () => ok(r.result); r.onerror = no_; });
 async function setOut(f, frame) {
   const go = (path) => new Promise((ok) => { frame.onload = ok; frame.src = `${path}${path.includes("?") ? "&" : "?"}lab=1`; });
-  await go(f.who === "new" ? "/settings" : "/settings?demo=1"); await wait(f.who === "new" ? 900 : 2600);
+  await go(NEW(f) ? "/settings" : "/settings?demo=1"); await wait(NEW(f) ? 900 : 2600);
   const d = await book(`lab${AS}${f.i}-life`), tx = d.transaction(["settings", "entries", "meta"], "readwrite"), get = (s, k) => new Promise((ok) => { const r = tx.objectStore(s).get(k); r.onsuccess = () => ok(r.result); });
   const s = await get("settings", "me"); if (s) tx.objectStore("settings").put({ ...s, language: f.lang, weddingDate: "2027-03-27" });
   const p = (await get("entries", "prefs")) ?? { id: "prefs", kind: "prefs", day: null, data: {}, deleted: false, updatedAt: "2026-01-01T00:00:00.000Z", dirty: 0 };
-  tx.objectStore("entries").put({ ...p, data: { ...p.data, ...(f.who === "new" ? {} : { role: f.who === "her" ? "bride" : "groom" }), seen: [...(p.data.seen ?? []), "welcome", "whatsnew-2026-12-11"] } });
-  if (f.who !== "new") for (let i = 0; i < 40; i++) tx.objectStore("meta").put({ key: `health:day:${dayAgo(i)}`, value: JSON.stringify({ steps: i ? 4800 + ((i * 2311) % 6900) : 7420, resting: 58 + ((i * 7) % 6), standHours: 6 + (i % 5), wake: `0${7 + (i % 2)}:${10 + ((i * 13) % 45)}`, deep: 48 + ((i * 17) % 50), km: 3.4 + ((i * 7) % 40) / 10, spo2: 95 + (i % 4) }) });
+  tx.objectStore("entries").put({ ...p, data: { ...p.data, ...(NEW(f) ? {} : { role: f.who === "her" ? "bride" : "groom" }), seen: [...(p.data.seen ?? []), "welcome", "whatsnew-2026-12-11"] } });
+  if (!NEW(f)) for (let i = 0; i < 40; i++) tx.objectStore("meta").put({ key: `health:day:${dayAgo(i)}`, value: JSON.stringify({ steps: i ? 4800 + ((i * 2311) % 6900) : 7420, resting: 58 + ((i * 7) % 6), standHours: 6 + (i % 5), wake: `0${7 + (i % 2)}:${10 + ((i * 13) % 45)}`, deep: 48 + ((i * 17) % 50), km: 3.4 + ((i * 7) % 40) / 10, spo2: 95 + (i % 4) }) });
   await new Promise((ok) => (tx.oncomplete = ok)); d.close();
   f.last = true;
   await go(f.path);
