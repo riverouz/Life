@@ -1,0 +1,89 @@
+/*
+ * The pages the new look hadn't reached (Dec 25), after look.css and before learn.css: Play as a race with a table (pl-),
+ * the month as a calendar of discs (mm-), the chat's days and its foot (c-), and the first minutes on a new phone (w-).
+ * Flat like the rest: no shadows, no gradients. What moves is transform and opacity.
+ */
+
+/* ---------- Play: who leads this week */
+.pl-top { position: relative; margin: calc(-0.875rem - env(safe-area-inset-top)) -1.125rem 1.125rem; padding-top: calc(env(safe-area-inset-top) + 0.75rem); border-radius: 0 0 2.125rem 2.125rem; overflow: hidden; background: var(--u-sky); }
+.pl-steps { position: relative; z-index: 1; display: flex; justify-content: center; align-items: flex-end; gap: 0.5rem; height: 14.5rem; }
+.pl-step { --c: #3f7bf6; position: relative; width: 7rem; display: grid; justify-items: center; } .pl-step[data-role="bride"] { --c: #ffc531; }
+.pl-step > .bean { position: relative; z-index: 1; margin-bottom: -0.1875rem; }
+.pl-step > b { display: grid; place-items: center; width: 100%; height: calc(3.25rem + 3.5rem * var(--n)); border-radius: 1.375rem 1.375rem 0 0; background: var(--c); color: #fff; font-size: calc(2.5rem * var(--zt)); transition: height 0.5s var(--u-spring); } .pl-step[data-role="bride"] > b { color: #1b2445; }
+.pl-prize { position: relative; padding: 0.875rem 1.25rem 1rem; background: var(--u-grass); text-align: center; font-weight: 800; font-size: calc(1.0625rem * var(--zb)); line-height: 1.25; text-wrap: balance; }
+.pl-prize::before { content: ""; position: absolute; inset: -1.375rem -10% auto; height: 2.75rem; border-radius: 50%; background: var(--u-grass); } .pl-prize { isolation: isolate; } .pl-prize::before { z-index: -1; }
+html[data-moves] .pl-step { animation: pl-rise 0.5s var(--u-spring) backwards; } html[data-moves] .pl-step + .pl-step { animation-delay: 60ms; } @keyframes pl-rise { from { transform: translateY(5rem); } }
+
+/* ---------- the games that are on */
+.pl-deck { display: flex; gap: 0.75rem; margin-inline: -1.125rem; padding-inline: 1.125rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 1.125rem; scrollbar-width: none; }
+.u .pl-card { position: relative; flex: none; width: 100%; scroll-snap-align: start; padding: 0.625rem; border-radius: 2.125rem; background: var(--g-groom); text-align: start; } .u .pl-card[data-role="bride"] { background: var(--g-bride); }
+.pl-deck[data-n="2"] .pl-card { width: 86%; }
+.u .pl-card[data-mine] { background: var(--g-groom-on); } .u .pl-card[data-mine][data-role="bride"] { background: var(--g-bride-on); }
+.pl-card .y-pre { min-height: 12rem; height: 12rem; border-radius: 1.625rem; } .pl-card .y-four { gap: 0.3125rem 0.75rem; padding-inline: 1.25rem; justify-content: center; } .pl-card .y-pre > svg[direction] { height: 10.5rem; } .pl-card .y-draw svg { height: 12rem; } .pl-card .y-four i { width: auto; height: 100%; justify-self: center; }
+.pl-who { position: absolute; top: 9.375rem; inset-inline-start: 1.125rem; display: grid; place-items: end center; width: 3.75rem; height: 3.75rem; border-radius: 50%; overflow: hidden; background: var(--g-groom-on); box-shadow: 0 0 0 0.3125rem var(--g-groom); } [data-role="bride"] > .pl-who { background: var(--g-bride-on); box-shadow: 0 0 0 0.3125rem var(--g-bride); } .pl-card[data-mine] > .pl-who { background: var(--u-paper); box-shadow: 0 0 0 0.3125rem var(--g-groom-on); } .pl-card[data-mine][data-role="bride"] > .pl-who { box-shadow: 0 0 0 0.3125rem var(--g-bride-on); } .pl-who .bean { margin-bottom: -0.25rem; }
+.pl-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.625rem; min-height: 3.5rem; padding: 0.875rem 0.375rem 0.125rem 0.75rem; } html[dir="rtl"] .pl-foot { padding: 0.875rem 0.75rem 0.125rem 0.375rem; }
+.pl-go { flex: none; display: grid; place-items: center; min-height: 2.75rem; padding: 0.25rem 1.125rem; border-radius: 1.5rem; font-weight: 800; font-size: calc(1.125rem * var(--zt)); color: var(--u-ink); } .pl-card[data-mine] .pl-go { background: var(--u-blue); color: #fff; } .pl-card[data-mine][data-role="bride"] .pl-go { background: var(--u-sun); color: #1b2445; }
+
+/* ---------- all the others */
+.pl-shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.625rem; margin-top: 1.125rem; }
+.u .pl-shelf > button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.375rem; min-height: 9rem; padding: 0.875rem 0.375rem 0.75rem; border-radius: 1.875rem; text-align: center; }
+.pl-shelf svg { flex: none; transition: transform 0.3s var(--u-spring); } .pl-shelf b { margin-block: auto; font-weight: 800; font-size: calc(1.0625rem * var(--zt)); line-height: 1.15; text-wrap: balance; }
+.pl-shelf small { padding: 0.0625rem 0.75rem; border-radius: 1rem; background: var(--u-blue); color: #fff; font-weight: 700; font-size: calc(0.875rem * var(--zt)); } .pl-shelf small[data-role="bride"] { background: var(--u-sun); color: #1b2445; }
+.pl-tally { display: flex; gap: 0.25rem; } .pl-tally i { display: grid; place-items: center; min-width: 1.625rem; height: 1.625rem; padding-inline: 0.375rem; border-radius: 0.8125rem; background: #3f7bf6; color: #fff; font-style: normal; font-weight: 800; font-size: calc(0.9375rem * var(--zt)); line-height: 1; } .pl-tally [data-role="bride"] { background: #ffc531; color: #1b2445; }
+.u .pl-shelf > .pl-any { background: var(--u-mist); justify-content: center; } .u .pl-shelf > .pl-any[style*="span 3"] { flex-direction: row; min-height: 4.5rem; gap: 0.75rem; } .pl-any[style*="span 3"] b { margin: 0; }
+.pl-shelf [data-lit] { outline: 0.25rem solid var(--p-mine); outline-offset: -0.25rem; } .pl-shelf [data-lit] svg { transform: scale(1.24) rotate(-6deg); }
+@media (max-width: 350px) { .pl-steps { height: 13rem; } .pl-step { width: 6rem; } .pl-card .y-pre { height: 10rem; min-height: 10rem; } .pl-who { top: 7.375rem; } }
+
+/* ---------- the month: how much of it was kept, a disc for every day, and the day that was picked */
+.mm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.mm-top { border-radius: 2.125rem; padding: 0.75rem 0.75rem 1.125rem; }
+.mm-nav { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; } .mm-nav h2 { text-align: center; } .u .mm-nav .u-round { background: var(--u-paper); } .mm-nav .u-round:disabled { opacity: 0.35; } html[dir="rtl"] .mm-nav svg { transform: scaleX(-1); }
+.mm-sum { display: flex; align-items: center; gap: 1.125rem; margin-top: 0.75rem; padding-inline: 0.5rem; } .mm-sum > .v-rings { flex: none; } .mm-sum > div { min-width: 0; flex: 1; }
+.mm-pct { display: flex; align-items: center; gap: 0.625rem; } .mm-pct .u-big { font-size: calc(3.25rem * var(--zh)); }
+.mm-diff { display: flex; align-items: center; gap: 0.125rem; padding: 0.125rem 0.625rem 0.125rem 0.375rem; border-radius: 1rem; background: var(--u-paper); font-size: calc(1rem * var(--zt)); color: var(--u-ink-2); } .mm-diff b { font-weight: 800; } .mm-diff[data-up] { color: color-mix(in srgb, var(--v-steps) 72%, var(--u-ink)); }
+.mm-sum ul { display: grid; gap: 0.125rem; margin: 0.5rem 0 0; padding: 0; list-style: none; } .mm-sum li { display: flex; align-items: center; gap: 0.375rem; font-weight: 600; font-size: calc(1rem * var(--zt)); line-height: 1.3; } .mm-sum li b { font-weight: 800; font-size: 1.125em; } .mm-sum li svg { flex: none; color: var(--v-mood); fill: currentColor; } .mm-one .mm-sum li:first-child svg { color: var(--v-steps); fill: none; }
+.mm-what { font-style: normal; font-size: calc(2.75rem * var(--zt)); line-height: 1; } html[data-moves] .mm-what, html[data-moves] .mm-name { animation: u-pop 0.32s var(--u-spring); }
+
+.mm-who { display: flex; gap: 0.5rem; margin-inline: -1.125rem; padding: 0.25rem 1.125rem; overflow-x: auto; scrollbar-width: none; }
+.u .mm-who button { flex: none; padding: 0; border-radius: 50%; } .mm-who button > span { position: relative; display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 50%; background: var(--u-mist); transition: background 0.2s; } .mm-who span > * { grid-area: 1 / 1; } .mm-who svg:first-child { width: 100%; height: 100%; } .mm-who circle { fill: none; stroke: var(--p-off); stroke-width: 5; } .mm-who circle[data-on] { stroke: var(--p-mine); stroke-linecap: round; } .mm-who i { font-style: normal; font-size: calc(1.5rem * var(--zt)); line-height: 1; } .mm-who .bean { align-self: center; }
+.mm-who [aria-selected="true"] > span { background: var(--u-dock); } html[data-theme="dark"] .mm-who [aria-selected="true"] > span { background: #f2f5ff; }
+.mm-name { text-align: center; margin: -0.25rem 0 -0.375rem; }
+
+.mm-cal { overflow: hidden; margin-inline: -0.25rem; padding: 0.25rem; touch-action: pan-y; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 0.375rem; }
+.mm-cal > b { text-align: center; font-weight: 700; color: var(--u-ink-2); font-size: calc(1rem * var(--zt)); }
+.mm-days { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 0.375rem; }
+.u .mm-day { position: relative; isolation: isolate; display: grid; place-items: center; height: 2.875rem; padding: 0; } .mm-day > * { grid-area: 1 / 1; }
+.mm-day > i { position: relative; width: 2.625rem; height: 2.625rem; border-radius: 50%; overflow: hidden; background: var(--u-mist); transition: scale 0.3s var(--u-spring), box-shadow 0.2s; }
+.mm-day s { position: absolute; inset: 0; background: color-mix(in srgb, var(--p-mine) 50%, var(--u-mist)); transform: translateY(calc((1 - var(--v)) * 100%)); } .mm-day[data-full] s { background: var(--p-mine); }
+.mm-day em { position: relative; font-style: normal; font-weight: 700; font-size: calc(1.0625rem * var(--zt)); } .mm-day[data-full] em { color: #fff; font-weight: 800; } html[data-role="bride"] .mm-day[data-full] em { color: #1b2445; }
+.mm-day[data-none] > i { background: none; } .mm-day[data-none] em, .mm-day:disabled em { color: var(--u-ink-2); font-weight: 600; } .mm-day:disabled { opacity: 0.45; }
+/* A run of one habit is a band from its first day to its last. */
+.mm-day:is([data-from], [data-to])::before { content: ""; position: absolute; z-index: -1; inset-block: 0.125rem; inset-inline: 50% 0; background: color-mix(in srgb, var(--p-mine) 34%, var(--u-paper)); } .mm-day[data-from]:not([data-to])::before { inset-inline: 0 50%; } .mm-day[data-from][data-to]::before { inset-inline: 0; }
+.mm-day[data-today] > i { box-shadow: inset 0 0 0 0.1875rem var(--u-ink); } .mm-day[data-today] em { font-weight: 800; }
+.mm-day[aria-pressed="true"] > i { scale: 1.06; box-shadow: 0 0 0 0.1875rem var(--u-paper), 0 0 0 0.375rem var(--u-ink); }
+html[data-moves] .mm-days[data-way] { animation: mm-turn 0.26s var(--u-out); } @keyframes mm-turn { from { transform: translateX(var(--from)); opacity: 0; } } .mm-days { --from: 2.5rem; } .mm-days[data-way="back"], html[dir="rtl"] .mm-days { --from: -2.5rem; } html[dir="rtl"] .mm-days[data-way="back"] { --from: 2.5rem; }
+html[data-moves] .mm-day s { animation: mm-fill 0.34s calc(var(--i) * 7ms) var(--u-out) backwards; } @keyframes mm-fill { from { transform: translateY(100%); } }
+
+.mm-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.875rem; padding: 0 1rem 1.125rem; border-radius: 2.125rem; background: var(--u-mist); } html[data-moves] .mm-card { animation: u-rise 0.24s var(--u-out); }
+.mm-card > header { display: flex; align-items: flex-end; gap: 0.75rem; margin-top: 0.75rem; } .mm-card > header > h3 { align-self: center; padding-top: 0.25rem; } .mm-card > header > .bean { flex: none; }
+.mm-facts { display: flex; flex-wrap: wrap; gap: 0.5rem; } .u .mm-facts button { display: flex; align-items: center; gap: 0.375rem; min-height: 2.75rem; padding: 0.25rem 0.875rem 0.25rem 0.375rem; border-radius: 1.375rem; background: var(--u-paper); } html[dir="rtl"] .u .mm-facts button { padding: 0.25rem 0.375rem 0.25rem 0.875rem; } .mm-facts i { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--hue); color: #fff; } .mm-facts b { font-weight: 800; font-size: calc(1.125rem * var(--zt)); }
+.mm-habs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem 0.25rem; } .u .mm-habs button { display: grid; justify-items: center; align-content: start; gap: 0.375rem; text-align: center; } .mm-habs i { position: relative; display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: var(--u-paper); font-style: normal; font-size: calc(1.5rem * var(--zt)); line-height: 1; } .mm-habs [data-on] i { background: var(--p-mine); } .mm-habs i > span { position: absolute; bottom: -0.125rem; right: -0.25rem; display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border-radius: 50%; background: var(--v-steps); color: #fff; } .mm-habs b { max-width: 100%; font-weight: 700; font-size: calc(0.875rem * var(--zt)); line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.mm-gym, .mm-text { font-weight: 600; font-size: calc(1rem * var(--zb)); line-height: 1.45; } .mm-text { white-space: pre-line; padding: 0.75rem 1rem; border-radius: 1.375rem; background: var(--u-paper); display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-width: 350px) { .mm-sum > .v-rings { width: 6.5rem !important; height: 6.5rem !important; } .mm-pct .u-big { font-size: calc(2.5rem * var(--zh)); } .mm-day > i { width: 2.375rem; height: 2.375rem; } .mm-day { height: 2.625rem; } }
+
+/* ---------- the chat: the day stays in sight, and carries its flower */
+.c-sec { display: flex; flex-direction: column; gap: inherit; }
+.u .c-date { position: sticky; z-index: 3; top: calc(env(safe-area-inset-top) + 5.875rem); align-self: center; display: flex; align-items: center; gap: 0.375rem; min-height: 2.25rem; margin: 1.125rem 0 0.375rem; padding: 0.125rem 1rem; border-radius: 1.25rem; background: var(--u-mist); box-shadow: 0 0 0 0.25rem var(--u-paper); font-weight: 700; font-size: calc(0.9375rem * var(--zb)); line-height: 1.2; }
+.u .c-date[data-bloom] { padding-inline-start: 0.375rem; background: var(--p-green); } .c-date small { margin-inline-start: 0.375rem; font-size: 1em; font-weight: 600; color: var(--u-ink-2); } html[data-theme="dark"] .c-date small { color: inherit; } .c-date > :is(svg, span:first-child:not(:only-child)) { flex: none; }
+.c-sec:first-of-type > .c-date { margin-top: 0.25rem; }
+/* The faces step aside while you read what was said before. */
+.c-foot[data-far] .c-quick { position: absolute; inset-inline: 0; bottom: 100%; opacity: 0; transform: translateY(1.5rem); pointer-events: none; }
+html[data-moves] .c-foot:not([data-far]) .c-quick { animation: u-rise 0.24s var(--u-out); }
+.u-born[data-flown] { animation: none; }
+/* They are writing: who, and that something is on its way. */
+.c-talk { --c: var(--u-blue); --d: #fff; align-self: flex-start; display: flex; align-items: flex-end; gap: 0.25rem; margin-top: 0.625rem; animation: u-pop 0.28s var(--u-spring); } .c-talk[data-role="bride"] { --c: var(--u-sun-bubble); --d: var(--u-ink); }
+.c-talk > span:last-child { display: flex; align-items: center; justify-content: center; gap: 0.3125rem; min-width: 4.25rem; height: 2.875rem; padding-inline: 1rem; border-radius: 1.4375rem; border-end-start-radius: 0.5rem; background: var(--c); color: var(--d); } .c-talk i { width: 0.5rem; height: 0.5rem; border-radius: 0.25rem; background: var(--d); opacity: 0.8; } html[data-moves] .c-talk i { animation: c-dot 0.9s ease-in-out infinite; } .c-talk i:nth-child(2) { animation-delay: 0.12s !important; } .c-talk i:nth-child(3) { animation-delay: 0.24s !important; } .c-talk i:nth-child(4) { animation-delay: 0.36s !important; } .c-talk i:nth-child(5) { animation-delay: 0.48s !important; }
+@keyframes c-dot { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-0.4375rem); } } .c-talk[data-doing="voice"] i { height: 1.125rem; } html[data-moves] .c-talk[data-doing="voice"] i { animation-name: c-bar; } @keyframes c-bar { 0%, 100% { transform: scaleY(0.35); } 50% { transform: none; } }
+/* A game that ended, in the colour of who won it. */
+.u .c-game { align-self: center; display: flex; align-items: flex-end; gap: 0.75rem; width: min(100%, 19.5rem); min-height: 4.75rem; margin-block: 0.75rem; padding: 0 0.875rem; border-radius: 1.875rem; background: var(--u-mist); color: inherit; text-decoration: none; overflow: hidden; } .u .c-game[data-role="groom"] { background: var(--g-groom-on); } .u .c-game[data-role="bride"] { background: var(--g-bride-on); } .u .c-game[data-both] { background: var(--u-coral-soft); }
+.c-game > .u-grow { align-self: center; display: grid; min-width: 0; line-height: 1.2; } .c-game b { font-weight: 800; font-size: calc(1.1875rem * var(--zt)); } .c-game small { font-weight: 600; font-size: calc(0.9375rem * var(--zt)); } .c-game > i { flex: none; align-self: center; display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 50%; background: var(--u-paper); } .c-game .bean { flex: none; margin-bottom: -0.25rem; } .c-pair { display: flex; } .c-pair .bean + .bean { margin-inline-start: -1rem; }

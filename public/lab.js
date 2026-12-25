@@ -34,7 +34,7 @@ said[15].reply_to = said[14].id;
 T.duo_reacts.push({ post_id: said[6].id, user_id: HER, face: "❤️", at: ago(2970) }, { post_id: said[17].id, user_id: HIM, face: "love", at: ago(9) });
 const game = (kind, first, moves, over, winner, min, seed = 7) => { const g = { id: uid(), couple_id: C, kind, seed, first, moves: moves.length, over_at: over ? ago(min) : null, winner: winner ?? null, created_at: ago(min + 40), moved_at: ago(min) }; T.duo_games.push(g); moves.forEach(([u, move], n) => T.duo_moves.push({ game_id: g.id, n, user_id: u, move, at: ago(min + moves.length - n) })); return g; };
 if (!q.has("fresh")) {
-  game("four", HIM, [3, 3, 2, 4, 4, 1, 5, 2].map((col, i) => [i % 2 ? HER : HIM, { c: col }]), false, null, 14);
+  game("four", HIM, [3, 3, 2, 4, 4, 1, 5, 2].map((c, i) => [i % 2 ? HER : HIM, { c }]), false, null, 14);
   game("dots", HER, [], false, null, 200, 3);
   [["four", HIM, 1470], ["four", HER, 2900], ["tug", HER, 3000], ["tug", HER, 1600], ["pairs", HIM, 4200], ["dots", HIM, 1300], ["four", HIM, 9000], ["pairs", HER, 12000], ["draw", null, 1400], ["meld", null, 2500]].forEach(([k, w, m], i) => game(k, i % 2 ? HIM : HER, [], true, w, m, i));
 }
@@ -128,6 +128,7 @@ window.labPhone = (w) => {
   const idb = w.IDBFactory.prototype, open = idb.open;
   idb.open = function (name, v) { return v === undefined ? open.call(this, `lab${AS}${f.i}-${name}`) : open.call(this, `lab${AS}${f.i}-${name}`, v); };
   try { delete w.Navigator.prototype.serviceWorker; } catch {} // Life asks whether it is there at all
+  w.addEventListener("DOMContentLoaded", () => { const c = w.document.createElement("style"); c.textContent = "::-webkit-scrollbar{display:none}"; w.document.head.append(c); });
   const real = w.fetch.bind(w);
   w.fetch = async (input, init = {}) => {
     const url = new URL(typeof input === "string" ? input : input.url ?? String(input), location.href);
@@ -179,6 +180,7 @@ async function setOut(f, frame) {
   tx.objectStore("entries").put({ ...p, data: { ...p.data, ...(f.who === "new" ? {} : { role: f.who === "her" ? "bride" : "groom" }), seen: [...(p.data.seen ?? []), "welcome", "whatsnew-2026-12-11"] } });
   if (f.who !== "new") for (let i = 0; i < 40; i++) tx.objectStore("meta").put({ key: `health:day:${dayAgo(i)}`, value: JSON.stringify({ steps: i ? 4800 + ((i * 2311) % 6900) : 7420, resting: 58 + ((i * 7) % 6), standHours: 6 + (i % 5), wake: `0${7 + (i % 2)}:${10 + ((i * 13) % 45)}`, deep: 48 + ((i * 17) % 50), km: 3.4 + ((i * 7) % 40) / 10, spo2: 95 + (i % 4) }) });
   await new Promise((ok) => (tx.oncomplete = ok)); d.close();
+  drawers[f.i]?.delete("life-place");
   await go(f.path);
 }
 (async () => {
