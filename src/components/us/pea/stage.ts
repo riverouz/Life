@@ -42,7 +42,7 @@ export function warm(): void {
   document.addEventListener("visibilitychange", () => { lastTouch = performance.now(); wake(); });
   onPeasMove(() => { slots.forEach((s) => hide(s)); wake(); });
 }
-const hide = (s: Slot) => { s.shown = false; delete s.canvas.dataset.on; };
+const hide = (s: Slot) => { s.shown = false; delete s.canvas.dataset.drawn; };
 
 function measure() {
   if (!moved) return;
@@ -87,7 +87,7 @@ export function mount(canvas: HTMLCanvasElement, show: Show): () => void {
   seen.observe(canvas); sized.observe(canvas);
   moved = true;
   wake();
-  return () => { slots.delete(canvas); seen?.unobserve(canvas); sized?.unobserve(canvas); delete canvas.dataset.on; };
+  return () => { slots.delete(canvas); seen?.unobserve(canvas); sized?.unobserve(canvas); delete canvas.dataset.drawn; };
 }
 
 export function wake(): void {
@@ -135,5 +135,5 @@ function paint(s: Slot) {
   g.clearRect(0, 0, w, h);
   g.setTransform(w / bw, 0, 0, h / bh, (-l * w) / bw, (-t * h) / bh);
   show.draw(g);
-  if (!s.shown) { s.shown = true; canvas.dataset.on = ""; }
+  if (!s.shown) { s.shown = true; canvas.dataset.drawn = ""; }
 }

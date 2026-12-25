@@ -16,7 +16,7 @@
 .u-say .bean { display: block; overflow: visible; }
 .duo { position: absolute; inset: 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .duo > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-canvas[data-on] + svg { visibility: hidden; } canvas[data-on] + svg * { animation: none; }
+canvas[data-drawn] + svg { visibility: hidden; } canvas[data-drawn] + svg * { animation: none; }
 .u-tugfield { position: relative; }
 
 /* ---------- home */
