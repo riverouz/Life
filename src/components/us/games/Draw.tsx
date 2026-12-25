@@ -1,10 +1,10 @@
 "use client";
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { draft, setDraft, useDraft } from "@/lib/drafts";
 import { rpc } from "@/lib/duo/client";
 import { markOpen, sawOpen } from "@/lib/duo/lifted";
 import { userOf, type MoveRow, type Setup } from "@/lib/duo/games/types";
-import { COLORS, DRAW_ROUNDS, drawerOf, PENS, playDraw, wordChoices, type Stroke } from "@/lib/duo/games/words";
+import { blanksOf, COLORS, DRAW_ROUNDS, drawerOf, lettersFor, PENS, playDraw, type Blank, type Stroke } from "@/lib/duo/games/words";
 import { onLive, refresh, sendLive } from "@/lib/duo/store";
 import type { Game } from "@/lib/duo/types";
 import { Icon } from "../../Icon";
@@ -54,11 +54,30 @@ function keptInk(key: string): Stroke[] {
 const read = (us: Us, body: string | undefined) => body?.split("|")[us.lang === "ar" ? 1 : 0] ?? body;
 const wordOf = (us: Us, g: Game, round: number) => read(us, us.s.seals.find((x) => x.game_id === g.id && x.round === round)?.body);
 
+type Words = typeof import("@/lib/duo/games/drawWords");
+let heaps: Words | null = null;
+/** One quick word, one that takes some thought and one that makes a fool of me. Never one the two already drew. */
+function Pick({ us, g, setup, round }: { us: Us; g: Game; setup: Setup; round: number }) {
+  const { s, lang, tryIt } = us;
+  const [words, setWords] = useState(heaps);
+  useEffect(() => { if (!words) void tryIt(async () => setWords(heaps = await import("@/lib/duo/games/drawWords"))); }, [words, tryIt]);
+  const picks = useMemo(() => words?.wordChoices(setup, round, new Set(s.seals.map((x) => x.body.split("|")[0]))) ?? [], [words, setup, round, s.seals]);
+  const [busy, setBusy] = useState(false);
+  const take = async (body: string) => { setBusy(true); await tryIt(async () => { await rpc("seal", { p_game: g.id, p_round: round, p_body: body }); vibrate("tap"); refresh(["seals"], 0); }); setBusy(false); };
+  return <div className="u-words">{picks.map((x) => <button key={x[0]} disabled={busy} onClick={() => void take(words!.sealed(x))}>{x[lang === "ar" ? 1 : 0]}</button>)}</div>;
+}
+/** A place for every letter, and the first ones filled in for whoever is stuck. */
+function Blanks({ of, wrong }: { of: Blank; wrong: number }) {
+  const known = [...lettersFor(of, wrong)];
+  return <span className="x-blanks" role="img" aria-label={`${of.long.join(" + ")} ${known.join(" ")}`}>{of.long.map((n, p) => <span key={p}>{[...Array(n)].map((_, i) => <i key={i}>{p === 0 && known[i] ? <b className="u-pop u-live">{known[i]}</b> : null}</i>)}</span>)}</span>;
+}
+
 export function DrawBoard({ us, g, setup, moves, myTurn, play, over, bean }: BoardProps) {
   const { s, w, wt, lang, tryIt, myRole, theirRole } = us;
   const v = playDraw(setup, moves);
   const mine = userOf(setup, v.drawer) === s.me;
-  const word = read(us, s.seals.find((x) => x.game_id === g.id && x.round === v.round && x.user_id === s.me)?.body);
+  const body = s.seals.find((x) => x.game_id === g.id && x.round === v.round && x.user_id === s.me)?.body;
+  const word = read(us, body);
   const [ink, setInk] = useState<{ round: number; list: Stroke[] }>(() => ({ round: v.round, list: keptInk(`ink-${g.id}-${v.round}`) }));
   const [live, setLive] = useState<{ round: number; list: Stroke[] }>({ round: -1, list: [] });
   const [color, setColor] = useState(0);
@@ -101,9 +120,7 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play, over, bean }: Boa
     return (
       <div className="u-pad g-pick">
         <Peek role={myRole} bean={bean(true)} says={w("draw.pick")}>{dots}</Peek>
-        <div className="u-words">
-          {wordChoices(setup, v.round).map((x) => <button key={x[0]} onClick={() => void tryIt(async () => { await rpc("seal", { p_game: g.id, p_round: v.round, p_body: x.join("|") }); refresh(["seals"], 0); })}>{x[lang === "ar" ? 1 : 0]}</button>)}
-        </div>
+        <Pick us={us} g={g} setup={setup} round={v.round} />
       </div>
     );
   }
@@ -111,9 +128,10 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play, over, bean }: Boa
   // It draws itself for whoever wasn't watching, and again for anyone who taps it.
   const draws = v.sent && !mine && !watched ? 2400 : turns ? 1800 : undefined;
   const lastSaid = v.guesses.length - 1;
+  const blank = !mine && v.sent && v.blanks?.[lang === "ar" ? 1 : 0];
   return (
     <div className="u-draw">
-      <Peek role={mine && !v.sent ? myRole : theirRole} bean={bean(mine && !v.sent)} says={over ? null : mine ? (v.sent ? wt("draw.guessing") : w("draw.your", { word: word ?? "" })) : v.sent ? w("draw.guess") : wt("draw.wait")}>{dots}</Peek>
+      <Peek role={mine && !v.sent ? myRole : theirRole} bean={bean(mine && !v.sent)} says={over ? null : mine ? (v.sent ? wt("draw.guessing") : w("draw.your", { word: word ?? "" })) : v.sent ? <>{w("draw.guess")}{blank && <Blanks of={blank} wrong={v.guesses.length} />}</> : wt("draw.wait")}>{dots}</Peek>
       <svg ref={box} viewBox="0 0 1000 1000" className="u-canvas" role="img" aria-label={w("game.draw")}
         onPointerDown={(e) => {
           if (!mine || v.sent) return;
@@ -142,7 +160,7 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play, over, bean }: Boa
             <button className="u-round" aria-label={w("draw.undo")} disabled={!list.length} onClick={() => { vibrate("tick"); put(list.slice(0, -1)); }}><Icon name="undo" className="size-6" /></button>
             <button className="u-round" aria-label={w("draw.clear")} disabled={list.length < 2} onClick={() => { vibrate("warn"); put([]); }}><Icon name="trash" className="size-6" /></button>
           </div>
-          <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={!list.length || size > 55_000} onClick={() => { play({ round: v.round, strokes: list }); setDraft(`ink-${g.id}-${v.round}`, ""); }}>{w("draw.send")}</button>
+          <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={!list.length || size > 55_000} onClick={() => { play({ round: v.round, strokes: list, ...(body && { b: blanksOf(body) }) }); setDraft(`ink-${g.id}-${v.round}`, ""); }}>{w("draw.send")}</button>
         </>
       )}
       {v.sent && !over && (v.guesses.length > 0 || !!typed) && (
@@ -165,7 +183,7 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play, over, bean }: Boa
           if (!text) return;
           setGuess("");
           tell(null);
-          void tryIt(async () => { const ok = await rpc<boolean>("guess", { p_game: g.id, p_round: v.round, p_body: text }); vibrate(ok ? "done" : "warn"); refresh(["moves", "games", "seals"], 0); });
+          void tryIt(async () => { const ok = await rpc<boolean>("guess_near", { p_game: g.id, p_round: v.round, p_body: text }); vibrate(ok ? "done" : "warn"); refresh(["moves", "games", "seals"], 0); });
         }}>
           <div style={{ display: "flex", gap: 8 }}>
             <input className="u-field" style={{ background: "var(--u-paper)" }} maxLength={40} autoComplete="off" value={guess} placeholder={w("draw.guess")} aria-label={w("draw.guess")} onChange={(e) => { setGuess(e.target.value); tell(e.target.value.trim() || null); }} />

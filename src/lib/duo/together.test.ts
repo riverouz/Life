@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { place, words } from "../../../supabase/functions/duo-push/words";
 import { cakeScore, HALVES, LAYERS, layerScore, playable, slideAt, slides, stackOf } from "./cake";
-import { ASKS, asksFor, BANK, pack, points, quizGames, rightOnes, unpack } from "./know";
+import { ASKS, pack, points, quizGames, rightOnes, unpack } from "./know";
+import { asksFor, BANK } from "./knowBank";
 import { HAND, hugging, REST, step } from "./meet";
 import { AWAY, isLate, isUp, nightOf, nightView, notesToOpen, wokeUp } from "./night";
 import type { Cake, Game, Member, Night, Quiz, Reveal } from "./types";

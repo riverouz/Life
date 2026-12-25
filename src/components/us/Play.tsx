@@ -16,18 +16,19 @@ import { Bean, type BeanProps, type Face } from "./Bean";
 import { GameArt } from "./games/art";
 import { End, useEnded } from "./games/End";
 import { Preview } from "./games/Preview";
-import { Know } from "./games/Know";
 import { Table } from "./games/Table";
 import { useThrow } from "./games/Throw";
 import { PokeButton } from "./Meet";
 import { DrawBoard, Wall } from "./games/Draw";
-import { DotsBoard, FourBoard, MeldBoard, PairsBoard, TugBoard } from "./games/boards";
+import { DotsBoard, FourBoard, MeldBoard, PairsBoard, Road, TugBoard } from "./games/boards";
 import { gameView, isKind, movesOf, setupOf } from "./games/view";
 import { Over } from "./parts";
 import { lookAt } from "./pea/stage";
 import { toRead } from "./news";
 import { useUs, type Us } from "./useUs";
 
+/** Forty-eight questions and more: they come with the game. */
+const Know = dynamic(() => import("./games/Know").then((m) => m.Know), { ssr: false });
 /** Its stories and pictures come when they're wanted, not with the rest of Life. */
 const Lines = dynamic(() => import("./games/Lines").then((m) => m.Lines), { ssr: false });
 
@@ -116,6 +117,12 @@ function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know
 
   const thrown = useThrow(us, s.here.on && s.here.place === kind);
   const [look, setLook] = useState(false); // back at the board after the end
+  const [tape, setTape] = useState<number | null>(null); // the whole game once more, up to this move
+  useEffect(() => {
+    if (tape === null) return;
+    const id = setTimeout(() => { if (tape >= played) setTape(null); else { vibrate("tick"); setTape(tape + 1); } }, tape >= played ? 600 : Math.max(160, Math.min(520, 12_000 / played)));
+    return () => clearTimeout(id);
+  }, [tape, played]);
   const begin = () => void tryIt(async () => {
     const made = await rpc<Game>("game_new", { p_kind: kind });
     // On the screen at once, without a gap between the two games.
@@ -124,6 +131,7 @@ function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know
     setId(made.id);
     setExtra([]);
     setLook(false);
+    setTape(null);
   });
   // The rules say it is finished and the server doesn't know: a last guess has nobody to say so, and a signal can go
   // right after the winning move. Either phone may close it, the first one counts.
@@ -206,7 +214,7 @@ function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know
     over ? ((together ? view.together : winner !== null && (winner === s.me) === mine) ? { key: `end-${g.id}`, do: ["party", "dance"] } : undefined)
       : view.mine === mine ? { key: `turn-${moves.length}`, do: mine ? "nod" : "think" } : moves.length ? { key: `moved-${moves.length}`, do: "hop" } : undefined;
   const bean = (mine: boolean) => ({ face: face(mine), act: act(mine) });
-  const props = { us: { ...us, s: state }, g, setup, moves, myTurn: view.mine && !over && !more.length, play, slot, over, bean };
+  const props = { us: { ...us, s: state }, g, setup, moves, myTurn: view.mine && !over && !more.length, play, slot, over, bean, ...(tape !== null && { moves: moves.slice(0, tape) }) };
   const Board = { four: FourBoard, dots: DotsBoard, pairs: PairsBoard, draw: DrawBoard, meld: MeldBoard, tug: TugBoard }[kind];
   const them = us.them?.user_id;
   const rematch = () => { if (!g.over_at) return void tryIt(async () => { await rpc("game_over", { p_game: g.id, p_winner: winner }); begin(); }); begin(); };
@@ -215,17 +223,21 @@ function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know
   if (over && ended && !look) {
     const winRole = winner === null ? null : winner === s.me ? myRole : theirRole;
     const title = together ? (kind === "meld" ? w("meld.won", { n: playMeld(setup, moves).round + 1 }) : view.together ? w("post.game.both") : score) : winner === null ? w("play.level") : winner === s.me ? w("play.won") : wt("play.lost");
+    // Fewer tries than ever before is worth a word.
+    const tries = moves.length, others = s.games.filter((x) => x.kind === "meld" && x.over_at && x.id !== g.id).map((x) => x.moves);
+    const best = kind !== "meld" || !others.length ? null : tries < Math.min(...others) ? w("meld.record") : w("meld.best", { n: Math.min(...others) });
     return (
       <Over title={w(`game.${kind}`)} tone={`f-over ${winRole ? `f-${winRole}` : ""}`} right={thrown.button} onClose={close}>
-        <End us={us} g={g} won={winRole} winner={winner} both={together ? view.together : null} title={title} sub={null}
-          wall={kind === "draw" ? <Wall us={us} g={g} setup={setup} moves={moves} /> : undefined}
+        <End us={us} g={g} won={winRole} winner={winner} both={together ? view.together : null} title={title} sub={best}
+          wall={kind === "draw" ? <Wall us={us} g={g} setup={setup} moves={moves} /> : kind === "meld" ? <Road us={us} g={g} rounds={playMeld(setup, moves).round + 1} /> : undefined}
           asked={!!live && live.id !== g.id} onAgain={rematch} onBoard={() => setLook(true)} />
         {thrown.air}
       </Over>
     );
   }
   // Their turn: a bell for them, unless they're sitting here already.
-  const bell = !over && !view.mine && moves.length > 0 && !more.length && !s.here.on ? <PokeButton us={us} id={g.id} /> : thrown.button ?? undefined;
+  const replay = look && tape === null && (kind === "four" || kind === "dots" || kind === "pairs") ? <button className="u-round" aria-label={w("play.replay")} onClick={() => { vibrate("tap"); setTape(0); }}><Icon name="undo" className="size-6" /></button> : null;
+  const bell = replay ?? (!over && !view.mine && moves.length > 0 && !more.length && !s.here.on ? <PokeButton us={us} id={g.id} /> : thrown.button ?? undefined);
   if (kind === "four" || kind === "dots" || kind === "pairs") {
     // At the end the winner's half stays lit; a level game lights both.
     const on = (mine: boolean) => (over ? winner === null || (winner === s.me) === mine : view.mine === mine);
