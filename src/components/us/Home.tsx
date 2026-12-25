@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRef, type MouseEvent, type ReactNode } from "react";
+import { startTransition, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { daysBetween, localDay } from "@/lib/dates";
 import { countForm } from "@/lib/duo/copy";
 import { show } from "@/lib/duo/overlay";
@@ -47,6 +47,9 @@ export function Home() {
   const hour = useHour();
   const push = usePush();
   useAskOnce(push);
+  // The first screenful comes up by itself; what lies under it follows as soon as that stands.
+  const [below, setBelow] = useState(false);
+  useEffect(() => { let id = requestAnimationFrame(() => { id = requestAnimationFrame(() => startTransition(() => setBelow(true))); }); return () => cancelAnimationFrame(id); }, []);
   const duel = s.duels.find((d) => !d.closed_at);
   const on = duel?.accepted_at ? duel : undefined;
   const score = on && duelScore(on, s.duelDays, s.me, today);
@@ -89,6 +92,7 @@ export function Home() {
         ) : null}
 
         {lead === "night" && night ? <NightLead us={us} n={night} /> : lead === "sleep" ? <SleepLead us={us} /> : lead === "question" && q ? <QuestionLead us={us} q={q} r={ask} /> : <PlateLead us={us} day={meal.day} slot={slot} r={plate} />}
+        {below && <>
         <Deck label={w("mission")}>
           {rest.map((c) => c === "plate" ? <PlateTile key={c} us={us} day={meal.day} slot={slot} r={plate} /> : c === "question" && q ? <QuestionTile key={c} us={us} q={q} r={ask} /> : c === "game" ? <GameTile key={c} us={us} /> : c === "night" && night ? <NightTile key={c} us={us} n={night} /> : null)}
           <MissionCard us={us} />
@@ -135,6 +139,7 @@ export function Home() {
             {!duel && <button className="u-tile u-sun" onClick={() => show({ k: "duel" })}><GameArt kind="tug" size={56} /><b>{w("duel.new")}</b></button>}
           </div>
         )}
+        </>}
       </div>
     </div>
   );
