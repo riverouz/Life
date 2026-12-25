@@ -92,12 +92,25 @@ export function toLocal(a: Pick<Actor, "pose" | "flip">, v: P2): P2 {
   return [(x * c + y * s) / p.size, (y * c - x * s) / p.size];
 }
 export const onBody = (a: Actor, v: P2): P2 => toScene(a, deform(a.pose, v, a.pokeAt));
+/** Where the end of an arm is: -1 the one at its back, 1 the one at its front. The same sum as in `drawPea`. */
+export function handOf(a: Actor, side: -1 | 1): P2 {
+  const p = a.pose, s = deform(p, [side * 30, -58], a.pokeAt), [x, y, out] = side < 0 ? [p.ax, p.ay, p.aout] : [p.bx, p.by, p.bout];
+  return toScene(a, [s[0] + (x - s[0]) * out, s[1] + (y - s[1]) * out]);
+}
+/** An arm laid over the body, for what is held in front of it: from the shoulder to a spot in the scene. */
+export function armOver(g: Ctx, a: Actor, side: -1 | 1, to: P2, bow = 9): void {
+  const s = onBody(a, [side * 37, -55]), k = a.pose.size;
+  g.save();
+  g.lineCap = "round"; g.lineWidth = 12 * k; g.strokeStyle = SKIN[a.role][1];
+  g.beginPath(); g.moveTo(s[0], s[1]); g.quadraticCurveTo((s[0] + to[0]) / 2 + side * a.flip * bow, (s[1] + to[1]) / 2 + 9, to[0], to[1]); g.stroke();
+  g.restore();
+}
 
 type Ctx = CanvasRenderingContext2D;
 const paths = new Map<string, Path2D>();
 const soft = new Map<string, Seg[]>();
 const cloth = (d: string) => { let o = soft.get(d); if (!o) soft.set(d, (o = outline(d))); return o; };
-const path = (d: string) => { let p = paths.get(d); if (!p) paths.set(d, (p = new Path2D(d))); return p; };
+export const path = (d: string) => { let p = paths.get(d); if (!p) paths.set(d, (p = new Path2D(d))); return p; };
 
 export function drawPea(g: Ctx, a: Actor): void {
   const p = a.pose, [body, shade] = SKIN[a.role];
