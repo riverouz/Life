@@ -211,6 +211,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.searchParams.has("lab")) return; // sample phones (lab.html) are framed, which only the server allows
 
   if (request.mode === "navigate") {
     if (!swept) {
