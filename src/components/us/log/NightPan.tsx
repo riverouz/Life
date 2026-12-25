@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState, type CSSProperties } from "react";
 import { setSleep } from "@/lib/actions";
-import { evening, NIGHT_KIND, nightAtId, nightAtOf, nightHours, type NightAt } from "@/lib/calm";
+import { evening, NIGHT_KIND, nightAtId, nightAtOf, nightHolds, nightHours, type NightAt } from "@/lib/calm";
 import { addDays, type Day } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { putEntry, removeEntry } from "@/lib/entries";
@@ -25,7 +25,7 @@ export function NightPan({ us, day, hours, close }: { us: Us; day: Day; hours: n
   const start = useMemo((): NightAt | null => {
     if (!rows || !seen || !past) return null;
     const told = nightAtOf(rows.find((e) => e.id === nightAtId(day)));
-    if (told) return told;
+    if (told && nightHolds(told, hours)) return told;
     if (seen.wake && seen.bed !== undefined) return { bed: near(seen.bed), wake: hhmm(near(min(seen.wake))) };
     const last = [...past].filter(([d, x]) => d < day && x.wake && x.bed !== undefined).sort((a, b) => b[0].localeCompare(a[0]))[0]?.[1];
     const wake = last?.wake ? hhmm(near(min(last.wake))) : prefs.wake;

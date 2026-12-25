@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Day } from "@/lib/dates";
 import type { Mood } from "@/lib/db";
 import { show } from "@/lib/duo/overlay";
@@ -14,14 +14,14 @@ import { MOOD_FACES } from "../health/Tiles";
 import type { Us } from "../useUs";
 
 /** What the day was about: one tap each, as many as fit. The ones used most come first, and the order holds while it's open. */
-export function WhyChips({ us, day, wrap }: { us: Us; day: Day; /** Lines of them, instead of one that slides. */ wrap?: boolean }) {
+export function WhyChips({ us, day, wrap, lead }: { us: Us; day: Day; /** Lines of them, instead of one that slides. */ wrap?: boolean; /** What slides along in front of them. */ lead?: ReactNode }) {
   const rows = useEntries(WHY_KIND), [order, setOrder] = useState<Why[] | null>(null);
   if (rows && !order) setOrder(whyOrder(rows));
-  if (!rows || !order) return <div className="dd-whys" data-wrap={wrap || undefined} />;
+  if (!rows || !order) return <div className="dd-whys" data-wrap={wrap || undefined}>{lead}</div>;
   const mine = whysOf(rows.find((e) => e.id === whyId(day)));
   return (
     <div className={`dd-whys${wrap ? "" : " no-scrollbar"}`} data-wrap={wrap || undefined} role="group" aria-label={us.w("why")}>
-      {order.map((id) => { const on = mine.includes(id); return <button key={id} aria-pressed={on} onClick={() => { vibrate(on ? "off" : "on"); void toggleWhy(day, mine, id); }}><i aria-hidden>{WHYS.find((x) => x.id === id)!.art}</i>{us.w(`why.${id}`)}</button>; })}
+      {lead}{order.map((id) => { const on = mine.includes(id); return <button key={id} aria-pressed={on} onClick={() => { vibrate(on ? "off" : "on"); void toggleWhy(day, mine, id); }}><i aria-hidden>{WHYS.find((x) => x.id === id)!.art}</i>{us.w(`why.${id}`)}</button>; })}
     </div>
   );
 }
@@ -34,8 +34,8 @@ export function MoodCard({ us, day, mood, lit, onPick }: { us: Us; day: Day; moo
   useEffect(() => { if (!soon) return; const id = setTimeout(() => setFaces(false), 420); return () => clearTimeout(id); }, [soon]);
   if (mood && !faces) return (
     <div id="log-mood" className="l-moods u-mist dd-about" data-lit={lit || undefined}>
-      <button className="dd-face" aria-label={`${w("log.mood")}: ${t(us.lang, MOOD_KEYS[mood - 1])}`} onClick={() => { vibrate("tap"); setFaces(true); }}><Bean role={myRole} face={MOOD_FACES[mood - 1]} size={60} bust act={{ key: mood, do: "nod" }} /></button>
-      <div className="dd-ask-why"><b>{w("why")}</b>{heavy(mood) && <button className="dd-min" onClick={() => { vibrate("tap"); closeLog(); show({ k: "calm", go: 1 }); }}><Icon name="wind" className="size-5" />{w("calm.min")}</button>}<WhyChips us={us} day={day} /></div>
+      <button className="dd-face" aria-label={`${w("log.mood")}: ${t(us.lang, MOOD_KEYS[mood - 1])}`} onClick={() => { vibrate("tap"); setFaces(true); }}><Bean role={myRole} face={MOOD_FACES[mood - 1]} size={52} bust act={{ key: mood, do: "nod" }} /></button>
+      <WhyChips us={us} day={day} lead={<><b>{w("why.short")}</b>{heavy(mood) && <button className="dd-min" onClick={() => { vibrate("tap"); closeLog(); show({ k: "calm", go: 1 }); }}><Icon name="wind" className="size-5" />{w("calm.min")}</button>}</>} />
     </div>
   );
   return (

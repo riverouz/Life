@@ -197,6 +197,8 @@ No change to the database. Styles: the end of `chat.css`, and `src/app/games.css
 - **Phones with animations off** (his): the safety net sets `transition-duration: 0s`. A tiny duration made every style change on every element an animation of its own. So never wait for `transitionend`; use a timer.
 - **Loops**: an endless animation on something inside an `<svg>` redraws the picture at every frame. Put it on the whole `<svg>` sheet instead (`StarSheets`).
 - **The chat's end**: a ResizeObserver keeps the newest message above the bar when something grows (`resting`). The bar grows back 120 ms after the keyboard is left, so a tap on a message lands on it.
+- **Reading the phone's store**: whole tables with `toArray()`, never `.each()` (a cursor asks row by row: 2 s on a slow phone). What several places want goes through `kept` in `lib/hooks.ts`, one question for the whole app. `warmDay` asks for Home's first card while Life starts.
+- **Pages over a tab** live in `OverPages.tsx`, a file of its own that `Overlays` fetches after Home. Add new ones there.
 - **Narrow phones**: look at 320 px too. Under 360 px the countdown makes room for the hanger.
 
 ## What the numbers are for (Dec 25)
@@ -251,6 +253,29 @@ Asked for: better games. One of them had to work when the two are never online t
 - **Loaded when opened**: the game, its stories and `lines.css` are a piece of their own, fetched ahead by `lib/updates.ts` so it opens without a signal. Keep them out of anything Life starts with. His part goes through `later()`, so it can be written without a signal too.
 - **Answering over a game** (`us/chat/Answer.tsx`, opened by `News.tsx`): at a game a tap on the banner opens a box over it instead of the chat. It shares the chat's half-written words. Their words in it lead to the chat.
 
+## The older games once more (Dec 25)
+Asked for: better games. Styles at the end of `src/app/games.css`.
+- **Draw and guess**: the words are in `duo/games/drawWords.ts`, three heaps, loaded with the pencil. One of each is offered and none the two already drew. A word goes to the server as `english|arabic|other names`, sixty letters at most. The drawing carries `b`, the lengths and first two letters in both languages; the guesser gets the first letter after two wrong guesses. A drawing from an older Life has no `b`.
+- **An article is no mistake**: `guess_near` and `seal_near` (`20261225000030_duo_near_words.sql`) take «البحر» for «بحر». They stand in front of `duo.guess` and `duo.seal`, which are untouched. `bare()` in `words.ts` is the same idea on the phone, used to turn away a word that was already said.
+- **Same word** begins with a theme (`themes.ts`, by the game's seed). Its end shows the road there and the fewest tries so far.
+- **Tug of war**: two heaves of a second and a half a round, at the same moments on both phones (`heavesOf`), in which a tap counts twice. The extra goes along as `x` and counts only when both sent one, so an older Life never sees another winner.
+- **Dots and boxes**: a line waits 1.8 s before it counts; another tap moves it, a second tap sends it. One that closes a box goes at once. Leaving counts it.
+- **Pairs**: ten of thirty pictures by seed (`pictures.ts`, `us/games/cards.tsx`); games dealt before `SINCE` keep the first ten. The first card is kept as a draft, so leaving is no way to peek. What is shown for a moment hangs on the move's number, not on the object: a move arrives twice (live and from the server), and a timer cleared by the second one left two cards up for good.
+- **Who knows who**: a second heap of 48 (`knowBank.ts`), asked once the first has been round. **Say it for me**: stories go round ten at a time (`HEAP`). In both, never mix new ones into the old: a round is told apart only by its number.
+- **The week's race** (`duo/race.ts`): games with a winner from Saturday on, and a prize the winner gets from the other one. Shown at the end of a game. Nothing is kept.
+- **Watch it again**: back at the board after the end, the round button plays four in a row, dots or pairs from the first move (`tape` in `Play.tsx`).
+
+## Food, mood, calm, nights and supplements (Dec 25)
+Asked for: health tracking, more focus on habits and health. Lived as a week by each of the two first. Styles in `src/app/daily.css` (prefix dd-, after `learn.css`).
+- **The table** (`lib/table.ts`, `us/food/Table.tsx`, overlay `table`): a week of plates by meal, what came most often, when meals are. It shows what was there and never marks it: no good, no bad, no amounts. A photo without a name asks "What was this?", with the usual dishes as chips. The month's story has a page for it (`food`).
+- **What a mood was about** (`lib/why.ts`, entries of kind `why`, one a day): asked in the space of the five faces once one is picked, so nothing below moves, and on the evening's mood page. It stays on this phone: never among what the other one sees. The mood's page counts reasons on good and hard days from four noted days on, and says no more than that.
+- **Calm** (`lib/calm.ts`, overlay `calm`, `go` begins at once): breathing, body scan and worry box all count as minutes (`calm` in `stats.ts`). Left early, half a minute counts as one. A reminder or shortcut `?open=breathe` opens it over whatever is there.
+- **A night by hand** (entries of kind `nightAt`): its two ends stand before the watch's, and only while the hours of that night still match (`nightHolds`), so changing the hours alone lets go of them. "Asleep by" is the wake-up time less the goal somebody set.
+- **Supplements** of the same hour are one card on Home (`boxed`, ids start with `box:`), one tap for all. The shelf (`us/health/Shelf.tsx`, overlay `shelf`) says until when a tub lasts (`lastsUntil`). Life gives no doses.
+- **A habit can tick itself** from calm (`calm`) or from a meal marked healthy (`meal`).
+- **Two months side by side** on a shared habit's page (`habits/TwoMonths.tsx`); the pencil on mine opens the big month where days are ticked.
+- **Taken is applied** (`QuickLaunch.tsx`): reading the queue of taps made on notifications empties it. The effect runs twice at a start (the language arrives), and what the first run had taken used to be dropped: 20 of 48 in a test, now none. Never return early between taking and applying.
+- **At night** warm colours thinned out turn to mud, so mood, food and drinks lie on blue there and only the marks have the colour. **Big numbers** use proportional figures; `u-live` keeps the even ones.
 
 ## Left for later
 - Prayer-time anchors (skipped on purpose).

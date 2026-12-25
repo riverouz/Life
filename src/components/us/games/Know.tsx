@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { draft, setDraft } from "@/lib/drafts";
 import { rpc } from "@/lib/duo/client";
-import { ASKS, answerText, askText, asksFor, pack, points, rightOnes, unpack } from "@/lib/duo/know";
+import { ASKS, pack, points, rightOnes, unpack } from "@/lib/duo/know";
+import { answerText, askText, asksFor } from "@/lib/duo/knowBank";
 import { markOpen, sawOpen } from "@/lib/duo/lifted";
 import { refresh, setPlace } from "@/lib/duo/store";
 import type { Quiz, Role } from "@/lib/duo/types";

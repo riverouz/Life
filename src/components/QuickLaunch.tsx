@@ -100,7 +100,7 @@ export function QuickLaunch() {
     const take = async () => {
       if (!p) return;
       const { q } = await p.takeLaunch().catch(() => ({ q: undefined }));
-      if (gone || !q) return;
+      if (!q) return; // also when this effect has ended: it was taken, so it is nowhere else any more
       if (q === "water") {
         const s = await getSettings();
         await addWater(todayIn(s.timezone || DEFAULT_TZ), 1);

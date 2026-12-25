@@ -61,7 +61,7 @@ export function Stat({ us, id, close }: { us: Us; id: StatId; close: () => void 
   ];
   return (
     <Over title={w(`st.${id}`)} onClose={close} right={right}>
-      <div className="v-page" style={{ "--hue": look.hue } as CSSProperties}>
+      <div className="v-page" data-of={id} style={{ "--hue": look.hue } as CSSProperties}>
         <div ref={tabs} className="v-ids no-scrollbar" role="tablist">
           {has.map((x) => <button key={x} role="tab" aria-selected={x === id} aria-label={w(`st.${x}`)} style={{ "--hue": LOOK[x].hue } as CSSProperties} onClick={() => { if (x === id) return; vibrate("tick"); setPick(null); show({ k: "stat", id: x }); }}><Icon name={LOOK[x].icon} className="size-6" /></button>)}
         </div>

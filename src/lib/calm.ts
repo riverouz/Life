@@ -29,3 +29,5 @@ export function nightAtOf(e: Pick<Entry, "data" | "deleted"> | undefined): Night
 export const nightHours = (n: NightAt): number => (1440 + minutes(n.wake) - n.bed) / 60;
 /** An hour of the evening or the small hours, on the scale of the evening the night began: 23:30 is 1410, 1:15 is 1515. */
 export const evening = (m: number): number => (m < 960 ? m + 1440 : m);
+/** Told by hand and still true: once the hours of that night are changed by themselves, its two ends say nothing any more. */
+export const nightHolds = (n: NightAt, hours: number | null | undefined): boolean => hours != null && Math.abs(nightHours(n) - hours) < 0.05;

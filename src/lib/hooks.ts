@@ -15,7 +15,8 @@ import { DEFAULT_TZ, todayIn, type Day } from "./dates";
  * A page asks for the same few tables a dozen times over; each used to read them again and draw the page again.
  * Like the settings below it never pauses, so a page that opens later has its numbers in its first frame.
  */
-function shared<T>(ask: () => Promise<T>): () => T | undefined {
+type Shared<T> = (() => T | undefined) & { /** Asks already, before anything on the page does. */ warm: () => void };
+function shared<T>(ask: () => Promise<T>): Shared<T> {
   let now: T | undefined;
   let sub: { unsubscribe(): void } | null = null;
   const listeners = new Set<() => void>();
@@ -25,11 +26,13 @@ function shared<T>(ask: () => Promise<T>): () => T | undefined {
     return () => void listeners.delete(cb);
   };
   const read = () => now, none = () => undefined;
-  return function useShared() { return useSyncExternalStore(subscribe, read, none); };
+  const useShared: Shared<T> = () => useSyncExternalStore(subscribe, read, none);
+  useShared.warm = () => void subscribe(() => {});
+  return useShared;
 }
 /** The same, one for each kind asked for. */
-function sharedBy<K extends string, T>(ask: (key: K) => Promise<T>): (key: K) => () => T | undefined {
-  const all = new Map<K, () => T | undefined>();
+function sharedBy<K extends string, T>(ask: (key: K) => Promise<T>): (key: K) => Shared<T> {
+  const all = new Map<K, Shared<T>>();
   return (key) => { let one = all.get(key); if (!one) all.set(key, (one = shared(() => ask(key)))); return one; };
 }
 const useNothing = () => useSyncExternalStore(() => () => {}, () => undefined, () => undefined);
@@ -104,11 +107,12 @@ export const useEveryHabit = shared(habitLists(true));
 /** habitId -> set of days it was done. (A few habits × a year ≈ 2k rows: just load them.) */
 export const useDoneDays = shared(async () => {
   const map = new Map<string, Set<Day>>();
-  await db.habitLogs.each((l) => {
-    if (!l.done) return;
+  // All rows in one go: `each` asks the store for every row by itself, two seconds of a slow phone's opening.
+  for (const l of await db.habitLogs.toArray()) {
+    if (!l.done) continue;
     if (!map.has(l.habitId)) map.set(l.habitId, new Set());
     map.get(l.habitId)!.add(l.day);
-  });
+  }
   return map;
 });
 
@@ -160,19 +164,19 @@ const NO_MEALS: ReadonlySet<MealSlot> = new Set();
 
 /** One day's check-ins, for the Today cards. */
 export function useDayCheckin(day: Day | null) {
-  return useLiveQuery(async () => {
-    if (!day) return undefined;
-    const [mood, sleep, meals] = await Promise.all([
-      db.moods.get(day),
-      db.sleep.get(day),
-      db.meals.where("day").equals(day).toArray(),
-    ]);
-    return {
-      mood: mood?.mood ?? null,
-      sleep: sleep?.hours ?? null,
-      meals: Object.fromEntries(meals.map((m) => [m.slot, m.quality])) as Partial<Record<MealSlot, MealQuality | null>>,
-    };
-  }, [day]);
+  return useLiveQuery(async () => (day ? checkinOf(day) : undefined), [day]);
+}
+async function checkinOf(day: Day) {
+  const [mood, sleep, meals] = await Promise.all([
+    db.moods.get(day),
+    db.sleep.get(day),
+    db.meals.where("day").equals(day).toArray(),
+  ]);
+  return {
+    mood: mood?.mood ?? null,
+    sleep: sleep?.hours ?? null,
+    meals: Object.fromEntries(meals.map((m) => [m.slot, m.quality])) as Partial<Record<MealSlot, MealQuality | null>>,
+  };
 }
 
 /**
@@ -248,12 +252,29 @@ export function useImported(day: Day | null) {
 }
 
 /** Live entries of one kind, newest first. `undefined` while loading. */
-const entriesOf = sharedBy(async (kind: string) => {
+const kindOf = async (kind: string): Promise<Entry[]> => {
   const rows = await db.entries.where("kind").equals(kind).toArray();
   return rows.filter((e) => !e.deleted).sort((a, b) => (b.day ?? "").localeCompare(a.day ?? "") || b.updatedAt.localeCompare(a.updatedAt));
-});
+};
+const entriesOf = sharedBy(kindOf);
 export function useEntries(kind: string): Entry[] | undefined {
   return entriesOf(kind)();
+}
+
+/** What Home's first card needs of a day, in one answer. `warmDay` asks for it while Life is still starting,
+ *  so the card is there together with the rest of Home and not a moment after it. */
+const wholeDay = sharedBy(async (key: string) => {
+  const [day, kind] = key.split(" ");
+  const [water, checkin, watch, rows] = await Promise.all([db.water.get(day), checkinOf(day), readImported(day), kindOf(kind)]);
+  return { water: water ?? null, checkin, watch, rows };
+});
+export function useWholeDay(day: Day, kind: string) {
+  return wholeDay(`${day} ${kind}`)();
+}
+export function warmDay(kind: string): void {
+  useDoneDays.warm();
+  useHabits.warm();
+  wholeDay(`${todayIn()} ${kind}`).warm();
 }
 
 // One subscription for the whole app, like the settings above: some thirty places on a page ask for these,
