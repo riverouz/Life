@@ -1,11 +1,7 @@
 /*
  * Life on sample phones, side by side, for looking at a screen without a real pair (see NOTES.md, "Sample phones").
  * /lab.html?p=him,ar,light,1.5,/play&p=her,ar,light,1.5,/chat
-<<<<<<< HEAD
- * Each p: who (him, her, new, new2) , language, light|dark , text size , page [, width, height, flags]. Flags: next, still.
-=======
- * Each p: who (him, her, new) , language, light|dark , text size , page [, width, height, flags]. Flags: next, still, read (stories already opened).
->>>>>>> origin/main
+ * Each p: who (him, her, new, new2) , language, light|dark , text size , page [, width, height, flags]. Flags: next, still, read (stories already opened).
  * Two made-up people and a small stand-in for the server live in this page's memory. The real server is never asked,
  * and each phone keeps its own drawer in this browser, apart from the real Life. A frame asks for this by its name.
  */
@@ -126,11 +122,7 @@ const session = (id) => ({ access_token: `${b64({ alg: "HS256" })}.${b64({ sub: 
 const drawers = {};
 window.labPhone = (w) => {
   const f = phones[Number(w.name.slice(9))]; if (!f) return;
-<<<<<<< HEAD
-  const root = w.document.documentElement, me = /^her|2$/.test(f.who) ? HER : HIM, box = (drawers[f.i] ??= new Map(Object.entries({ "theme-v4": f.look, theme: f.look, "life-lang": f.lang, "life-role": f.who === "her" ? "bride" : "groom", ...(NEW(f) ? {} : { "life-duo-auth": JSON.stringify({ ...session(me), user: person(me) }) }), ...(f.flags.includes("still") ? { "life-moves": "0" } : {}) })));
-=======
-  const root = w.document.documentElement, me = f.who === "her" ? HER : HIM, box = (drawers[f.i] ??= new Map(Object.entries({ "theme-v4": f.look, theme: f.look, "life-lang": f.lang, "life-role": f.who === "her" ? "bride" : "groom", ...(f.who === "new" ? {} : { "life-duo-auth": JSON.stringify({ ...session(me), user: person(me) }) }), ...(f.flags.includes("read") ? { "life-duo-lifted": JSON.stringify((SET.strips ?? []).map((x) => x.id)) } : {}), ...(f.flags.includes("still") ? { "life-moves": "0" } : {}) })));
->>>>>>> origin/main
+  const root = w.document.documentElement, me = /^her|2$/.test(f.who) ? HER : HIM, box = (drawers[f.i] ??= new Map(Object.entries({ "theme-v4": f.look, theme: f.look, "life-lang": f.lang, "life-role": f.who === "her" ? "bride" : "groom", ...(NEW(f) ? {} : { "life-duo-auth": JSON.stringify({ ...session(me), user: person(me) }) }), ...(f.flags.includes("read") ? { "life-duo-lifted": JSON.stringify((SET.strips ?? []).map((x) => x.id)) } : {}), ...(f.flags.includes("still") ? { "life-moves": "0" } : {}) })));
   if (f.last) { box.delete("life-place"); f.last = false; }
   if (NEW(f) && !f.met) { f.met = true; box.delete("life-role"); }
   const store = new Proxy({ getItem: (k) => box.get(String(k)) ?? null, setItem: (k, v) => void box.set(String(k), String(v)), removeItem: (k) => void box.delete(String(k)), clear: () => box.clear(), key: (i) => [...box.keys()][i] ?? null }, { get: (t, k) => (k === "length" ? box.size : t[k] ?? box.get(k)), ownKeys: () => [...box.keys()], getOwnPropertyDescriptor: (t, k) => (box.has(k) ? { value: box.get(k), enumerable: true, configurable: true } : undefined) });
