@@ -58,7 +58,7 @@ function Road({ us, g, fill }: { us: Us; g: Goal; fill: number }) {
   const ink = (r: string) => (r === "bride" ? "var(--u-sun)" : "var(--u-blue-body)");
   const add = (by: number) => addToGoal(g.id, by);
   // Walking, they stand side by side on the road; the arch is wide enough for both.
-  const x = Math.max(92, Math.min(292, here.x));
+  const x = Math.max(112, Math.min(266, here.x));
   return (
     <div className="r-field">
       <div className="r-say">
