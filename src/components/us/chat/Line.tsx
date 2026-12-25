@@ -5,7 +5,6 @@ import { dateFormat, formatDay, localDay } from "@/lib/dates";
 import { reactTo } from "@/lib/duo/store";
 import { EVENTS, magicOf, onlyEmoji, pieces, timed, together } from "@/lib/duo/chat";
 import { holdStill } from "@/lib/feel";
-import { useNext } from "@/lib/next";
 import { show } from "@/lib/duo/overlay";
 import { questionFor, questionText } from "@/lib/duo/questions";
 import type { Bloom, MealSlot, Post } from "@/lib/duo/types";
@@ -47,8 +46,7 @@ function Words({ text, held }: { text: string; held: () => boolean }) {
 }
 
 type Props = {
-  us: Us; p: Post; prev?: Post; next?: Post; day: string | null;
-  /** The flower this day grew, under its last message. */ bloom?: Bloom;
+  us: Us; p: Post; prev?: Post; next?: Post;
   /** Everything from here on came in since I last looked. */ fresh: boolean;
   /** They have read up to and including this one. */ theyAreHere: boolean;
   /** The photos that were sent along with it, in the same go. */ more: Post[];
@@ -64,7 +62,7 @@ const TWICE = 240;
  */
 const same = (a: Props, b: Props): boolean => {
   const x = a.us.s, y = b.us.s;
-  return a.p === b.p && a.more.length === b.more.length && a.more.every((m, i) => m === b.more[i]) && a.prev === b.prev && a.next === b.next && a.day === b.day && a.bloom === b.bloom && a.fresh === b.fresh && a.theyAreHere === b.theyAreHere
+  return a.p === b.p && a.more.length === b.more.length && a.more.every((m, i) => m === b.more[i]) && a.prev === b.prev && a.next === b.next && a.fresh === b.fresh && a.theyAreHere === b.theyAreHere
     && a.us.lang === b.us.lang && a.us.today === b.us.today && a.us.myRole === b.us.myRole && a.us.theirRole === b.us.theirRole && a.us.name === b.us.name
     && (x === y || (!EVENTS.has(a.p.kind) && x.me === y.me && x.members === y.members && x.reacts === y.reacts && x.online === y.online && (!a.p.reply_to || x.posts === y.posts)));
 };
@@ -76,7 +74,7 @@ export function DayMark({ us, day, bloom }: { us: Us; day: string; bloom?: Bloom
   return bloom ? <button className="c-date" data-bloom onClick={() => { vibrate("tap"); show({ k: "day", day }); }}>{name}</button> : <p className="c-date">{name}</p>;
 }
 
-export const Line = memo(function Line({ us, p, prev, next, day, bloom, fresh, theyAreHere, more, onMenu, onZoom, onReply, onJump }: Props) {
+export const Line = memo(function Line({ us, p, prev, next, fresh, theyAreHere, more, onMenu, onZoom, onReply, onJump }: Props) {
   const { s, w, them } = us;
   const mine = p.author === s.me;
   const role = s.members.find((m) => m.user_id === p.author)?.role ?? us.theirRole;
@@ -84,10 +82,11 @@ export const Line = memo(function Line({ us, p, prev, next, day, bloom, fresh, t
   const react = p.gone_at ? [] : s.reacts.filter((r) => all.some((x) => x.id === r.post_id) && (isFace(r.face) || onlyEmoji(r.face) === 1));
   const quoted = p.reply_to ? s.posts.find((x) => x.id === p.reply_to) : undefined;
   const event = EVENTS.has(p.kind);
-  const before = !day && !fresh && together(prev, p), after = together(end, next);
+  const day = localDay(p.created_at);
+  const before = !fresh && !!prev && localDay(prev.created_at) === day && together(prev, p), after = !!next && localDay(next.created_at) === day && together(end, next);
   // Only what arrives while you watch makes an entrance; what was already there just stands there.
   const [born] = useState(() => Date.now() - Date.parse(p.created_at) < 5000);
-  const row = useRef<HTMLDivElement>(null), slim = useNext();
+  const row = useRef<HTMLDivElement>(null);
   const magic = born && p.kind === "text" && !p.gone_at ? magicOf(p.body) : null;
   useEffect(() => {
     if (!born) return;
@@ -100,7 +99,7 @@ export const Line = memo(function Line({ us, p, prev, next, day, bloom, fresh, t
   }, [born]);
   // Mine flies up from where it was written. Counted after the page has moved to its end, before anything is painted.
   useLayoutEffect(() => {
-    if (!slim || !born || !mine || holdStill()) return;
+    if (!born || !mine || holdStill()) return;
     queueMicrotask(() => {
       const el = row.current?.querySelector<HTMLElement>(".u-bub, .c-emoji, .u-pic, .c-wall, .bean"), from = document.querySelector(p.kind === "sticker" ? ".c-quick, .u-compose" : ".u-compose .u-write, .u-compose")?.getBoundingClientRect(), to = el?.getBoundingClientRect();
       if (!el || !from || !to || !to.width) return;
@@ -173,12 +172,11 @@ export const Line = memo(function Line({ us, p, prev, next, day, bloom, fresh, t
       </div>
     );
   };
-  const kept = all.some((x) => x.meta.kept), edited = !!p.meta.edited, told = slim ? timed(end, next) || (end.waiting && !s.online) : !after || kept || edited || theyAreHere;
+  const kept = all.some((x) => x.meta.kept), edited = !!p.meta.edited, told = timed(end, next) || (end.waiting && !s.online);
   const read = mine && !!them?.read_at && Date.parse(end.created_at) <= Date.parse(them.read_at);
   const foot = !p.gone_at && (told || kept || edited || theyAreHere || react.length > 0);
   return (
     <>
-      {day && <p className="u-day">{day}</p>}
       {fresh && <p id="c-new" className="c-new">{w("chat.new")}</p>}
       {event ? <Event us={us} p={p} /> : (
         <div ref={row} id={`m-${p.id}`} data-before={before || undefined} data-after={after || undefined} className={`u-msg ${p.kind === "sticker" ? "u-live" : ""} ${born ? "u-born" : ""} ${mine ? "u-msg-me" : ""} ${before ? "" : "u-turn"} ${end.waiting ? "u-wait" : ""}`}>
@@ -200,7 +198,6 @@ export const Line = memo(function Line({ us, p, prev, next, day, bloom, fresh, t
           )}
         </div>
       )}
-      {bloom && <button className="c-bloom" onClick={() => show({ k: "day", day: bloom.day })}><DayFlower day={bloom.day} kind={bloom.kind} size={40} />{bloom.kind && `kind.${bloom.kind}` in KIND_NAMES ? w(`kind.${bloom.kind}` as keyof typeof KIND_NAMES) : w("flower.new")}</button>}
     </>
   );
 }, same);
