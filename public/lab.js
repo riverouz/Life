@@ -39,7 +39,23 @@ if (!q.has("fresh")) {
   [["four", HIM, 1470], ["four", HER, 2900], ["tug", HER, 3000], ["tug", HER, 1600], ["pairs", HIM, 4200], ["dots", HIM, 1300], ["four", HIM, 9000], ["pairs", HER, 12000], ["draw", null, 1400], ["meld", null, 2500]].forEach(([k, w, m], i) => game(k, i % 2 ? HIM : HER, [], true, w, m, i));
 }
 // &set={"games":[{"kind":"dots","first":0,"moves":[[0,{"l":3}]],"seals":[[0,0,"tea"]]}],"strips":[…]}: games just as far as they are wanted, seats for people.
+// &scene=dots does the same with one of the games below, &story=12 with a story that both have written.
+const INK = [{ c: 0, w: 14, p: [300, 700, 300, 450, 500, 280, 700, 450, 700, 700, 300, 700] }, { c: 1, w: 14, p: [440, 700, 440, 560, 560, 560, 560, 700] }, { c: 2, w: 14, p: [760, 180, 840, 180, 860, 240, 800, 290, 740, 250, 760, 180] }];
+const no1 = (text) => [1, { sys: "guess", round: 0, text, ok: false, up: false }];
+const SCENES = {
+  pick: { kind: "draw", moves: [] },
+  draw: { kind: "draw", moves: [[0, { round: 0, strokes: INK, b: [[[3, 5], "ic"], [[6], "مث"]] }], no1(say("بيت", "house")), no1(say("شجرة", "tree"))], seals: [[0, 0, "ice cream|مثلجات"]] },
+  draw2: { kind: "draw", moves: [[0, { round: 0, strokes: INK, b: [[[3, 3, 7], "ho"], [[5, 4], "من"]] }]], seals: [[0, 0, "hot air balloon|منطاد هواء"]] },
+  dots: { kind: "dots", moves: [] },
+  dots4: { kind: "dots", moves: [[0, { l: 0, q: 1 }], [1, { l: 5 }], [0, { l: 30 }], [1, { l: 31 }], [1, { l: 12 }], [0, { l: 40 }], [1, { l: 48 }]] },
+  dots5: { kind: "dots", moves: [[0, { l: 0 }], [1, { l: 5 }], [0, { l: 30 }], [1, { l: 31 }], [1, { l: 12 }], [0, { l: 40 }], [1, { l: 59 }]] },
+  pairs: { kind: "pairs", moves: [[0, { a: 0, b: 1 }], [1, { a: 2, b: 3 }]] },
+  tug: { kind: "tug", moves: [] },
+  meld: { kind: "meld", moves: [[null, { sys: "open", round: 0 }], [null, { sys: "open", round: 1 }]], seals: [[0, 0, say("بحر", "sea")], [0, 1, say("سماء", "sky")], [1, 0, say("أزرق", "blue")], [1, 1, say("غيم", "cloud")]] },
+};
 const SET = JSON.parse(q.get("set") ?? "{}"), seat = (n) => (n === null ? null : n ? HER : HIM);
+(q.get("scene") ?? "").split(",").forEach((k) => SCENES[k] && (SET.games ??= []).push({ seed: 5, ...SCENES[k] }));
+if (q.has("story")) SET.strips = [{ id: uid(), n: Number(q.get("story")), by: 0, created_at: ago(90), mine: [0, 1, 2, 3].map((l) => ({ f: ["happy", "wink", "shock", "love"][l], l })), theirs: [1, 2, 3, 0].map((l) => ({ f: ["lol", "shy", "cool", "grumpy"][l], l })), theirs_in: true, put_at: ago(30), done_at: ago(30), my_marks: null, their_marks: null }];
 (SET.games ?? []).forEach((x) => {
   T.duo_games = T.duo_games.filter((g) => g.kind !== x.kind || g.over_at || x.over);
   const g = game(x.kind, seat(x.first ?? 0), x.moves.map(([u, m]) => [seat(u), m]), x.over, x.winner === undefined ? null : seat(x.winner), x.min ?? 5, x.seed);
@@ -107,7 +123,7 @@ window.labPhone = (w) => {
   if (q.has("hello")) held.delete("life-hello");
   const idb = w.IDBFactory.prototype, open = idb.open;
   idb.open = function (name, v) { return v === undefined ? open.call(this, `lab${AS}${f.i}-${name}`) : open.call(this, `lab${AS}${f.i}-${name}`, v); };
-  try { Object.defineProperty(w.navigator, "serviceWorker", { value: { controller: null, ready: new Promise(() => {}), addEventListener() {}, removeEventListener() {}, register: () => Promise.resolve({ update() {}, addEventListener() {} }), getRegistration: () => Promise.resolve(), getRegistrations: () => Promise.resolve([]) }, configurable: true }); } catch {}
+  try { delete w.Navigator.prototype.serviceWorker; } catch {} // Life asks whether it is there at all
   w.addEventListener("DOMContentLoaded", () => { const c = w.document.createElement("style"); c.textContent = "::-webkit-scrollbar{display:none}"; w.document.head.append(c); });
   const real = w.fetch.bind(w);
   w.fetch = async (input, init = {}) => {
