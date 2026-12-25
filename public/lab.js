@@ -123,7 +123,7 @@ window.labPhone = (w) => {
   if (q.has("hello")) held.delete("life-hello");
   const idb = w.IDBFactory.prototype, open = idb.open;
   idb.open = function (name, v) { return v === undefined ? open.call(this, `lab${AS}${f.i}-${name}`) : open.call(this, `lab${AS}${f.i}-${name}`, v); };
-  try { Object.defineProperty(w.navigator, "serviceWorker", { value: undefined, configurable: true }); } catch {}
+  try { delete w.Navigator.prototype.serviceWorker; } catch {} // Life asks whether it is there at all
   const real = w.fetch.bind(w);
   w.fetch = async (input, init = {}) => {
     const url = new URL(typeof input === "string" ? input : input.url ?? String(input), location.href);
