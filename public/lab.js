@@ -12,6 +12,8 @@ const q = new URLSearchParams(location.search);
 const phones = q.getAll("p").map((x, i) => { const [who = "him", lang = "ar", look = "light", tz = "1", path = "/", w = "384", h = "832", ...flags] = x.split(","); return { i, who, lang, look, tz: Number(tz), path, w: Number(w), h: Number(h), flags }; });
 const AR = (phones[0]?.lang ?? "ar") === "ar", say = (ar, en) => (AR ? ar : en);
 const now = Date.now(), iso = (ms) => new Date(ms).toISOString(), ago = (min) => iso(now - min * 60000), dayAgo = (n) => { const d = new Date(now + 3 * 3600e3 - n * 864e5); return d.toISOString().slice(0, 10); };
+// &as=x: two windows of one browser share its storage, so each takes a drawer of its own.
+const AS = (q.get("as") ?? "").replace(/[^a-z]/g, "");
 const uid = () => crypto.randomUUID();
 
 // ---------------------------------------------------------------- the two, and what they have done
@@ -104,7 +106,7 @@ window.labPhone = (w) => {
   held.set("life-hello", q.has("hello") ? "" : "1");
   if (q.has("hello")) held.delete("life-hello");
   const idb = w.IDBFactory.prototype, open = idb.open;
-  idb.open = function (name, v) { return v === undefined ? open.call(this, `lab${f.i}-${name}`) : open.call(this, `lab${f.i}-${name}`, v); };
+  idb.open = function (name, v) { return v === undefined ? open.call(this, `lab${AS}${f.i}-${name}`) : open.call(this, `lab${AS}${f.i}-${name}`, v); };
   try { Object.defineProperty(w.navigator, "serviceWorker", { value: undefined, configurable: true }); } catch {}
   const real = w.fetch.bind(w);
   w.fetch = async (input, init = {}) => {
@@ -151,7 +153,7 @@ const book = (name) => new Promise((ok, no_) => { const r = indexedDB.open(name)
 async function setOut(f, frame) {
   const go = (path) => new Promise((ok) => { frame.onload = ok; frame.src = `${path}${path.includes("?") ? "&" : "?"}lab=1`; });
   await go(f.who === "new" ? "/settings" : "/settings?demo=1"); await wait(f.who === "new" ? 900 : 2600);
-  const d = await book(`lab${f.i}-life`), tx = d.transaction(["settings", "entries", "meta"], "readwrite"), get = (s, k) => new Promise((ok) => { const r = tx.objectStore(s).get(k); r.onsuccess = () => ok(r.result); });
+  const d = await book(`lab${AS}${f.i}-life`), tx = d.transaction(["settings", "entries", "meta"], "readwrite"), get = (s, k) => new Promise((ok) => { const r = tx.objectStore(s).get(k); r.onsuccess = () => ok(r.result); });
   const s = await get("settings", "me"); if (s) tx.objectStore("settings").put({ ...s, language: f.lang, weddingDate: "2027-03-27" });
   const p = (await get("entries", "prefs")) ?? { id: "prefs", kind: "prefs", day: null, data: {}, deleted: false, updatedAt: "2026-01-01T00:00:00.000Z", dirty: 0 };
   tx.objectStore("entries").put({ ...p, data: { ...p.data, ...(f.who === "new" ? {} : { role: f.who === "her" ? "bride" : "groom" }), seen: [...(p.data.seen ?? []), "welcome", "whatsnew-2026-12-11"] } });
@@ -160,7 +162,7 @@ async function setOut(f, frame) {
   await go(f.path);
 }
 (async () => {
-  for (const { name } of (await indexedDB.databases?.()) ?? []) if (/^lab\d/.test(name)) indexedDB.deleteDatabase(name);
+  for (const { name } of (await indexedDB.databases?.()) ?? []) if (new RegExp(`^lab${AS}\\d`).test(name)) indexedDB.deleteDatabase(name);
   await Promise.all(phones.map((f) => { const frame = document.createElement("iframe"); frame.name = `life-lab:${f.i}`; frame.title = `${f.who} ${f.i}`; frame.style.width = `${f.w}px`; frame.style.height = `${f.h}px`; document.getElementById("phones").append(frame); return setOut(f, frame); }));
   document.title = "Ready";
 })();
