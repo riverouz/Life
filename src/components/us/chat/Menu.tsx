@@ -33,7 +33,7 @@ export async function savePhoto(us: Us, p: Post): Promise<void> {
 
 const HEARTS = ["❤️", "😂", "😮", "🥺", "👍", "🔥", "🙏"];
 /** Held or tapped: a face for it, and what else can be done with it. */
-export function Menu({ us, p, quick, onClose, onReply, onEdit }: { us: Us; p: Post; /** The faces I use most. */ quick: Face[]; onClose: () => void; onReply: () => void; onEdit: () => void }) {
+export function Menu({ us, p, quick, onClose, onReply, onEdit, onMake }: { us: Us; p: Post; /** The faces I use most. */ quick: Face[]; onClose: () => void; onReply: () => void; onEdit: () => void; /** A sticker out of my own photo. */ onMake: (b: Blob) => void }) {
   const { s, w, myRole, today, them } = us;
   const [all, setAll] = useState(false);
   const [pad, setPad] = useState(false);
@@ -56,6 +56,7 @@ export function Menu({ us, p, quick, onClose, onReply, onEdit }: { us: Us; p: Po
       vibrate("confirm");
       toast("", w("chat.listed"));
     } }] : []),
+    ...(p.kind === "photo" && mine && p.photo ? [{ icon: "scissors" as const, label: w("sk.make"), go: () => void photoUrl(p.photo!).then(async (url) => { if (!url) throw 0; onMake(await (await fetch(url)).blob()); }).catch(() => toast("", w("err.offline"), 3500)) }] : []),
     ...(p.kind === "photo" && canSaveFile() ? [{ icon: "save" as const, label: w("chat.save"), go: () => void savePhoto(us, p) }] : []),
     ...(mine ? [{ icon: "trash" as const, label: w(sure ? "chat.sure" : "chat.unsend"), bad: true, on: sure, go: () => void unsendPost(p.id) }] : []),
   ];

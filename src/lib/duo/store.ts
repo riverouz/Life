@@ -77,7 +77,7 @@ const TABLE_KEY: Record<string, Key[]> = {
   duo_reveals: ["reveals", "parts", "blooms"], duo_duels: ["duels"], duo_duel_days: ["duelDays"], duo_goals: ["goals"],
   duo_goal_adds: ["adds"], duo_days: ["days"], duo_blooms: ["blooms"], duo_marks: ["marks"], duo_album: ["chatYes"], duo_album_out: ["albumOut"], duo_games: ["games", "blooms"], duo_moves: ["moves", "games"], duo_seals: ["seals"], duo_jobs: ["jobs"],
   duo_nights: ["nights"], duo_cakes: ["cakes", "jobs"], duo_quizzes: ["quizzes", "strips"], duo_votes: ["votes"], duo_things: ["things"],
-  duo_habits: ["shared"], duo_habit_days: ["halves"],
+  duo_habits: ["shared"], duo_habit_days: ["halves"], duo_stickers: ["stickers"],
 };
 const ALL = Object.keys(EMPTY) as Key[];
 const since = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
@@ -133,6 +133,7 @@ async function read(key: Key): Promise<Partial<Tables>> {
     case "seals": return { seals: await get(sb.from("duo_seals").select("game_id,round,user_id,body,opened_at").limit(500)) };
     case "nights": return { nights: await get<Tables["nights"]>(sb.from("duo_nights").select("night,seat,bed_at,up_at,note_at,post_id").order("night", { ascending: false }).limit(20)).catch(none) };
     case "cakes": return { cakes: await get<Tables["cakes"]>(sb.rpc("duo_cakes")).catch(none) };
+    case "stickers": return { stickers: await get<Tables["stickers"]>(sb.from("duo_stickers").select("id,seat,photo,face,w,h,at,gone_at").order("at", { ascending: false }).limit(400)).catch(none) };
     case "votes": return { votes: await get<Tables["votes"]>(sb.rpc("duo_votes")).catch(none) };
     case "letters": return { letters: await get<Tables["letters"]>(sb.rpc("duo_letters")).catch(none) };
     case "things": {
@@ -188,6 +189,7 @@ async function pull(): Promise<void> {
       const parts = await Promise.all(keys.map(read));
       const next = Object.assign({}, ...parts) as Partial<Tables>;
       if (next.posts) void forget(state.posts, next.posts);
+      if (next.stickers) void forget(state.stickers, next.stickers);
       const members = next.members ?? state.members;
       const mine = members.some((m) => m.user_id === state.me);
       // "Who knows who" and "Say it for me" are kept apart from the moves and stand among the games like any other.
@@ -378,7 +380,9 @@ export function startDuo(): void {
     if (saved && state.phase === "loading") {
       const kept = saved.value as Partial<State>;
       // Written without a signal and not sent yet: still in the chat after Life was closed.
-      const out = (await disk().outbox.orderBy("at").toArray().catch(() => [])).filter((o) => !o.fn);
+      const waits = await disk().outbox.orderBy("at").toArray().catch(() => []), out = waits.filter((o) => !o.fn);
+      // A sticker that still has to go up is shown from here as well.
+      for (const o of waits) if (o.fn && o.photo) localPhotos.set(o.id, URL.createObjectURL(o.photo));
       const known = new Set((kept.posts ?? []).map((p) => p.id));
       const unsent = out.filter((o) => !known.has(o.id)).map((o): Post => {
         if (o.photo) localPhotos.set(o.id, URL.createObjectURL(o.photo));
@@ -467,8 +471,9 @@ export async function post(p: NewPost): Promise<string> {
  * Does something on the server now, or as soon as there's a signal, in the order it was done.
  * `seen` is how it looks here in the meantime.
  */
-export async function later(fn: string, args: Record<string, unknown>, then: Key[], seen: Partial<Tables> | ((s: State) => Partial<Tables>)): Promise<void> {
-  await disk().outbox.put({ id: crypto.randomUUID(), at: Date.now(), args, fn, then });
+export async function later(fn: string, args: Record<string, unknown>, then: Key[], seen: Partial<Tables> | ((s: State) => Partial<Tables>), /** A picture that goes up first; the server is then told where it lies. */ file?: { id: string; blob: Blob }): Promise<void> {
+  await disk().outbox.put({ id: file?.id ?? crypto.randomUUID(), at: Date.now(), args, fn, then, photo: file?.blob });
+  if (file) localPhotos.set(file.id, URL.createObjectURL(file.blob));
   // Worked out only now: several asked for at once would otherwise each forget the others.
   set(typeof seen === "function" ? seen(state) : seen);
   void save();
@@ -492,7 +497,7 @@ export async function flush(): Promise<void> {
           if (out.photo) tell();
           const beat = out.photo ? setInterval(tell, 2500) : undefined;
           const photo = out.photo ? await upload(out.photo, out.id).finally(() => clearInterval(beat)) : null;
-          await rpc(out.fn ?? "send", out.fn ? out.args : { ...out.args, p_photo: photo });
+          await rpc(out.fn ?? "send", out.fn && !photo ? out.args : { ...out.args, p_photo: photo });
         } catch (e) {
           // No signal: stop and keep the order. Refused for good: drop it so it can't block the rest.
           if (e instanceof DuoError && e.code === "offline") {
@@ -521,9 +526,11 @@ const localPhotos = new Map<string, string>();
 const urls = new Map<string, Promise<string | null>>();
 /** Voice messages travel the same way as photos, in the same private box. */
 const ENDS: Record<string, string> = { "audio/webm": "webm", "audio/mp4": "m4a", "audio/ogg": "ogg" };
+/** Pictures with clear edges keep their own kind. */
+const CLEAR: Record<string, string> = { "image/webp": "webp", "image/png": "png" };
 
 /** Unsent on either phone: the copy kept here goes too. */
-async function forget(was: Post[], now: Post[]): Promise<void> {
+async function forget(was: Pick<Post, "id" | "photo">[], now: Pick<Post, "id" | "gone_at">[]): Promise<void> {
   const gone = new Set(now.filter((p) => p.gone_at).map((p) => p.id));
   const paths = was.flatMap((p) => (p.photo && !p.photo.startsWith("local:") && gone.has(p.id) ? [p.photo] : []));
   if (!paths.length || !("caches" in window)) return;
@@ -537,10 +544,10 @@ async function forget(was: Post[], now: Post[]): Promise<void> {
 
 export async function upload(blob: Blob, id: string = crypto.randomUUID()): Promise<string> {
   const type = blob.type.split(";")[0] || "image/jpeg";
-  const path = `${state.couple?.id}/${state.me}/${id}.${ENDS[type] ?? "jpg"}`;
+  const path = `${state.couple?.id}/${state.me}/${id}.${ENDS[type] ?? CLEAR[type] ?? "jpg"}`;
   const sb = await duoClient();
   // The phone keeps its own copy, so the browser needs none.
-  const { error } = await sb.storage.from("duo-photos").upload(path, blob, { contentType: ENDS[type] ? type : "image/jpeg", cacheControl: "0" });
+  const { error } = await sb.storage.from("duo-photos").upload(path, blob, { contentType: ENDS[type] || CLEAR[type] ? type : "image/jpeg", cacheControl: "0" });
   // The same photo again after a lost answer is fine; it's the same file.
   if (error && !/exists/i.test(error.message)) throw new DuoError("offline");
   if ("caches" in window) await (await caches.open(PHOTOS)).put(`/duo/${path}`, new Response(blob)).catch(() => {});

@@ -127,6 +127,11 @@ function frame(now: number) {
   }
   last = now;
 }
+/** One picture of it and no more, for where the characters are kept still. */
+export function paintOnce(canvas: HTMLCanvasElement, show: Show): void {
+  const g = canvas.getContext("2d");
+  if (g && canvas.clientWidth) paint({ canvas, g, show, on: true, rect: NOWHERE, cw: canvas.clientWidth, ch: canvas.clientHeight, at: 0, shown: false });
+}
 function paint(s: Slot) {
   const { g, canvas, show } = s, px = Math.min(window.devicePixelRatio || 1, sharp), w = Math.round(s.cw * px), h = Math.round(s.ch * px);
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }

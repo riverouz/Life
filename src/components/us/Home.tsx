@@ -229,6 +229,8 @@ function Preview({ post, us }: { post: Post; us: Us }) {
   if (post.kind === "photo") return <Photo path={post.photo} alt={us.w("chat.photo")} />;
   const face = post.meta.face;
   if (post.kind === "voice") return <b className="v-said"><Icon name="mic" className="size-6" /><span className="u-num" dir="ltr">{clockOf(readMeta(post.meta).secs)}</span></b>;
+  const own = us.s.stickers.find((x) => x.id === post.meta.own);
+  if (own && !own.gone_at) return <span className="sk-mini"><Photo path={own.photo} /></span>;
   if (post.kind === "sticker" && isFace(face)) return <Bean role={us.theirRole} face={face} size={56} bust />;
   return <span>{post.body}</span>;
 }

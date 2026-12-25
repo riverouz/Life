@@ -72,6 +72,9 @@ export type SharedHabit = { id: string; name: string; emoji: string; plan: { fre
 /** One seat's tick on one day of a shared habit. */
 export type HabitDay = { habit_id: string; day: string; seat: 0 | 1 };
 
+/** Made from a photo by one of the two, for both to send. Taken away, it is gone from every message too. */
+export type Sticker = { id: string; seat: 0 | 1; photo: string | null; /** What their character does beside it. */ face: string | null; w: number; h: number; at: string; gone_at: string | null };
+
 export type Tables = {
   couple: Couple | null;
   members: Member[];
@@ -102,5 +105,6 @@ export type Tables = {
   strips: Strip[];
   shared: SharedHabit[];
   halves: HabitDay[];
+  stickers: Sticker[];
 };
-export const EMPTY: Tables = { votes: [], letters: [], things: [], couple: null, members: [], posts: [], reacts: [], reveals: [], parts: [], duels: [], duelDays: [], goals: [], adds: [], days: [], blooms: [], marks: [], chatYes: [], albumOut: [], games: [], moves: [], seals: [], jobs: [], nights: [], cakes: [], quizzes: [], strips: [], shared: [], halves: [] };
+export const EMPTY: Tables = { votes: [], letters: [], things: [], couple: null, members: [], posts: [], reacts: [], reveals: [], parts: [], duels: [], duelDays: [], goals: [], adds: [], days: [], blooms: [], marks: [], chatYes: [], albumOut: [], games: [], moves: [], seals: [], jobs: [], nights: [], cakes: [], quizzes: [], strips: [], shared: [], halves: [], stickers: [] };

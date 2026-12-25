@@ -19,6 +19,7 @@ import { lookAt } from "../pea/stage";
 import type { Us } from "../useUs";
 import { VoiceBody } from "../Voice";
 import { Event } from "./Event";
+import { nameOf, StickerOf } from "./Sticker";
 
 const LOVE = "❤️";
 const KIND_NAMES = { "kind.agreed": 1, "kind.game": 1, "kind.plates": 1, "kind.kebab": 1 } as const;
@@ -64,7 +65,7 @@ const same = (a: Props, b: Props): boolean => {
   const x = a.us.s, y = b.us.s;
   return a.p === b.p && a.more.length === b.more.length && a.more.every((m, i) => m === b.more[i]) && a.prev === b.prev && a.next === b.next && a.fresh === b.fresh && a.theyAreHere === b.theyAreHere
     && a.us.lang === b.us.lang && a.us.today === b.us.today && a.us.myRole === b.us.myRole && a.us.theirRole === b.us.theirRole && a.us.name === b.us.name
-    && (x === y || (!EVENTS.has(a.p.kind) && x.me === y.me && x.members === y.members && x.reacts === y.reacts && x.online === y.online && (!a.p.reply_to || x.posts === y.posts)));
+    && (x === y || (!EVENTS.has(a.p.kind) && x.me === y.me && x.members === y.members && x.reacts === y.reacts && x.stickers === y.stickers && x.online === y.online && (!a.p.reply_to || x.posts === y.posts)));
 };
 
 /** The day the messages under it are from. It stays in sight while they pass, and carries the flower the two grew that day. */
@@ -101,7 +102,7 @@ export const Line = memo(function Line({ us, p, prev, next, fresh, theyAreHere, 
   useLayoutEffect(() => {
     if (!born || !mine || holdStill()) return;
     queueMicrotask(() => {
-      const el = row.current?.querySelector<HTMLElement>(".u-bub, .c-emoji, .u-pic, .c-wall, .bean"), from = document.querySelector(p.kind === "sticker" ? ".c-quick, .u-compose" : ".u-compose .u-write, .u-compose")?.getBoundingClientRect(), to = el?.getBoundingClientRect();
+      const el = row.current?.querySelector<HTMLElement>(".u-bub, .c-emoji, .u-pic, .c-wall, .sk-one, .bean"), from = document.querySelector(p.kind === "sticker" ? ".c-quick, .u-compose" : ".u-compose .u-write, .u-compose")?.getBoundingClientRect(), to = el?.getBoundingClientRect();
       if (!el || !from || !to || !to.width) return;
       row.current!.dataset.flown = "";
       const x = from.left + from.width / 2 - (to.left + to.width / 2), y = from.top + from.height / 2 - (to.top + to.height / 2);
@@ -127,7 +128,7 @@ export const Line = memo(function Line({ us, p, prev, next, fresh, theyAreHere, 
     const on = !s.reacts.some((r) => r.post_id === p.id && r.user_id === s.me && r.face === LOVE);
     vibrate(on ? "confirm" : "off");
     reactTo(p.id, LOVE);
-    if (on) burst(row.current?.querySelector(".u-bub, .c-emoji, .bean"), us.myRole, 12, "love");
+    if (on) burst(row.current?.querySelector(".u-bub, .c-emoji, .sk-one, .bean"), us.myRole, 12, "love");
   };
   const tapped = () => {
     if (held.current) return;
@@ -142,7 +143,7 @@ export const Line = memo(function Line({ us, p, prev, next, fresh, theyAreHere, 
   const quote = quoted && (
     <span className="u-quote c-to" data-role={s.members.find((m) => m.user_id === quoted.author)?.role} onClick={(e) => { e.stopPropagation(); if (!held.current) onJump(quoted.id); }}>
       {quoted.kind === "photo" && !quoted.gone_at && <Photo path={quoted.photo} />}
-      <span dir="auto">{gist(us, quoted)}</span>
+      {quoted.kind === "sticker" && !quoted.gone_at ? <StickerOf us={us} meta={quoted.meta} role={s.members.find((m) => m.user_id === quoted.author)?.role ?? us.theirRole} mine={quoted.author === s.me} k={0.42} /> : <span dir="auto">{gist(us, quoted)}</span>}
     </span>
   );
   const body = () => {
@@ -159,7 +160,11 @@ export const Line = memo(function Line({ us, p, prev, next, fresh, theyAreHere, 
       return <div className={`u-bub u-bub-${role} c-shot`}>{quote}{pic}{cap}</div>;
     }
     if (p.kind === "voice") return <div className={`u-bub u-bub-${role}`} {...press()}>{quote}<VoiceBody us={us} p={p} held={() => held.current} /></div>;
-    if (p.kind === "sticker" && isFace(p.meta.face)) return <>{quote && <div className={`u-bub u-bub-${role} c-only`}>{quote}</div>}<button {...press()} onClick={tapped} aria-label={String(p.meta.face)}><Bean role={role} face={p.meta.face} size={112} bust className={born ? "" : "u-pop"} /></button></>;
+    if (p.kind === "sticker") {
+      // Whoever made it took it away: it is gone from here, too.
+      if (typeof p.meta.own === "string" && s.stickers.some((x) => x.id === p.meta.own && x.gone_at)) return <div className="u-bub u-bub-gone">{w("sk.gone")}</div>;
+      return <>{quote && <div className={`u-bub u-bub-${role} c-only`}>{quote}</div>}<button className="sk-one" {...press()} onClick={tapped} aria-label={nameOf(us, p.meta)}><StickerOf us={us} meta={p.meta} role={role} mine={mine} className={born ? "" : "u-pop"} /></button></>;
+    }
     const big = p.kind === "text" && !quote && !p.meta.night && !p.meta.later ? onlyEmoji(p.body) : 0;
     if (big) return <button className="c-emoji" data-n={big} {...press()} onClick={tapped}>{p.body}</button>;
     return (

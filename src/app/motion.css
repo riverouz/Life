@@ -56,7 +56,7 @@ main .u-top > *, .u-sheet > .u-section { animation: u-rise 0.3s var(--u-out) bac
 .u-pop { animation: u-pop 0.42s var(--u-spring); }
 
 /* ---------- things under the finger: in at once, back with a bounce */
-.u :is(.u-btn, .u-round, .u-chip, .u-row, .u-tugrow, .u-event, .u-pic, .u-bub, .u-stickers button) { transition: transform 0.36s var(--u-spring), background 0.16s, color 0.16s, opacity 0.2s; }
+.u :is(.u-btn, .u-round, .u-chip, .u-row, .u-tugrow, .u-event, .u-pic, .u-bub) { transition: transform 0.36s var(--u-spring), background 0.16s, color 0.16s, opacity 0.2s; }
 .u .u-chip[aria-pressed="true"] { animation: u-tock 0.36s var(--u-spring); }
 @keyframes u-tock { from { transform: scale(0.9); } }
 .u :is(.u-tile, .u-words button, .u-who button) { transition: transform 0.4s var(--u-spring); }
@@ -80,8 +80,6 @@ main .u-top > *, .u-sheet > .u-section { animation: u-rise 0.3s var(--u-out) bac
 .u-born { transform-origin: 0 100%; animation: u-in-msg 0.44s var(--u-spring) backwards; }
 html[dir="rtl"] .u-born:not(.u-msg-me), html[dir="ltr"] .u-born.u-msg-me { transform-origin: 100% 100%; }
 @keyframes u-in-msg { from { transform: translateY(1.75rem) scale(0.55); opacity: 0; } }
-.u-stickers button { animation: u-pop 0.4s var(--u-spring) backwards; }
-.u-stickers button:nth-child(4n + 2) { animation-delay: 25ms; } .u-stickers button:nth-child(4n + 3) { animation-delay: 50ms; } .u-stickers button:nth-child(4n) { animation-delay: 75ms; }
 
 /* ---------- games */
 .u-disc-in { animation: u-fall 0.62s both; }

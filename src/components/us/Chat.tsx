@@ -1,22 +1,27 @@
 "use client";
 import { useDraft } from "@/lib/drafts";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { byDay, firstNew, lastRead, rowsOf, type Row } from "@/lib/duo/chat";
 import { openGame, takeJump } from "@/lib/duo/overlay";
 import { editPost, loadBackTo, loadOlder, peekDuo, post, sendLive, setPlace, tellRead } from "@/lib/duo/store";
+import { atHand, sendSticker, type Sent } from "@/lib/duo/stickers";
 import type { Post } from "@/lib/duo/types";
 import { playVoice, stopVoice, useVoice, whenEnded } from "@/lib/duo/voice";
 import { holdStill } from "@/lib/feel";
 import { toast } from "@/lib/toast";
 import { vibrate } from "../ui";
 import { Icon } from "../Icon";
-import { Bean, FACES, isFace, type Face } from "./Bean";
+import { Bean, isFace, type Face } from "./Bean";
 import { EmojiPad } from "./chat/Emoji";
 import { DayMark, gist, Line, when } from "./chat/Line";
 import { Menu } from "./chat/Menu";
 import { Plus } from "./chat/Plus";
 import { Room } from "./chat/Room";
+import { FACE_FOR, isPose, type PoseId } from "./pea/poses";
+import { inRound, nameOf, StickerOf } from "./chat/Sticker";
+import { Drawn, Ours } from "./chat/Tray";
 import { Viewer } from "./chat/Viewer";
 import { GameArt } from "./games/art";
 import { isKind } from "./games/view";
@@ -27,6 +32,8 @@ import { useUs } from "./useUs";
 import { RecordBar, useRecorder } from "./Voice";
 
 const QUICK: Face[] = ["love", "laugh", "kiss", "wink", "shock"];
+/** Cutting a photo is a file of its own, for the day somebody does it. */
+const Maker = dynamic(() => import("./chat/Maker").then((m) => m.Maker), { ssr: false });
 /** The writing line is the last thing on the page, however tall it is, so the end of the page is the newest message right above it. */
 const toEnd = (behavior: "instant" | "smooth" = "instant") => window.scrollTo({ top: document.documentElement.scrollHeight, behavior });
 /** A message without its last letter, or its last emoji whole. */
@@ -47,7 +54,9 @@ export function Chat() {
   const [edit, setEdit] = useState<{ p: Post; text: string } | null>(null);
   const [pics, setPics] = useState<Pic[]>([]);
   const [menu, setMenu] = useState<Post | null>(null);
-  const [open, setOpen] = useState<"stickers" | "emoji" | "plus" | "room" | null>(null);
+  const [open, setOpen] = useState<"stickers" | "own" | "emoji" | "plus" | "room" | null>(null);
+  /** The photo that is being made into a sticker. */
+  const [making, setMaking] = useState<Blob | null>(null);
   const [zoom, setZoom] = useState<Post | null>(null);
   const [typing, setTyping] = useState(false);
   /** A tap on a message takes the keyboard away first. The bar below grows back only once that tap has landed, or it would push the message out from under it. */
@@ -229,7 +238,7 @@ export function Chat() {
     size?.close();
   };
   const dropPic = (x: Pic) => { vibrate("tick"); URL.revokeObjectURL(x.url); setPics((a) => a.filter((y) => y.id !== x.id)); };
-  const face = (f: Face) => { near.current = true; void post({ kind: "sticker", meta: { face: f }, reply: reply?.id }); setReply(null); };
+  const sticker = (m: Sent) => { near.current = true; void sendSticker(m, reply?.id); setReply(null); };
   const rec = useRecorder(us, (t) => {
     near.current = true;
     void post({ kind: "voice", photo: t.blob, meta: { secs: t.secs, bars: t.bars }, reply: reply?.id });
@@ -247,9 +256,14 @@ export function Chat() {
     return () => { whenEnded(null); stopVoice(); };
   }, []);
   // The faces I send most stand ready under my thumb; the usual ones fill up the rest.
-  const sent = s.posts.filter((p) => p.kind === "sticker" && p.author === s.me && isFace(p.meta.face)).map((p) => p.meta.face as Face);
+  const sent = s.posts.filter((p) => p.kind === "sticker" && p.author === s.me && isFace(p.meta.face) && !p.meta.pose && !p.meta.own).map((p) => p.meta.face as Face);
   const often = [...new Set(sent)].sort((a, b) => sent.filter((f) => f === b).length - sent.filter((f) => f === a).length);
   const quick = [...new Set([...often.slice(0, 3), ...QUICK])].slice(0, 4);
+  // Above the writing line stands any kind of sticker, and in the morning and at night the one for that hour.
+  const [hour, setHour] = useState(12);
+  useEffect(() => { const tell = () => setHour(new Date().getHours()); tell(); const id = setInterval(tell, 60_000); return () => clearInterval(id); }, []);
+  const hand = atHand(s.posts, s.me, QUICK, hour, (k) => (k.startsWith("own:") ? s.stickers.some((x) => `own:${x.id}` === k && !x.gone_at) : k.startsWith("pose:") ? isPose(k.slice(5)) : isFace(k)))
+    .map((k): Sent => (k.startsWith("own:") ? { face: s.stickers.find((x) => `own:${x.id}` === k)?.face ?? "love", own: k.slice(4) } : k.startsWith("pose:") ? { face: FACE_FOR[k.slice(5) as PoseId], pose: k.slice(5) } : { face: k }));
   // Telling them that something is being said, for as long as it is.
   const saying = rec.phase === "held" || rec.phase === "open";
   useEffect(() => {
@@ -295,7 +309,7 @@ export function Chat() {
       {away !== null && <button className="c-down u-pop" aria-label={w("chat.down")} onClick={() => { vibrate("tap"); near.current = true; toEnd(holdStill() ? "instant" : "smooth"); }}><Icon name="down" className="size-6" />{missed > 0 && <b className="u-num">{missed}</b>}</button>}
       {!typing && !write && !rec.busy && !reply && !edit && !pics.length && (
         <div className="c-quick">
-          {quick.map((f) => <button key={f} aria-label={f} onClick={() => { vibrate("tap"); face(f); }}><Bean role={us.myRole} face={f} size={50} bust /></button>)}
+          {hand.map((m) => <button key={m.own ?? m.pose ?? m.face} aria-label={nameOf(us, m)} onClick={() => { vibrate("tap"); sticker(m); }}><StickerOf us={us} meta={m} role={us.myRole} mine k={inRound(m)} /></button>)}
           <button className="c-all c-emo-all" aria-label={w("chat.emoji")} onClick={() => setOpen("emoji")}>😊</button>
           <button className="c-all" aria-label={w("chat.stickers")} onClick={() => setOpen("stickers")}><Icon name="smile" className="size-6" /></button>
         </div>
@@ -343,19 +357,19 @@ export function Chat() {
 
       </div>
 
-      {(open === "stickers" || open === "emoji") && (
+      {(open === "stickers" || open === "own" || open === "emoji") && (
         <Pan onClose={() => setOpen(null)}>
-          <div className="w-tabs" role="tablist">{(["stickers", "emoji"] as const).map((k) => <button key={k} role="tab" aria-selected={open === k} onClick={() => { vibrate("tick"); setOpen(k); }}>{w(`chat.${k}`)}</button>)}</div>
+          <div className="w-tabs" role="tablist">{(["stickers", "own", "emoji"] as const).map((k) => <button key={k} role="tab" aria-selected={open === k} onClick={() => { vibrate("tick"); setOpen(k); }}>{w(k === "own" ? "sk.own" : `chat.${k}`)}</button>)}</div>
           {open === "emoji" && <><EmojiPad us={us} onPick={(e) => (edit ? setEdit({ ...edit, text: edit.text + e }) : setText(text + e))} />
             <div className="e-write"><p dir="auto" data-empty={!write || undefined}>{write || w("chat.write")}</p><button className="u-round" aria-label={w("chat.remove")} disabled={!write} onClick={() => { const cut = cutLast(write); vibrate("tick"); if (edit) setEdit({ ...edit, text: cut }); else setText(cut); }}><Icon name="undo" className="size-6" /></button><button className="u-round u-go" aria-label={w("send")} disabled={!ready} onClick={() => { send(); setOpen(null); }}><Icon name="send" className="size-6" /></button></div></>}
-          {open === "stickers" && <div className="u-stickers">
-            {FACES.map((f) => <button key={f} aria-label={f} onClick={() => { vibrate("tap"); face(f); setOpen(null); }}><Bean role={us.myRole} face={f} size={76} bust /></button>)}
-          </div>}
+          {open === "stickers" && <Drawn us={us} onSend={(m) => { sticker(m); setOpen(null); }} />}
+          {open === "own" && <Ours us={us} onSend={(m) => { sticker(m); setOpen(null); }} onPick={(b) => { setOpen(null); setMaking(b); }} />}
         </Pan>
       )}
       {open === "plus" && <Plus us={us} onClose={() => setOpen(null)} onPick={(b) => void addPic(b)} onFaces={() => setOpen("stickers")} />}
       {open === "room" && <Room us={us} onClose={() => setOpen(null)} onJump={(p) => { setOpen(null); setTimeout(() => void jump(p), 60); }} />}
-      {menu && <Menu us={us} p={menu} quick={quick} onClose={() => setMenu(null)} onReply={() => { setEdit(null); setReply(menu); focus(); }} onEdit={() => { setEdit({ p: menu, text: menu.body ?? "" }); focus(); }} />}
+      {menu && <Menu us={us} p={menu} quick={quick} onClose={() => setMenu(null)} onReply={() => { setEdit(null); setReply(menu); focus(); }} onEdit={() => { setEdit({ p: menu, text: menu.body ?? "" }); focus(); }} onMake={setMaking} />}
+      {making && <Maker us={us} photo={making} onClose={() => setMaking(null)} onSent={() => { near.current = true; setMaking(null); setTimeout(toEnd, 80); }} />}
       {zoom && <Viewer us={us} all={s.posts} at={zoom} onClose={() => setZoom(null)} />}
     </div>
   );
