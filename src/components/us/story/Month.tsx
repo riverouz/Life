@@ -25,11 +25,11 @@ import type { Us } from "../useUs";
 export const monthId = (start: Day) => `month-${start.slice(0, 7)}`;
 const monthName = (start: Day) => formatDay(start, { month: "long" });
 
-/** One month, told. Left out: the one worth telling now. */
-export function useMonth(us: Us, asked?: Day) {
+/** One month, told. Left out: the one worth telling now. A door to it does without its photos. */
+export function useMonth(us: Us, asked?: Day, open = false) {
   const { today, s, me } = us, start = asked ?? monthToTell(today), last = monthEnd(start);
   const series = useSeries(today), lists = useHabits(), done = useDoneDays(), settings = useSettings(), watch = useWatchDays(start);
-  const till = last < today ? last : today, found = useFindings(till, series), plates = usePlates(start, till);
+  const till = last < today ? last : today, found = useFindings(till, series), plates = usePlates(start, open ? till : addDays(start, -1));
   const shared = sharedNow(s).map((h) => h.id).join(), seat = me?.seat ?? 0, { halves } = s;
   return useMemo(() => {
     if (!series || !lists || !done || !settings || !watch || !found || !plates) return null;
@@ -45,7 +45,7 @@ const TONE: Record<MonthPage, string> = { days: "m-mine", habit: "u-sun", nights
 /** The month in a few pictures. Nothing here says well done or not enough: it shows what there was. */
 export function Month({ us, start: asked, close }: { us: Us; start?: Day; close: () => void }) {
   const { w, lang, myRole, theirRole, today, dir } = us;
-  const got = useMonth(us, asked), prefs = usePrefs();
+  const got = useMonth(us, asked, true), prefs = usePrefs();
   const [at, setAt] = useState(0);
   const top = useRef<HTMLDivElement>(null);
   if (!got) return null;

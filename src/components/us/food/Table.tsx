@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- pictures already on this phone */
 import { useLiveQuery } from "dexie-react-hooks";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { addDays, formatDay, localDay, type Day } from "@/lib/dates";
 import { db, MEAL_SLOTS, type Photo } from "@/lib/db";
 import { dishArt, dishShown } from "@/lib/dishNames";
@@ -9,10 +9,12 @@ import { show } from "@/lib/duo/overlay";
 import { ownThumb } from "@/lib/duo/thumbs";
 import type { MealSlot } from "@/lib/duo/types";
 import { vibrate } from "@/lib/haptics";
+import { useEntries } from "@/lib/hooks";
 import { openLog } from "@/lib/log";
 import { MEAL_NAME_KIND, MEAL_SKIP_KIND, skippedOf } from "@/lib/meals";
 import { dishesOf, eaten, hoursOf, platesOf, TABLE_SLOTS, type Hour, type Plate } from "@/lib/table";
 import { weekStartOf } from "@/lib/insights";
+import { useSeen } from "@/lib/useSeen";
 import { Icon } from "../../Icon";
 import { Bean } from "../Bean";
 import { DishChips, MealSheet } from "../log/Food";
@@ -21,20 +23,14 @@ import type { Us } from "../useUs";
 
 /** Everything noted about food between two days. */
 export function usePlates(from: Day, to: Day): Plate[] | undefined {
-  return useLiveQuery(async () => {
-    const [photos, names, marks, skips] = await Promise.all([
-      db.photos.where("day").between(from, to, true, true).toArray(),
-      db.entries.where("kind").equals(MEAL_NAME_KIND).filter((e) => !e.deleted && !!e.day && e.day >= from && e.day <= to).toArray(),
-      db.meals.where("day").between(from, to, true, true).toArray(),
-      db.entries.where("kind").equals(MEAL_SKIP_KIND).filter((e) => !e.deleted && !!e.day && e.day >= from && e.day <= to).toArray(),
-    ]);
-    return platesOf({
-      photos: photos.filter((p) => p.kind === "meal"),
-      names: names.flatMap((e) => (typeof e.data.name === "string" && e.data.name ? [{ day: e.day!, slot: e.data.slot as (typeof MEAL_SLOTS)[number], name: e.data.name }] : [])),
-      told: new Set(marks.flatMap((m) => (m.quality != null ? [`${m.day}|${m.slot}`] : []))),
-      skipped: new Set(skips.flatMap((e) => skippedOf(e.data).map((x) => `${e.day}|${x}`))),
-    }, from, to);
-  }, [from, to]);
+  const names = useEntries(MEAL_NAME_KIND), skips = useEntries(MEAL_SKIP_KIND);
+  const got = useLiveQuery(() => Promise.all([db.photos.where("day").between(from, to, true, true).toArray(), db.meals.where("day").between(from, to, true, true).toArray()]), [from, to]);
+  return useMemo(() => got && names && skips && platesOf({
+    photos: got[0],
+    names: names.flatMap((e) => (typeof e.data.name === "string" && e.data.name && e.day ? [{ day: e.day, slot: e.data.slot as (typeof MEAL_SLOTS)[number], name: e.data.name }] : [])),
+    told: new Set(got[1].flatMap((m) => (m.quality != null ? [`${m.day}|${m.slot}`] : []))),
+    skipped: new Set(skips.flatMap((e) => skippedOf(e.data).map((x) => `${e.day}|${x}`))),
+  }, from, to), [got, names, skips, from, to]);
 }
 
 function Small({ photo }: { photo: Photo }) {
@@ -48,18 +44,22 @@ export function Dish({ photo, name, skipped, none, style }: { photo?: Photo | nu
 }
 
 const week = (end: Day) => Array.from({ length: 7 }, (_, i) => addDays(end, i - 6));
-/** The last seven days of plates on the health page, a small pile for each day. */
+/** The last seven days of plates on the health page, a small pile for each day. Photos are read once it comes near. */
 export function TableCard({ us }: { us: Us }) {
+  const box = useRef<HTMLDivElement>(null), near = useSeen(box, "500px 0px");
+  return <div ref={box} data-card className="lk-card lk-wide dd-card" style={{ "--hue": "var(--v-food)" } as CSSProperties}>{near && <Piles us={us} />}</div>;
+}
+function Piles({ us }: { us: Us }) {
   const { w, today } = us, days = week(today), plates = usePlates(days[0], today);
-  if (!plates) return <div className="lk-card lk-wide dd-card" />;
+  if (!plates) return null;
   const n = eaten(plates).length;
   return (
-    <div data-card className="lk-card lk-wide dd-card" style={{ "--hue": "var(--v-food)" } as CSSProperties}>
+    <>
       <button className="lk-cover" aria-label={`${w("table")}: ${w("table.meals", { n })}`} onClick={() => { vibrate("tap"); if (n) show({ k: "table" }); else openLog("food"); }} />
       <div className="lk-head"><span className="v-name"><i><Icon name="fork" className="size-5" /></i>{w("table")}</span></div>
       {n ? <div className="dd-piles" aria-hidden>{days.map((d) => { const mine = eaten(plates).filter((p) => p.day === d).slice(-3); return <span key={d}>{mine.length ? mine.map((p) => <Dish key={p.slot} photo={p.photo} name={p.name} />) : <Dish none />}</span>; })}</div> : <span className="v-plus"><Icon name="plus" className="size-7" /></span>}
       {n > 0 && <p className="v-letters" aria-hidden>{days.map((d) => <span key={d} data-today={d === today || undefined}>{formatDay(d, { weekday: "narrow" })}</span>)}</p>}
-    </div>
+    </>
   );
 }
 
