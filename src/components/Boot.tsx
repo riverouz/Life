@@ -13,7 +13,8 @@ import { leftOnPurpose, setSyncRunner, setSyncState } from "@/lib/syncStatus";
 import { applyTheme } from "@/lib/theme";
 import { setChimeQuiet } from "@/lib/chime";
 import { setHapticsQuiet } from "@/lib/haptics";
-import { usePrefs } from "@/lib/hooks";
+import { usePrefs, warmDay } from "@/lib/hooks";
+import { TASK_KIND } from "@/lib/brainDump";
 
 /** App-wide side effects: seed local data, service worker, theme, sync loop. */
 export function Boot() {
@@ -43,6 +44,7 @@ export function Boot() {
   }, []);
 
   useEffect(() => {
+    warmDay(TASK_KIND);
     // Testing aid: ?bigtext=1 previews the app at 130% text in this tab, like a phone set to large text.
     try {
       if (new URLSearchParams(location.search).get("bigtext") === "1") sessionStorage.setItem("life-bigtext", "1");

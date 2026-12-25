@@ -1,9 +1,9 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import { addDays, type Day } from "@/lib/dates";
 import type { Entry, Habit, Settings, StandLog } from "@/lib/db";
 import { keepLast } from "@/lib/keepLast";
-import { EMPTY_DAYS, useAllStands, useCheckins, useDoneDays, useEntries, useHabits, useImported, usePrefs, useSettings, useWaists, useWatchDays, useWater, useWeights, useDayCheckin } from "@/lib/hooks";
+import { EMPTY_DAYS, useAllStands, useCheckins, useDoneDays, useEntries, useHabits, usePrefs, useSettings, useWaists, useWatchDays, useWeights, useWholeDay } from "@/lib/hooks";
 import { clock, type LogAt } from "@/lib/log";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { USUAL_GOAL, type Factor, type StatId } from "@/lib/stats";
@@ -96,17 +96,18 @@ export const asHabit = (x: Task): Habit => ({ id: x.id, name: x.title, emoji: x.
 
 /** Today as three rings and a list: habits, moving (or the night, on a phone with no watch) and water. */
 export function useMyDay(today: Day) {
-  const settings = useSettings(), prefs = usePrefs(), lists = useHabits(), done = useDoneDays(), water = useWater(today), checkin = useDayCheckin(today), watch = useImported(today), rows = useEntries(TASK_KIND);
+  const settings = useSettings(), prefs = usePrefs(), lists = useHabits(), done = useDoneDays(), whole = useWholeDay(today, TASK_KIND);
   // The clock, looked at when the page comes up: the order must not change under a finger.
   const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const look = () => { if (document.visibilityState === "visible") { const d = new Date(); setNow(d.getHours() * 60 + d.getMinutes()); } };
     look();
     document.addEventListener("visibilitychange", look);
     return () => document.removeEventListener("visibilitychange", look);
   }, []);
   return useMemo(() => {
-    if (!settings || !lists || !done || water === undefined || !checkin || !watch || !rows || now === null) return null;
+    if (!settings || !lists || !done || !whole || now === null) return null;
+    const { water, checkin, watch, rows } = whole;
     const all = [...lists.habits, ...(settings.supplementsEnabled ? lists.supplements : [])];
     const has = (h: Habit, d: Day) => done.get(h.id)?.has(d) ?? false;
     const away = dayIsAway(today, settings.awayFrom, settings.awayUntil);
@@ -125,6 +126,6 @@ export function useMyDay(today: Day) {
       { id: "water", v: glasses / goal, big: String(glasses), of: String(goal) },
     ];
     return { away, due, pile, once, first: firstOn(prefs.first, today), did, missed, now, rings, isDone: (h: Habit) => once.get(h.id)?.done ?? has(h, today), days: (h: Habit) => done.get(h.id) ?? EMPTY_DAYS, settings };
-  }, [settings, lists, done, water, checkin, watch, rows, now, today, prefs]);
+  }, [settings, lists, done, whole, now, today, prefs]);
 }
 export type MyDay = NonNullable<ReturnType<typeof useMyDay>>;
