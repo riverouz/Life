@@ -34,7 +34,7 @@ said[15].reply_to = said[14].id;
 T.duo_reacts.push({ post_id: said[6].id, user_id: HER, face: "❤️", at: ago(2970) }, { post_id: said[17].id, user_id: HIM, face: "love", at: ago(9) });
 const game = (kind, first, moves, over, winner, min, seed = 7) => { const g = { id: uid(), couple_id: C, kind, seed, first, moves: moves.length, over_at: over ? ago(min) : null, winner: winner ?? null, created_at: ago(min + 40), moved_at: ago(min) }; T.duo_games.push(g); moves.forEach(([u, move], n) => T.duo_moves.push({ game_id: g.id, n, user_id: u, move, at: ago(min + moves.length - n) })); return g; };
 if (!q.has("fresh")) {
-  game("four", HIM, [3, 3, 2, 4, 4, 1, 5, 2].map((col, i) => [i % 2 ? HER : HIM, { col }]), false, null, 14);
+  game("four", HIM, [3, 3, 2, 4, 4, 1, 5, 2].map((col, i) => [i % 2 ? HER : HIM, { c: col }]), false, null, 14);
   game("dots", HER, [], false, null, 200, 3);
   [["four", HIM, 1470], ["four", HER, 2900], ["tug", HER, 3000], ["tug", HER, 1600], ["pairs", HIM, 4200], ["dots", HIM, 1300], ["four", HIM, 9000], ["pairs", HER, 12000], ["draw", null, 1400], ["meld", null, 2500]].forEach(([k, w, m], i) => game(k, i % 2 ? HIM : HER, [], true, w, m, i));
 }
@@ -50,6 +50,10 @@ const SCENES = {
   dots4: { kind: "dots", moves: [[0, { l: 0, q: 1 }], [1, { l: 5 }], [0, { l: 30 }], [1, { l: 31 }], [1, { l: 12 }], [0, { l: 40 }], [1, { l: 48 }]] },
   dots5: { kind: "dots", moves: [[0, { l: 0 }], [1, { l: 5 }], [0, { l: 30 }], [1, { l: 31 }], [1, { l: 12 }], [0, { l: 40 }], [1, { l: 59 }]] },
   pairs: { kind: "pairs", moves: [[0, { a: 0, b: 1 }], [1, { a: 2, b: 3 }]] },
+  found: { kind: "pairs", moves: [[0, 6, 16], [0, 5, 15], [0, 1, 18], [0, 4, 12], [0, 7, 17], [1, 7, 10], [1, 17, 19], [1, 8, 13], [1, 3, 9]].map(([u, a, b]) => [u, { a, b }]) },
+  won: { kind: "four", moves: [0, 1, 0, 1, 0, 1, 0].map((c, i) => [i % 2, { c }]) },
+  wall: { kind: "draw", moves: [0, 1, 2, 3, 4, 5].flatMap((r) => [[r % 2, { round: r, strokes: INK }], [1 - (r % 2), { sys: "guess", round: r, text: "x", ok: r !== 3, up: r === 3 }]]), seals: ["house|بيت", "ice cream|مثلجات", "hot air balloon|منطاد هواء", "robot|روبوت", "wedding cake|كعكة زفاف", "traffic jam|ازدحام مروري"].map((w, r) => [r, r % 2, w]) },
+  road: { kind: "meld", moves: [0, 1, 2, 3].map((round) => [null, { sys: "open", round, same: round === 3 }]), seals: [["بحر", "سماء", "sea", "sky"], ["أزرق", "غيم", "blue", "cloud"], ["مطر", "شتاء", "rain", "winter"], ["ثلج", "الثلج", "snow", "snow"]].flatMap(([a, b, c, d], r) => [[r, 0, say(a, c)], [r, 1, say(b, d)]]) },
   tug: { kind: "tug", moves: [] },
   meld: { kind: "meld", moves: [[null, { sys: "open", round: 0 }], [null, { sys: "open", round: 1 }]], seals: [[0, 0, say("بحر", "sea")], [0, 1, say("سماء", "sky")], [1, 0, say("أزرق", "blue")], [1, 1, say("غيم", "cloud")]] },
 };
