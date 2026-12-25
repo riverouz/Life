@@ -26,6 +26,9 @@ export type Over =
   | { k: "story"; /** A day of the week to tell, when it isn't the last one. */ day?: string }
   | { k: "month"; /** The first day of the month to tell. */ start?: string }
   | { k: "links" }
+  | { k: "table" }
+  | { k: "calm"; /** Starts at once, for this many minutes. */ go?: number }
+  | { k: "shelf" }
   | { k: "stat"; /** Which number about the body or the day. */ id: StatId };
 let over: Over | null = null;
 const subs = new Set<() => void>();

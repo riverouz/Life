@@ -17,7 +17,7 @@ import { Bean } from "../Bean";
 import { TwoStrip } from "../habits/TwoStrip";
 import { Moon } from "../night/art";
 import type { Us } from "../useUs";
-import { LOOK, statsOf, useMyDay, type MyDay } from "./data";
+import { boxed, LOOK, statsOf, useMyDay, type MyDay } from "./data";
 import { Peek } from "./Peek";
 import { Rings } from "./Rings";
 import { useTick } from "./useTick";
@@ -30,7 +30,8 @@ const RESCUE_UNTIL = 16 * 60;
 export function HomeDay({ us }: { us: Us }) {
   const all = useMyDay(us.today), two = sharedNow(us.s).map((h) => h.id);
   // What the two keep together has a line of its own under the pile.
-  const day = all && two.length ? { ...all, pile: all.pile.filter((h) => !two.includes(h.id)) } : all;
+  const own = all && { ...all, pile: all.pile.filter((h) => !two.includes(h.id)) }, box = own && boxed(own.pile);
+  const day = own && box && (box.boxes.size ? { ...own, pile: box.pile, isDone: (h: Habit) => box.boxes.get(h.id)?.every(own.isDone) ?? own.isDone(h) } : own);
   // The countdown widget on the phone's own home screen shows the same numbers.
   useEffect(() => { if (day && us.wedding) updateWidget({ wedding: us.wedding, lang: us.lang, done: day.did, total: day.due.length, water: Number(day.rings[2].big), waterGoal: day.settings.waterGoal ?? 0 }); }, [all, us.wedding, us.lang]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!day) return <section className="v-day" aria-busy style={{ minHeight: "18.875rem" }} />;
@@ -45,7 +46,7 @@ export function HomeDay({ us }: { us: Us }) {
         </span>
         <Icon name="chevronRight" className="size-6" />
       </Link>
-      {day.pile.length > 0 ? <Pile us={us} day={day} rest={all!.pile.some((h) => two.includes(h.id) && !day.isDone(h))} /> : !two.length && <button className="v-next v-add" onClick={() => { vibrate("tap"); show({ k: "habits", id: "new" }); }}><i aria-hidden>🌱</i><b className="u-grow">{us.w("hab.add")}</b><span className="v-do"><Icon name="plus" className="size-7" /></span></button>}
+      {day.pile.length > 0 ? <Pile us={us} day={day} boxes={box!.boxes} rest={all!.pile.some((h) => two.includes(h.id) && !day.isDone(h))} /> : !two.length && <button className="v-next v-add" onClick={() => { vibrate("tap"); show({ k: "habits", id: "new" }); }}><i aria-hidden>🌱</i><b className="u-grow">{us.w("hab.add")}</b><span className="v-do"><Icon name="plus" className="size-7" /></span></button>}
       <TwoStrip us={us} />
       {day.missed.length > 0 && day.now < RESCUE_UNTIL && (
         <button className="v-yday" onClick={() => { vibrate("tap"); openLog("habits", addDays(us.today, -1)); }}>
@@ -80,9 +81,12 @@ export function Away({ us, until }: { us: Us; until: string | null }) {
 }
 
 /** The open habits as a pile of cards. A tick sends the top one away and the next is already there. */
-function Pile({ us, day, rest }: { us: Us; day: MyDay; /** A shared habit is still open below. */ rest: boolean }) {
+function Pile({ us, day, boxes, rest }: { us: Us; day: MyDay; /** Several under one card, by its id. */ boxes: ReadonlyMap<string, Habit[]>; /** A shared habit is still open below. */ rest: boolean }) {
   const { w, lang, myRole, today } = us;
-  const tick = useTick(us, day);
+  const one = useTick(us, day);
+  // A box is ticked as a whole: what is still open in it, or all of it back again.
+  const tick = (h: Habit, from: Element | null) => { const box = boxes.get(h.id); return box ? Promise.all((day.isDone(h) ? box : box.filter((x) => !day.isDone(x))).map((x) => one(x, from))) : one(h, from); };
+  const name = (h: Habit) => boxes.get(h.id)?.map((x) => displayName(x.name, lang)).join(lang === "ar" ? "، " : ", ") ?? displayName(h.name, lang);
   const [pick, setPick] = useState<string | null>(null);
   const [gone, setGone] = useState<{ h: Habit; n: number } | null>(null);
   const card = useRef<HTMLDivElement>(null);
@@ -106,17 +110,17 @@ function Pile({ us, day, rest }: { us: Us; day: MyDay; /** A shared habit is sti
     void tick(h, card.current?.querySelector(".v-do") ?? null);
     if (!on) { if (!holdStill()) setGone((g) => ({ h, n: (g?.n ?? 0) + 1 })); setPick(null); }
   };
-  const face = (h: Habit, on: boolean) => { const n = run(h), at = day.once.get(h.id)?.time; return <><i aria-hidden>{h.emoji}</i><span className="u-grow"><b dir="auto">{displayName(h.name, lang)}</b>{n > 1 ? <small className="u-num">🔥 {n}</small> : at ? <small className="u-num" dir="ltr">{at}</small> : null}</span><span className="v-do" data-on={on || undefined}><Icon name="check" className="size-8" /></span></>; };
+  const face = (h: Habit, on: boolean) => { const n = boxes.has(h.id) ? 0 : run(h), at = day.once.get(h.id)?.time; return <><i aria-hidden>{h.emoji}</i><span className="u-grow"><b dir="auto">{name(h)}</b>{n > 1 ? <small className="u-num">🔥 {n}</small> : at ? <small className="u-num" dir="ltr">{at}</small> : null}</span><span className="v-do" data-on={on || undefined}><Icon name="check" className="size-8" /></span></>; };
   return (
     <>
       <div className="v-pile" ref={card} data-left={Math.min(3, open.length)}>
-        {top ? <button key={top.id} className="v-next" role="checkbox" aria-checked={day.isDone(top)} aria-label={displayName(top.name, lang)} onClick={() => press(top)}>{face(top, day.isDone(top))}</button> : rest ? null : (
+        {top ? <button key={top.id} className="v-next" role="checkbox" aria-checked={day.isDone(top)} aria-label={name(top)} onClick={() => press(top)}>{face(top, day.isDone(top))}</button> : rest ? null : (
           <button className="v-next v-all" onClick={() => { vibrate("tap"); show({ k: "habits" }); }}><b className="u-grow">{w("hab.alldone")}</b><Bean role={myRole} face="star" size={84} bust act={{ key: 1, do: ["party", "dance"] }} /></button>
         )}
         {gone && <div key={gone.n} className="v-next v-gone" aria-hidden>{face(gone.h, true)}</div>}
       </div>
       <div className="v-strip no-scrollbar">
-        {day.pile.map((h) => { const on = day.isDone(h); return <button key={h.id} aria-label={displayName(h.name, lang)} data-on={on || undefined} aria-pressed={top?.id === h.id} data-first={day.first === h.id || undefined} onClick={() => { vibrate("tick"); setPick(h.id); }}><i aria-hidden>{h.emoji}</i>{on && <span className="u-pop"><Icon name="check" className="size-4" /></span>}</button>; })}
+        {day.pile.map((h) => { const on = day.isDone(h); return <button key={h.id} aria-label={name(h)} data-on={on || undefined} aria-pressed={top?.id === h.id} data-first={day.first === h.id || undefined} onClick={() => { vibrate("tick"); setPick(h.id); }}><i aria-hidden>{h.emoji}</i>{on && <span className="u-pop"><Icon name="check" className="size-4" /></span>}</button>; })}
       </div>
     </>
   );
