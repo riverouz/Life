@@ -278,7 +278,7 @@ const roomy = ([l, t, w, h]: Box): Box => [l - 22, t - 26, w + 44, h + 36];
 export const ROOM = { one: roomy(FRAME.one), two: roomy(FRAME.two) };
 
 class Alone implements Show {
-  readonly box = ROOM.one;
+  readonly box = ROOM.one; readonly small = 160;
   t = 0; dt = 0; air: Air = [];
   private pea: Pea; private spec: Spec; private way: 1 | -1;
   constructor(role: Role, id: keyof typeof ALONE, turned: boolean) {
@@ -312,6 +312,7 @@ class Alone implements Show {
 
 /** The two together. The one who sent it does the hugging, the kissing and the missing. */
 class Together extends Duet {
+  readonly small = 160;
   constructor(private readonly by: Role, left: Role, right: Role, private readonly id: keyof typeof BOTH) {
     super(left, right, ROOM.two, { mid: 0, ground: 0, apart: id === "miss" ? 82 : id === "rain" ? 43 : id === "sofa" ? 48 : 60, size: id === "miss" ? 0.86 : id === "rain" ? 0.9 : 1 }, id === "miss" ? ["sad", "sad"] : id === "sofa" ? ["yum", "laugh"] : ["happy", "happy"]);
     this.next = 0.15;

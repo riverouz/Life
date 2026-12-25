@@ -293,6 +293,15 @@ Built beside the rounds above and brought together with them: what they already 
 - **Several changes in one go**: `later()` takes a function for what is shown meanwhile. Give it one whenever a list is changed in a loop, or each change forgets the others.
 - **`w-` is taken twice**: the wardrobe and the first minutes both use it. `w-room` meant both, and for a while the clothes began a whole screen too low. Look a class up in `src/app` before naming one.
 
+## Stickers (Dec 26)
+Asked for: new stickers of the two characters, and stickers the two make from their own photos. Styles in `src/app/stickers.css`, just before `feel.css`, prefix sk-.
+- **Database**: `20261226000010_duo_stickers.sql`: `duo_stickers`, `duo_sticker_put`, `duo_sticker_drop`, png allowed in the bucket, and `duo.photo_open` and `duo.photos_lost` know stickers. It has to be in place BEFORE the site: until then a photo sticker is refused, and the nightly tidy would take its file. No function to deploy.
+- **The drawn ones** (`pea/poses.ts`, 26): `ALONE` is one of the two with something in its hands, `BOTH` the two together. `step` says where hands and body want to be, `back` and `front` draw the things. The characters are `Pea` and `drawPea` as everywhere, in the clothes they have on. A new one needs an entry there, one in `FACE_FOR` and one in `poseNames.ts`. An id is never renamed.
+- **A sticker message** always has `meta.face`, which is what an older Life and the notification show, and `pose` or `own` beside it. `own` is only an id: the picture is in `duo_stickers`, so when its maker takes it away it is gone from every message.
+- **Cutting** (`lib/cutout/`) happens on the phone; no photo is sent anywhere for it. `net.ts` runs Google's selfie segmentation model (Apache 2.0, 220 kB in `public/cut/`) without any library, letting go of the page every 12 ms. `cut.ts` cleans the edge, reads a finger's line, and puts the white rim on. Somebody far away is looked at twice. Animals and things: the finger's line.
+- **`later()` takes a file**: it goes up first, under the id given, and the server function gets its path as `p_photo`.
+- **Speed**: a show may say how wide it still counts as one of many (`small`), so a full tray takes it easy.
+
 ## Left for later
 - Prayer-time anchors (skipped on purpose).
 

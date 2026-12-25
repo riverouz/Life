@@ -15,6 +15,8 @@ export interface Show {
   attend(at: P2, secs: number): void;
   tapped?(at: P2): void;
   readonly busy: boolean;
+  /** Up to this width in pixels it is one of many on a page and takes it easy. */
+  readonly small?: number;
 }
 type Slot = { canvas: HTMLCanvasElement; g: CanvasRenderingContext2D; show: Show; on: boolean; rect: DOMRect; cw: number; ch: number; at: number; shown: boolean };
 
@@ -104,7 +106,7 @@ function frame(now: number) {
   // While the page rolls under a finger the rolling comes first: the big scene goes at half speed and the small ones hold their breath until it stops.
   const rolling = now - rolled < 160, idle = (now - lastTouch) / 1000, rest = idle > 60 ? 62 : idle > 25 ? 45 : 31;
   // Each has its own pace. A face in a list or a sticker always feels something, and one of them at full speed used to take everybody along.
-  const gapOf = (s: Slot) => { if (rolling) return s.cw > 200 ? 31 : 240; const lively = s.show.busy || idle < 1.2; return s.cw <= 90 ? (lively ? rest : rest * 2) : lively ? 10.5 : rest; };
+  const gapOf = (s: Slot) => { if (rolling) return s.cw > 200 ? 31 : 240; const lively = s.show.busy || idle < 1.2; return s.cw <= (s.show.small ?? 90) ? (lively ? rest : rest * 2) : lively ? 10.5 : rest; };
   let next = Infinity;
   const passed = now - last, was = quick;
   for (const s of live) {
