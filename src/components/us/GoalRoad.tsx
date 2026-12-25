@@ -5,12 +5,13 @@ import { useDraft } from "@/lib/drafts";
 import { rpc } from "@/lib/duo/client";
 import { ROAD, walked } from "@/lib/duo/road";
 import { goalSteps, goalSum } from "@/lib/duo/rules";
-import { later, refresh } from "@/lib/duo/store";
+import { refresh } from "@/lib/duo/store";
 import type { Goal } from "@/lib/duo/types";
 import { burst } from "@/lib/burst";
 import { vibrate } from "../ui";
 import { Icon, type IconName } from "../Icon";
 import { Bean } from "./Bean";
+import { addToGoal, Fill, useFill } from "./GoalCard";
 import { GOALS, goalText } from "./goals";
 import { Count, Over } from "./parts";
 import type { Us } from "./useUs";
@@ -26,6 +27,7 @@ export function Goals({ us, close }: { us: Us; close: () => void }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [adding, setAdding] = useState(!all.length);
   const g = all.find((x) => x.id === picked) ?? all[0];
+  const fill = useFill(all, us);
   if (adding || !g) return <NewGoal us={us} close={() => (all.length ? setAdding(false) : close())} then={() => { setPicked(null); setAdding(false); }} />;
   return (
     <Over title={w("goals")} tone="u-skybg" onClose={close} right={<button className="u-round u-paperchip" aria-label={w("goal.new")} onClick={() => setAdding(true)}><Icon name="plus" className="size-6" /></button>}>
@@ -34,18 +36,19 @@ export function Goals({ us, close }: { us: Us; close: () => void }) {
           {all.map((x) => <button key={x.id} role="tab" aria-selected={x.id === g.id} className="u-chip" onClick={(e) => { e.currentTarget.scrollIntoView({ block: "nearest", inline: "center" }); setPicked(x.id); }}>{x.done_at && <Icon name="check" className="size-5" />}<bdi>{goalText(us, x.title)}</bdi></button>)}
         </div>
       )}
-      <Road key={g.id} us={us} g={g} />
+      <Road key={g.id} us={us} g={g} fill={fill(g)} />
     </Over>
   );
 }
 
-function Road({ us, g }: { us: Us; g: Goal }) {
+function Road({ us, g, fill }: { us: Us; g: Goal; fill: number }) {
   const { s, w, myRole, theirRole, tryIt } = us;
   const [sure, setSure] = useState(false);
   const sum = goalSum(g, s.adds, s.me);
   const done = !!g.done_at || sum.share >= 1;
-  // They set off a little way up, clear of the buttons.
-  const here = walked(done ? 1 : 0.16 + 0.84 * sum.share);
+  // They set off a little way up, clear of the buttons: two rows of them when the watch has something to add.
+  const from = fill > 0 ? 0.4 : 0.26;
+  const here = walked(done ? 1 : from + (1 - from) * sum.share);
   const left = Math.max(0, g.target - sum.mine - sum.theirs);
   const steps = goalSteps(g.target);
   // Undo takes back what I added last, as long as it's still there to take.
@@ -53,17 +56,13 @@ function Road({ us, g }: { us: Us; g: Goal }) {
   const back = Math.min(sum.mine, last > 0 ? last : steps[0]);
   const both = Math.max(1, Math.max(0, sum.mine) + Math.max(0, sum.theirs));
   const ink = (r: string) => (r === "bride" ? "var(--u-sun)" : "var(--u-blue-body)");
-  const add = (by: number) => {
-    const id = crypto.randomUUID();
-    vibrate(by > 0 ? "confirm" : "tick");
-    void later("goal_add", { p_id: id, p_goal: g.id, p_amount: by }, ["adds", "goals", "posts"], { adds: [{ id, goal_id: g.id, user_id: s.me ?? "", amount: by, at: new Date().toISOString() }, ...s.adds] });
-  };
+  const add = (by: number) => addToGoal(g.id, by);
   // Walking, they stand side by side on the road; the arch is wide enough for both.
   const x = Math.max(92, Math.min(292, here.x));
   return (
     <div className="r-field">
       <div className="r-say">
-        {done ? <b className="u-big">{w("goal.done")}</b> : <b className="u-big u-num">{numberShows(left, us.lang) && <><Count n={left} /> </>}<small><bdi>{unitFor(left, goalText(us, g.unit), us.lang)}</bdi></small></b>}
+        {done ? <b className="u-big">{w("goal.done")}</b> : <b className="u-big u-num" style={{ "--n": left.toLocaleString("en-US").length } as React.CSSProperties}>{numberShows(left, us.lang) && <><Count n={left} /> </>}<small><bdi>{unitFor(left, goalText(us, g.unit), us.lang)}</bdi></small></b>}
         <p className="u-h2"><bdi>{goalText(us, g.title)}</bdi></p>
       </div>
       <div className="r-land">
@@ -85,15 +84,16 @@ function Road({ us, g }: { us: Us; g: Goal }) {
             </div>
           </foreignObject>
         </svg>
+        <button className="u-round u-paperchip r-drop" data-sure={sure || undefined} aria-label={w("goal.drop")} onClick={() => (sure ? void tryIt(async () => { await rpc("goal_drop", { p_goal: g.id }); refresh(["goals"], 0); }) : setSure(true))}>{sure ? <b>{w("delete")}</b> : <Icon name="trash" className="size-6" />}</button>
         <div className="r-each">
           <span><i style={{ background: ink(theirRole) }} /><b className="u-num">{sum.theirs.toLocaleString("en-US")}</b></span>
           <span><i style={{ background: ink(myRole) }} /><b className="u-num">{sum.mine.toLocaleString("en-US")}</b></span>
         </div>
       </div>
       <div className="r-add">
-        {!done && steps.map((n) => <button key={n} className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={(e) => { burst(e.currentTarget, myRole, 10); add(n); }}><bdi dir="ltr">+{n.toLocaleString("en-US")}</bdi></button>)}
+        {!done && fill > 0 && <Fill us={us} g={g} n={fill} />}
+        {!done && steps.map((n) => <button key={n} className={`u-btn ${fill > 0 ? "u-paperchip" : myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={(e) => { burst(e.currentTarget, myRole, 10); add(n); }}><bdi dir="ltr">+{n.toLocaleString("en-US")}</bdi></button>)}
         {!done && sum.mine > 0 && <button className="u-round u-paperchip" aria-label={`−${back}`} onClick={() => add(-back)}><Icon name="undo" className="size-6" /></button>}
-        <button className="u-round u-paperchip" data-sure={sure || undefined} aria-label={w("goal.drop")} onClick={() => (sure ? void tryIt(async () => { await rpc("goal_drop", { p_goal: g.id }); refresh(["goals"], 0); }) : setSure(true))}>{sure ? <b>{w("delete")}</b> : <Icon name="trash" className="size-6" />}</button>
       </div>
     </div>
   );

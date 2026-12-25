@@ -242,6 +242,10 @@ Asked for: "keep upgrading the whole app including things you upgraded already".
 - **Wedding list**: the next job is a card (done, a week later, or play for it), then one month at a time.
 - **Album**: the newest day in full, the best days, then each month as a calendar (`Months.tsx`). Small copies of photos are made on the phone, two at a time (`duo/thumbs.ts`), and live in the same cache as the photos; a cache named `life-*` would be thrown out by the service worker.
 - **Friday**: one door only. The story of the week ends in the week for two; the album's tile takes that name only after the story was told (`tellId` in `weekStory.ts`).
+- **Goals** (`GoalCard.tsx`, `lib/duo/fill.ts`): a goal in kilometres, steps or workouts offers what the watch saw since it began, less what I've put in, as one button on Home and on the road. What was typed counts as part of it, so nothing is added twice, and nothing goes to the other one without a tap.
+- **Votes and letters** (`onward/`): ready questions fill a vote in a tap (`lib/duo/voteIdeas.ts`, another one first each day, never one asked before), and a letter offers three openings while it's empty. Both screens grow with the phone's height.
+- An empty field with `dir="auto"` follows the page's side in Arabic (rule in `us.css`), so a hint never stands at the wrong end.
+- **A running duel**: a tap on a day shows that day's numbers up in the ring.
 - **Settings**: the switches for touch are tiles, and the account form is folded until it's wanted.
 
 ## Say it for me, and answering over a game (Dec 25)
