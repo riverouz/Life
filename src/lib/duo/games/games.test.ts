@@ -4,7 +4,7 @@ import { playFour } from "./four";
 import { PAIRS, playPairs } from "./pairs";
 import { playTug, TUG_MAX } from "./tug";
 import type { MoveRow, Setup } from "./types";
-import { DRAW_ROUNDS, DRAW_WORDS, playDraw, playMeld, wordChoices } from "./words";
+import { playDraw, playMeld } from "./words";
 
 const setup: Setup = { seed: 42, first: "a", players: ["b", "a"] };
 const rows = (list: [string | null, Record<string, unknown>][]): MoveRow[] => list.map(([user_id, move], n) => ({ n, user_id, move }));
@@ -84,11 +84,6 @@ describe("draw and guess", () => {
     expect(hint(["a", { round: 0, hint: "hot", of: 0 }])).toEqual(["hot"]);
     expect(hint(["a", { round: 0, hint: "hot", of: 0 }], ["a", { round: 0, hint: "cold", of: 0 }])).toEqual(["cold"]);
     expect(hint(["b", { round: 0, hint: "hot", of: 0 }], ["a", { round: 0, hint: "warm", of: 0 }], ["a", { round: 0, hint: "hot", of: 3 }], ["a", { round: 1, hint: "hot", of: 0 }])).toEqual([undefined]);
-  });
-  it("offers three different words a round without a repeat in one game", () => {
-    const all = [...Array(DRAW_ROUNDS)].flatMap((_, r) => wordChoices(setup, r).map((w) => w[0]));
-    expect(new Set(all).size).toBe(DRAW_ROUNDS * 3);
-    expect(new Set(DRAW_WORDS.map((w) => w[1])).size).toBe(DRAW_WORDS.length);
   });
 });
 

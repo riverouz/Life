@@ -7,7 +7,7 @@ import type { Lang } from "./types";
  * A line goes out by its number, so the order here never changes: new stories go at the end.
  */
 export type Place = "kitchen" | "living" | "bakery" | "hall" | "bedroom" | "car" | "field" | "house" | "venue" | "shop" | "table" | "park" | "airport" | "beach";
-export type Prop = "plate" | "crumbs" | "cakes" | "fridge" | "clothes" | "gift" | "guests" | "sign" | "sheep" | "fuel" | "spider" | "sofa" | "sofas" | "boxes" | "chair" | "smoke" | "pot" | "dish" | "kebab" | "notes" | "mic" | "alarm" | "bench" | "bread" | "photos" | "shoes" | "suitcase" | "phone" | "sun" | "tea";
+export type Prop = "plate" | "crumbs" | "cakes" | "fridge" | "clothes" | "gift" | "guests" | "sign" | "sheep" | "fuel" | "spider" | "sofa" | "sofas" | "boxes" | "chair" | "smoke" | "pot" | "dish" | "kebab" | "notes" | "mic" | "alarm" | "bench" | "bread" | "photos" | "shoes" | "suitcase" | "phone" | "sun" | "tea" | "candles" | "tv" | "cat" | "rain" | "cards" | "plant" | "wilted";
 /** The face that suits it, the English, the Arabic, and the Arabic said to a woman where it differs. */
 export type Ready = readonly [face: string, en: string, ar: string, toHer?: string];
 export type Scene = { at: Place; night?: true; with?: Prop; what: readonly [en: string, ar: string]; say: readonly [Ready, Ready, Ready, Ready] };
@@ -114,6 +114,106 @@ export const STORIES: readonly Story[] = [
     { at: "beach", night: true, with: "suitcase", what: ["The last evening. Nobody wants to pack.", "المساء الأخير، ولا أحد يريد ترتيب الحقيبة."], say: [
       ["wink", "Let's miss the plane.", "لنفوّت الطائرة."], ["yum", "I'll miss the breakfast most.", "سأشتاق إلى الفطور أكثر من أي شيء."], ["love", "Next year, same beach, same us.", "العام القادم: الشاطئ نفسه، ونحن أنفسنا."], ["silly", "I'm taking some sand home.", "سآخذ بعض الرمل معي."]] },
   ] },
+  { title: ["The lights went out", "انقطعت الكهرباء"], scenes: [
+    { at: "living", night: true, with: "candles", what: ["The lights go out in the middle of the film.", "انقطعت الكهرباء في منتصف الفيلم."], say: [
+      ["shock", "But who did it? I need to know!", "ومن الفاعل؟ يجب أن أعرف!"], ["cool", "I know the ending. I'll act it out.", "أعرف النهاية. سأمثّلها الآن."], ["love", "How romantic. And how hot.", "ما أجمل هذه الأجواء، وما أشدّ الحر!"], ["wink", "Now nobody sees who takes the last biscuit.", "الآن لن يرى أحد من أخذ آخر قطعة."]] },
+    { at: "kitchen", night: true, with: "fridge", what: ["Everything in the fridge is going to melt.", "كل ما في الثلاجة سيذوب."], say: [
+      ["star", "Ice cream first. It's an emergency.", "المثلجات أولًا. هذه حالة طارئة."], ["strong", "I'll save them all, one by one.", "سأنقذها كلها، واحدة واحدة."], ["yum", "Tonight's dinner: everything.", "عشاء الليلة: كل شيء."], ["shy", "Its light was broken before this, too.", "كان ضوؤها معطلًا قبل ذلك أيضًا."]] },
+    { at: "house", night: true, what: ["The whole street is dark, and everyone is outside.", "الشارع كله مظلم، والجميع في الخارج."], say: [
+      ["look", "Is it only us, or everybody?", "هل انقطعت عندنا فقط، أم عند الجميع؟"], ["happy", "Let's make tea for the whole street.", "لنُعدّ الشاي للشارع كله."], ["love", "You can see every star tonight.", "كل النجوم واضحة الليلة."], ["grumpy", "Their generator is louder than ours.", "مولّدتهم أعلى صوتًا من مولّدتنا."]] },
+    { at: "living", with: "tv", what: ["It's back, and so is the film. From the beginning.", "عادت الكهرباء، وعاد الفيلم من بدايته."], say: [
+      ["sleep", "I'll sleep until the ending.", "سأنام حتى النهاية."], ["cry", "The candles were nicer.", "كانت الشموع أجمل."], ["star", "Again! From the very first minute!", "من جديد! من الدقيقة الأولى!"], ["wink", "Shall we turn the lights off ourselves?", "هل نطفئ الأنوار بأنفسنا؟"]] },
+  ] },
+  { title: ["The cat who stayed", "القطة التي بقيت"], scenes: [
+    { at: "hall", with: "cat", what: ["A cat at the door. It walks in as if it lives here.", "قطة عند الباب، تدخل كأنه بيتها."], say: [
+      ["love", "It chose us.", "لقد اختارتنا."], ["grumpy", "One night. Only one.", "ليلة واحدة. واحدة فقط."], ["look", "Why does it look at me like my mother?", "لماذا تنظر إليّ مثل أمي؟"], ["happy", "Come in! Does it drink tea?", "أهلًا بها! هل تشرب الشاي؟"]] },
+    { at: "living", with: "cat", what: ["It took the best seat. Nobody dares to move it.", "أخذت أفضل مكان، ولا أحد يجرؤ على إبعادها."], say: [
+      ["cool", "I like the floor better anyway.", "أفضّل الأرض على أي حال."], ["shy", "I asked nicely. It closed its eyes.", "طلبت منها بلطف، فأغمضت عينيها."], ["strong", "Tomorrow I'll be strict. Tomorrow.", "غدًا سأتعامل معها بحزم. غدًا."], ["love", "Look at those tiny paws!", "ما أجمل هذه المخالب الصغيرة!"]] },
+    { at: "kitchen", with: "plate", what: ["The fish was here a minute ago.", "كانت السمكة هنا قبل دقيقة."], say: [
+      ["shock", "That was our dinner!", "كانت هذه عشاءنا!"], ["wink", "This time it really was the cat.", "هذه المرة كانت القطة حقًا."], ["cool", "It left us the lemon.", "تركت لنا الليمون."], ["dizzy", "It eats more than the two of us.", "تأكل أكثر منا معًا."]] },
+    { at: "bedroom", night: true, with: "cat", what: ["Three in one bed. The cat has the middle.", "ثلاثة في سرير واحد، والقطة في الوسط."], say: [
+      ["sleep", "I have ten centimetres. It's enough.", "عندي عشرة سنتيمترات، وهي تكفي."], ["love", "All right. It stays.", "حسنًا، ستبقى معنا."], ["grumpy", "It snores louder than you.", "شخيرها أعلى من شخيرك."], ["please", "What shall we call it?", "ماذا نسمّيها؟"]] },
+  ] },
+  { title: ["A picnic in the rain", "نزهة في المطر"], scenes: [
+    { at: "park", with: "bench", what: ["A picnic. The sky is blue from end to end.", "نزهة، والسماء صافية تمامًا."], say: [
+      ["star", "Nothing can go wrong today.", "لن يفسد هذا اليوم شيء."], ["yum", "Let's eat. We've been here four minutes.", "لنأكل. نحن هنا منذ أربع دقائق."], ["look", "Is that cloud looking at us?", "هل تنظر إلينا تلك الغيمة؟"], ["sleep", "I'll nap until the food is ready.", "سأغفو حتى يجهز الطعام."]] },
+    { at: "park", with: "rain", what: ["It rains. Only on the two of you.", "هطل المطر، عليكما وحدكما."], say: [
+      ["shock", "Save the bread!", "أنقذ الخبز!", "أنقذي الخبز!"], ["cool", "They say it's good for the skin.", "يقولون إنه مفيد للبشرة."], ["lol", "Run! No, the other way!", "لنركض! لا، من الجهة الأخرى!"], ["love", "Let's dance in it.", "لنرقص تحت المطر."]] },
+    { at: "car", with: "rain", what: ["In the car. Wet clothes and wet sandwiches.", "في السيارة. ملابس مبللة وشطائر مبللة."], say: [
+      ["yum", "Sandwich soup. A new recipe.", "حساء الشطائر. وصفة جديدة."], ["grumpy", "The phone said sunny.", "قال الهاتف إن الجو مشمس."], ["dizzy", "My shoes are swimming.", "حذائي يسبح."], ["happy", "The best picnic so far.", "أجمل نزهة حتى الآن."]] },
+    { at: "house", what: ["You reach home. The sun comes out at once.", "وصلتما إلى البيت، فأشرقت الشمس فورًا."], say: [
+      ["grumpy", "It did that on purpose.", "فعلت ذلك عمدًا."], ["strong", "Back to the park. Right now.", "لنعد إلى الحديقة حالًا."], ["wink", "The living room floor is a park too.", "أرض غرفة الجلوس حديقة أيضًا."], ["sleep", "Next year, perhaps.", "ربما في العام القادم."]] },
+  ] },
+  { title: ["The guest list", "قائمة المدعوين"], scenes: [
+    { at: "table", with: "cards", what: ["The guest list. The hall holds two hundred.", "قائمة المدعوين. القاعة تتسع لمئتين."], say: [
+      ["dizzy", "My side alone is three hundred.", "أقاربي وحدهم ثلاثمئة."], ["cool", "Let's invite nobody. More cake for us.", "لن ندعو أحدًا، وتبقى الكعكة لنا."], ["look", "Who is \"the friend of the friend\"?", "من هو «صديق الصديق»؟"], ["strong", "Give me that pen.", "أعطني القلم.", "أعطيني القلم."]] },
+    { at: "living", with: "phone", what: ["An aunt is calling. She has a few more names.", "العمة تتصل، ومعها بضعة أسماء أخرى."], say: [
+      ["shy", "Let's say that the line is bad.", "لنقل إن الاتصال ضعيف."], ["happy", "Of course, dear aunt! All of them!", "بكل سرور يا عمتي! كلهم!"], ["cry", "\"A few\" means forty.", "«بضعة أسماء» تعني أربعين."], ["sleep", "Say that I've been asleep since Monday.", "لنقل إنني في نوم عميق منذ يوم الاثنين."]] },
+    { at: "table", with: "cards", what: ["Who sits where? Nobody can sit next to anybody.", "من يجلس بجانب من؟ لا أحد يناسب أحدًا."], say: [
+      ["star", "One very, very long table.", "طاولة واحدة طويلة جدًا."], ["wink", "Let's leave it to luck.", "لنترك الأمر للقرعة."], ["grumpy", "This is harder than any exam.", "هذا أصعب من أي امتحان."], ["cool", "We sit near the food. The rest is detail.", "نجلس نحن قرب الطعام، والباقي تفاصيل."]] },
+    { at: "venue", night: true, with: "guests", what: ["The day itself. A man hugs you both. Who is he?", "يوم الزفاف. رجل يعانقكما. من هو؟"], say: [
+      ["happy", "So good to see you, uncle!", "سعدنا برؤيتك يا عم!"], ["look", "He's from your side.", "إنه من جهتك."], ["lol", "I have never seen him in my life.", "لم أره في حياتي."], ["love", "Whoever he is, he dances well.", "أيًّا كان، فهو يجيد الرقص."]] },
+  ] },
+  { title: ["The remote control", "جهاز التحكم"], scenes: [
+    { at: "living", with: "tv", what: ["One television, and two who know what's best.", "تلفاز واحد، واثنان يعرفان ما هو الأفضل."], say: [
+      ["please", "Only this episode. It's the last one.", "هذه الحلقة فقط. إنها الأخيرة."], ["grumpy", "The match won't wait.", "المباراة لا تنتظر."], ["cool", "Whoever holds it decides.", "القرار لمن يمسك الجهاز."], ["wink", "Look, a spider! Thank you for the remote.", "هناك عنكبوت! وشكرًا على الجهاز."]] },
+    { at: "living", with: "sofa", what: ["The remote is gone. The sofa ate it.", "اختفى الجهاز. ابتلعته الأريكة."], say: [
+      ["strong", "I'm going in.", "سأدخل للبحث عنه."], ["look", "I found three coins and a biscuit.", "وجدت ثلاث قطع نقدية وبسكويتة."], ["shy", "I may be sitting on it.", "ربما أجلس فوقه."], ["star", "We could talk to each other instead!", "يمكننا أن نتحدث بدلًا من ذلك!"]] },
+    { at: "living", with: "tv", what: ["You agree on a film. Choosing took an hour.", "اتفقتما على فيلم، بعد ساعة من الاختيار."], say: [
+      ["sleep", "The list was the film.", "كانت القائمة هي الفيلم."], ["happy", "This one. We've only seen it six times.", "هذا. لم نشاهده سوى ست مرات."], ["dizzy", "What was the first one called?", "ما اسم الفيلم الأول؟"], ["yum", "The popcorn is already finished.", "انتهى الفشار."]] },
+    { at: "living", night: true, with: "sofa", what: ["You're both asleep. The film is watching you.", "نمتما، والفيلم يشاهدكما."], say: [
+      ["sleep", "I'm not asleep. I'm listening.", "لم أنم. أنا أستمع."], ["cool", "What an ending. Who won?", "يا لها من نهاية! من فاز؟"], ["love", "Don't move. This is perfect.", "لا تتحرك. كل شيء مثالي.", "لا تتحركي. كل شيء مثالي."], ["grumpy", "Who turned it off?", "من أطفأ التلفاز؟"]] },
+  ] },
+  { title: ["Photo day", "يوم التصوير"], scenes: [
+    { at: "park", what: ["The photographer says: just be natural.", "يقول المصوّر: تصرّفا بشكل طبيعي."], say: [
+      ["dizzy", "What do I usually do with my hands?", "ماذا أفعل بيديّ عادة؟"], ["cool", "This is my good side. So is the other.", "هذا جانبي الأجمل. والآخر أيضًا."], ["shy", "I blinked. And I blinked again.", "أغمضت عينيّ. ومرة أخرى."], ["lol", "Don't make me laugh.", "لا تُضحكني.", "لا تُضحكيني."]] },
+    { at: "beach", what: ["Now he wants a jump. On three.", "والآن يريد قفزة، عند الرقم ثلاثة."], say: [
+      ["star", "One, two, four!", "واحد، اثنان، أربعة!"], ["cry", "My back. My poor back.", "ظهري. يا لظهري المسكين."], ["strong", "Higher than that palm tree!", "أعلى من تلك النخلة!"], ["silly", "I did jump. Inside.", "لقد قفزت. في داخلي."]] },
+    { at: "field", with: "sheep", what: ["The perfect picture. A sheep walks into it.", "الصورة المثالية، ثم دخلها خروف."], say: [
+      ["love", "Let it stay. It looks better than us.", "ليبقَ فيها. شكله أجمل منا."], ["grumpy", "Who invited that one?", "من دعا هذا؟"], ["wink", "Now it's a family picture.", "أصبحت الآن صورة عائلية."], ["shock", "It's eating the flowers!", "إنه يأكل الورد!"]] },
+    { at: "living", with: "photos", what: ["Six hundred photos. You may choose one.", "ستمئة صورة، ولكما اختيار واحدة."], say: [
+      ["happy", "This one. We're both laughing.", "هذه. نضحك فيها معًا."], ["look", "This one. My hair behaved.", "هذه. شعري فيها مرتب."], ["yum", "The one with the sandwich.", "صورة الشطيرة."], ["dizzy", "All of them, on every wall.", "كلها، وعلى كل الجدران."]] },
+  ] },
+  { title: ["The surprise", "المفاجأة"], scenes: [
+    { at: "bakery", with: "cakes", what: ["A cake for a friend's birthday. It's a secret.", "كعكة لعيد ميلاد صديق، والأمر سر."], say: [
+      ["shy", "I've told only five people.", "أخبرت خمسة أشخاص فقط."], ["strong", "I won't say a word.", "لن أقول كلمة واحدة."], ["yum", "Somebody has to test it.", "يجب أن يجرّبها أحد."], ["look", "Is it today or tomorrow?", "هل هو اليوم أم غدًا؟"]] },
+    { at: "living", night: true, with: "guests", what: ["Lights off. Everyone hides and holds their breath.", "الأنوار مطفأة، والجميع يختبئ ويحبس أنفاسه."], say: [
+      ["shock", "Who is standing on my foot?", "من يقف على قدمي؟"], ["lol", "I'm going to laugh. I can feel it.", "سأضحك. أشعر بذلك."], ["sleep", "It's so nice and dark in here.", "ما أجمل هذا الظلام للنوم."], ["dizzy", "I need to sneeze.", "سأعطس الآن."]] },
+    { at: "hall", night: true, what: ["The door opens, and all shout. It's the neighbour.", "يُفتح الباب، ويهتف الجميع. إنه الجار."], say: [
+      ["happy", "Happy birthday anyway!", "عيد ميلاد سعيد على أي حال!"], ["shy", "Come in. We have cake.", "تفضل بالدخول. عندنا كعكة."], ["shock", "Nobody was ever this surprised.", "لم يتفاجأ أحد هكذا من قبل."], ["cool", "That was only the rehearsal.", "كانت هذه تجربة فقط."]] },
+    { at: "kitchen", night: true, with: "plate", what: ["The friend arrives. The cake is finished.", "وصل الصديق، وانتهت الكعكة."], say: [
+      ["silly", "Surprise! It was delicious.", "مفاجأة! كانت لذيذة."], ["wink", "Ask the neighbour about it.", "الجار يعرف الجواب."], ["love", "We kept the candle for you.", "احتفظنا لك بالشمعة."], ["star", "Kebab with a candle in it!", "كباب، وفوقه شمعة!"]] },
+  ] },
+  { title: ["The plant", "النبتة"], scenes: [
+    { at: "living", with: "plant", what: ["A present: one plant. It needs water and love.", "هدية: نبتة واحدة تحتاج إلى الماء والحب."], say: [
+      ["love", "Its name is Captain.", "سأسمّيها «القبطان»."], ["strong", "This one will live.", "هذه ستعيش."], ["look", "Does it like music?", "هل تحب الموسيقى؟"], ["cool", "The water is yours, the love is mine.", "عليك الماء، وعليّ الحب."]] },
+    { at: "living", with: "wilted", what: ["A week later. It's looking at the floor.", "بعد أسبوع، صارت تنظر إلى الأرض."], say: [
+      ["shy", "I watered it. Last month, I think.", "سقيتها. في الشهر الماضي على ما أظن."], ["wink", "It's only thinking.", "إنها تفكر فحسب."], ["shock", "We both watered it? Every day?", "كلانا سقاها؟ كل يوم؟"], ["cry", "It was so young.", "كانت في أول عمرها."]] },
+    { at: "shop", with: "plant", what: ["At the shop: \"Do you have one just like it?\"", "في المتجر: «هل عندكم واحدة مثلها؟»"], say: [
+      ["shy", "Nobody will notice.", "لن يلاحظ أحد."], ["cool", "A little greener, please. We're experts.", "أكثر خضرة من فضلكم. نحن خبراء."], ["look", "And one made of plastic?", "وهل توجد واحدة من البلاستيك؟"], ["strong", "This time there will be a timetable.", "هذه المرة سنضع جدولًا للسقي."]] },
+    { at: "living", with: "plant", what: ["An aunt comes to visit: \"How it has grown!\"", "زارتكما العمة وقالت: «كم كبرت!»"], say: [
+      ["happy", "It's all the love.", "كل هذا بفضل الحب."], ["shy", "We talk to it every day.", "نتحدث إليها كل يوم."], ["lol", "Don't look at me. Don't look at me.", "سأضحك إن التقت أعيننا."], ["wink", "Another glass of tea, dear aunt?", "كوب شاي آخر يا عمتي؟"]] },
+  ] },
+  { title: ["The driving lesson", "درس القيادة"], scenes: [
+    { at: "car", what: ["A driving lesson. The engine is still off.", "درس في القيادة. والمحرك ما زال مطفأً."], say: [
+      ["dizzy", "Which one is the brake?", "أين المكابح؟"], ["strong", "Born to drive.", "القيادة في دمي."], ["please", "Slowly. More slowly. Stop.", "ببطء. أبطأ. توقف.", "ببطء. أبطأ. توقفي."], ["cool", "I'll say it only once. An hour long.", "سأقولها مرة واحدة، تستمر ساعة."]] },
+    { at: "car", with: "sign", what: ["A roundabout. This is the fifth time round.", "دوّار. وهذه هي الدورة الخامسة حوله."], say: [
+      ["look", "I know that shop from somewhere.", "رأيت هذا المتجر من قبل."], ["dizzy", "There were exits?", "وهل كانت هناك مخارج؟"], ["happy", "It's a nice place to live.", "إنه مكان جميل للعيش."], ["grumpy", "The next one. No, the one after.", "المخرج القادم. لا، الذي بعده."]] },
+    { at: "car", with: "guests", what: ["Time to park. The whole street gives advice.", "حان وقت الوقوف، والشارع كله يقدّم النصائح."], say: [
+      ["shock", "One at a time, please!", "واحدًا واحدًا من فضلكم!"], ["cool", "There's room for a lorry in here.", "المكان يتسع لشاحنة."], ["cry", "Let's leave it here and walk.", "لنتركها هنا ونذهب سيرًا."], ["star", "Perfect! Only a metre from the kerb.", "ممتاز! متر واحد فقط عن الرصيف."]] },
+    { at: "house", what: ["Home again. The car has one new scratch.", "عدتما إلى البيت، وفي السيارة خدش جديد."], say: [
+      ["shy", "It was always there.", "كان موجودًا من قبل."], ["wink", "Now we'll always find it in a car park.", "الآن سنعرفها بين كل السيارات."], ["love", "We're both fine. That's what counts.", "المهم أننا بخير."], ["lol", "The bin started it.", "سلة المهملات هي التي بدأت."]] },
+  ] },
+  { title: ["The missing ring", "الخاتم المفقود"], scenes: [
+    { at: "bedroom", with: "clothes", what: ["A ring is missing. It isn't anywhere.", "ضاع خاتم، ولا أثر له في أي مكان."], say: [
+      ["shock", "Nobody tells my mother.", "لا أحد يخبر أمي."], ["dizzy", "It was here. Or there. Or yesterday.", "كان هنا. أو هناك. أو أمس."], ["strong", "Nobody leaves this house.", "لن يغادر أحد هذا البيت."], ["shy", "What ring?", "أي خاتم؟"]] },
+    { at: "living", with: "sofa", what: ["Every cushion is on the floor.", "كل الوسائد على الأرض الآن."], say: [
+      ["look", "I found your other sock.", "وجدت جوربك الآخر."], ["yum", "Popcorn! From last year.", "فشار! من العام الماضي."], ["cry", "The rubbish! Who took it out?", "القمامة! من أخرجها؟"], ["grumpy", "It's always in the last place. Start there.", "يكون دائمًا في آخر مكان. لنبدأ به."]] },
+    { at: "kitchen", with: "tea", what: ["A break for tea, and for thinking.", "استراحة لشرب الشاي وللتفكير."], say: [
+      ["sleep", "I think best with my eyes closed.", "أفكر أفضل وعيناي مغمضتان."], ["look", "Let's go over yesterday again.", "لنراجع ما حدث أمس."], ["shy", "There's something I should say.", "عندي شيء يجب أن أقوله."], ["love", "A ring made of paper is enough for me.", "يكفيني خاتم من ورق."]] },
+    { at: "hall", what: ["It was on a finger the whole time.", "كان في الإصبع طوال الوقت."], say: [
+      ["lol", "Whose finger?", "إصبع من؟"], ["shy", "We never speak of this again.", "لن نتحدث عن هذا أبدًا."], ["cool", "I knew. I wanted the house tidied.", "كنت أعلم. أردت ترتيب البيت."], ["love", "It never wanted to leave.", "لم يرغب في المغادرة."]] },
+  ] },
 ];
 
 export const titleOf = (x: Story, lang: Lang): string => x.title[lang === "ar" ? 1 : 0];
@@ -121,9 +221,12 @@ export const whatOf = (x: Scene, lang: Lang): string => x.what[lang === "ar" ? 1
 /** A ready line as it's said, to her or to him. */
 export const readyText = (r: Ready, lang: Lang, toHer: boolean): string => (lang === "en" ? r[1] : toHer ? r[3] ?? r[2] : r[2]);
 
+/** They go round ten at a time, so a story once read stays the same story when more are added. */
+const HEAP = 10;
 /** The same story on both phones, and none again until all of them have been round. */
 export function storyFor(couple: string, n: number): Story {
   let seed = 29;
   for (const ch of couple) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) | 0;
-  return shuffled(STORIES, seed + Math.floor(n / STORIES.length))[n % STORIES.length];
+  const heaps = STORIES.length / HEAP, turn = Math.floor(n / HEAP), from = (turn % heaps) * HEAP;
+  return shuffled(STORIES.slice(from, from + HEAP), seed + Math.floor(turn / heaps))[n % HEAP];
 }

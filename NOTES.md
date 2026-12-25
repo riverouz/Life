@@ -257,6 +257,17 @@ Asked for: better games. One of them had to work when the two are never online t
 - **Loaded when opened**: the game, its stories and `lines.css` are a piece of their own, fetched ahead by `lib/updates.ts` so it opens without a signal. Keep them out of anything Life starts with. His part goes through `later()`, so it can be written without a signal too.
 - **Answering over a game** (`us/chat/Answer.tsx`, opened by `News.tsx`): at a game a tap on the banner opens a box over it instead of the chat. It shares the chat's half-written words. Their words in it lead to the chat.
 
+## The older games once more (Dec 25)
+Asked for: better games. Styles at the end of `src/app/games.css`.
+- **Draw and guess**: the words are in `duo/games/drawWords.ts`, three heaps, loaded with the pencil. One of each is offered and none the two already drew. A word goes to the server as `english|arabic|other names`, sixty letters at most. The drawing carries `b`, the lengths and first two letters in both languages; the guesser gets the first letter after two wrong guesses. A drawing from an older Life has no `b`.
+- **An article is no mistake**: `guess_near` and `seal_near` (`20261225000030_duo_near_words.sql`) take «البحر» for «بحر». They stand in front of `duo.guess` and `duo.seal`, which are untouched. `bare()` in `words.ts` is the same idea on the phone, used to turn away a word that was already said.
+- **Same word** begins with a theme (`themes.ts`, by the game's seed). Its end shows the road there and the fewest tries so far.
+- **Tug of war**: two heaves of a second and a half a round, at the same moments on both phones (`heavesOf`), in which a tap counts twice. The extra goes along as `x` and counts only when both sent one, so an older Life never sees another winner.
+- **Dots and boxes**: a line waits 1.8 s before it counts; another tap moves it, a second tap sends it. One that closes a box goes at once. Leaving counts it.
+- **Pairs**: ten of thirty pictures by seed (`pictures.ts`, `us/games/cards.tsx`); games dealt before `SINCE` keep the first ten. The first card is kept as a draft, so leaving is no way to peek. What is shown for a moment hangs on the move's number, not on the object: a move arrives twice (live and from the server), and a timer cleared by the second one left two cards up for good.
+- **Who knows who**: a second heap of 48 (`knowBank.ts`), asked once the first has been round. **Say it for me**: stories go round ten at a time (`HEAP`). In both, never mix new ones into the old: a round is told apart only by its number.
+- **The week's race** (`duo/race.ts`): games with a winner from Saturday on, and a prize the winner gets from the other one. Shown at the end of a game. Nothing is kept.
+- **Watch it again**: back at the board after the end, the round button plays four in a row, dots or pairs from the first move (`tape` in `Play.tsx`).
 
 ## Left for later
 - Prayer-time anchors (skipped on purpose).
