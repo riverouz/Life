@@ -6,11 +6,15 @@ import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
 
-/** Shows a reminder when its alarm fires, and takes the tap on its button. */
+/** Shows a reminder when its alarm fires, and takes the taps on its buttons. */
 public class ReminderReceiver extends BroadcastReceiver {
 
     static final String ACTION_FIRE = "app.lifehabits.REMINDER_FIRE";
+    /** One that was put off, back again. */
+    static final String ACTION_BACK = "app.lifehabits.REMINDER_BACK";
+    static final String ACTION_LATER = "app.lifehabits.REMINDER_LATER";
     static final String ACTION_DONE = "app.lifehabits.REMINDER_DONE";
     static final String ACTION_WATER = "app.lifehabits.REMINDER_WATER";
 
@@ -25,12 +29,21 @@ public class ReminderReceiver extends BroadcastReceiver {
 
         switch (intent.getAction()) {
             case ACTION_DONE:
+                LifeReminders.forget(context, id);
                 QuickStore.addDone(context, intent.getStringExtra("habitId"), day);
                 if (nm != null) nm.cancel(nid);
                 return;
             case ACTION_WATER:
                 QuickStore.addWater(context, day);
                 if (nm != null) nm.cancel(nid);
+                return;
+            case ACTION_LATER:
+                LifeReminders.putOff(context, LifeReminders.fromIntent(intent));
+                if (nm != null) nm.cancel(nid);
+                return;
+            case ACTION_BACK:
+                // Off the list first, so it comes back once. Not on it any more: it was ticked meanwhile.
+                if (LifeReminders.forget(context, id)) show(context, intent, nid, day, nm);
                 return;
             case ACTION_FIRE:
                 show(context, intent, nid, day, nm);
@@ -66,6 +79,18 @@ public class ReminderReceiver extends BroadcastReceiver {
                 PendingIntent pi = PendingIntent.getBroadcast(context, nid + 1, act, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                 b.addAction(new Notification.Action.Builder(null, button, pi).build());
             }
+        }
+        String later = intent.getStringExtra("later");
+        if (later != null && !later.isEmpty()) {
+            Intent act = LifeReminders.fireIntent(context, LifeReminders.fromIntent(intent), ACTION_LATER);
+            PendingIntent pi = PendingIntent.getBroadcast(context, nid + 1, act, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            b.addAction(new Notification.Action.Builder(null, later, pi).build());
+        }
+        if ("habit".equals(kind)) {
+            // Lets Life take it out of the shade once the habit is ticked inside.
+            Bundle mark = new Bundle();
+            mark.putString("life_reminder", intent.getStringExtra("id"));
+            b.addExtras(mark);
         }
         try {
             nm.notify(nid, b.build());
