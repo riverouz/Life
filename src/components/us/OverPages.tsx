@@ -50,7 +50,7 @@ export function OverPage({ over, us }: { over: Over; us: Us }) {
     case "cake": return <CakeGame key={over.job} us={us} job={over.job} close={close} />;
     case "night": return <Night us={us} close={close} />;
     case "morning": return <Morning key={over.post} us={us} id={over.post} close={close} />;
-    case "goal": return <Goals us={us} close={close} />;
+    case "goal": return <Goals key={over.id ?? "all"} us={us} id={over.id} close={close} />;
     case "album": return <Album us={us} close={close} />;
     case "day": return <DayPage key={over.day} us={us} day={over.day} close={close} />;
     case "week": return <Week us={us} close={close} />;

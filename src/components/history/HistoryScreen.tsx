@@ -13,14 +13,15 @@ import { workoutDays } from "@/lib/workouts";
 import { show } from "@/lib/duo/overlay";
 import { vibrate } from "@/lib/haptics";
 import { Card, CardTitle, Skeleton } from "../ui";
-import { weekPercent } from "@/lib/weekGrid";
+import { weekShare } from "@/lib/weekGrid";
 import { statsOf } from "../us/health/data";
 import { Nights } from "../us/me/Nights";
 import { Bean, BeanShape } from "../us/Bean";
 import { Way } from "../us/me/Way";
 import { PageTop, Tabs } from "../us/me/Page";
 import { Road } from "../us/me/Road";
-import { useWeek, WeekGrid } from "../us/me/WeekGrid";
+import { WeekCard } from "../us/me/WeekCard";
+import { useWeek } from "../us/me/WeekGrid";
 import { MonthTab } from "./MonthTab";
 import { MoodHabitsCard, type HeatLevel } from "./MoodHabitsCard";
 import { WeeklyReport } from "../care/WeeklyReport";
@@ -72,7 +73,7 @@ export function JourneyScreen() {
   const segDir = useSegDir(tab, HIST_TABS);
   const grid = useWeek(today);
   const role = usePrefs().role;
-  const pct = grid && weekPercent(grid.rows.habits);
+  const pct = grid && today ? weekShare(grid, today) : null;
 
   if (!today || !settings || !lists || !doneDays || !checkins || !sets || !machines || !weightLogs) {
     return (
@@ -126,6 +127,7 @@ export function JourneyScreen() {
       <div key={tab} className="stage seg-panel space-y-4" data-dir={segDir}>
         {tab === "week" && (
           <>
+          <Safe name="WeekCard"><WeekCard us={us} first={settings.journeyStart} /></Safe>
           <Safe name="Road">
             <Road
               pace={pace({
@@ -147,14 +149,6 @@ export function JourneyScreen() {
               wedding={settings.weddingDate}
             />
           </Safe>
-          {grid && (
-            <Safe name="WeekGrid">
-              <section className="u p-card">
-                <span className="p-title"><h2 className="u-h2">{t("histTab.week")}</h2>{pct !== null && <b className="u-num">{pct}%</b>}</span>
-                <WeekGrid week={grid} today={today} />
-              </section>
-            </Safe>
-          )}
           <Safe name="SleepChart"><Nights today={today} sleep={checkins.sleep} /></Safe>
           </>
         )}
@@ -162,7 +156,7 @@ export function JourneyScreen() {
           <>
           <Safe name="MonthTab"><MonthTab us={us} onMonth={setMonth} /></Safe>
           <Safe name="MonthTell"><div className="u"><MonthTell key={month ?? today} us={us} start={month ?? monthStart(today)} /></div></Safe>
-          <Safe name="MonthAgoCard"><MonthAgoCard today={today} /></Safe>
+          <Safe name="MonthAgoCard"><MonthAgoCard us={us} /></Safe>
           <Safe name="YearCard"><YearCard settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} /></Safe>
           </>
         )}

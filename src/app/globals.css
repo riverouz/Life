@@ -2232,15 +2232,6 @@ button {
   font-size: 1.25rem;
 }
 
-/* A month ago today */
-.monthago-card {
-  background: linear-gradient(160deg, color-mix(in oklab, var(--gold) 10%, var(--card)), var(--card));
-}
-.monthago-quote {
-  padding-inline-start: 0.75rem;
-  border-inline-start: 2px solid color-mix(in oklab, var(--gold) 55%, transparent);
-}
-
 /* 5-4-3-2-1 grounding */
 .ground-n {
   display: grid;

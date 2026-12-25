@@ -2,34 +2,16 @@
 import { useState } from "react";
 import { addDays, formatDay } from "@/lib/dates";
 import { rpc } from "@/lib/duo/client";
+import { STAKES } from "@/lib/duo/offer";
 import { amount, duelScore, lastWeek } from "@/lib/duo/rules";
 import { refresh } from "@/lib/duo/store";
 import type { Duel, Metric, Role } from "@/lib/duo/types";
 import { vibrate } from "../ui";
-import { Icon, type IconName } from "../Icon";
+import { Icon } from "../Icon";
 import { Bean, type Face } from "./Bean";
+import { METRICS, StakeArt, stakeText, useOffer } from "./DuelCard";
 import { Count, Over } from "./parts";
 import type { Us } from "./useUs";
-
-const METRICS: { id: Metric; icon: IconName }[] = [{ id: "steps", icon: "steps" }, { id: "sleep", icon: "moon" }, { id: "water", icon: "drop" }];
-const STAKES = ["stake.dinner", "stake.dishes", "stake.movie", "stake.dance"] as const;
-/** Stakes are stored by key, so each reads it in their own language. */
-export const stakeText = (us: Us, stake: string) => {
-  const k = STAKES.find((x) => x === stake);
-  return k ? us.w(k) : stake;
-};
-
-const N = "var(--u-ink)";
-/** What the loser owes, drawn. Anything they made up themselves is a pen. */
-export function StakeArt({ stake, size = 48 }: { stake: string; size?: number }) {
-  const art: Record<string, React.ReactNode> = {
-    "stake.dinner": <><path d="M5 35h38" stroke={N} strokeWidth={4} strokeLinecap="round" /><path d="M8 33a16 16 0 0 1 32 0Z" fill="#ff8a6b" /><path d="M14 29a11 11 0 0 1 7-7" stroke="#ffd1c2" strokeWidth={3.5} fill="none" strokeLinecap="round" /><circle cx={24} cy={14} r={3.500} fill={N} /></>,
-    "stake.dishes": <><circle cx={21} cy={27} r={16} fill="#fff" stroke="#7cc3f7" strokeWidth={4} /><circle cx={21} cy={27} r={7.500} fill="none" stroke="#7cc3f7" strokeWidth={3} /><circle cx={38} cy={12} r={6} fill="#7cc3f7" /><circle cx={42} cy={24} r={3.500} fill="#7cc3f7" /><circle cx={30} cy={5} r={3} fill="#7cc3f7" /></>,
-    "stake.movie": <><rect x={5} y={19} width={38} height={23} rx={5} fill="#46558f" /><path d="m5 17 35-10 2 7L7 24Z" fill="#8b7cf0" /><path d="m13 14.700 4 5.400M23 12l4 5.300M33 9.200l4 5.300" stroke="#fff" strokeWidth={3.500} /><path d="m20 25 10 5.500-10 5.500Z" fill="#fff" /></>,
-    "stake.dance": <><path d="M18 36V11l21-5v25" stroke={N} strokeWidth={4} fill="none" strokeLinecap="round" strokeLinejoin="round" /><circle cx={12.500} cy={36} r={6.500} fill="#ff5d4d" /><circle cx={33.500} cy={31} r={6.500} fill="#ff5d4d" /></>,
-  };
-  return <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden>{art[stake] ?? <><path d="M6 42h36" stroke={N} strokeWidth={4} strokeLinecap="round" /><path d="m13 33 2-9L33 6l8 8-18 18Z" fill="#ffc531" stroke={N} strokeWidth={3} strokeLinejoin="round" /></>}</svg>;
-}
 
 /** The two of them face to face. In a running duel each one's ground is as wide as their share of it. */
 function Ring({ us, faces, share = 0.5, scores }: { us: Us; faces: [Face, Face]; share?: number; scores?: [React.ReactNode, React.ReactNode] }) {
@@ -45,8 +27,10 @@ function Ring({ us, faces, share = 0.5, scores }: { us: Us; faces: [Face, Face];
 export function DuelOver({ us, close }: { us: Us; close: () => void }) {
   const { s, w, wt, today, myRole, tryIt } = us;
   const duel = s.duels.find((d) => !d.closed_at);
-  const [metric, setMetric] = useState<Metric>("steps");
-  const [stake, setStake] = useState<string>("stake.dinner");
+  // Opened from Life's own offer, it stands ready with that; the week then counts from Friday.
+  const offer = useOffer(us), starts = offer?.friday ?? today;
+  const [metric, setMetric] = useState<Metric>(offer?.metric ?? "steps");
+  const [stake, setStake] = useState<string>(offer?.stake ?? "stake.dinner");
   const [busy, setBusy] = useState(false);
   const act = async (job: () => Promise<unknown>, then?: () => void) => {
     setBusy(true);
@@ -76,7 +60,7 @@ export function DuelOver({ us, close }: { us: Us; close: () => void }) {
             {!duel ? (
               <>
                 {again && (
-                  <button className="d-again" disabled={busy} onClick={() => { vibrate("confirm"); void act(() => rpc("duel_ask", { p_metric: again.metric, p_stake: again.stake, p_starts: today })); }}>
+                  <button className="d-again" disabled={busy} onClick={() => { vibrate("confirm"); void act(() => rpc("duel_ask", { p_metric: again.metric, p_stake: again.stake, p_starts: starts })); }}>
                     {(() => { const won = s.members.find((m) => m.user_id === again.winner); return won ? <Bean role={won.role} face="laugh" size={54} bust /> : <StakeArt stake={again.stake} size={40} />; })()}
                     <span className="u-grow"><b>{w("duel.again")}</b><small><bdi>{w(`m.${again.metric}`)}</bdi>, <bdi>{stakeText(us, again.stake)}</bdi></small></span>
                     <Icon name="repeat" className="size-6" />
@@ -92,7 +76,7 @@ export function DuelOver({ us, close }: { us: Us; close: () => void }) {
                 </div>
                 {own && <input className="u-field" autoFocus maxLength={80} value={stake} aria-label={w("stake.own")} placeholder={w("stake.own")} onChange={(e) => setStake(e.target.value)} />}
                 <div className="d-foot">
-                  <button className={go} disabled={busy || !stake.trim()} onClick={() => void act(() => rpc("duel_ask", { p_metric: metric, p_stake: stake.trim(), p_starts: today }))}>{w("duel.ask")}</button>
+                  <button className={go} disabled={busy || !stake.trim()} onClick={() => void act(() => rpc("duel_ask", { p_metric: metric, p_stake: stake.trim(), p_starts: starts }))}>{w("duel.ask")}</button>
                   <p className="u-quiet">{wt("duel.shares", { metric: w(`m.${metric}`) })}</p>
                 </div>
               </>

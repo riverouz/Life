@@ -10,6 +10,7 @@ import { CakeArt } from "../cake/art";
 import { GameArt } from "../games/art";
 import { gameView } from "../games/view";
 import { goalText } from "../goals";
+import { StampArt } from "../Stamp";
 import { Photo } from "../parts";
 import { VoteEvent } from "../onward/Votes";
 import { useJobs } from "../useJobs";
@@ -46,7 +47,7 @@ export function Event({ us, p }: { us: Us; p: Post }) {
   }
   if (p.kind === "goal") {
     const g = s.goals.find((x) => x.id === m.goal);
-    return <button className="u-event u-mist" onClick={() => show({ k: "goal" })}><Bean role="bride" face="love" size={44} bust /><Bean role="groom" face="love" size={44} bust /><span className="u-grow">{w("post.goal")}{g ? `: ${goalText(us, g.title)}` : ""}</span></button>;
+    return <button className="u-event u-mist" onClick={() => show({ k: "goal", id: g?.id })}>{g?.done_at ? <StampArt g={g} rtl={us.dir === "rtl"} size={44} /> : <><Bean role="bride" face="love" size={44} bust /><Bean role="groom" face="love" size={44} bust /></>}<span className="u-grow">{w("post.goal")}{g ? `: ${goalText(us, g.title)}` : ""}</span></button>;
   }
   if (m.kind === "vote" || m.kind === "voted") return <VoteEvent us={us} p={p} />;
   if (m.kind === "cake") return <CakeEvent us={us} p={p} />;

@@ -40,3 +40,6 @@ function clip(s: string, n: number): string {
   const one = s.replace(/\s+/g, " ");
   return one.length > n ? `${one.slice(0, n - 1).trimEnd()}…` : one;
 }
+
+/** How far the seesaw leans, in degrees: every kilo shows, and neither end ever touches the ground. */
+export const tilt = (lostKg: number): number => (lostKg <= 0 ? 0 : Math.min(15, 5 + lostKg * 1.6));
