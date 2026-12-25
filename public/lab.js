@@ -178,7 +178,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const book = (name) => new Promise((ok, no_) => { const r = indexedDB.open(name); r.onsuccess = () => ok(r.result); r.onerror = no_; });
 async function setOut(f, frame) {
   const go = (path) => new Promise((ok) => { frame.onload = ok; frame.src = `${path}${path.includes("?") ? "&" : "?"}lab=1`; });
-  await go(NEW(f) ? "/settings" : "/settings?demo=1"); await wait(NEW(f) ? 900 : 2600);
+  await go(NEW(f) ? "/settings" : "/settings?demo=1"); await wait(NEW(f) ? 2000 : 2600);
   const d = await book(`lab${AS}${f.i}-life`), tx = d.transaction(["settings", "entries", "meta"], "readwrite"), get = (s, k) => new Promise((ok) => { const r = tx.objectStore(s).get(k); r.onsuccess = () => ok(r.result); });
   let s = await get("settings", "me"); for (let n = 0; !s && n < 400; n++) s = await get("settings", "me"); if (s) tx.objectStore("settings").put({ ...s, language: f.lang, weddingDate: "2027-03-27" });
   const p = (await get("entries", "prefs")) ?? { id: "prefs", kind: "prefs", day: null, data: {}, deleted: false, updatedAt: "2026-01-01T00:00:00.000Z", dirty: 0 };

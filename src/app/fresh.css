@@ -49,7 +49,7 @@ html[data-moves] .pl-step { animation: pl-rise 0.5s var(--u-spring) backwards; }
 .mm-who [aria-selected="true"] > span { background: var(--u-dock); } html[data-theme="dark"] .mm-who [aria-selected="true"] > span { background: #f2f5ff; }
 .mm-name { text-align: center; margin: -0.25rem 0 -0.375rem; }
 
-.mm-cal { overflow: hidden; margin-inline: -0.25rem; padding: 0.25rem; touch-action: pan-y; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 0.375rem; }
+.mm-cal { overflow: hidden; margin-inline: -0.625rem; padding: 0.5rem 0.625rem; touch-action: pan-y; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 0.375rem; }
 .mm-cal > b { text-align: center; font-weight: 700; color: var(--u-ink-2); font-size: calc(1rem * var(--zt)); }
 .mm-days { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 0.375rem; }
 .u .mm-day { position: relative; isolation: isolate; display: grid; place-items: center; height: 2.875rem; padding: 0; } .mm-day > * { grid-area: 1 / 1; }
@@ -69,7 +69,7 @@ html[data-moves] .mm-day s { animation: mm-fill 0.34s calc(var(--i) * 7ms) var(-
 .mm-facts { display: flex; flex-wrap: wrap; gap: 0.5rem; } .u .mm-facts button { display: flex; align-items: center; gap: 0.375rem; min-height: 2.75rem; padding: 0.25rem 0.875rem 0.25rem 0.375rem; border-radius: 1.375rem; background: var(--u-paper); } html[dir="rtl"] .u .mm-facts button { padding: 0.25rem 0.375rem 0.25rem 0.875rem; } .mm-facts i { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--hue); color: #fff; } .mm-facts b { font-weight: 800; font-size: calc(1.125rem * var(--zt)); }
 .mm-habs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem 0.25rem; } .u .mm-habs button { display: grid; justify-items: center; align-content: start; gap: 0.375rem; text-align: center; } .mm-habs i { position: relative; display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: var(--u-paper); font-style: normal; font-size: calc(1.5rem * var(--zt)); line-height: 1; } .mm-habs [data-on] i { background: var(--p-mine); } .mm-habs i > span { position: absolute; bottom: -0.125rem; right: -0.25rem; display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border-radius: 50%; background: var(--v-steps); color: #fff; } .mm-habs b { max-width: 100%; font-weight: 700; font-size: calc(0.875rem * var(--zt)); line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
 .mm-gym, .mm-text { font-weight: 600; font-size: calc(1rem * var(--zb)); line-height: 1.45; } .mm-text { white-space: pre-line; padding: 0.75rem 1rem; border-radius: 1.375rem; background: var(--u-paper); display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
-@media (max-width: 350px) { .mm-sum > .v-rings { width: 6.5rem !important; height: 6.5rem !important; } .mm-pct .u-big { font-size: calc(2.5rem * var(--zh)); } .mm-day > i { width: 2.375rem; height: 2.375rem; } .mm-day { height: 2.625rem; } }
+@media (max-width: 350px) { .mm-sum > .v-rings { width: 6.5rem !important; height: 6.5rem !important; } .mm-sum .v-rings .bean { zoom: 0.72; } .mm-pct .u-big { font-size: calc(2.5rem * var(--zh)); } .mm-day > i { width: 2.375rem; height: 2.375rem; } .mm-day { height: 2.625rem; } }
 
 /* ---------- the chat: the day stays in sight, and carries its flower */
 .c-sec { display: flex; flex-direction: column; gap: inherit; }

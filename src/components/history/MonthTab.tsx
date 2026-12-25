@@ -24,7 +24,7 @@ type Cell = { day: Day; /** 0 to 1, null where nothing was asked. */ v: number |
 const FACTS: StatId[] = ["sleep", "steps", "water", "weight", "drinks"];
 
 /** A month at a glance: how much of it was kept, every day as a disc that is as full as it was, and the day that was picked. */
-export function MonthTab({ us }: { us: Us }) {
+export function MonthTab({ us, onMonth }: { us: Us; onMonth: (first: Day) => void }) {
   const { w, lang, dir, today, myRole } = us, { t } = useI18n();
   const settings = useSettings(), lists = useHabits(), done = useDoneDays(), series = useSeries(today);
   const [month, setMonth] = useState<Day>(() => monthStart(today)), [way, setWay] = useState<"on" | "back" | null>(null);
@@ -61,7 +61,7 @@ export function MonthTab({ us }: { us: Us }) {
     if (!got || to < got.first || to > monthStart(today)) return vibrate("edge");
     vibrate("tick");
     setWay(n > 0 ? "on" : "back");
-    setMonth(to);
+    setMonth(to); onMonth(to);
     setPicked(null);
   };
   // Pushed aside with a finger, too: the next month lies where the page reads on to.
@@ -103,7 +103,7 @@ export function MonthTab({ us }: { us: Us }) {
             <ul>
               <li><Icon name={h ? "check" : "star"} className="size-6" /><b className="u-num">{now.full}</b><span>{w(h ? "hd.tick" : "mon.full")}</span></li>
               <li><Icon name="flame" className="size-6" /><b className="u-num">{now.run}</b><span>{w("hab.run")}</span></li>
-              {!!diff && <li data-up={diff > 0 || undefined}><Icon name={diff > 0 ? "up" : "down"} className="size-6" /><b className="u-num" dir="ltr">{Math.abs(diff)}%</b><span>{w("mon.was")}</span></li>}
+              {!!diff && <li data-up={diff > 0 || undefined}><Icon name={diff > 0 ? "up" : "down"} className="size-6" /><b className="u-num" dir="ltr">{Math.abs(diff)}%</b><span>{w("mon.last")}</span></li>}
             </ul>
           </div>
         </div>
