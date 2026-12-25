@@ -123,7 +123,7 @@ export function DotsBoard({ us, g, setup, moves, myTurn, play, slot, over }: Boa
     return [(u % (BOX + 1)) * S, Math.floor(u / (BOX + 1)) * S, (u % (BOX + 1)) * S, (Math.floor(u / (BOX + 1)) + 1) * S];
   };
   return (
-    <div className="u-board">
+    <div className="u-board x-dots">
       <svg viewBox="-20 -20 360 360" style={{ display: "block", width: "100%" }} role="group" aria-label={us.w("game.dots")} direction="ltr">
         {v.boxes.map((b, i) => b !== null && (
           <g key={i} className="u-pop u-live" style={{ transformBox: "fill-box", transformOrigin: "center" }}>

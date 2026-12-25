@@ -72,8 +72,8 @@ const same = (a: Props, b: Props): boolean => {
 /** The day the messages under it are from. It stays in sight while they pass, and carries the flower the two grew that day. */
 export function DayMark({ us, day, bloom }: { us: Us; day: string; bloom?: Bloom }) {
   const { w, today } = us, kind = bloom?.kind && `kind.${bloom.kind}` in KIND_NAMES ? w(`kind.${bloom.kind}` as keyof typeof KIND_NAMES) : null;
-  const name = <span>{day === today ? w("me.today") : formatDay(day, { weekday: "long", day: "numeric", month: "long" })}{kind && <small>{kind}</small>}</span>;
-  return bloom ? <button className="c-date" data-bloom onClick={() => { vibrate("tap"); show({ k: "day", day }); }}><DayFlower day={day} kind={bloom.kind} size={34} bare />{name}</button> : <p className="c-date">{name}</p>;
+  const name = <span>{bloom && <DayFlower day={day} kind={bloom.kind} size={34} bare />}<b>{day === today ? w("me.today") : formatDay(day, { weekday: "long", day: "numeric", month: "long" })}{kind && <small>{kind}</small>}</b></span>;
+  return bloom ? <button className="c-date" data-bloom onClick={() => { vibrate("tap"); show({ k: "day", day }); }}>{name}</button> : <p className="c-date">{name}</p>;
 }
 
 export const Line = memo(function Line({ us, p, prev, next, day, bloom, fresh, theyAreHere, more, onMenu, onZoom, onReply, onJump }: Props) {

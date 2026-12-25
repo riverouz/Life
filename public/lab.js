@@ -1,7 +1,7 @@
 /*
  * Life on sample phones, side by side, for looking at a screen without a real pair (see NOTES.md, "Sample phones").
  * /lab.html?p=him,ar,light,1.5,/play&p=her,ar,light,1.5,/chat
- * Each p: who (him, her, new) , language, light|dark , text size , page [, width, height, flags]. Flags: next, still.
+ * Each p: who (him, her, new, new2) , language, light|dark , text size , page [, width, height, flags]. Flags: next, still, read (stories already opened).
  * Two made-up people and a small stand-in for the server live in this page's memory. The real server is never asked,
  * and each phone keeps its own drawer in this browser, apart from the real Life. A frame asks for this by its name.
  */
@@ -10,6 +10,8 @@ const SERVER = "https://inzpmviywztnhuvmxbor.supabase.co";
 const HIM = "00000000-0000-4000-8000-00000000000a", HER = "00000000-0000-4000-8000-00000000000b", C = "00000000-0000-4000-8000-0000000000cc";
 const q = new URLSearchParams(location.search);
 const phones = q.getAll("p").map((x, i) => { const [who = "him", lang = "ar", look = "light", tz = "1", path = "/", w = "384", h = "832", ...flags] = x.split(","); return { i, who, lang, look, tz: Number(tz), path, w: Number(w), h: Number(h), flags }; });
+/** Phones that have never opened Life: new is his, new2 hers. With one of them here, nobody is in the pair yet. */
+const NEW = (f) => /^new/.test(f.who);
 const AR = (phones[0]?.lang ?? "ar") === "ar", say = (ar, en) => (AR ? ar : en);
 const now = Date.now(), iso = (ms) => new Date(ms).toISOString(), ago = (min) => iso(now - min * 60000), dayAgo = (n) => { const d = new Date(now + 3 * 3600e3 - n * 864e5); return d.toISOString().slice(0, 10); };
 // &as=x: two windows of one browser share its storage, so each takes a drawer of its own.
@@ -50,12 +52,16 @@ const SCENES = {
   dots4: { kind: "dots", moves: [[0, { l: 0, q: 1 }], [1, { l: 5 }], [0, { l: 30 }], [1, { l: 31 }], [1, { l: 12 }], [0, { l: 40 }], [1, { l: 48 }]] },
   dots5: { kind: "dots", moves: [[0, { l: 0 }], [1, { l: 5 }], [0, { l: 30 }], [1, { l: 31 }], [1, { l: 12 }], [0, { l: 40 }], [1, { l: 59 }]] },
   pairs: { kind: "pairs", moves: [[0, { a: 0, b: 1 }], [1, { a: 2, b: 3 }]] },
+  found: { kind: "pairs", moves: [[0, 6, 16], [0, 5, 15], [0, 1, 18], [0, 4, 12], [0, 7, 17], [1, 7, 10], [1, 17, 19], [1, 8, 13], [1, 3, 9]].map(([u, a, b]) => [u, { a, b }]) },
+  won: { kind: "four", moves: [0, 1, 0, 1, 0, 1, 0].map((c, i) => [i % 2, { c }]) },
+  wall: { kind: "draw", moves: [0, 1, 2, 3, 4, 5].flatMap((r) => [[r % 2, { round: r, strokes: INK }], [1 - (r % 2), { sys: "guess", round: r, text: "x", ok: r !== 3, up: r === 3 }]]), seals: ["house|بيت", "ice cream|مثلجات", "hot air balloon|منطاد هواء", "robot|روبوت", "wedding cake|كعكة زفاف", "traffic jam|ازدحام مروري"].map((w, r) => [r, r % 2, w]) },
+  road: { kind: "meld", moves: [0, 1, 2, 3].map((round) => [null, { sys: "open", round, same: round === 3 }]), seals: [["بحر", "سماء", "sea", "sky"], ["أزرق", "غيم", "blue", "cloud"], ["مطر", "شتاء", "rain", "winter"], ["ثلج", "الثلج", "snow", "snow"]].flatMap(([a, b, c, d], r) => [[r, 0, say(a, c)], [r, 1, say(b, d)]]) },
   tug: { kind: "tug", moves: [] },
   meld: { kind: "meld", moves: [[null, { sys: "open", round: 0 }], [null, { sys: "open", round: 1 }]], seals: [[0, 0, say("بحر", "sea")], [0, 1, say("سماء", "sky")], [1, 0, say("أزرق", "blue")], [1, 1, say("غيم", "cloud")]] },
 };
 const SET = JSON.parse(q.get("set") ?? "{}"), seat = (n) => (n === null ? null : n ? HER : HIM);
 (q.get("scene") ?? "").split(",").forEach((k) => SCENES[k] && (SET.games ??= []).push({ seed: 5, ...SCENES[k] }));
-if (q.has("story")) SET.strips = [{ id: uid(), n: Number(q.get("story")), by: 0, created_at: ago(90), mine: [0, 1, 2, 3].map((l) => ({ f: ["happy", "wink", "shock", "love"][l], l })), theirs: [1, 2, 3, 0].map((l) => ({ f: ["lol", "shy", "cool", "grumpy"][l], l })), theirs_in: true, put_at: ago(30), done_at: ago(30), my_marks: null, their_marks: null }];
+if (q.has("story")) SET.strips = q.get("story").split(",").map((n) => ({ id: `00000000-0000-4000-8000-0000000000${String(n).padStart(2, "0")}`, n: Number(n), by: 0, created_at: ago(90 - n), mine: [0, 1, 2, 3].map((l) => ({ f: ["happy", "wink", "shock", "love"][l], l })), theirs: [1, 2, 3, 0].map((l) => ({ f: ["lol", "shy", "cool", "grumpy"][l], l })), theirs_in: true, put_at: ago(30), done_at: ago(30), my_marks: null, their_marks: null }));
 (SET.games ?? []).forEach((x) => {
   T.duo_games = T.duo_games.filter((g) => g.kind !== x.kind || g.over_at || x.over);
   const g = game(x.kind, seat(x.first ?? 0), x.moves.map(([u, m]) => [seat(u), m]), x.over, x.winner === undefined ? null : seat(x.winner), x.min ?? 5, x.seed);
@@ -63,6 +69,8 @@ if (q.has("story")) SET.strips = [{ id: uid(), n: Number(q.get("story")), by: 0,
 });
 said[11].meta = { game: T.duo_games.find((g) => g.over_at)?.id };
 if (q.has("alone")) T.duo_members.splice(q.get("alone") === "her" ? 0 : 1, 1);
+
+if (phones.some(NEW)) { T.duo_members = []; T.duo_posts = []; T.duo_games = []; T.duo_days = []; }
 
 // ---------------------------------------------------------------- the stand-in for the server
 const frames = new Set(), presence = {};
@@ -114,8 +122,9 @@ const session = (id) => ({ access_token: `${b64({ alg: "HS256" })}.${b64({ sub: 
 const drawers = {};
 window.labPhone = (w) => {
   const f = phones[Number(w.name.slice(9))]; if (!f) return;
-  const root = w.document.documentElement, me = f.who === "her" ? HER : HIM, box = (drawers[f.i] ??= new Map(Object.entries({ "theme-v4": f.look, theme: f.look, "life-lang": f.lang, "life-role": f.who === "her" ? "bride" : "groom", ...(f.who === "new" ? {} : { "life-duo-auth": JSON.stringify({ ...session(me), user: person(me) }) }), ...(f.flags.includes("still") ? { "life-moves": "0" } : {}) })));
-  if (f.who === "new") box.delete("life-role");
+  const root = w.document.documentElement, me = /^her|2$/.test(f.who) ? HER : HIM, box = (drawers[f.i] ??= new Map(Object.entries({ "theme-v4": f.look, theme: f.look, "life-lang": f.lang, "life-role": f.who === "her" ? "bride" : "groom", ...(NEW(f) ? {} : { "life-duo-auth": JSON.stringify({ ...session(me), user: person(me) }) }), ...(f.flags.includes("read") ? { "life-duo-lifted": JSON.stringify((SET.strips ?? []).map((x) => x.id)) } : {}), ...(f.flags.includes("still") ? { "life-moves": "0" } : {}) })));
+  if (f.last) { box.delete("life-place"); f.last = false; }
+  if (NEW(f) && !f.met) { f.met = true; box.delete("life-role"); }
   const store = new Proxy({ getItem: (k) => box.get(String(k)) ?? null, setItem: (k, v) => void box.set(String(k), String(v)), removeItem: (k) => void box.delete(String(k)), clear: () => box.clear(), key: (i) => [...box.keys()][i] ?? null }, { get: (t, k) => (k === "length" ? box.size : t[k] ?? box.get(k)), ownKeys: () => [...box.keys()], getOwnPropertyDescriptor: (t, k) => (box.has(k) ? { value: box.get(k), enumerable: true, configurable: true } : undefined) });
   Object.defineProperty(w, "localStorage", { value: store, configurable: true });
   const held = new Map(); Object.defineProperty(w, "sessionStorage", { configurable: true, value: { getItem: (k) => held.get(k) ?? null, setItem: (k, v) => void held.set(k, String(v)), removeItem: (k) => void held.delete(k), clear: () => held.clear(), key: (i) => [...held.keys()][i] ?? null, get length() { return held.size; } } });
@@ -169,18 +178,35 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const book = (name) => new Promise((ok, no_) => { const r = indexedDB.open(name); r.onsuccess = () => ok(r.result); r.onerror = no_; });
 async function setOut(f, frame) {
   const go = (path) => new Promise((ok) => { frame.onload = ok; frame.src = `${path}${path.includes("?") ? "&" : "?"}lab=1`; });
-  await go(f.who === "new" ? "/settings" : "/settings?demo=1"); await wait(f.who === "new" ? 900 : 2600);
+  await go(NEW(f) ? "/settings" : "/settings?demo=1"); await wait(NEW(f) ? 900 : 2600);
   const d = await book(`lab${AS}${f.i}-life`), tx = d.transaction(["settings", "entries", "meta"], "readwrite"), get = (s, k) => new Promise((ok) => { const r = tx.objectStore(s).get(k); r.onsuccess = () => ok(r.result); });
   const s = await get("settings", "me"); if (s) tx.objectStore("settings").put({ ...s, language: f.lang, weddingDate: "2027-03-27" });
   const p = (await get("entries", "prefs")) ?? { id: "prefs", kind: "prefs", day: null, data: {}, deleted: false, updatedAt: "2026-01-01T00:00:00.000Z", dirty: 0 };
-  tx.objectStore("entries").put({ ...p, data: { ...p.data, ...(f.who === "new" ? {} : { role: f.who === "her" ? "bride" : "groom" }), seen: [...(p.data.seen ?? []), "welcome", "whatsnew-2026-12-11"] } });
-  if (f.who !== "new") for (let i = 0; i < 40; i++) tx.objectStore("meta").put({ key: `health:day:${dayAgo(i)}`, value: JSON.stringify({ steps: i ? 4800 + ((i * 2311) % 6900) : 7420, resting: 58 + ((i * 7) % 6), standHours: 6 + (i % 5), wake: `0${7 + (i % 2)}:${10 + ((i * 13) % 45)}`, deep: 48 + ((i * 17) % 50), km: 3.4 + ((i * 7) % 40) / 10, spo2: 95 + (i % 4) }) });
+  tx.objectStore("entries").put({ ...p, data: { ...p.data, ...(NEW(f) ? {} : { role: f.who === "her" ? "bride" : "groom" }), seen: [...(p.data.seen ?? []), "welcome", "whatsnew-2026-12-11"] } });
+  if (!NEW(f)) for (let i = 0; i < 40; i++) tx.objectStore("meta").put({ key: `health:day:${dayAgo(i)}`, value: JSON.stringify({ steps: i ? 4800 + ((i * 2311) % 6900) : 7420, resting: 58 + ((i * 7) % 6), standHours: 6 + (i % 5), wake: `0${7 + (i % 2)}:${10 + ((i * 13) % 45)}`, deep: 48 + ((i * 17) % 50), km: 3.4 + ((i * 7) % 40) / 10, spo2: 95 + (i % 4) }) });
   await new Promise((ok) => (tx.oncomplete = ok)); d.close();
-  drawers[f.i]?.delete("life-place");
+  f.last = true;
   await go(f.path);
 }
 (async () => {
   for (const { name } of (await indexedDB.databases?.()) ?? []) if (new RegExp(`^lab${AS}\\d`).test(name)) indexedDB.deleteDatabase(name);
   await Promise.all(phones.map((f) => { const frame = document.createElement("iframe"); frame.name = `life-lab:${f.i}`; frame.title = `${f.who} ${f.i}`; frame.style.width = `${f.w}px`; frame.style.height = `${f.h}px`; document.getElementById("phones").append(frame); return setOut(f, frame); }));
   document.title = "Ready";
+  // &do=phone~what, in order: words on a button (or its label), !type words, !scroll pixels, !wait ms, !go path, !swipe start|end words
+  for (const one of q.getAll("do")) {
+    const [i, ...r] = one.split("~"), what = r.join("~"), frame = document.getElementsByName(`life-lab:${i}`)[0], w = frame?.contentWindow, d = w?.document; if (!w) continue;
+    const seen = (el) => el.getClientRects().length && w.getComputedStyle(el).visibility !== "hidden";
+    const find = (t) => { const all = [...d.querySelectorAll("button, a, [role=button], [role=tab], input, textarea, [data-day]")].filter(seen).reverse(), name = (e) => e.getAttribute("aria-label") ?? e.placeholder ?? e.textContent.trim(); return all.find((e) => name(e) === t) ?? all.find((e) => name(e).includes(t) || e.textContent.includes(t)); };
+    const [, act, arg] = what.match(/^!(\w+) ?(.*)$/s) ?? [];
+    if (act === "wait") { await wait(Number(arg)); continue; }
+    for (let n = 0; n < 40; n++) {
+      if (act === "scroll") { w.scrollBy({ top: Number(arg), behavior: "instant" }); break; }
+      if (act === "go") { find(arg)?.click(); break; }
+      if (act === "type") { const box = [...d.querySelectorAll("input:not([type=file]):not([type=checkbox]), textarea")].filter(seen).pop(); if (!box) { await wait(100); continue; } box.focus(); Object.getOwnPropertyDescriptor(w[box.tagName === "TEXTAREA" ? "HTMLTextAreaElement" : "HTMLInputElement"].prototype, "value").set.call(box, arg); box.dispatchEvent(new w.Event("input", { bubbles: true })); break; }
+      const el = find(what); if (el) { el.scrollIntoView({ block: "nearest" }); el.dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true, pointerId: 1 })); el.dispatchEvent(new w.PointerEvent("pointerup", { bubbles: true, pointerId: 1 })); el.click(); break; }
+      await wait(100); if (n === 39) note({ who: i }, `no "${what}"`);
+    }
+    await wait(350);
+  }
+  document.title = "Done";
 })();
