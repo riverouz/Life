@@ -155,20 +155,24 @@ function Running({ us, d, past }: { us: Us; d: Duel; past: Duel[] }) {
   const all = sc.mine + sc.theirs;
   // A narrow lead still shows, and a wide one never pushes the other off the screen.
   const share = all ? Math.min(0.66, Math.max(0.34, 0.5 - sc.pull * 0.16)) : 0.5;
+  const [pick, setPick] = useState<string | null>(null);
+  const of = (day: string, mine: boolean) => days.find((x) => x.day === day && (x.user_id === s.me) === mine)?.value ?? 0;
+  const [theirs, mine] = pick ? [of(pick, false), of(pick, true)] : [sc.theirs, sc.mine];
   const face = (lead: number): Face => (lead > 0 ? "laugh" : lead < 0 ? "grumpy" : "calm");
   const n = (v: number) => <Count key="n" className="u-big u-num d-n" n={v} show={(x) => amount(d.metric, x)} />;
   return (
     <>
-      <Ring us={us} faces={[face(-sc.pull), face(sc.pull)]} share={share} scores={[n(sc.theirs), n(sc.mine)]} />
+      <Ring us={us} faces={pick ? [face(theirs - mine), face(mine - theirs)] : [face(-sc.pull), face(sc.pull)]} share={share} scores={[n(theirs), n(mine)]} />
       <div className="d-sheet">
-        <h2 className="u-h" style={{ textAlign: "center" }}>{sc.ended ? w("duel.count") : sc.mine === sc.theirs ? w("duel.level") : sc.mine > sc.theirs ? w("duel.ahead") : w("duel.behind")}</h2>
+        <h2 className="u-h" style={{ textAlign: "center" }}>{pick ? formatDay(pick, { weekday: "long", day: "numeric", month: "long" }) : sc.ended ? w("duel.count") : sc.mine === sc.theirs ? w("duel.level") : sc.mine > sc.theirs ? w("duel.ahead") : w("duel.behind")}</h2>
         <div className="d-week">
           {list.map((day) => {
-            const v = (mine: boolean) => days.find((x) => x.day === day && (x.user_id === s.me) === mine)?.value ?? 0;
+            const v = (mine: boolean) => of(day, mine);
             const col = (mine: boolean) => <i data-role={v(mine) ? (mine ? myRole : theirRole) : undefined} style={{ height: `${Math.max(9, (100 * v(mine)) / top)}%` }} className="u-col u-live" />;
-            return <div key={day} data-today={day === today || undefined}><span>{col(false)}{col(true)}</span><b>{formatDay(day, { weekday: "narrow" })}</b></div>;
+            return <button key={day} aria-pressed={pick === day} disabled={day > today} data-today={day === today || undefined} aria-label={`${formatDay(day, { weekday: "long" })}: ${us.name} ${amount(d.metric, v(false))}, ${w("you")} ${amount(d.metric, v(true))}`} onClick={() => { vibrate("tick"); setPick(pick === day ? null : day); }}><span>{col(false)}{col(true)}</span><b>{formatDay(day, { weekday: "narrow" })}</b></button>;
           })}
         </div>
+        {!sc.ended && sc.theirs > sc.mine && <p className="d-need">{w("duel.need", { n: amount(d.metric, sc.theirs - sc.mine) })}</p>}
         <p className="u-quiet" style={{ textAlign: "center", fontWeight: 700 }}>{sc.ended ? "" : sc.left === 1 ? w("duel.last") : w("duel.left", { n: sc.left })}</p>
         <Bet us={us} d={d} />
         <Past us={us} list={past} />
