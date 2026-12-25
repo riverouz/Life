@@ -10,6 +10,7 @@ import { atHand, sendSticker, type Sent } from "@/lib/duo/stickers";
 import type { Post } from "@/lib/duo/types";
 import { playVoice, stopVoice, useVoice, whenEnded } from "@/lib/duo/voice";
 import { holdStill } from "@/lib/feel";
+import { noteHeight, onKeyboardGone } from "@/lib/keyboard";
 import { toast } from "@/lib/toast";
 import { vibrate } from "../ui";
 import { Icon } from "../Icon";
@@ -125,15 +126,13 @@ export function Chat() {
   // The keyboard: the newest message stays above it, and once it's put away the tabs come back.
   useEffect(() => {
     const view = window.visualViewport;
-    if (!typing || !view) return;
-    let low = view.height;
-    const fn = () => {
-      low = Math.min(low, view.height);
-      if (view.height > low + 120) (document.activeElement as HTMLElement | null)?.blur?.();
-      else if (near.current) toEnd();
-    };
+    if (!view) return;
+    if (!typing) return noteHeight(view);
+    const fn = () => { if (near.current) toEnd(); };
     view.addEventListener("resize", fn);
-    return () => view.removeEventListener("resize", fn);
+    // Never on a height that is still changing: that took the focus away while the keyboard was opening, and closed it again.
+    const stop = onKeyboardGone(view, () => box.current?.blur());
+    return () => { view.removeEventListener("resize", fn); stop(); };
   }, [typing]);
   // New messages keep the end in view, unless you've scrolled up to read.
   useLayoutEffect(() => {
