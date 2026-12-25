@@ -199,6 +199,7 @@ No change to the database. Styles: the end of `chat.css`, and `src/app/games.css
 - **The chat's end**: a ResizeObserver keeps the newest message above the bar when something grows (`resting`). The bar grows back 120 ms after the keyboard is left, so a tap on a message lands on it.
 - **Reading the phone's store**: whole tables with `toArray()`, never `.each()` (a cursor asks row by row: 2 s on a slow phone). What several places want goes through `kept` in `lib/hooks.ts`, one question for the whole app. `warmDay` asks for Home's first card while Life starts.
 - **Pages over a tab** live in `OverPages.tsx`, a file of its own that `Overlays` fetches after Home. Add new ones there.
+- **First screenful first** (`useBelow` in `parts.tsx`): Home and the health page draw what fits the screen, and what lies under it two frames later. Put new sections of those pages inside the `below` part.
 - **Narrow phones**: look at 320 px too. Under 360 px the countdown makes room for the hanger.
 
 ## What the numbers are for (Dec 25)
