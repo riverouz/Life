@@ -1,3 +1,4 @@
+import { normalizeAuto, type Auto } from "./auto";
 import type { Day } from "./dates";
 
 /** Everything the newer features remember about how you like things. One synced entry. */
@@ -58,7 +59,17 @@ export interface Prefs {
   nightTint: boolean;
   /** How many meals a normal day has: 1, 2 or 3, or 0 when it varies. */
   mealsPerDay: number;
+  /** Habits that tick themselves once something noted anyway gets there, by habit id (see auto.ts). */
+  auto: Record<string, Auto>;
+  /** The habit or task that leads the pile on Home on these days: picked in the evening, or for a week in its story. */
+  first: First | null;
+  /** What a day aims for, where a hand has set it. Left out: the usual one (stats.ts USUAL_GOAL). */
+  goals: Goals;
 }
+export type Goals = { steps?: number; sleep?: number };
+export type First = { id: string; from: Day; to: Day };
+/** What leads on a day, if anything was picked for it. */
+export const firstOn = (f: First | null, day: Day): string | null => (f && day >= f.from && day <= f.to ? f.id : null);
 
 export const ACCESSORIES = ["none", "shades", "shemagh", "crown"] as const;
 export type Accessory = (typeof ACCESSORIES)[number];
@@ -91,6 +102,9 @@ export const DEFAULT_PREFS: Prefs = {
   careHidden: [],
   nightTint: true,
   mealsPerDay: 3,
+  auto: {},
+  first: null,
+  goals: {},
 };
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -100,6 +114,20 @@ const num = (v: unknown, lo: number, hi: number, fallback: number) =>
   typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : fallback;
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const strs = (v: unknown, max: number) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, max) : []);
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+function firstFrom(raw: unknown): First | null {
+  const f = obj(raw);
+  return typeof f.id === "string" && f.id.length <= 80 && DAY.test(String(f.from)) && DAY.test(String(f.to)) ? { id: f.id, from: String(f.from), to: String(f.to) } : null;
+}
+
+/** Limits a goal set by hand stays within, and how far one press moves it. */
+export const GOAL_STEP = { steps: { by: 500, min: 1000, max: 30000 }, sleep: { by: 0.25, min: 4, max: 12 } } as const;
+function goalsFrom(raw: unknown): Goals {
+  const g = obj(raw), out: Goals = {};
+  for (const k of ["steps", "sleep"] as const) { const v = g[k], l = GOAL_STEP[k]; if (typeof v === "number" && Number.isFinite(v)) out[k] = Math.min(l.max, Math.max(l.min, Math.round(v / l.by) * l.by)); }
+  return out;
+}
 
 /** Whatever was stored (older app, hand-edited, partly there) becomes a complete, valid Prefs. */
 export function normalizePrefs(raw: unknown): Prefs {
@@ -152,6 +180,9 @@ export function normalizePrefs(raw: unknown): Prefs {
     careHidden: strs(r.careHidden, 40),
     nightTint: bool(r.nightTint, DEFAULT_PREFS.nightTint),
     mealsPerDay: num(r.mealsPerDay, 0, 3, d.mealsPerDay),
+    auto: normalizeAuto(r.auto),
+    first: firstFrom(r.first),
+    goals: goalsFrom(r.goals),
   };
 }
 

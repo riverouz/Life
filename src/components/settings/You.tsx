@@ -1,25 +1,23 @@
 "use client";
 import { useState, useSyncExternalStore } from "react";
 import { updateSettings } from "@/lib/actions";
-import { daysBetween, formatDay } from "@/lib/dates";
+import { formatDay } from "@/lib/dates";
 import { meOf, peekDuo, setRole } from "@/lib/duo/store";
 import { updatePrefs } from "@/lib/entries";
 import { feels, onFeel, setFeel } from "@/lib/feel";
 import { vibrate } from "@/lib/haptics";
-import { usePrefs, useSettings, useToday } from "@/lib/hooks";
+import { usePrefs, useSettings } from "@/lib/hooks";
 import { applyLocale, setFem, type Key } from "@/lib/i18n";
-import { isFinalWeek } from "@/lib/journey";
 import { onPeasMove, peasMove, setPeasMove } from "@/lib/peas";
 import type { Prefs } from "@/lib/prefs";
 import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
 import { useI18n } from "@/lib/useI18n";
-import { Icon } from "../Icon";
+import { Icon, type IconName } from "../Icon";
 import { Bean } from "../us/Bean";
-import { NumberField, Toggle } from "./fields";
+import { NumberField } from "./fields";
 
 type Mode = "ramadan" | "travel" | "quiet";
 const MODES: { id: Mode; emoji: string }[] = [{ id: "ramadan", emoji: "🌙" }, { id: "travel", emoji: "✈️" }, { id: "quiet", emoji: "🤫" }];
-const FINAL = ["auto", "on", "off"] as const;
 const noop = () => () => {};
 
 /** Who this phone belongs to, the modes, the few numbers everything is measured against, and how it looks. */
@@ -27,7 +25,6 @@ export function You() {
   const { lang, t } = useI18n();
   const settings = useSettings();
   const prefs = usePrefs();
-  const today = useToday();
   const theme0 = useSyncExternalStore(noop, getThemePref, () => "system" as ThemePref);
   const [picked, setPicked] = useState<ThemePref | null>(null);
   const moving = useSyncExternalStore(onPeasMove, peasMove, () => true);
@@ -37,37 +34,16 @@ export function You() {
   const [told, setTold] = useState<Mode | null>(null);
   if (!settings) return null;
   const theme = picked ?? theme0;
-  const finalOn = isFinalWeek(today ? daysBetween(today, settings.weddingDate) : 999, prefs.finalWeek);
   const kg = t("unit.kg");
   return (
     <div className="u s-you">
       <div className="s-who" role="radiogroup" aria-label={t("wel.who")}>
         {(["groom", "bride"] as const).map((r) => (
           <button key={r} role="radio" aria-checked={prefs.role === r} data-role={r} onClick={() => { vibrate("tick"); if (prefs.role === r) return; if (meOf(peekDuo())) return void setRole(r); setFem(r === "bride"); void updatePrefs({ role: r }); }}>
-            <Bean role={r} face={prefs.role === r ? "happy" : "calm"} size={96} bust /><b>{t(r === "bride" ? "wel.bride" : "wel.groom")}</b>
+            <Bean role={r} face={prefs.role === r ? "happy" : "calm"} size={62} bust /><b>{t(r === "bride" ? "wel.bride" : "wel.groom")}</b>
           </button>
         ))}
       </div>
-
-      <h2 className="u-h2">{t("mode.title")}</h2>
-      <div className="s-modes">
-        {MODES.map((m) => (
-          <button key={m.id} role="switch" aria-checked={prefs[m.id]} onClick={() => { vibrate("confirm"); setTold(prefs[m.id] ? null : m.id); void updatePrefs((p) => ({ [m.id]: !p[m.id] }) as Partial<Prefs>); }}>
-            <i aria-hidden>{m.emoji}</i><b>{t(`mode.${m.id}` as Key)}</b>
-          </button>
-        ))}
-        <button aria-checked={finalOn} role="switch" onClick={() => { vibrate("confirm"); void updatePrefs({ finalWeek: FINAL[(FINAL.indexOf(prefs.finalWeek) + 1) % 3] }); }}>
-          <i aria-hidden>💍</i><b>{t("mode.final")}</b><small>{t(`mode.final.${prefs.finalWeek}` as Key)}</small>
-        </button>
-      </div>
-      {told && prefs[told] && <p className="s-told">{t(`mode.${told}.sub` as Key)}</p>}
-      {prefs.ramadan && (
-        <div className="s-nums" data-two>
-          {(["suhoor", "iftar"] as const).map((k) => (
-            <label key={k} className="u-mist"><small>{t(`mode.${k}` as Key)}</small><b className="u-big u-num" dir="ltr">{prefs[k]}</b><input type="time" className="s-over" value={prefs[k]} aria-label={t(`mode.${k}` as Key)} onChange={(e) => e.target.value && void updatePrefs({ [k]: e.target.value } as Partial<Prefs>)} /></label>
-          ))}
-        </div>
-      )}
 
       <h2 className="u-h2">{t("set.numbers")}</h2>
       <div className="s-nums">
@@ -96,13 +72,36 @@ export function You() {
         {(["ar", "en"] as const).map((code) => <button key={code} role="radio" aria-checked={lang === code} lang={code} onClick={() => { vibrate("tick"); applyLocale(code); void updateSettings({ language: code }); }}>{code === "en" ? "English" : "العربية"}</button>)}
       </div>
 
+      <h2 className="u-h2">{t("mode.title")}</h2>
+      <div className="s-modes">
+        {MODES.map((m) => (
+          <button key={m.id} role="switch" aria-checked={prefs[m.id]} onClick={() => { vibrate("confirm"); setTold(prefs[m.id] ? null : m.id); void updatePrefs((p) => ({ [m.id]: !p[m.id] }) as Partial<Prefs>); }}>
+            <i aria-hidden>{m.emoji}</i><b>{t(`mode.${m.id}` as Key)}</b>
+          </button>
+        ))}
+      </div>
+      {told && prefs[told] && <p className="s-told">{t(`mode.${told}.sub` as Key)}</p>}
+      {prefs.ramadan && (
+        <div className="s-nums" data-two>
+          {(["suhoor", "iftar"] as const).map((k) => (
+            <label key={k} className="u-mist"><small>{t(`mode.${k}` as Key)}</small><b className="u-big u-num" dir="ltr">{prefs[k]}</b><input type="time" className="s-over" value={prefs[k]} aria-label={t(`mode.${k}` as Key)} onChange={(e) => e.target.value && void updatePrefs({ [k]: e.target.value } as Partial<Prefs>)} /></label>
+          ))}
+        </div>
+      )}
+
       <h2 className="u-h2">{t("set.feel")}</h2>
       {/* Each one answers in its own way the moment it's switched on. */}
-      <div className="s-row"><Icon name="vibrate" className="size-7" /><b>{t("set.buzz")}</b><Toggle label={t("set.buzz")} checked={buzz} onChange={(v) => { setFeel("buzz", v); vibrate(v ? "on" : "off"); }} /></div>
-      <div className="s-row"><Icon name="sound" className="size-7" /><b>{t("set.clicks")}</b><Toggle label={t("set.clicks")} checked={clicks} onChange={(v) => { setFeel("clicks", v); vibrate(v ? "on" : "off"); }} /></div>
-      <div className="s-row"><Icon name="spark" className="size-7" /><b>{t("set.moves")}</b><Toggle label={t("set.moves")} checked={moves} onChange={(v) => setFeel("moves", v)} /></div>
-      <div className="s-row"><Icon name="smile" className="size-7" /><b>{t("set.peas")}</b><Toggle label={t("set.peas")} checked={moving} onChange={setPeasMove} /></div>
-      <div className="s-row"><Icon name="tape" className="size-7" /><b>{t("waist.show")}</b><Toggle label={t("waist.show")} checked={settings.showWaist !== false} onChange={(v) => updateSettings({ showWaist: v })} /></div>
+      <div className="s-feels">
+        {([
+          ["vibrate", "set.buzz", buzz, (v) => { setFeel("buzz", v); vibrate(v ? "on" : "off"); }],
+          ["sound", "set.clicks", clicks, (v) => { setFeel("clicks", v); vibrate(v ? "on" : "off"); }],
+          ["spark", "set.moves", moves, (v) => setFeel("moves", v)],
+          ["smile", "set.peas", moving, setPeasMove],
+          ["tape", "waist.show", settings.showWaist !== false, (v) => void updateSettings({ showWaist: v })],
+        ] as [IconName, Key, boolean, (v: boolean) => void][]).map(([icon, k, on, set]) => (
+          <button key={k} role="switch" aria-checked={on} onClick={() => set(!on)}><Icon name={icon} className="size-7" /><b>{t(k)}</b><i aria-hidden /></button>
+        ))}
+      </div>
     </div>
   );
 }

@@ -5,9 +5,9 @@
 // Hashed build assets and icons: cache first (they never change in place).
 // Supabase and other cross-origin requests are never touched.
 
-const VERSION = "v68";
+const VERSION = "v107";
 const CACHE = `life-${VERSION}`;
-const PAGES = ["/", "/chat", "/play", "/me", "/day", "/journey", "/plan", "/settings", "/care", "/history", "/workout", "/weight"];
+const PAGES = ["/", "/chat", "/play", "/me", "/journey", "/plan", "/settings", "/care", "/history", "/workout", "/weight"];
 const NETWORK_TIMEOUT_MS = 3500;
 
 async function precache() {
@@ -65,6 +65,7 @@ function timeout(ms) {
 
 async function page(request) {
   const url = new URL(request.url);
+  if (url.pathname === "/day") return Response.redirect(`/me${url.search}`, 302);
   const key = PAGES.includes(url.pathname) ? url.pathname : null;
   const cache = await caches.open(CACHE);
   const kept = key && (await cache.match(key));
@@ -124,6 +125,8 @@ self.addEventListener("push", (event) => {
   try {
     const data = event.data?.json();
     if (data && typeof data.title === "string") payload = { title: data.title, body: data.body || payload.body, tag: data.tag || payload.tag };
+    // A habit's own reminder: the button on it ticks the habit without opening Life.
+    if (data && typeof data.habitId === "string" && /^[A-Za-z0-9-]{1,80}$/.test(data.habitId) && /^\d{4}-\d{2}-\d{2}$/.test(data.day || "")) extra = { icon: "/icons/icon-192.png", badge: "/icons/favicon-32.png", data: { habitId: data.habitId, day: data.day }, ...(typeof data.done === "string" ? { actions: [{ action: "done", title: data.done.slice(0, 20) }] } : {}) };
     // From the partner: with their photo, and a place to land.
     if (data && isPlace(data.url)) extra = { icon: "/icons/icon-192.png", badge: "/icons/favicon-32.png", renotify: true, data: { go: data.url }, ...(typeof data.photo === "string" && data.photo.startsWith("https://") ? { image: data.photo } : {}) };
   } catch {
@@ -184,7 +187,7 @@ self.addEventListener("notificationclick", (event) => {
     event.waitUntil(queueQuick({ kind: "habit", day, habitId: data.habitId }).then(tellClients));
     return;
   }
-  const target = OPENABLE.includes(data.open) ? `/day?open=${data.open}` : isPlace(data.go) ? data.go : "/";
+  const target = OPENABLE.includes(data.open) ? `/?open=${data.open}` : isPlace(data.go) ? data.go : "/";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
       const open = clients.find((client) => "focus" in client);
@@ -208,6 +211,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.searchParams.has("lab") || url.pathname.startsWith("/lab.")) return; // sample phones (lab.html) are framed, which only the server allows
 
   if (request.mode === "navigate") {
     if (!swept) {

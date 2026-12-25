@@ -94,7 +94,7 @@ Deno.serve(async (req: Request) => {
         try {
           await webpush.sendNotification(
             { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-            JSON.stringify({ title: ping.title, body: prefs.language === "ar" ? "وقتها هسه." : "Due now.", tag: ping.tag }),
+            JSON.stringify({ title: ping.title, body: prefs.language === "ar" ? "حان موعدها الآن." : "Due now.", tag: ping.tag, habitId: ping.habitId, day: ping.day, done: prefs.language === "ar" ? "تم" : "Done" }),
             { TTL: 60 * 60 },
           );
           delivered = true;

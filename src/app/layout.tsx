@@ -6,6 +6,7 @@ import { Hello } from "@/components/us/Hello";
 import { LogHost } from "@/components/us/log/Log";
 import { Overlays } from "@/components/us/Overlays";
 import { Alive } from "@/components/us/pea/Alive";
+import { AutoTicks } from "@/components/us/health/AutoTicks";
 import { DuoSync } from "@/components/us/DuoSync";
 import { Nav } from "@/components/Nav";
 import { News } from "@/components/us/News";
@@ -17,7 +18,7 @@ import { Toaster } from "@/components/Toaster";
 import { UndoBar } from "@/components/UndoBar";
 import { Safe } from "@/components/Safe";
 import { LOCALE_SCRIPT } from "@/lib/i18n";
-import { HELLO_SCRIPT, TEXT_SCALE_SCRIPT, THEME_SCRIPT } from "@/lib/theme";
+import { HELLO_SCRIPT, LAB_SCRIPT, TEXT_SCALE_SCRIPT, THEME_SCRIPT } from "@/lib/theme";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/readex-pro";
 import "./globals.css";
@@ -33,7 +34,14 @@ import "./together.css";
 import "./inner.css";
 import "./motion.css";
 import "./chat.css";
+import "./games.css";
 import "./onward.css";
+import "./health.css";
+import "./rhythm.css";
+import "./look.css";
+import "./fresh.css";
+import "./learn.css";
+import "./daily.css";
 import "./feel.css";
 
 const FIRST_PAINT_CSS = 'html{background:#ffffff;color:#1b2445}html[data-theme="dark"]{background:#141b36;color:#f2f5ff}';
@@ -70,6 +78,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         {/* First paint is the night colour, even before the stylesheet loads. */}
         <style dangerouslySetInnerHTML={{ __html: FIRST_PAINT_CSS }} />
+        <script dangerouslySetInnerHTML={{ __html: LAB_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: TEXT_SCALE_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: LOCALE_SCRIPT }} />
@@ -115,6 +124,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </Safe>
         <Safe name="DuoSync">
           <DuoSync />
+        </Safe>
+        <Safe name="AutoTicks">
+          <AutoTicks />
         </Safe>
         <Safe name="News">
           <News />

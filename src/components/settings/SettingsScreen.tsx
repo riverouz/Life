@@ -149,13 +149,12 @@ export function DaySetup() {
   );
 }
 
-/** Wake, workout and bed times: Today's timeline is laid out around them. */
+/** When the day starts and ends: reminders and the evening are laid out around them. */
 function MyDayCard() {
   const { t } = useI18n();
   const prefs = usePrefs();
   const fields = [
     { key: "wake", icon: "sunrise", label: t("myday.wake") },
-    { key: "gymAt", icon: "dumbbell", label: t("myday.gym") },
     { key: "bedtime", icon: "moon", label: t("myday.bed") },
   ] as const;
   return (

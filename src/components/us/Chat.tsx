@@ -1,9 +1,9 @@
 "use client";
 import { useDraft } from "@/lib/drafts";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { formatDay, localDay } from "@/lib/dates";
-import { firstNew, lastRead } from "@/lib/duo/chat";
-import { takeJump } from "@/lib/duo/overlay";
+import { useRouter } from "next/navigation";
+import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { byDay, firstNew, lastRead, rowsOf, type Row } from "@/lib/duo/chat";
+import { openGame, takeJump } from "@/lib/duo/overlay";
 import { editPost, loadBackTo, loadOlder, peekDuo, post, sendLive, setPlace, tellRead } from "@/lib/duo/store";
 import type { Post } from "@/lib/duo/types";
 import { playVoice, stopVoice, useVoice, whenEnded } from "@/lib/duo/voice";
@@ -13,27 +13,32 @@ import { vibrate } from "../ui";
 import { Icon } from "../Icon";
 import { Bean, FACES, isFace, type Face } from "./Bean";
 import { EmojiPad } from "./chat/Emoji";
-import { gist, Line, when } from "./chat/Line";
-import { Menu, savePhoto } from "./chat/Menu";
+import { DayMark, gist, Line, when } from "./chat/Line";
+import { Menu } from "./chat/Menu";
 import { Plus } from "./chat/Plus";
 import { Room } from "./chat/Room";
+import { Viewer } from "./chat/Viewer";
+import { GameArt } from "./games/art";
+import { isKind } from "./games/view";
 import { HereButtons } from "./Meet";
 import { markRead, readAt } from "./news";
-import { Over, Pan, Photo, PickPhoto } from "./parts";
+import { Pan, PickPhoto } from "./parts";
 import { useUs } from "./useUs";
 import { RecordBar, useRecorder } from "./Voice";
-import { canSaveFile } from "@/lib/saveFile";
 
 const QUICK: Face[] = ["love", "laugh", "kiss", "wink", "shock"];
 /** The writing line is the last thing on the page, however tall it is, so the end of the page is the newest message right above it. */
 const toEnd = (behavior: "instant" | "smooth" = "instant") => window.scrollTo({ top: document.documentElement.scrollHeight, behavior });
 /** A message without its last letter, or its last emoji whole. */
 const cutLast = (t: string) => (typeof Intl !== "undefined" && "Segmenter" in Intl ? [...new Intl.Segmenter("en", { granularity: "grapheme" }).segment(t)].slice(0, -1).map((x) => x.segment).join("") : [...t].slice(0, -1).join(""));
+/** More than fits on the tallest phone. */
+const FIRST = 24;
 type Pic = { id: string; blob: Blob; url: string; w: number; h: number };
 
 export function Chat() {
   const us = useUs();
-  const { s, w, wt, theirRole, name, today } = us;
+  const router = useRouter();
+  const { s, w, wt, theirRole, name } = us;
   const [text, setText] = useDraft("chat");
   const [replyTo, setReplyTo] = useDraft("chat-reply");
   const reply = s.posts.find((p) => p.id === replyTo) ?? null;
@@ -45,10 +50,16 @@ export function Chat() {
   const [open, setOpen] = useState<"stickers" | "emoji" | "plus" | "room" | null>(null);
   const [zoom, setZoom] = useState<Post | null>(null);
   const [typing, setTyping] = useState(false);
+  /** A tap on a message takes the keyboard away first. The bar below grows back only once that tap has landed, or it would push the message out from under it. */
+  const left = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [more, setMore] = useState(true);
   /** Scrolled up to read: when that began, so what comes in meanwhile can be counted. */
   const [away, setAway] = useState<number | null>(null);
   const near = useRef(true);
+  /** Well away from the end, reading: the faces make room for the messages. */
+  const [far, setFar] = useState(false);
+  /** At the very end, with nothing below. */
+  const resting = useRef(true), feed = useRef<HTMLDivElement>(null);
   const typed = useRef(0);
   const box = useRef<HTMLTextAreaElement>(null);
   const last = s.posts[s.posts.length - 1];
@@ -61,14 +72,26 @@ export function Chat() {
   const [from, setFrom] = useState("");
   useLayoutEffect(() => { setFrom(readAt()); }, []);
   const newest = firstNew(s.posts, s.me, from);
+  // The last screenful first, so the chat is there at once, and what lies above it a moment later.
+  const [whole, setWhole] = useState(false);
+  useEffect(() => { const id = setTimeout(() => startTransition(() => setWhole(true)), 60); return () => clearTimeout(id); }, []);
+  const rows = useMemo(() => rowsOf(s.posts), [s.posts]);
+  const holds = (x: { p: Post; more: Post[] }, id: string | null) => !!id && (x.p.id === id || x.more.some((m) => m.id === id));
+  const skip = whole ? 0 : Math.max(0, Math.min(rows.length - FIRST, newest ? rows.findIndex((x) => holds(x, newest)) - 1 : Infinity));
+  useLayoutEffect(() => { if (whole && near.current) toEnd(); }, [whole]);
   useEffect(() => {
+    let rest = 0;
     const fn = () => {
       const left = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
+      // Said on the element itself: the day in sight shows while the messages move, with nothing drawn again.
+      feed.current?.setAttribute("data-going", ""); clearTimeout(rest); rest = window.setTimeout(() => feed.current?.removeAttribute("data-going"), 1100);
       near.current = left < 220;
+      resting.current = left < 60;
+      setFar((f) => left > (f ? 140 : 320));
       setAway((a) => (left < 600 ? null : (a ?? Date.now())));
     };
     window.addEventListener("scroll", fn, { passive: true });
-    return () => window.removeEventListener("scroll", fn);
+    return () => { window.removeEventListener("scroll", fn); clearTimeout(rest); };
   }, []);
   // Arriving from another page, the browser goes to the top once the page is in. Stay at the end until it's settled,
   // or at the first new message when there are more of them than fit.
@@ -107,8 +130,17 @@ export function Chat() {
   useLayoutEffect(() => {
     if (near.current || (last?.author === s.me && last?.waiting)) toEnd();
   }, [last?.id, last?.created_at, last?.author, last?.waiting, s.me, s.here.typing, reply?.id, edit?.p.id, pics.length]);
+  // What grows after it came keeps the end in view too: an edit, a face put on it, the mark that it was read, a picture, the bar below.
+  useEffect(() => {
+    const el = feed.current;
+    if (!el) return;
+    const eye = new ResizeObserver(() => { if (resting.current) toEnd(); });
+    eye.observe(el);
+    if (el.nextElementSibling) eye.observe(el.nextElementSibling);
+    return () => eye.disconnect();
+  }, []);
   // What is on the screen in front of me is read, and they can see that it is.
-  const theirs = s.posts.findLast((p) => p.author !== s.me && p.author !== null && !p.waiting)?.created_at;
+  const theirs = s.posts.findLast((p) => p.author !== s.me && p.author !== null && !p.waiting && !p.live)?.created_at;
   const lastAt = last?.created_at;
   useEffect(() => {
     const look = () => {
@@ -135,7 +167,7 @@ export function Chat() {
     window.scrollTo({ top: document.documentElement.scrollHeight - keep.current, behavior: "instant" });
     keep.current = null;
   }, [firstId]);
-  const long = s.posts.length >= 80 && more;
+  const long = whole && s.posts.length >= 80 && more;
   useEffect(() => {
     const el = older.current;
     if (!long || !el || !s.online) return;
@@ -218,39 +250,48 @@ export function Chat() {
   const sent = s.posts.filter((p) => p.kind === "sticker" && p.author === s.me && isFace(p.meta.face)).map((p) => p.meta.face as Face);
   const often = [...new Set(sent)].sort((a, b) => sent.filter((f) => f === b).length - sent.filter((f) => f === a).length);
   const quick = [...new Set([...often.slice(0, 3), ...QUICK])].slice(0, 4);
-  const status = s.here.typing ? wt("chat.typing") : s.here.on ? w("chat.here") : us.them ? w("chat.seen", { when: when(us, us.them.seen_at) }) : "";
+  // Telling them that something is being said, for as long as it is.
+  const saying = rec.phase === "held" || rec.phase === "open";
+  useEffect(() => {
+    if (!saying) return;
+    const tell = () => sendLive("typing", { doing: "voice" });
+    tell();
+    const id = setInterval(tell, 2500);
+    return () => clearInterval(id);
+  }, [saying]);
+  const inGame = s.here.on && isKind(s.here.place) ? s.here.place : null;
+  const status = s.here.typing ? wt(s.here.doing === "photo" ? "chat.sending" : s.here.doing === "voice" ? "chat.talking" : "chat.typing") : inGame ? w(`game.${inGame}`) : s.here.on ? w("chat.here") : us.them ? w("chat.seen", { when: when(us, us.them.seen_at) }) : "";
   const here = lastRead(s.posts, s.me, us.them);
   const missed = away === null ? 0 : s.posts.filter((p) => p.author !== s.me && !p.gone_at && Date.parse(p.created_at) > away).length;
+
+  const line = (x: Row) => {
+    const { p, more, prev, next } = x;
+    return (
+      <Line key={p.id} us={us} p={p} more={more} prev={prev} next={next} fresh={holds(x, newest)} theyAreHere={holds(x, here)}
+        onMenu={(m) => { vibrate("confirm"); setMenu(m); }} onReply={() => { setEdit(null); setReply(p); focus(); }} onZoom={setZoom} onJump={(id) => void jump(peekDuo().posts.find((x) => x.id === id) ?? { id })} />
+    );
+  };
 
   return (
     <div className={`u u-chat ${typing ? "u-kb" : ""}`}>
       <header className={`u-chat-head ${theirRole === "bride" ? "u-sun" : "u-blue"}`}>
         <Bean role={theirRole} face={s.here.typing ? "look" : s.here.on ? "happy" : "calm"} size={64} bust touch talking={s.here.typing || speaks} act={heard ? { key: heard, do: heardFrom === s.me ? "nod" : "hop" } : undefined} />
-        <button className="c-who" onClick={() => setOpen("room")}><h1 className="u-h">{name}</h1><p data-here={s.here.on || undefined}>{status}</p></button>
-        <HereButtons us={us} hugOnly />
+        <button className="c-who" onClick={() => setOpen("room")}><h1 className="u-h" data-long={name.length > 5 || undefined}>{name}</h1><p data-here={s.here.on || undefined}>{status}</p></button>
+        {inGame ? <button key="game" className="u-round c-look c-join u-pop" aria-label={w("chat.join")} onClick={() => { vibrate("tap"); openGame(inGame); router.push("/play"); }}><GameArt kind={inGame} size={30} /></button> : <HereButtons us={us} hugOnly />}
         <button className="u-round c-look" aria-label={w("chat.search")} onClick={() => setOpen("room")}><Icon name="search" className="size-6" /></button>
       </header>
 
-      <div className="u-feed" aria-live="polite">
+      <div className="u-feed" ref={feed} aria-live="polite">
         {long && <button ref={older} className="u-btn u-btn-soft u-btn-sm" style={{ alignSelf: "center" }} onClick={back}>{w("chat.older")}</button>}
         {!s.posts.length && (
           <div style={{ margin: "auto", display: "grid", justifyItems: "center", gap: 14, paddingBlock: 48 }}><Bean role={theirRole} face="look" size={132} touch act={{ key: 1, do: "wave" }} /><p className="u-h2">{w("chat.empty")}</p></div>
         )}
-        {s.posts.map((p, i) => {
-          const prev = s.posts[i - 1], next = s.posts[i + 1];
-          const day = localDay(p.created_at);
-          return (
-            <Line key={p.id} us={us} p={p} prev={prev} next={next} fresh={p.id === newest} theyAreHere={p.id === here}
-              onMenu={() => { vibrate("confirm"); setMenu(p); }} onReply={() => { setEdit(null); setReply(p); focus(); }} onZoom={() => setZoom(p)} onJump={(id) => void jump(s.posts.find((x) => x.id === id) ?? { id })}
-              bloom={(!next || localDay(next.created_at) !== day) ? s.blooms.find((b) => b.day === day) : undefined}
-              day={!prev || localDay(prev.created_at) !== day ? (day === today ? w("me.today") : formatDay(day, { weekday: "long", day: "numeric", month: "long" })) : null} />
-          );
-        })}
-        {s.here.typing && <div className="u-msg u-turn u-pop"><Bean role={theirRole} face="look" size={48} bust talking /></div>}
+        {byDay(rows, skip).map((d) => { const bloom = s.blooms.find((b) => b.day === d.day); return <section key={d.day} className="c-sec"><DayMark us={us} day={d.day} bloom={bloom} />{d.rows.map((x) => line(x))}</section>; })}
+        {s.here.typing && <div className="c-talk u-live" data-role={theirRole} data-doing={s.here.doing}><Bean role={theirRole} face="look" size={48} bust talking /><span>{s.here.doing === "photo" ? <Icon name="camera" className="size-6" /> : [0, 1, 2, ...(s.here.doing === "voice" ? [3, 4] : [])].map((i) => <i key={i} />)}</span></div>}
       </div>
 
       {/* A tap on a button here must not take the keyboard away first: the line would move and the tap land beside it. */}
-      <div className="c-foot" onPointerDown={(e) => { if ((e.target as Element).closest("button:not(.v-mic)")) e.preventDefault(); }}>
+      <div className="c-foot" data-far={(far && !typing) || undefined} onPointerDown={(e) => { if ((e.target as Element).closest("button:not(.v-mic)")) e.preventDefault(); }}>
       {away !== null && <button className="c-down u-pop" aria-label={w("chat.down")} onClick={() => { vibrate("tap"); near.current = true; toEnd(holdStill() ? "instant" : "smooth"); }}><Icon name="down" className="size-6" />{missed > 0 && <b className="u-num">{missed}</b>}</button>}
       {!typing && !write && !rec.busy && !reply && !edit && !pics.length && (
         <div className="c-quick">
@@ -277,7 +318,7 @@ export function Chat() {
           <div className="c-type">
             <textarea
               ref={box} className="u-field" rows={1} maxLength={2000} value={write} placeholder={w(pics.length && !edit ? "chat.caption" : "chat.write")} aria-label={w("chat.write")} dir={write ? "auto" : undefined}
-              onFocus={() => setTyping(true)} onBlur={() => setTyping(false)}
+              onFocus={() => { clearTimeout(left.current); setTyping(true); }} onBlur={() => { clearTimeout(left.current); left.current = setTimeout(() => setTyping(false), 120); }}
               onPaste={(e) => {
                 const files = [...e.clipboardData.files].filter((f) => f.type.startsWith("image/"));
                 if (!files.length || edit) return;
@@ -315,9 +356,7 @@ export function Chat() {
       {open === "plus" && <Plus us={us} onClose={() => setOpen(null)} onPick={(b) => void addPic(b)} onFaces={() => setOpen("stickers")} />}
       {open === "room" && <Room us={us} onClose={() => setOpen(null)} onJump={(p) => { setOpen(null); setTimeout(() => void jump(p), 60); }} />}
       {menu && <Menu us={us} p={menu} quick={quick} onClose={() => setMenu(null)} onReply={() => { setEdit(null); setReply(menu); focus(); }} onEdit={() => { setEdit({ p: menu, text: menu.body ?? "" }); focus(); }} />}
-      {zoom && <Over title={zoom.author === s.me ? w("you") : name} onClose={() => setZoom(null)} right={canSaveFile() ? <button className="u-round u-mist" aria-label={w("chat.save")} onClick={() => void savePhoto(us, zoom)}><Icon name="save" className="size-6" /></button> : undefined}>
-        <div className="c-zoom"><Photo path={zoom.photo} className="u-zoom" />{zoom.body && <p dir="auto">{zoom.body}</p>}</div>
-      </Over>}
+      {zoom && <Viewer us={us} all={s.posts} at={zoom} onClose={() => setZoom(null)} />}
     </div>
   );
 }

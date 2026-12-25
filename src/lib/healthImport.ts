@@ -1,4 +1,5 @@
 import { addStand, getSettings, importWatchSet, logWeight, SEED_IDS, setSleep, tickIfUntouched } from "./actions";
+import { NIGHT_KIND, nightAtOf, nightHolds } from "./calm";
 import { bedtimeFor, wakeFor } from "./care";
 import { challengeFor, ticked } from "./challenge";
 import { daysBetween, type Day } from "./dates";
@@ -144,7 +145,7 @@ export async function applyHealth(batch: HealthBatch, ctx: { tz: string; today: 
   }
 
   const night = nights(batch.sleep, ctx.tz).filter((x) => notFuture(x.wakeDay));
-  for (const x of night) await remember(x.wakeDay, { wake: x.wake, ...(x.deep != null ? { deep: x.deep } : {}) });
+  for (const x of night) await remember(x.wakeDay, { wake: x.wake, bed: x.bedMin, ...(x.deep != null ? { deep: x.deep } : {}) });
 
   const prefs = await getPrefs();
   const settings = await getSettings();
@@ -158,6 +159,7 @@ export async function applyHealth(batch: HealthBatch, ctx: { tz: string; today: 
   // Your own wake-up, bedtime and walking habits, by name. A tick you took off stays off.
   const habits = (await db.habits.toArray()).filter((h) => !h.archived && h.kind !== "supplement" && h.id !== SEED_IDS.walk);
   for (const h of habits) {
+    if (prefs.auto[h.id]) continue; // it says itself what ticks it
     if (WAKE_HABIT.test(h.name)) {
       for (const x of night) {
         const target = h.remindAt || wakeOn(x.wakeDay);
@@ -235,6 +237,12 @@ export async function watchDays(from: Day): Promise<Map<Day, Imported>> {
     } catch {
       // a broken row says nothing
     }
+  }
+  // A night told by hand stands before what the watch saw, for as long as its hours do.
+  const told = (await db.entries.where("kind").equals(NIGHT_KIND).toArray()).filter((x) => !!x.day && x.day >= from), slept = told.length ? await db.sleep.bulkGet(told.map((x) => x.day!)) : [];
+  for (const [i, e] of told.entries()) {
+    const n = nightAtOf(e), day = e.day!;
+    if (n && nightHolds(n, slept[i]?.hours)) out.set(day, { ...out.get(day), bed: n.bed, wake: n.wake });
   }
   return out;
 }

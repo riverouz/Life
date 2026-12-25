@@ -151,14 +151,147 @@ Asked for: votes, messages for later, life after the wedding, the honeymoon, clo
 - **Habits** (`us/habits/Habits.tsx`, `lib/habitMonth.ts`, `lib/habitIdeas.ts`): the one place to add, change, sort and rest a habit; the plan, the log and Me lead there, and it opens without a pair. Past days are ticked right in the month: the one exception to "what is entered goes in the log". `trueStart` moves a habit's start back over filled days, never across a gap. An idea is stored under its English name so it reads right in both languages. There is no delete, only rest.
 - **The opening** (`us/Hello.tsx`, `HELLO_SCRIPT`): once per start and only to Home, in the colour of the phone's own launch screen. The script takes it away after 2.6 s whatever happens.
 
-## The day itself, habits for two, looking back (Dec 24, later)
-Chosen by us after "upgrade further". Styles in `src/app/onward.css`, prefixes td- (the day), tw- (habits for two), nm- (numbers), th- (back then).
-- **Database**: `20261225000000_duo_the_day.sql`: a time on `duo_things` and the list `day`, `duo_habits`, `duo_numbers`, cron `life-duo-day` (every five minutes). Life also runs without it. Going live: migration, then the `duo-push` function (`day_next`, `habit_*` have words and a place to land), then main.
+## Habits and health first (Dec 25)
+Asked for: the app more about habits and health, with better tracking. Styles in `src/app/health.css`, just before `feel.css`, prefix v-. Nothing here needs the database.
+- **The day on Home** (`us/health/HomeDay.tsx`): three rings and a pile of the day's open habits, first in the sheet. `inTurn` in `health/data.ts` decides who is on top: due by the clock, then no hour, then still ahead, then what ticks itself. The row of faces picks one. What wasn't ticked yesterday stands under it until 4 PM and opens the log on yesterday.
+- **Me is the health page** (last tab, the pulse): rings with the character, `Board` (habits as tiles that fill), `Tiles` (every number with its last seven days), then the week, Journey and Plan, the app last. What Home's shelf already has isn't repeated here.
+- **Rings**: habits, steps (last night on a phone with no watch) and water. What they tell isn't among the tiles.
+- **A page for each number** (`us/health/Stat.tsx`, overlay `stat`): the sums are in `lib/stats.ts`, with tests. What grows until midnight leaves today out of averages. Weight and waist show where they stand, never better or worse. "Better on days with" needs five days of each kind, half the usual spread, and odds of about 1 in 100; it says two things went together, not why.
+- **Looks**: `LOOK` in `health/data.ts` gives every number one icon and one colour everywhere. `told` writes it.
+- **Ticks itself** (`lib/auto.ts` pure, `lib/autoRun.ts`, `health/AutoTicks.tsx`): kept in the preferences under `auto` by habit id. A hand always wins; its own tick is taken back when the number falls. It looks at today and the two days before, because a watch tells late. Such a habit is left out of the older rules by name in `healthImport.ts`.
+- **Runs** everywhere on these screens come from `statsOf` (it uses `trueStart`), so two screens can't disagree.
+
+## Evenings, a habit for two, the week as a story (Dec 25)
+Asked for: the day closed in one go, habits kept together, a weekly story, reminders ticked from the notification, one health page. Styles in `src/app/rhythm.css`, just before `feel.css`: k- evening and things to do, q- a habit for two, m- the story, z- Plan's food and calm.
+- **Closing the day** (`us/evening/Evening.tsx`, sums in `lib/evening.ts`): from 19:30 to 4 in the morning, which still belongs to the day before. Pages: what is open, the mood, tomorrow, the end. Which pages there are is settled when it opens. The entry `evening` marks the day as closed, and then neither the door on Home nor the reminder asks again.
+- **What comes first** (`prefs.first`: a habit or a thing to do, with the days it holds for): picked in the evening for tomorrow, or at the end of the story for the week. `inTurn` puts it on top of the pile.
+- **A habit for two** (`lib/duo/habits.ts`, `us/habits/Two.tsx`, `20261225000010_duo_habits.sql`): an ordinary habit on each phone under the same id. `keepShared` (called from `DuoSync`) carries ticks both ways and only what differs. Nothing of it leaves a phone before the other one said yes, and nothing about any other habit ever does. Resting it ends the sharing, unpairing too. Pings: `habit_ask`, `habit_yes`, and `habit_half` once a day at most.
+- **Things to do once** (kind `task`, `lib/tasks.ts`) lie in the same pile as the habits, but the ring counts habits only. Written in the evening or on the health page, where a day, an hour or "every Monday" in the line is understood (`lib/brainDump.ts`).
+- **The week's story** (`us/story/Story.tsx`, sums in `lib/weekStory.ts`): Saturday to Friday, told from Friday to Sunday on Home and any day on the health page. A page needs three days noted; fewer than two pages is no story.
+- **Done on a reminder** works for habits and for things to do, on the installed app (build 12 and later) and in a browser. It waits in a queue that `QuickLaunch` applies.
+- **The day page is gone.** `/day` leads to `/me`. What only a few days a year have to say (Ramadan, the new year, heavy days, the wedding day) is `us/me/Moments.tsx`, one at a time. The countdown widget is told from Home.
+- **Plan's food and calm** are pages (`care/FoodPage.tsx`, `care/CalmPage.tsx`), not lists of cards. The weekly challenge, wind-down mode and the final-week switch did nothing any more and are gone.
+- **Words**: `i18n.ts` holds only what is used. Keys built at run time need their beginning in the code (`t(`dish.${id}`)`).
+## The chat and the games, third round (Dec 25)
+No change to the database. Styles: the end of `chat.css`, and `src/app/games.css` (prefix x-, right after it).
+- **Ahead of the server** (`lib/duo/live.ts`): a text, a sticker, a heart and a move go straight to the other phone over the live line and are marked `live`. The server's own row takes their place; one it never had is gone after 12 seconds. `live` rows are never told as read. Files and drawings don't travel that way. A phone on an older Life doesn't know these events and waits for the server as before.
+- **Doing** (`here.doing`): `typing` may carry `photo` or `voice`. Their message ends the typing at once.
+- **Rows** (`rowsOf` in `chat.ts`): photos sent in one go are one row, up to four shown. Every photo keeps its own id, reactions and menu. `chat/Viewer.tsx` shows one at a time with the rest to either side.
+- **Two taps** on a message put a heart on it, so one tap waits 240 ms before it opens the menu. Holding is still at once.
+- **Reactions with an emoji** were kept but never drawn until this round.
+- **Their aim** (`games/their.ts`, `useTheir`): the column, the first card, the letters being guessed, "my word is in". It belongs to one step of one game. **Faces** (`games/Throw.tsx`) fly only while both sit in the same game. Nothing of this is stored.
+- **Drawing** (`games/Draw.tsx`): hints are moves (`{ round, hint, of }`) sent quietly; an older Life skips them. The lines live in a ref while a finger draws, because a quick finger is ahead of the screen. A round that ended is shown once per phone (`lifted.ts`, `draw-<game>-<round>`), all six at the end.
+- **Closing a game**: whichever phone sees by the rules that a game is finished while the server doesn't know tells it (`Play.tsx`). A drawing game never closed by itself before.
+- **The board never moves** with the turn: `Table` keeps the line's place.
+
+## Faster, and fewer bugs (Dec 25)
+- **Dates**: `Intl.DateTimeFormat` is costly to make on a phone. Take one from `dateFormat(locale, opts)` (`lib/dates.ts`), which keeps them. A day out of a timestamp is `localDay(iso)`, never `iso.slice(0, 10)`: until 3 AM in Baghdad that is still yesterday.
+- **Duo store**: `asBefore` hands back the old rows when nothing changed, so a refresh that brings nothing new draws nothing. Keep rows immutable. The first read on the live channel isn't repeated.
+- **Nothing on `<html>` per scroll or per pause**: an attribute there restyles the whole page. `MotionCalm` marks only what loops, with `data-paused`.
+- **The characters nap**: at rest the stage waits with a timer until the next change instead of asking for every frame. It measures nothing while the page comes up.
+- **Chat**: the last 24 lines are drawn first, the rest a moment later; `Line` is a `memo` with its own comparison (`same`), so a new thing a line shows must go in there.
+- **Going back** (`lib/back.ts`): a step back takes a moment, and a tab tapped in it used to be lost. `afterStep` runs a thing once the step has landed; `Nav` clicks again by itself.
+- **Around midnight**: `mealNow(today, hour)` in `duo/rules.ts` says which day and meal a photo belongs to. Never put `today` next to `slotNow` by hand.
+- **Signing out**: only `leaveOnPurpose()` (the button) lets `Boot` empty the phone. A sign-in that the server ends leaves everything where it is.
+- **Each character its own pace** (`pea/stage.ts`, `gapOf`): a face in a list or a sticker is always busy feeling something, so it never sets the pace for the others. While the page scrolls the small ones wait.
+- **Phones with animations off** (his): the safety net sets `transition-duration: 0s`. A tiny duration made every style change on every element an animation of its own. So never wait for `transitionend`; use a timer.
+- **Loops**: an endless animation on something inside an `<svg>` redraws the picture at every frame. Put it on the whole `<svg>` sheet instead (`StarSheets`).
+- **The chat's end**: a ResizeObserver keeps the newest message above the bar when something grows (`resting`). The bar grows back 120 ms after the keyboard is left, so a tap on a message lands on it.
+- **Reading the phone's store**: whole tables with `toArray()`, never `.each()` (a cursor asks row by row: 2 s on a slow phone). What several places want goes through `kept` in `lib/hooks.ts`, one question for the whole app. `warmDay` asks for Home's first card while Life starts.
+- **Pages over a tab** live in `OverPages.tsx`, a file of its own that `Overlays` fetches after Home. Add new ones there.
+- **First screenful first** (`useBelow` in `parts.tsx`): Home and the health page draw what fits the screen, and what lies under it two frames later. Put new sections of those pages inside the `below` part.
+- **Narrow phones**: look at 320 px too. Under 360 px the countdown makes room for the hanger.
+
+## What the numbers are for (Dec 25)
+Asked for: better health tracking, more about habits and health. Styles in `src/app/learn.css`, just before `feel.css`, prefix hh-. Nothing here needs the database.
+- **A run** (`lib/run.ts`, used by `streaks.ts` and `runOfTwo`): one missed day in seven is forgiven, once there was a run of three. It isn't counted and doesn't end the run; two in a row, or a second one within the week, do. `spares` says which days, and the calendars draw them as a ring. Never count a run any other way.
+- **A hard habit** (`lib/ease.ts`, `health/Ease.tsx`): kept less than half of four weeks. The health page offers the three weekdays it goes best on, a rest, or to leave it; asked once a month (`ease-<id>-<month>` in `prefs.seen`).
+- **What goes together** (`findings` in `lib/stats.ts`, `health/Together.tsx`, overlay `links`): the same sums as "Better on days with", over everything at once and so asked to be surer (`SURE_OF_ALL`). Two bars and two numbers; it never says why. A habit is never explained by a habit.
+- **Goals of one's own** (`prefs.goals`, `health/Aim.tsx`): steps and sleep live there, water, weight and stand-ups stay in the settings. Read them with `useGoals`, never a number in the code.
+- **Putting a number right** (`health/Fix.tsx`): a tap on a bar holds that day; Edit leads to the log on it, Delete takes it out with Undo. What only the watch writes has neither.
+- **When the night was** (`lib/bedTimes.ts`, `health/BedTimes.tsx`): the import keeps `bed` beside `wake`, so nights read before this have none until the watch is read again (30 days).
+- **The month in pictures** (`lib/monthStory.ts`, `story/Month.tsx`, overlay `month`): on Home for the first five days of a month, before the week's story; from the health page and the journey's calendar at any time. Distances in `PLACES` are the longer way there, so "farther than" is never said too early.
+- **The shared habit on Home** (`habits/TwoStrip.tsx`) stands under the pile, and is left out of the pile.
+- **A screen of several pages** passes `turn` to `Over`: back then turns a page. Doing that in `onClose` leaves the screen shrunk away and still there.
+
+## A shape for each thing (Dec 25)
+Asked for: better visuals, movement and layout. Styles in `src/app/look.css`, just before `feel.css`, prefix lk-.
+- **Habits** (`health/Board.tsx`): round buttons in a ring of their own last seven days. Three to a row, and `rowOf` never leaves one alone on a row. Nothing changes its place when it's ticked, and what was done earlier stays in the grid. The last tick sends a wave through all of them.
+- **The body** (`health/Tiles.tsx`): no equal tiles. The nights lie on one clock (`lib/nights.ts`: with fewer than three known hours they only stand as long as they were), the weight is a slope to the card's edge, moods are me on steps, the resting heart beats at its own pace six times. `RIDES` says which number sits on another one's card. A new number gets the small card with bars or a line until it has a shape.
+- **A card with more than one tap** is a `div[data-card]` with `.lk-cover` over it for the number itself and `.lk-ride` above that. Everything else in it lets the finger through.
+- **The small rings** (`health/Peek.tsx`) come down at the top edge once the big ones are scrolled away, on Home and on the health page.
+- **Home's deck** (`Deck` in `Home.tsx`): what takes both of them today, pushed sideways. The clothes are only on the hanger in the picture, not in the shelf or on the health page as well.
+- **What follows a finger** (the picture staying behind the sheet, the card leaning in) is `animation-timeline`, so no script runs while scrolling; an older WebView simply shows it at rest. In Arabic the inline view timeline runs from right to left, so the leading edge is `exit`. All of it follows the app's own movement switch (`data-moves`), not the phone's.
+
+## Progress and Plan, each thing in its own place (Dec 25)
+Also in `src/app/look.css`.
+- **Tabs** (`us/me/Page.tsx`) share one bar with a mark that slides; up to five short words fit at 320 px.
+- **Medals** (`us/me/Shelf.tsx`): won ones on boards, the three closest with how far along, the rest small. A tap opens what it takes. `HUES` gives a new badge its colour. The weekly challenge is gone, so its two show only for those who have them.
+- **The way to the wedding** (`us/me/Way.tsx`): the road is still `lib/flight.ts`; both characters stand on today.
+- **Reports**: `ToolList` with `grid` takes `pic`, `tone` and `note`. With `groups` it lays small rows under headings (Plan > Wedding, `WEDDING` in `CareScreen.tsx`); an id in no group is not shown.
+- **Charts of weight and waist** run the way the page reads: `X` in `WeightChart.tsx` turns a place in the plot into one on the screen.
+- **An entrance never keeps its last frame** (`backwards`, not `both`): a held `transform` traps whatever is fixed inside it, so a `Pan` opened from there sat low and shaded half the page.
+- **Tables are read once** (`shared` in `lib/hooks.ts`): `useHabits`, `useDoneDays`, `useWeights`, `useCheckins`, `useEntries(kind)` and the like hand every caller the same object, so never sort or change what they return. `useSeries` and `useFindings` keep their last answers with `keepLast`.
+
+## Second pass over the earlier upgrades (Dec 25)
+Asked for: "keep upgrading the whole app including things you upgraded already". Fewer taps and one screen instead of three.
+- **The log** (`us/log/Log.tsx`): water, tea and coffee in one row, habits as tiles two to a row (`Ticks.tsx`, the whole tile is the button), food, mood, then sleep and weight. The order is frozen while it's open so nothing moves under a finger. Sleep and weight have a ruler (`Ruler` in `Stepper.tsx`): it saves once, when the finger lifts, with one undo.
+- **Food without a photo** shows as a row too, and the meal of the hour has "No photo" and "Skipped". `lib/dishNames.ts` gives one-tap names: their own usual ones first, then Iraqi dishes for that meal.
+- **Plates**: "Hide it" puts a lid on my own plate as well; a tap peeks. The photo I just took stays on screen from the phone, so there is no empty plate while it uploads.
+- **Question**: "Talk about it" opens the chat as a reply to the opened answers. Leaving an overlay for a page always goes through `leaveSheet`.
+- **Duel**: shows the last seven days of both for what's picked; "Same again" repeats the last one in a tap.
+- **Wedding list**: the next job is a card (done, a week later, or play for it), then one month at a time.
+- **Album**: the newest day in full, the best days, then each month as a calendar (`Months.tsx`). Small copies of photos are made on the phone, two at a time (`duo/thumbs.ts`), and live in the same cache as the photos; a cache named `life-*` would be thrown out by the service worker.
+- **Friday**: one door only. The story of the week ends in the week for two; the album's tile takes that name only after the story was told (`tellId` in `weekStory.ts`).
+- **Goals** (`GoalCard.tsx`, `lib/duo/fill.ts`): a goal in kilometres, steps or workouts offers what the watch saw since it began, less what I've put in, as one button on Home and on the road. What was typed counts as part of it, so nothing is added twice, and nothing goes to the other one without a tap.
+- **Votes and letters** (`onward/`): ready questions fill a vote in a tap (`lib/duo/voteIdeas.ts`, another one first each day, never one asked before), and a letter offers three openings while it's empty. Both screens grow with the phone's height.
+- An empty field with `dir="auto"` follows the page's side in Arabic (rule in `us.css`), so a hint never stands at the wrong end.
+- **A running duel**: a tap on a day shows that day's numbers up in the ring.
+- **Settings**: the switches for touch are tiles, and the account form is folded until it's wanted.
+
+## Say it for me, and answering over a game (Dec 25)
+Asked for: better games. One of them had to work when the two are never online together.
+- **The game** (kind `lines`, `lib/duo/lines.ts`, `us/games/Lines.tsx`): one story of four scenes. Each writes, alone, what the *other one* says in every scene (a ready line or own words, and a face). Nobody sees a line until both are in; then the story plays and stays under "Your stories". Afterwards each stamps the lines that sound like them. Nobody wins.
+- **Stories** (`lib/duo/stories.ts`): a line goes out by its number, so the order inside a scene never changes and new stories go at the end. Every line has to work in either mouth and after any other line. Arabic is formal, with its own form where the one spoken to is a woman.
+- **Pictures** (`us/games/scenes.tsx`): 360 by 250, the two stand on 232. `FRONT` props are drawn over them; in a car they sit lower.
+- **Kept** in `duo_quizzes`, told apart by `kind`, with `n` below zero (`20261225000020_duo_lines.sql`). `duo_quizzes()` hands out "Who knows who" alone, so an older Life never sees a story. `in_at` stays empty for a story, because `duo.nudge` would name the wrong game: a gentle reminder for it needs a new `duo.nudge`.
+- **Loaded when opened**: the game, its stories and `lines.css` are a piece of their own, fetched ahead by `lib/updates.ts` so it opens without a signal. Keep them out of anything Life starts with. His part goes through `later()`, so it can be written without a signal too.
+- **Answering over a game** (`us/chat/Answer.tsx`, opened by `News.tsx`): at a game a tap on the banner opens a box over it instead of the chat. It shares the chat's half-written words. Their words in it lead to the chat.
+
+## The older games once more (Dec 25)
+Asked for: better games. Styles at the end of `src/app/games.css`.
+- **Draw and guess**: the words are in `duo/games/drawWords.ts`, three heaps, loaded with the pencil. One of each is offered and none the two already drew. A word goes to the server as `english|arabic|other names`, sixty letters at most. The drawing carries `b`, the lengths and first two letters in both languages; the guesser gets the first letter after two wrong guesses. A drawing from an older Life has no `b`.
+- **An article is no mistake**: `guess_near` and `seal_near` (`20261225000030_duo_near_words.sql`) take «البحر» for «بحر». They stand in front of `duo.guess` and `duo.seal`, which are untouched. `bare()` in `words.ts` is the same idea on the phone, used to turn away a word that was already said.
+- **Same word** begins with a theme (`themes.ts`, by the game's seed). Its end shows the road there and the fewest tries so far.
+- **Tug of war**: two heaves of a second and a half a round, at the same moments on both phones (`heavesOf`), in which a tap counts twice. The extra goes along as `x` and counts only when both sent one, so an older Life never sees another winner.
+- **Dots and boxes**: a line waits 1.8 s before it counts; another tap moves it, a second tap sends it. One that closes a box goes at once. Leaving counts it.
+- **Pairs**: ten of thirty pictures by seed (`pictures.ts`, `us/games/cards.tsx`); games dealt before `SINCE` keep the first ten. The first card is kept as a draft, so leaving is no way to peek. What is shown for a moment hangs on the move's number, not on the object: a move arrives twice (live and from the server), and a timer cleared by the second one left two cards up for good.
+- **Who knows who**: a second heap of 48 (`knowBank.ts`), asked once the first has been round. **Say it for me**: stories go round ten at a time (`HEAP`). In both, never mix new ones into the old: a round is told apart only by its number.
+- **The week's race** (`duo/race.ts`): games with a winner from Saturday on, and a prize the winner gets from the other one. Shown at the end of a game. Nothing is kept.
+- **Watch it again**: back at the board after the end, the round button plays four in a row, dots or pairs from the first move (`tape` in `Play.tsx`).
+- Dots and boxes has a quick board: the 4 by 4 corner of the same 5 by 5 board, so an older Life plays along. The first line says so (`q: 1`). A line outside the corner can only come from an older Life and opens the whole board again.
+
+## Food, mood, calm, nights and supplements (Dec 25)
+Asked for: health tracking, more focus on habits and health. Lived as a week by each of the two first. Styles in `src/app/daily.css` (prefix dd-, after `learn.css`).
+- **The table** (`lib/table.ts`, `us/food/Table.tsx`, overlay `table`): a week of plates by meal, what came most often, when meals are. It shows what was there and never marks it: no good, no bad, no amounts. A photo without a name asks "What was this?", with the usual dishes as chips. The month's story has a page for it (`food`).
+- **What a mood was about** (`lib/why.ts`, entries of kind `why`, one a day): asked in the space of the five faces once one is picked, so nothing below moves, and on the evening's mood page. It stays on this phone: never among what the other one sees. The mood's page counts reasons on good and hard days from four noted days on, and says no more than that.
+- **Calm** (`lib/calm.ts`, overlay `calm`, `go` begins at once): breathing, body scan and worry box all count as minutes (`calm` in `stats.ts`). Left early, half a minute counts as one. A reminder or shortcut `?open=breathe` opens it over whatever is there.
+- **A night by hand** (entries of kind `nightAt`): its two ends stand before the watch's, and only while the hours of that night still match (`nightHolds`), so changing the hours alone lets go of them. "Asleep by" is the wake-up time less the goal somebody set.
+- **Supplements** of the same hour are one card on Home (`boxed`, ids start with `box:`), one tap for all. The shelf (`us/health/Shelf.tsx`, overlay `shelf`) says until when a tub lasts (`lastsUntil`). Life gives no doses.
+- **A habit can tick itself** from calm (`calm`) or from a meal marked healthy (`meal`).
+- **Two months side by side** on a shared habit's page (`habits/TwoMonths.tsx`); the pencil on mine opens the big month where days are ticked.
+- **Taken is applied** (`QuickLaunch.tsx`): reading the queue of taps made on notifications empties it. The effect runs twice at a start (the language arrives), and what the first run had taken used to be dropped: 20 of 48 in a test, now none. Never return early between taking and applying.
+- **At night** warm colours thinned out turn to mud, so mood, food and drinks lie on blue there and only the marks have the colour. **Big numbers** use proportional figures; `u-live` keeps the even ones.
+
+## The day itself, looking back (Dec 25)
+Built beside the rounds above and brought together with them: what they already had (a habit for two, Home's shelf, the clothes' icons) stayed theirs. Styles in `src/app/onward.css`, prefixes td- (the day), nm- (numbers), th- (back then).
+- **Database**: `20261225000040_duo_the_day.sql`: a time on `duo_things` and the list `day`, `duo_numbers`, cron `life-duo-day` (every five minutes). Life also runs without it. Going live: migration, then the `duo-push` function (`day_next` has words and a place to land), then main.
 - **The wedding day** (`lib/duo/day.ts`, `onward/TheDay.tsx`): one plan on both phones, from five in the morning to five the next, so what comes after midnight comes last. Each step is told 15 minutes before, to the one it is for or to both. "Running late" moves only what is still ahead. `DuoSync` brings what a phone had in `prefs.timeline` into the shared plan once, then keeps my part of it there, so the older reminders and cards still work: change the plan only through `duo_things`.
-- **Habits for two** (`lib/duo/twos.ts`, `habits/Two.tsx`): each keeps an ordinary habit on their own phone; the server only knows the name and the days of both. A day counts once both did it. Ending it leaves both with their own habit and days. The partner's half always stands on the side where they stand.
-- **Matching clothes** (`need: "two"`) open after seven such days.
-- **Back then and numbers** (`lib/duo/then.ts`, `onward/Numbers.tsx`): the card looks for a year first, then half a year, a hundred days, a month, once a day. The numbers are counted on the server and the last answer is kept on the phone.
+- **On Home** (`onward/DayCard.tsx`): a line among the wedding things for the last two months. Only on the day itself does it stand above the habits. The plan and the numbers are otherwise reached from the health page, "The two of you".
+- **Matching clothes** (`need: "two"`) open after seven days on which both did a habit they share (`bothDays` in `lib/duo/habits.ts`).
+- **Back then and numbers** (`lib/duo/then.ts`, `onward/ThenCard.tsx`, `onward/Numbers.tsx`): the card looks for a year first, then half a year, a hundred days, a month, once a day; a tap opens the chat there (`askJump`). The numbers are counted on the server and the last answer is kept on the phone.
 - **Several changes in one go**: `later()` takes a function for what is shown meanwhile. Give it one whenever a list is changed in a loop, or each change forgets the others.
+- **`w-` is taken twice**: the wardrobe and the first minutes both use it. `w-room` meant both, and for a while the clothes began a whole screen too low. Look a class up in `src/app` before naming one.
 
 ## Left for later
 - Prayer-time anchors (skipped on purpose).
@@ -181,3 +314,19 @@ The owner rejected the game-like, cinematic and "living sky" looks. Their refere
 - `PageHeader` in `ui.tsx`: big title, grey sub, optional white figure card with a coloured chip per scene.
 - Rules kept: animate transform/opacity only, no blur/backdrop-filter, reduced motion respected, no new routes (sw.js PAGES), bump sw.js VERSION on big visual changes.
 - Removed: cinema.css, TitleSequence, LogFlash, HomeHero.
+
+## Sample phones (Dec 25)
+`/lab.html?p=him,ar,light,1.5,/play&p=her,ar,light,1.5,/chat` shows Life on phones side by side, on the live site, for looking at a screen without a real pair.
+- Each `p`: who (him, her, new), language, light or dark, text size, page, then width, height and flags (`still`: movement off; `next`: `html[data-next]`, for a screen that isn't out yet). `&fresh` empties the pair, `&alone=him` has one of them waiting, `&hello` plays the opening. A new phone pairs with KQTR-4827; `new2` is hers, so `p=new…&p=new2…` can pair with each other.
+- `&do=1~الشهر` taps the button that says so on phone 1, in order, and `!type words`, `!scroll px`, `!wait ms` do the rest. The page's title reads Done at the end.
+- `&wed=3` puts the wedding that many days away, `&plan` gives the day a plan that is on now, `&then` puts words from a year ago in the chat.
+- `&set={"games":[{"kind":"dots","seed":3,"first":0,"moves":[[0,{"l":3}]],"seals":[[0,0,"tea"]]}],"strips":[…]}` puts games just as far as they are wanted; seats (0 him, 1 her) stand for people. Shorter: `&scene=draw` (or pick, draw2, dots, dots4, dots5, pairs, found, tug, meld, won, wall, road) and `&story=12,13` (with the flag `read` they wait in the list).
+- `public/lab.js` is both the page and a small stand-in for the server: two made-up people, in memory, talking to each other live. The real server is never asked, and a frame keeps its book in databases of its own (`lab0-life`; two windows at once each need their own `&as=x`).
+- The only hook in Life is `LAB_SCRIPT` in `<head>`, which does nothing outside such a frame. `next.config.ts` lets only `?lab` pages be framed, and only by Life's own site.
+
+## Play, month, chat and the first minutes (Dec 25)
+Styles in `fresh.css`: `pl-` Play, `mm-` the month, `c-` the chat, `w-` the first minutes.
+- **Play** is `Arena.tsx`: `Race` (this week's wins as steps, with the week's prize), `Deck` (a card for every game that is on, in the colour of whose turn it is), `Shelf` (the others).
+- **Month** is `MonthTab.tsx` with `lib/monthLook.ts`: a disc fills as far as the day did; one habit alone shows its runs as bands.
+- **Chat**: `byDay` makes a section of each day, `DayMark` stays in sight only while the messages move (`data-going`, a scroll-state query), and `timed` says the time once, 40 quiet minutes after a message or at the end. Every message's time is in its menu.
+- **First minutes** are `First.tsx`: one hill for all the steps, and `Met` for the moment both phones are in. `Two` shows it only when the phase turns to paired while Life is open.

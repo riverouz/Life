@@ -654,7 +654,7 @@ body::before {
   transition: opacity 300ms ease;
 }
 .ring-in .ring-seg {
-  animation: seg-in 520ms var(--ease-out) both;
+  animation: seg-in 520ms var(--ease-out) backwards;
 }
 @keyframes seg-in {
   from { opacity: 0; transform: scale(0.6); }
@@ -1144,10 +1144,10 @@ body::before {
 
 /* ---------- Round 3: tab panels slide in from the side you moved to ---------- */
 .seg-panel[data-dir="fwd"] {
-  animation: seg-panel-fwd 300ms var(--ease-out) both;
+  animation: seg-panel-fwd 300ms var(--ease-out) backwards;
 }
 .seg-panel[data-dir="back"] {
-  animation: seg-panel-back 300ms var(--ease-out) both;
+  animation: seg-panel-back 300ms var(--ease-out) backwards;
 }
 @keyframes seg-panel-fwd {
   from { opacity: 0; transform: translateX(22px); }
@@ -1163,8 +1163,8 @@ body::before {
 /* ---------- Round 3: calm mode ----------
    Decorative loops (the garden, Saqr's idle bob and blink, twinkles) pause while you scroll
    and after a stretch with no touch, so a mid-range phone spends its frames on what you do. */
-html[data-calm] :is(.wh-art *, .falcon *, .falcon, .qa-wave svg, .ph-float, .night::before, .wave),
-html[data-scrolling] :is(.wh-art *, .falcon *, .falcon, .qa-wave svg, .ph-float, .wave) {
+:is(.wh-art, .falcon, .qa-wave, .ph-float, .night, .wave)[data-paused],
+:is(.wh-art, .falcon)[data-paused] *, .qa-wave[data-paused] svg, .night[data-paused]::before {
   animation-play-state: paused !important;
 }
 
@@ -1391,7 +1391,7 @@ html:has(.welcome) .dock { visibility: hidden; }
   border: 1px solid var(--line);
   background: var(--card);
   box-shadow: 0 6px 18px -14px rgb(20 30 60 / 0.35);
-  animation: plan-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: plan-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 .plan-list > li:nth-child(6n + 1) { --hue: var(--c-water); }
 .plan-list > li:nth-child(6n + 2) { --hue: var(--c-food); }

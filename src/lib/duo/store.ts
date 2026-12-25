@@ -3,6 +3,8 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { clearDrafts } from "../drafts";
 import { DuoError, duoClient, phoneAccount, rpc, signedInBefore } from "./client";
 import { quizGames } from "./know";
+import { stripGames } from "./lines";
+import { movesWithLive, postLive, reactLive, readMove, readPost, withLive } from "./live";
 import { EMPTY, type Lang, type Member, type Post, type PostKind, type Role, type Tables, type Wear } from "./types";
 
 /**
@@ -17,7 +19,7 @@ export type State = Tables & {
   /** The last read reached the server. */
   online: boolean;
   /** The partner has the app open right now, and what they're doing in it. */
-  here: { on: boolean; typing: boolean; place: string | null };
+  here: { on: boolean; typing: boolean; place: string | null; /** More than words is on its way: a photo going up, or a voice being recorded. */ doing?: "photo" | "voice" };
 };
 
 /** Something for the server that waits here until there is a signal. `fn` is "send" (a chat post) when left out. */
@@ -32,6 +34,9 @@ class Cache extends Dexie {
 }
 let cache: Cache | null = null;
 const disk = () => (cache ??= new Cache());
+const readKept = () => disk().kv.get("state").catch(() => undefined);
+/** What the two shared last time, asked for while the rest of Life is still loading: Home waits for nothing else. */
+let early = typeof window !== "undefined" && typeof indexedDB !== "undefined" ? readKept() : null;
 
 /** Room beside the shared state for something else worth having with no signal. */
 export const shelf = {
@@ -51,6 +56,17 @@ function set(patch: Partial<State>) {
   listeners.forEach((fn) => fn());
 }
 
+/**
+ * What was read, made of the rows already here wherever they say the same. Most reads bring nothing new,
+ * and then nothing on the screen has to be worked out again.
+ */
+export function asBefore<T>(was: T, now: T): T {
+  if (was === now || JSON.stringify(was) === JSON.stringify(now)) return was;
+  if (!Array.isArray(was) || !Array.isArray(now) || !was.length) return now;
+  const rows = new Map(was.map((r) => [JSON.stringify(r), r]));
+  return now.map((r) => rows.get(JSON.stringify(r)) ?? r) as T;
+}
+
 /** Shows a small change at once. The server's own answer replaces it a moment later. */
 export const showAtOnce = (patch: Partial<Tables>) => set(patch);
 
@@ -60,7 +76,8 @@ const TABLE_KEY: Record<string, Key[]> = {
   duo_couples: ["couple"], duo_members: ["members"], duo_posts: ["posts"], duo_reacts: ["reacts"],
   duo_reveals: ["reveals", "parts", "blooms"], duo_duels: ["duels"], duo_duel_days: ["duelDays"], duo_goals: ["goals"],
   duo_goal_adds: ["adds"], duo_days: ["days"], duo_blooms: ["blooms"], duo_marks: ["marks"], duo_album: ["chatYes"], duo_album_out: ["albumOut"], duo_games: ["games", "blooms"], duo_moves: ["moves", "games"], duo_seals: ["seals"], duo_jobs: ["jobs"],
-  duo_nights: ["nights"], duo_cakes: ["cakes", "jobs"], duo_quizzes: ["quizzes"], duo_votes: ["votes"], duo_things: ["things"], duo_habits: ["twos"],
+  duo_nights: ["nights"], duo_cakes: ["cakes", "jobs"], duo_quizzes: ["quizzes", "strips"], duo_votes: ["votes"], duo_things: ["things"],
+  duo_habits: ["shared"], duo_habit_days: ["halves"],
 };
 const ALL = Object.keys(EMPTY) as Key[];
 const since = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
@@ -92,8 +109,7 @@ async function read(key: Key): Promise<Partial<Tables>> {
       let q = sb.from("duo_posts").select(POST).order("created_at", { ascending: false });
       q = olderThan ? q.gte("created_at", olderThan).limit(1000) : q.limit(80);
       const rows = (await get<Post[]>(q)).reverse();
-      const known = new Set(rows.map((r) => r.id));
-      return { posts: [...rows, ...state.posts.filter((p) => p.waiting && !known.has(p.id))] };
+      return { posts: withLive(rows, state.posts, Date.now()) };
     }
     case "reacts": return { reacts: await get(sb.from("duo_reacts").select("post_id,user_id,face").order("at", { ascending: false }).limit(600)) };
     case "reveals": {
@@ -112,7 +128,7 @@ async function read(key: Key): Promise<Partial<Tables>> {
     case "chatYes": return { chatYes: (await get<{ chat: number[] }[]>(sb.from("duo_album").select("chat")))[0]?.chat ?? [] };
     case "albumOut": return { albumOut: (await get<{ post_id: string }[]>(sb.from("duo_album_out").select("post_id").limit(1000))).map((x) => x.post_id) };
     case "games": return { games: await get(sb.from("duo_games").select("*").order("created_at", { ascending: false }).limit(120)) };
-    case "moves": return { moves: await get(sb.from("duo_moves").select("game_id,n,user_id,move,at").gte("at", since(14)).order("at", { ascending: false }).limit(900)) };
+    case "moves": return { moves: movesWithLive(await get(sb.from("duo_moves").select("game_id,n,user_id,move,at").gte("at", since(14)).order("at", { ascending: false }).limit(900)), state.moves, Date.now()) };
     case "jobs": return { jobs: await get(sb.from("duo_jobs").select("id,title,who,day,done_at,done_by,gone_at").limit(300)) };
     case "seals": return { seals: await get(sb.from("duo_seals").select("game_id,round,user_id,body,opened_at").limit(500)) };
     case "nights": return { nights: await get<Tables["nights"]>(sb.from("duo_nights").select("night,seat,bed_at,up_at,note_at,post_id").order("night", { ascending: false }).limit(20)).catch(none) };
@@ -124,8 +140,10 @@ async function read(key: Key): Promise<Partial<Tables>> {
       const cols = "id,list,title,note,kind,who,day,done_at,done_by,at";
       return { things: await some(`${cols},clock`).catch((e) => { if (missing(e)) return some(cols); throw e; }).catch(none) };
     }
-    case "twos": return { twos: await get<Tables["twos"]>(sb.from("duo_habits").select("id,title,art,plan,made_by,h0,h1,d0,d1,created_at").order("created_at").limit(20)).catch(none) };
+    case "shared": return { shared: await get<Tables["shared"]>(sb.from("duo_habits").select("id,name,emoji,plan,start,asked_by,yes_at,gone_at,at").order("at").limit(60)).catch(none) };
+    case "halves": return { halves: await get<Tables["halves"]>(sb.from("duo_habit_days").select("habit_id,day,seat").order("day", { ascending: false }).limit(1000)).catch(none) };
     case "quizzes": return { quizzes: await get<Tables["quizzes"]>(sb.rpc("duo_quizzes")).catch(none) };
+    case "strips": return { strips: await get<Tables["strips"]>(sb.rpc("duo_lines")).catch(none) };
   }
 }
 
@@ -139,6 +157,9 @@ export async function readMoves(game: string): Promise<Tables["moves"]> {
 
 const wanted = new Set<Key>();
 let timer: ReturnType<typeof setTimeout> | undefined;
+/** When everything was last read, and what may well have moved in the moment before the live line was up. */
+let readAll = 0;
+const HOT: Key[] = ["members", "posts", "reacts", "reveals", "parts", "games", "moves", "nights"];
 let running: Promise<void> | null = null;
 let again = false;
 
@@ -159,6 +180,7 @@ async function pull(): Promise<void> {
     const keys = [...wanted].filter((k) => !held.has(k));
     keys.forEach((k) => wanted.delete(k));
     if (!keys.length) return;
+    const began = Date.now();
     try {
       const { data } = await (await duoClient()).auth.getSession();
       if (!data.session) throw new DuoError("offline");
@@ -168,10 +190,19 @@ async function pull(): Promise<void> {
       if (next.posts) void forget(state.posts, next.posts);
       const members = next.members ?? state.members;
       const mine = members.some((m) => m.user_id === state.me);
-      // "Who knows who" keeps a table of its own and stands among the games like any other.
-      if (next.games || next.quizzes || next.members) next.games = [...quizGames(next.quizzes ?? state.quizzes, members), ...(next.games ?? state.games).filter((g) => g.kind !== "know")];
-      set({ ...next, online: true, phase: !mine ? "none" : members.length > 1 ? "paired" : "alone" });
-      void save();
+      // "Who knows who" and "Say it for me" are kept apart from the moves and stand among the games like any other.
+      if (next.games || next.quizzes || next.strips || next.members) next.games = [...quizGames(next.quizzes ?? state.quizzes, members), ...stripGames(next.strips ?? state.strips, members), ...(next.games ?? state.games).filter((g) => g.kind !== "know" && g.kind !== "lines")];
+      const phase: Phase = !mine ? "none" : members.length > 1 ? "paired" : "alone";
+      const news = Object.fromEntries(Object.entries(next).flatMap(([k, v]) => {
+        const row = asBefore<unknown>(state[k as Key], v);
+        return row === state[k as Key] ? [] : [[k, row]];
+      })) as Partial<Tables>;
+      const newest = news.posts?.at(-1);
+      if (newest && newest.author !== state.me && !state.posts.some((p) => p.id === newest.id)) quiet();
+      const moved = Object.keys(news).length > 0 || phase !== state.phase;
+      if (moved || !state.online) set({ ...news, online: true, phase });
+      if (keys.length === ALL.length) readAll = began;
+      if (moved) void save();
     } catch {
       keys.forEach((k) => wanted.add(k)); // kept for the next try
       set({ online: false });
@@ -248,6 +279,7 @@ export const unsendPost = (id: string): Promise<void> => later("unsend", { p_id:
 export function reactTo(id: string, face: string): void {
   const now = state.reacts.find((r) => r.post_id === id && r.user_id === state.me)?.face;
   const rest = state.reacts.filter((r) => !(r.post_id === id && r.user_id === state.me));
+  sendLive("react", { post: id, face: now === face ? null : face });
   void later("react", { p_post: id, p_face: now === face ? null : face }, ["reacts"], { reacts: now === face ? rest : [{ post_id: id, user_id: state.me ?? "", face }, ...rest] });
 }
 /** Says who I am to the pair, and so to this whole phone: DuoSync takes it from there. */
@@ -279,6 +311,25 @@ export function setPlace(p: string | null): void {
   if (channel?.state === "joined" && document.visibilityState === "visible") void channel.track({ user: state.me, place, t: Date.now() });
 }
 
+/** They stopped, or what they were writing is here. */
+function quiet(): void {
+  clearTimeout(typingOff);
+  if (state.here.typing) set({ here: { ...state.here, typing: false, doing: undefined } });
+}
+/** What their phone sent ahead of the server: see live.ts. */
+function ahead(p: Live): void {
+  const now = Date.now();
+  if (p.e === "msg") {
+    const got = readPost(p, p.from, now);
+    if (!got || state.posts.some((x) => x.id === got.id)) return;
+    set({ posts: [...state.posts, got] });
+    quiet();
+  } else if (p.e === "move") {
+    const got = readMove(p, p.from, state.games, state.moves, now);
+    if (got) set({ moves: [got, ...state.moves] });
+  } else if (p.e === "react") set({ reacts: reactLive(p, p.from, state.reacts) });
+}
+
 async function listen(): Promise<void> {
   const couple = state.couple?.id;
   if (!couple || (channel && channelFor === couple)) return;
@@ -294,9 +345,10 @@ async function listen(): Promise<void> {
       if (p.from === state.me) return;
       if (p.e === "typing") {
         clearTimeout(typingOff);
-        set({ here: { ...state.here, typing: true } });
-        typingOff = setTimeout(() => set({ here: { ...state.here, typing: false } }), 3500);
-      }
+        const doing = p.doing === "photo" || p.doing === "voice" ? p.doing : undefined;
+        set({ here: { ...state.here, typing: true, doing } });
+        typingOff = setTimeout(quiet, 3500);
+      } else ahead(p);
       liveListeners.get(String(p.e))?.forEach((fn) => fn(p));
     })
     .on("presence", { event: "sync" }, () => {
@@ -309,7 +361,8 @@ async function listen(): Promise<void> {
     .subscribe((status) => {
       if (status === "SUBSCRIBED") {
         if (document.visibilityState === "visible") void channel?.track({ user: state.me, place, t: Date.now() });
-        refresh(); // whatever moved while the line was down
+        // Whatever moved while the line was down. Right after a full read that is a second or two at most.
+        refresh(Date.now() - readAll < 10_000 ? HOT : ALL);
       }
     });
 }
@@ -320,7 +373,8 @@ export function startDuo(): void {
   if (started || typeof window === "undefined") return;
   started = true;
   void (async () => {
-    const saved = await disk().kv.get("state").catch(() => undefined);
+    const saved = await (early ?? readKept());
+    early = null;
     if (saved && state.phase === "loading") {
       const kept = saved.value as Partial<State>;
       // Written without a signal and not sent yet: still in the chat after Life was closed.
@@ -403,6 +457,8 @@ export async function post(p: NewPost): Promise<string> {
       reply_to: p.reply ?? null, created_at: new Date(at).toISOString(), gone_at: null, waiting: true,
     }],
   });
+  const soon = postLive({ id, kind: p.kind, body: p.body ?? null, meta: p.meta ?? {}, reply_to: p.reply ?? null });
+  if (soon) sendLive("msg", soon);
   void flush();
   return id;
 }
@@ -424,6 +480,7 @@ export async function flush(): Promise<void> {
   if (flushing || !state.couple) return;
   flushing = true;
   const done: Key[] = [];
+  let sent = false;
   try {
     // Round again for what was added meanwhile, until it's empty or the signal goes.
     for (let clear = true; clear; ) {
@@ -431,7 +488,10 @@ export async function flush(): Promise<void> {
       if (!rows.length) break;
       for (const out of rows) {
         try {
-          const photo = out.photo ? await upload(out.photo, out.id) : null;
+          const tell = () => sendLive("typing", { doing: ENDS[out.photo!.type.split(";")[0]] ? "voice" : "photo" });
+          if (out.photo) tell();
+          const beat = out.photo ? setInterval(tell, 2500) : undefined;
+          const photo = out.photo ? await upload(out.photo, out.id).finally(() => clearInterval(beat)) : null;
           await rpc(out.fn ?? "send", out.fn ? out.args : { ...out.args, p_photo: photo });
         } catch (e) {
           // No signal: stop and keep the order. Refused for good: drop it so it can't block the rest.
@@ -442,18 +502,21 @@ export async function flush(): Promise<void> {
           }
         }
         await disk().outbox.delete(out.id);
+        sent = true;
         done.push(...(out.then ?? []));
         set({ posts: state.posts.map((p) => (p.id === out.id ? { ...p, waiting: false } : p)) });
       }
     }
-    refresh([...new Set<Key>(["posts", ...done])]);
+    if (sent) refresh([...new Set<Key>(["posts", ...done])]);
   } finally {
     flushing = false;
   }
 }
 
 // ------------------------------------------------------------------ photos
-const PHOTOS = "duo-photos";
+export const PHOTOS = "duo-photos";
+/** Where the small copy of a photo lies (thumbs.ts), in the same box so it goes when the photo goes. */
+export const smallKey = (path: string) => `/duo/small/${path}`;
 const localPhotos = new Map<string, string>();
 const urls = new Map<string, Promise<string | null>>();
 /** Voice messages travel the same way as photos, in the same private box. */
@@ -468,6 +531,7 @@ async function forget(was: Post[], now: Post[]): Promise<void> {
   for (const path of paths) {
     urls.delete(path);
     await box?.delete(`/duo/${path}`).catch(() => {});
+    await box?.delete(smallKey(path)).catch(() => {});
   }
 }
 

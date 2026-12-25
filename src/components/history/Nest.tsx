@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { badgeList, longestRun, type Badge, type BadgeFacts } from "@/lib/badges";
+import { useEffect, type CSSProperties } from "react";
+import { badgeList, longestRun, type BadgeFacts } from "@/lib/badges";
 import { challengesWon } from "@/lib/challenge";
 import type { Settings, WeightLog } from "@/lib/db";
 import { daysBetween, formatDay, type Day } from "@/lib/dates";
@@ -13,8 +13,9 @@ import { falconReact } from "@/lib/mascot";
 import { usePhotos } from "@/lib/photos";
 import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
-import { Falcon } from "../mascot/Falcon";
-import { Card, CardTitle } from "../ui";
+import { Icon, type IconName } from "../Icon";
+import { Bean } from "../us/Bean";
+import { Medals } from "../us/me/Shelf";
 
 type Ins = {
   settings: Settings;
@@ -78,30 +79,13 @@ function useFacts({ settings, weights, workoutDays, doneDays }: Ins): (BadgeFact
   };
 }
 
-function Medal({ b, onTap, label }: { b: Badge; onTap: () => void; label: string }) {
-  const R = 27;
-  const C = 2 * Math.PI * R;
-  const frac = b.have / b.target;
-  return (
-    <button onClick={onTap} className={`medal press ${b.earned ? "earned" : ""}`} aria-label={label}>
-      <svg viewBox="0 0 64 64" className="absolute inset-0 size-full -rotate-90" aria-hidden>
-        <circle cx="32" cy="32" r={R} className="medal-track" />
-        {!b.earned && frac > 0 && <circle cx="32" cy="32" r={R} className="medal-arc" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} />}
-      </svg>
-      <span className="relative text-[1.6rem]" aria-hidden>
-        {b.emoji}
-      </span>
-    </button>
-  );
-}
-
-/** The falcon's nest: badges earned on the way, and what's next. */
+/** Counts what the medals ask for, and cheers a new one once. How they stand is `us/me/Shelf.tsx`. */
 export function Nest(props: Ins) {
   const { t, lang } = useI18n();
   const prefs = usePrefs();
   const facts = useFacts(props);
-  const [pick, setPick] = useState<string | null>(null);
-  const list = facts ? badgeList(facts) : null;
+  // The weekly challenge is gone, so its two are only for those who have them.
+  const list = facts ? badgeList(facts).filter((b) => b.earned || !b.id.startsWith("chal")) : null;
   const earnedIds = list?.filter((b) => b.earned).map((b) => b.id).join(",") ?? "";
 
   // Celebrate each new badge once, the first time the nest sees it.
@@ -125,78 +109,38 @@ export function Nest(props: Ins) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [earnedIds]);
 
-  if (!list) return null;
-  const earned = list.filter((b) => b.earned).length;
-  const chosen = list.find((b) => b.id === pick);
-  return (
-    <Card>
-      <CardTitle icon="🪺" tone="gold" sub={t("nest.sub", { n: earned, total: list.length })}>
-        {t("nest.title", { name: prefs.falconName.trim() || t("falcon.name") })}
-      </CardTitle>
-      <div className="grid grid-cols-5 gap-2">
-        {list.map((b) => (
-          <Medal
-            key={b.id}
-            b={b}
-            label={t(`badge.${b.id}` as Key)}
-            onTap={() => {
-              vibrate("tick");
-              setPick(pick === b.id ? null : b.id);
-            }}
-          />
-        ))}
-      </div>
-      {chosen && (
-        <div key={chosen.id} className="animate-rise mt-3 flex items-center gap-3 rounded-2xl bg-sunken p-3">
-          <span className="text-3xl" aria-hidden>{chosen.emoji}</span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-bold">{t(`badge.${chosen.id}` as Key)}</span>
-            <span className="block text-[0.8125rem] text-ink-2">{t(`badge.${chosen.id}.how` as Key)}</span>
-          </span>
-          <span className={`figure text-[0.9375rem] ${chosen.earned ? "text-gold" : "text-ink-3"}`}>
-            {chosen.earned ? "✓" : `${Number.isInteger(chosen.have) ? chosen.have : chosen.have.toFixed(1)}/${chosen.target}`}
-          </span>
-        </div>
-      )}
-    </Card>
-  );
+  return list && <Medals list={list} />;
 }
 
 /** The journey so far, told in big numbers. Turns into the full year in review on the wedding day. */
 export function YearCard(props: Ins) {
   const { t, lang } = useI18n();
   const facts = useFacts(props);
+  const role = usePrefs().role;
   const promise = useEntries("promise")?.[0]?.data.text as string | undefined;
   if (!facts) return null;
   const { settings, today } = props;
   const since = settings.journeyStart;
   const done = daysBetween(today, settings.weddingDate) <= 0;
-  const stats: { v: string; k: Key }[] = [
-    { v: String(facts.days), k: "yr.days" },
-    { v: facts.lostKg ? facts.lostKg.toFixed(1) : "0", k: "yr.kg" },
-    { v: String(facts.workouts), k: "yr.workouts" },
-    { v: String(facts.waterGlasses), k: "yr.water" },
-    { v: facts.sleepAvg != null ? facts.sleepAvg.toFixed(1) : "–", k: "yr.sleep" },
-    { v: String(facts.cravingsBeaten), k: "yr.cravings" },
-    { v: String(facts.breathMin), k: "yr.breath" },
-    { v: String(facts.bestStreak), k: "yr.streak" },
+  const stats: { v: string; k: Key; icon: IconName; hue: string }[] = [
+    { v: String(facts.days), k: "yr.days", icon: "calendar", hue: "var(--p-mine)" },
+    { v: facts.lostKg ? facts.lostKg.toFixed(1) : "0", k: "yr.kg", icon: "scale", hue: "var(--v-weight)" },
+    { v: String(facts.workouts), k: "yr.workouts", icon: "dumbbell", hue: "var(--p-gym)" },
+    { v: String(facts.waterGlasses), k: "yr.water", icon: "drop", hue: "var(--p-water)" },
+    { v: facts.sleepAvg != null ? facts.sleepAvg.toFixed(1) : "–", k: "yr.sleep", icon: "moon", hue: "var(--p-sleep)" },
+    { v: String(facts.bestStreak), k: "yr.streak", icon: "flame", hue: "var(--v-mood)" },
+    // These two only once there is something to tell.
+    ...(facts.cravingsBeaten ? [{ v: String(facts.cravingsBeaten), k: "yr.cravings" as Key, icon: "cookie" as IconName, hue: "var(--v-cup)" }] : []),
+    ...(facts.breathMin ? [{ v: String(facts.breathMin), k: "yr.breath" as Key, icon: "wind" as IconName, hue: "var(--v-stand)" }] : []),
   ];
   return (
-    <section className="banner night overflow-hidden rounded-[var(--radius-card)] p-5">
-      <div className="flex items-center gap-3">
-        <Falcon mood={done ? "cheer" : "proud"} size={64} outfit={done ? "groom" : "none"} />
-        <div className="min-w-0">
-          <p className="banner-kicker">{done ? t("yr.kickerDone") : t("yr.kicker")}</p>
-          <h2 className="text-[1.35rem] leading-tight font-extrabold">{t("yr.title", { date: formatDay(since, { day: "numeric", month: "long" }) })}</h2>
-        </div>
-      </div>
-      <dl className="mt-4 grid grid-cols-4 gap-x-2 gap-y-4">
-        {stats.map((s, i) => (
-          <div key={s.k} className="animate-rise text-center" style={{ animationDelay: `${i * 70}ms` }}>
-            <dd className="figure gold-text text-[1.7rem] leading-none">{s.v}</dd>
-            <dt className="mt-1 text-[0.6875rem] leading-tight font-semibold text-hero-ink/70">{t(s.k)}</dt>
-          </div>
-        ))}
+    <section className="u v-year">
+      <header>
+        <span className="u-grow"><small>{done ? t("yr.kickerDone") : t("yr.kicker")}</small><h2 className="u-h">{t("yr.title", { date: formatDay(since, { day: "numeric", month: "long" }) })}</h2></span>
+        <Bean role={role} face={done ? "love" : "star"} size={96} bust touch />
+      </header>
+      <dl>
+        {stats.map((s) => <div key={s.k} style={{ "--hue": s.hue } as CSSProperties}><i aria-hidden><Icon name={s.icon} className="size-5" /></i><dd className="u-num" dir="ltr">{s.v}</dd><dt>{t(s.k)}</dt></div>)}
       </dl>
       {promise && (
         <p className="newyear-promise mt-4">

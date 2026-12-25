@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    // The day has its own place on the health page now. Old links, shortcuts and notifications still land there.
+    return [{ source: "/day", destination: "/me", permanent: false }];
+  },
   async headers() {
     return [
       {
@@ -31,6 +35,8 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "microphone=(self), geolocation=()" },
         ],
       },
+      // The sample phones of /lab.html stand in frames on Life's own site, and nowhere else.
+      { source: "/:path*", has: [{ type: "query", key: "lab" }], headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
     ];
   },
 };

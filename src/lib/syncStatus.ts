@@ -33,6 +33,19 @@ export function useSyncState(): SyncState {
   );
 }
 
+/**
+ * Signing out on purpose empties this phone. The server can also end a sign-in by itself (it ran out, or was
+ * renewed twice), and then everything here stays: it may hold what was never backed up.
+ */
+let leaving = false;
+export const leaveOnPurpose = (): void => void (leaving = true);
+/** Whether this sign-out was asked for. Answers once. */
+export function leftOnPurpose(): boolean {
+  const was = leaving;
+  leaving = false;
+  return was;
+}
+
 let runner: (() => void) | null = null;
 export function setSyncRunner(fn: (() => void) | null) {
   runner = fn;

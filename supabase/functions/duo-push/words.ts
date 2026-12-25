@@ -1,7 +1,7 @@
 // What a push says. It names what happened and never what is still sealed.
 export type Ping = {
   kind: string;
-  info?: { kind?: string; slot?: string; metric?: string; game?: string; face?: string; you?: boolean | string; job?: string; both?: boolean; note?: boolean; what?: string; id?: string; title?: string; same?: boolean; art?: string; clock?: string };
+  info?: { kind?: string; slot?: string; metric?: string; game?: string; face?: string; you?: boolean | string; job?: string; both?: boolean; note?: boolean; what?: string; id?: string; title?: string; same?: boolean; clock?: string };
   lang?: string;
   from?: string | null;
   role?: string | null;
@@ -10,8 +10,8 @@ export type Ping = {
 
 const EN_SLOT: Record<string, string> = { breakfast: "breakfast", lunch: "lunch", dinner: "dinner", snack: "a snack" };
 const AR_SLOT: Record<string, string> = { breakfast: "الفطور", lunch: "الغداء", dinner: "العشاء", snack: "وجبة خفيفة" };
-const EN_GAME: Record<string, string> = { four: "Four in a row", dots: "Dots and boxes", pairs: "Pairs", draw: "Draw and guess", meld: "Same word", tug: "Tug of war", know: "Who knows who" };
-const AR_GAME: Record<string, string> = { four: "أربعة على خط", dots: "النقاط والمربعات", pairs: "الأزواج", draw: "ارسم وخمّن", meld: "الكلمة نفسها", tug: "شدّ الحبل", know: "من يعرف الآخر؟" };
+const EN_GAME: Record<string, string> = { four: "Four in a row", dots: "Dots and boxes", pairs: "Pairs", draw: "Draw and guess", meld: "Same word", tug: "Tug of war", know: "Who knows who", lines: "Say it for me" };
+const AR_GAME: Record<string, string> = { four: "أربعة على خط", dots: "النقاط والمربعات", pairs: "الأزواج", draw: "ارسم وخمّن", meld: "الكلمة نفسها", tug: "شدّ الحبل", know: "من يعرف الآخر؟", lines: "على لساني" };
 const EN_METRIC: Record<string, string> = { steps: "steps", sleep: "sleep", water: "water" };
 const AR_METRIC: Record<string, string> = { steps: "الخطوات", sleep: "النوم", water: "الماء" };
 
@@ -40,8 +40,8 @@ export function words(p: Ping): { title: string; body: string } {
       case "goal_new": return "Added a goal for you two";
       case "goal_done": return "You two reached a goal";
       case "game_new": return `Started ${EN_GAME[i.game ?? ""] ?? "a game"}`;
-      case "game_move": return `Your move in ${EN_GAME[i.game ?? ""] ?? "the game"}`;
-      case "game_over": return i.you ? `You won ${EN_GAME[i.game ?? ""] ?? "the game"}` : `${EN_GAME[i.game ?? ""] ?? "The game"} is over`;
+      case "game_move": if (i.game === "lines") return "Put words in your mouth. Your turn to do the same."; return `Your move in ${EN_GAME[i.game ?? ""] ?? "the game"}`;
+      case "game_over": if (i.game === "lines") return "Your story is ready to read"; return i.you ? `You won ${EN_GAME[i.game ?? ""] ?? "the game"}` : `${EN_GAME[i.game ?? ""] ?? "The game"} is over`;
       case "night": return i.note ? "Good night. A note is waiting for your morning." : "Says good night";
       case "night_read": return "Read your good night note";
       case "cake_in": return `Baked a cake. The loser takes: ${i.job ?? "the job"}`;
@@ -50,12 +50,12 @@ export function words(p: Ping): { title: string; body: string } {
       case "vote_new": return `Asks you: ${i.title ?? ""}`;
       case "vote_in": return `Has picked: ${i.title ?? ""}. Your pick opens both.`;
       case "vote_over": return i.same ? `You both picked the same: ${i.title ?? ""}` : `Two different picks: ${i.title ?? ""}. Time to talk.`;
-      case "habit_new": return `Wants to do this with you: ${i.art ?? ""} ${i.title ?? "a habit"}. In?`;
-      case "habit_on": return `Is in: ${i.art ?? ""} ${i.title ?? "a habit"}. No excuses now.`;
-      case "habit_in": return i.both ? `Both of you did it: ${i.art ?? ""} ${i.title ?? ""}` : `Did it: ${i.art ?? ""} ${i.title ?? ""}. And you?`;
       case "day_next": return `Soon: ${i.title ?? "the next step"}`;
       case "poke": return `Your turn in ${EN_GAME[i.game ?? ""] ?? "the game"}. No hurry. Well, a little.`;
       case "nudge": return i.what === "plate" ? `A covered plate is getting cold: ${EN_SLOT[i.slot ?? ""] ?? "a meal"}. We're looking at it.` : i.what === "cake" ? "Your cake is still not baked. The other one is." : `Your turn in ${EN_GAME[i.game ?? ""] ?? "the game"} has been waiting a while`;
+      case "habit_ask": return `Asks you to keep a habit together: ${i.title ?? ""}`;
+      case "habit_yes": return `Said yes. It's for you both now: ${i.title ?? ""}`;
+      case "habit_half": return `Did one half: ${i.title ?? ""}. The other half is yours.`;
       case "joined": return "Joined you in life";
       default: return "Something new for you two";
     }
@@ -80,8 +80,8 @@ export function words(p: Ping): { title: string; body: string } {
       case "goal_new": return f ? "أضافت هدفًا لكما" : "أضاف هدفًا لكما";
       case "goal_done": return "بلغتما هدفًا معًا";
       case "game_new": return `${f ? "بدأت" : "بدأ"} ${g}`;
-      case "game_move": return `حان دورك في ${g}`;
-      case "game_over": return i.you ? `فزت في ${g}` : `انتهت ${g}`;
+      case "game_move": if (i.game === "lines") return f ? "كتبت كلامًا على لسانك. الدور عليك." : "كتب كلامًا على لسانك. الدور عليك."; return `حان دورك في ${g}`;
+      case "game_over": if (i.game === "lines") return "قصتكما جاهزة للقراءة"; return i.you ? `فزت في ${g}` : `انتهت ${g}`;
       case "night": return i.note ? (f ? "تصبح على خير. تركت لك رسالة للصباح." : "تصبحين على خير. ترك لك رسالة للصباح.") : f ? "تتمنى لك ليلة سعيدة" : "يتمنى لك ليلة سعيدة";
       case "night_read": return f ? "قرأت رسالتك الليلية" : "قرأ رسالتك الليلية";
       case "cake_in": return `${f ? "أعدّت كعكتها" : "أعدّ كعكته"}. الخاسر يتولى: ${i.job ?? "المهمة"}`;
@@ -90,12 +90,12 @@ export function words(p: Ping): { title: string; body: string } {
       case "vote_new": return `${f ? "تسألك" : "يسألك"}: ${i.title ?? ""}`;
       case "vote_in": return `${f ? "اختارت" : "اختار"}: ${i.title ?? ""}. اختيارك يكشف الاثنين.`;
       case "vote_over": return i.same ? `اخترتما الشيء نفسه: ${i.title ?? ""}` : `اختلفتما: ${i.title ?? ""}. حان وقت النقاش.`;
-      case "habit_new": return `${f ? "تريد" : "يريد"} الالتزام بهذا معك: ${i.art ?? ""} ${i.title ?? "عادة"}. ما رأيك؟`;
-      case "habit_on": return `${f ? "انضمّت" : "انضمّ"} إليك: ${i.art ?? ""} ${i.title ?? "عادة"}. لا أعذار بعد الآن.`;
-      case "habit_in": return i.both ? `أنجزتماها معًا: ${i.art ?? ""} ${i.title ?? ""}` : `${f ? "أنجزت" : "أنجز"}: ${i.art ?? ""} ${i.title ?? ""}. وأنت؟`;
       case "day_next": return `بعد قليل: ${i.title ?? "الخطوة التالية"}`;
       case "poke": return `ما زال دورك في ${g}. لا داعي للعجلة. أو ربما قليلًا.`;
       case "nudge": return i.what === "plate" ? `طبق مغطى يبرد: ${AR_SLOT[i.slot ?? ""] ?? "وجبة"}. ونحن ننظر إليه.` : i.what === "cake" ? "كعكتك لم تُخبز بعد، والأخرى جاهزة" : `دورك في ${g} ينتظر منذ مدة`;
+      case "habit_ask": return `${f ? "تدعوك" : "يدعوك"} إلى عادة مشتركة: ${i.title ?? ""}`;
+      case "habit_yes": return `${f ? "وافقت" : "وافق"} على العادة المشتركة: ${i.title ?? ""}`;
+      case "habit_half": return `${f ? "أنجزت نصفها" : "أنجز نصفه"}: ${i.title ?? ""}. النصف الآخر لك.`;
       case "joined": return f ? "انضمّت إليك في life" : "انضمّ إليك في life";
       default: return "جديد يخصّكما";
     }
@@ -117,7 +117,7 @@ export function place(kind: string, ref: string | null, game?: string, info: Pin
   if (kind.startsWith("vote")) return `/?go=vote${at(ref ?? undefined)}`;
   if (kind === "dress") return "/?go=wear";
   if (kind === "day_next") return "/?go=day";
-  if (kind.startsWith("habit")) return "/?go=habits";
+  if (kind.startsWith("habit")) return "/?go=habit";
   if (kind.startsWith("job")) return "/?go=jobs";
   return "/?go=chat";
 }

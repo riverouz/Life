@@ -32,7 +32,7 @@ function Eye({ x, kind, look }: { x: number; kind: string; look: number }) {
     case "puppy": return (<><circle cx={x} cy={-88} r={12} fill="#fff" /><circle cx={x} cy={-87} r={9} fill={INK} /><circle cx={x + 3.5} cy={-91.5} r={3.4} fill="#fff" /><circle cx={x - 3} cy={-83.5} r={1.8} fill="#fff" /></>);
     case "wide": return (<><circle cx={x} cy={-88} r={11.5} fill="#fff" /><circle cx={x} cy={-88} r={4} fill={INK} /></>);
     default: return (
-      <g className="bean-eye">
+      <g>
         <ellipse cx={x} cy={-88} rx={8.5} ry={10.5} fill="#fff" />
         <circle cx={x + look} cy={-87} r={5} fill={INK} />
       </g>

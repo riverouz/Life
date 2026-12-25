@@ -204,7 +204,7 @@ for (const lang of ["en", "ar"]) {
     await back(); await at("/me");
     await tap('a[href="/plan"]'); await at("/plan");
     await back(); await at("/me");
-    await tap('a[href="/day"]'); await at("/day");
+    await tap('a[href="/journey"]'); await at("/journey");
     await back(); await at("/me");
     await back(); await at("/");
   });

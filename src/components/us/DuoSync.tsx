@@ -9,8 +9,8 @@ import { openGame, peekOver, show } from "@/lib/duo/overlay";
 import { bringJobs } from "@/lib/duo/jobs";
 import { mineFor, stepsOf } from "@/lib/duo/day";
 import { newThing } from "@/lib/duo/things";
-import { tellTwos } from "@/lib/duo/twos";
 import { tellBlooms, tellDishes } from "@/lib/duo/bloom";
+import { keepShared } from "@/lib/duo/habits";
 import { shareNow } from "@/lib/duo/share";
 import { rpc } from "@/lib/duo/client";
 import { closeLog, openLog } from "@/lib/log";
@@ -20,8 +20,7 @@ import { peekDuo, photoData, refresh } from "@/lib/duo/store";
 import { nativePush } from "@/lib/duo/usePush";
 import { usePrefs, useSettings } from "@/lib/hooks";
 import { setWorn } from "@/lib/duo/wear";
-import { waitsOf } from "./games/view";
-import { isKind } from "./Play";
+import { isKind, waitsOf } from "./games/view";
 import { useUs } from "./useUs";
 
 /** Runs behind every page: sends what's shared, keeps the wording right, and follows a tapped notification. */
@@ -30,6 +29,7 @@ export function DuoSync() {
   const prefRole = usePrefs().role;
   const { s, me, lang, theirRole } = us;
   const paired = s.phase === "paired";
+  const today = us.today;
   const router = useRouter();
   const shared = Object.keys(me?.share ?? {}).join();
   const duel = s.duels.find((d) => !d.closed_at && d.accepted_at)?.id;
@@ -40,7 +40,6 @@ export function DuoSync() {
     if (s.phase !== "loading") setWorn(JSON.parse(wears) as Parameters<typeof setWorn>[0]);
   }, [wears, s.phase]);
 
-  const today = us.today;
   useEffect(() => {
     if (!paired) return;
     let id: ReturnType<typeof setTimeout> | undefined;
@@ -50,7 +49,6 @@ export function DuoSync() {
         void shareNow().catch(() => {});
         void tellBlooms();
         void tellDishes().catch(() => {});
-        void tellTwos(today);
       }, 2500);
     };
     soon();
@@ -63,7 +61,18 @@ export function DuoSync() {
       window.removeEventListener(DIRTY_EVENT, soon);
       document.removeEventListener("visibilitychange", soon);
     };
-  }, [paired, shared, duel, today]);
+  }, [paired, shared, duel]);
+
+  // Habits the two keep together: my ticks go over at once, and a phone that is new to one gets it.
+  const { shared: pairs, halves } = s;
+  useEffect(() => {
+    if (!paired || !s.online || !pairs.length) return;
+    let id: ReturnType<typeof setTimeout> | undefined;
+    const soon = () => { clearTimeout(id); id = setTimeout(() => void keepShared(today).catch(() => {}), 350); };
+    soon();
+    window.addEventListener(DIRTY_EVENT, soon);
+    return () => { clearTimeout(id); window.removeEventListener(DIRTY_EVENT, soon); };
+  }, [paired, s.online, pairs, halves, today]);
 
   // Meal photos taken with no signal go under the lid as soon as there is one. When that fills the pair, both lids go up.
   useEffect(() => {
@@ -250,8 +259,8 @@ export function DuoSync() {
         else if (to === "night") show({ k: "night" });
         else if (to === "vote") show({ k: "vote", id: id ?? undefined });
         else if (to === "wear") show({ k: "wear" });
+        else if (to === "habit") show({ k: "habits" });
         else if (to === "day") show({ k: "theday" });
-        else if (to === "habits") show({ k: "habits" });
         else if (to === "cake" && id) show({ k: "cake", job: id });
         else if (r) show(r.kind === "meal" ? { k: "plate", day: r.day, slot: r.slot as "lunch" } : { k: "question", day: r.day });
         else if (to === "duel" || to === "goal" || to === "jobs") show({ k: to });

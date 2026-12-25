@@ -1,0 +1,57 @@
+"use client";
+import { useMemo, useState, type CSSProperties } from "react";
+import { setSleep } from "@/lib/actions";
+import { evening, NIGHT_KIND, nightAtId, nightAtOf, nightHolds, nightHours, type NightAt } from "@/lib/calm";
+import { addDays, type Day } from "@/lib/dates";
+import { db } from "@/lib/db";
+import { putEntry, removeEntry } from "@/lib/entries";
+import { vibrate } from "@/lib/haptics";
+import { useEntries, useImported, usePrefs, useWatchDays } from "@/lib/hooks";
+import { clock } from "@/lib/log";
+import { offerUndo } from "@/lib/undo";
+import { Pan } from "../parts";
+import type { Us } from "../useUs";
+import { Num } from "./Stepper";
+
+const min = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
+const hhmm = (m: number) => { const x = ((m % 1440) + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };
+const near = (m: number) => Math.round(m / 5) * 5;
+
+/** A night by its two ends: when sleep came and when it went. The hours follow by themselves. */
+export function NightPan({ us, day, hours, close }: { us: Us; day: Day; hours: number | null; close: () => void }) {
+  const { w } = us, prefs = usePrefs(), rows = useEntries(NIGHT_KIND), seen = useImported(day), past = useWatchDays(addDays(day, -14));
+  const [mine, setMine] = useState<NightAt | null>(null);
+  // Told before, else as the watch saw it, else the last night there was, else the usual hours.
+  const start = useMemo((): NightAt | null => {
+    if (!rows || !seen || !past) return null;
+    const told = nightAtOf(rows.find((e) => e.id === nightAtId(day)));
+    if (told && nightHolds(told, hours)) return told;
+    if (seen.wake && seen.bed !== undefined) return { bed: near(seen.bed), wake: hhmm(near(min(seen.wake))) };
+    const last = [...past].filter(([d, x]) => d < day && x.wake && x.bed !== undefined).sort((a, b) => b[0].localeCompare(a[0]))[0]?.[1];
+    const wake = last?.wake ? hhmm(near(min(last.wake))) : prefs.wake;
+    return { bed: hours ? near(1440 + min(wake) - hours * 60) : last?.bed !== undefined ? near(last.bed) : evening(min(prefs.bedtime)), wake };
+  }, [rows, seen, past, day, hours, prefs.wake, prefs.bedtime]);
+  if (!start) return null;
+  const now = mine ?? start, wake = 1440 + min(now.wake), long = nightHours(now);
+  const move = (p: Partial<{ bed: number; wake: number }>) => { const bed = p.bed ?? now.bed, up = p.wake ?? wake; if (up - bed >= 30 && up - bed <= 16 * 60 && bed >= 1020 && up <= 2280) setMine({ bed, wake: hhmm(up) }); };
+  const keep = async () => {
+    const was = (await db.sleep.get(day))?.hours ?? null, old = await db.entries.get(nightAtId(day));
+    await putEntry({ id: nightAtId(day), kind: NIGHT_KIND, day, data: { bed: now.bed, wake: now.wake } });
+    await setSleep(day, Math.round(long * 100) / 100);
+    vibrate("done");
+    offerUndo("", async () => { await setSleep(day, was); if (old && !old.deleted) await putEntry({ id: old.id, kind: NIGHT_KIND, day, data: old.data }); else await removeEntry(nightAtId(day)); });
+    close();
+  };
+  // From eight in the evening to noon, as wide as the panel.
+  const at = (m: number) => Math.min(1, Math.max(0, (m - 1200) / 960));
+  return (
+    <Pan title={w("night.when")} onClose={close}>
+      <div className="hh-aim dd-night">
+        <div className="dd-bar" aria-hidden><s style={{ "--a": at(now.bed), "--b": at(wake) } as CSSProperties}><b className="u-num" dir="ltr">{clock(long)}</b></s></div>
+        <Num wide icon="moon" title={w("bed.from")} value={hhmm(now.bed)} tone="u-mist" slide={{ at: now.bed, by: 5, min: 1020, max: wake - 30, long: 12, show: hhmm, put: (v) => move({ bed: v }) }} onMinus={() => move({ bed: now.bed - 5 })} onPlus={() => move({ bed: now.bed + 5 })} />
+        <Num wide icon="sunrise" title={w("bed.to")} value={now.wake} tone="u-mist" slide={{ at: wake, by: 5, min: now.bed + 30, max: 2280, long: 12, show: hhmm, put: (v) => move({ wake: v }) }} onMinus={() => move({ wake: wake - 5 })} onPlus={() => move({ wake: wake + 5 })} />
+        <button className="u-btn" onClick={() => void keep()}>{w("save")}</button>
+      </div>
+    </Pan>
+  );
+}

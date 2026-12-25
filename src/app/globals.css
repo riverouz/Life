@@ -424,7 +424,7 @@ button {
   box-shadow: 0 24px 50px -24px rgb(20 12 60 / 0.6);
 }
 .hero-in {
-  animation: hero-in 640ms var(--ease-settle) both;
+  animation: hero-in 640ms var(--ease-settle) backwards;
 }
 @keyframes hero-in {
   from { opacity: 0; transform: translateY(14px) scale(0.98); }
@@ -626,7 +626,7 @@ button {
 
 /* Cards arrive one after another, once, when the page opens. */
 .stage > * {
-  animation: rise 520ms var(--ease-settle) both;
+  animation: rise 520ms var(--ease-settle) backwards;
 }
 .stage > *:nth-child(2) { animation-delay: 50ms; }
 .stage > *:nth-child(3) { animation-delay: 100ms; }
@@ -1295,7 +1295,7 @@ button {
     linear-gradient(160deg, var(--color-rose-soft), var(--color-gold-soft));
   border: 1px solid rgb(243 194 90 / 0.35);
   box-shadow: 0 6px 16px -8px rgb(0 0 0 / 0.5);
-  animation: rise 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  animation: rise 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
 }
 .envelope:disabled {
   opacity: 1;
@@ -1371,60 +1371,6 @@ button {
   pointer-events: none;
 }
 
-/* The nest: badge medals ---------------------------------------------------------- */
-.medal {
-  position: relative;
-  display: grid;
-  aspect-ratio: 1;
-  place-items: center;
-  border-radius: 999px;
-  background: var(--sunken);
-}
-.medal > span {
-  filter: grayscale(1);
-  opacity: 0.45;
-}
-.medal-track {
-  fill: none;
-  stroke: var(--line);
-  stroke-width: 3;
-}
-.medal-arc {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 3;
-  stroke-linecap: round;
-  transition: stroke-dashoffset 0.8s ease;
-}
-.medal.earned {
-  background: radial-gradient(circle at 35% 30%, #fff3c4, #f3c25a 45%, #a8721a 100%);
-  box-shadow:
-    inset 0 -3px 6px rgb(0 0 0 / 0.25),
-    inset 0 2px 3px rgb(255 255 255 / 0.6),
-    0 6px 18px -6px rgb(243 194 90 / 0.8);
-}
-.medal.earned > span {
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3));
-  opacity: 1;
-}
-.medal.earned .medal-track {
-  stroke: rgb(255 255 255 / 0.35);
-}
-@keyframes medal-shine {
-  0%,
-  100% {
-    filter: brightness(1);
-  }
-  50% {
-    filter: brightness(1.12);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .medal.earned {
-    animation: none;
-  }
-}
-
 /* A speech bubble sitting on a plain card rather than the night sky. */
 .card .bubble {
   background: var(--sunken);
@@ -1436,7 +1382,7 @@ button {
   background: var(--accent-grad);
   color: var(--accent-ink);
   box-shadow: 0 0 0 3px var(--accent-soft), 0 6px 16px -6px rgb(243 194 90 / 0.8);
-  animation: rise 0.45s var(--ease-settle, ease) both;
+  animation: rise 0.45s var(--ease-settle, ease) backwards;
 }
 .machine-on {
   background:
@@ -1880,31 +1826,6 @@ button {
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07), 0 18px 40px -24px rgb(0 0 0 / 0.9);
 }
 
-/* History: Saqr's flight from the first day to the wedding. */
-.flight-label {
-  fill: var(--ink-3);
-  font-size: 0.625rem;
-  font-weight: 600;
-}
-.flight-bird {
-  width: 48px;
-  animation: flight-bob 3.2s ease-in-out infinite;
-}
-.flight-goal {
-  animation: flight-pulse 2.6s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-@keyframes flight-bob {
-  50% { transform: translateY(-4px); }
-}
-@keyframes flight-pulse {
-  50% { transform: scale(1.12); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .flight-bird, .flight-goal { animation: none; }
-}
-
 /* The day ring, once every item is closed: gold, with a one-time burst. */
 .ring-sparks {
   position: absolute;
@@ -2082,7 +2003,7 @@ button {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
   }
 }
 
@@ -2199,7 +2120,7 @@ button {
   width: 100%;
   max-width: 22rem;
   margin-inline: auto;
-  animation: rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rise 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 .welcome-title {
   margin-top: 0.75rem;
@@ -2357,14 +2278,16 @@ button {
   animation-iteration-count: 1;
 }
 
-/* Safety net: with "reduce motion" on in the phone's settings, nothing loops or slides. */
+/* Safety net: with "reduce motion" on in the phone's settings, nothing loops or slides.
+   Never a tiny duration for transitions: they are on `all` by default, so with 0.01ms every change of
+   any style on any element became an animation of its own, hundreds of them on each screen. */
 @media (prefers-reduced-motion: reduce) {
   *:not(.u-live),
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
     scroll-behavior: auto !important;
   }
 }

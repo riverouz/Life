@@ -6,14 +6,13 @@ import { nowMinIn, pastCutoff } from "@/lib/care";
 import { celebrationFor, kgMilestone } from "@/lib/celebrate";
 import { chime } from "@/lib/chime";
 import { addDays, DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
-import { db, type Habit, type Mood } from "@/lib/db";
+import { db, type Habit } from "@/lib/db";
 import { show } from "@/lib/duo/overlay";
-import { slotAt } from "@/lib/duo/rules";
+import { mealNow } from "@/lib/duo/rules";
 import { putEntry, removeEntry, restoreEntry } from "@/lib/entries";
 import { burst } from "@/lib/burst";
 import { vibrate } from "@/lib/haptics";
 import { useDayCheckin, useDoneDays, useEntries, useHabits, useImported, usePrefs, useSettings, useStand, useToday, useWaists, useWater, useWeights } from "@/lib/hooks";
-import { displayName, MOOD_KEYS } from "@/lib/i18n";
 import { clock, closeLog, step, useLog, type LogAt, type LogOpen } from "@/lib/log";
 import { byUse, keptOpen, notedOn, REST, spans, usedLately, type Rest, type Used } from "@/lib/logUse";
 import { isDue, scheduleOf } from "@/lib/schedule";
@@ -22,16 +21,21 @@ import { toast } from "@/lib/toast";
 import { offerUndo, runUndo, undoNow, useUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
 import { Icon, type IconName } from "../../Icon";
-import { Bean, type Face } from "../Bean";
+import { Bean } from "../Bean";
 import { Over } from "../parts";
 import { useHour, useUs } from "../useUs";
+import { firstOn } from "@/lib/prefs";
+import { inTurn } from "../health/data";
+import { MOOD_FACES } from "../health/Tiles";
 import { AskShare } from "./AskShare";
 import { Coffee, Glass, Tea } from "./art";
 import { Food } from "./Food";
+import { NightPan } from "./NightPan";
+import { MoodCard } from "./Mood";
 import { MoreSheet, type Rare } from "./More";
-import { Mini, Num } from "./Stepper";
+import { Cup, Mini, Num } from "./Stepper";
+import { Ticks } from "./Ticks";
 
-const MOODS: Face[] = ["cry", "sad", "calm", "happy", "love"];
 const RARE: Rare[] = ["measures", "workout", "journal", "drinks2", "craving", "feast", "photos"];
 const REST_ICON: Record<Rest, IconName> = { waist: "ruler", energy: "flame", stand: "stand", measures: "tape", workout: "dumbbell", journal: "book", drinks2: "box", craving: "cookie", feast: "fork", photos: "camera" };
 
@@ -55,11 +59,18 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
   const us = useUs();
   const { w, myRole } = us;
   const { t, lang } = useI18n();
-  const [day, setDay] = useState<Day>(open.day && open.day <= today ? open.day : today);
+  const [asked, setDay] = useState<Day>(open.day ?? today);
+  // The phone's own day can turn out to be an earlier one once its time zone is known.
+  const day = asked > today ? today : asked;
   const [rare, setRare] = useState<Rare | null>(() => (RARE.includes(open.at as Rare) ? (open.at as Rare) : null));
   const settings = useSettings();
   const prefs = usePrefs();
   const hour = useHour();
+  // The order of the habits follows the clock at the moment the log opens.
+  const [opened] = useState(() => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); });
+  const [night, setNight] = useState(false);
+  const warned = useRef(false);
+  const [poured, setPoured] = useState(0);
   const water = useWater(day);
   const checkin = useDayCheckin(day);
   const watch = useImported(day);
@@ -109,7 +120,7 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
 
   const move = (by: number) => {
     vibrate("tick");
-    setDay((d) => (addDays(d, by) > today ? d : addDays(d, by)));
+    if (addDays(day, by) <= today) setDay(addDays(day, by));
   };
   const name = day === today ? t("tg.today") : day === addDays(today, -1) ? w("log.yesterday") : formatDay(day, { weekday: "long", day: "numeric", month: "short" });
   const lit = (id: LogAt | "tea") => at === id;
@@ -124,6 +135,7 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
         await addWater(day, glasses - now);
       });
       void addWater(day, by);
+      if (by > 0) setPoured((n) => n + 1);
       // The last glass of the day is worth a splash.
       if (by > 0 && glasses + 1 === goal) { vibrate("done"); burst(document.querySelector("#log-water .l-art"), myRole, 16); }
     };
@@ -133,6 +145,8 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
       if (by > 0) {
         const e = await putEntry({ kind: "drink", day, data: { type } });
         offerUndo("", () => removeEntry(e.id));
+        // Said once, over the page: a line between the cups and the habits would push everything down.
+        if (!warned.current && day === today && type !== "other" && pastCutoff(prefs.caffeineCutoff, nowMinIn(settings.timezone || DEFAULT_TZ))) { warned.current = true; toast("☕", t("drink.late", { time: prefs.caffeineCutoff })); }
       } else {
         const e = cups(type)[0];
         if (!e) return;
@@ -140,11 +154,10 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
         offerUndo("", () => restoreEntry(e.id));
       }
     };
-    const drink = (type: "tea" | "coffee", icon: IconName) => {
+    const drink = (type: "tea" | "coffee") => {
       const n = cups(type).length;
-      return <Num key={type} id={`log-${type}`} lit={lit(type as "tea")} icon={icon} art={type === "tea" ? <Tea on={n > 0} /> : <Coffee on={n > 0} />} title={w(`log.${type}`)} value={String(n)} tone="u-mist" onMinus={n ? () => void cup(type, -1)() : null} onPlus={() => void cup(type, 1)()} />;
+      return <Cup id={`log-${type}`} lit={lit(type as "tea")} art={type === "tea" ? <Tea on={n > 0} size={40} /> : <Coffee on={n > 0} size={40} />} title={w(`log.${type}`)} n={n} onMinus={n ? () => void cup(type, -1)() : null} onPlus={() => void cup(type, 1)()} />;
     };
-    const late = day === today && cups("tea").length + cups("coffee").length > 0 && pastCutoff(prefs.caffeineCutoff, nowMinIn(settings.timezone || DEFAULT_TZ));
 
     const kgToday = weights.find((x) => x.day === day);
     const kg = kgToday?.weightKg ?? weights.filter((x) => x.day < day).at(-1)?.weightKg ?? settings.startWeightKg;
@@ -194,16 +207,8 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
       if (c) toast(c.emoji, c.text);
       if (all) chime();
     };
-    const tickRow = (h: Habit) => {
-      const done = isDone(h.id);
-      return (
-        <button key={h.id} className="l-tick" role="checkbox" aria-checked={done} onClick={(e) => { vibrate(done ? "off" : "done"); if (!done) burst(e.currentTarget.querySelector(".u-tick"), myRole, 7); void tick(h); }}>
-          <span className="u-grow">{displayName(h.name, lang)}</span>
-          <span className="u-tick" data-on={done} data-role={myRole}>{done && <Icon name="check" className="size-5" />}</span>
-        </button>
-      );
-    };
-    const early = due.filter((h) => small(h.id) && isDone(h.id)), still = due.filter((h) => !early.includes(h));
+    const turn = inTurn(due, day === today ? opened : 0, prefs.auto, firstOn(prefs.first, day));
+    const early = grown.has("did") ? [] : turn.filter((h) => small(h.id) && isDone(h.id)), still = turn.filter((h) => !early.includes(h));
 
     // Mood, sleep and weight in their usual order, each small once it's noted.
     const once: { id: "mood" | "sleep" | "weight"; mini: boolean }[] = [
@@ -229,58 +234,34 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
 
     body = (
       <>
-        {settings.showMeals && <Food us={us} day={day} today={today} now={day === today ? slotAt(hour ?? 12) : null} lit={lit("food")} />}
-
         {small("water") && glasses >= goal ? (
           <Mini id="log-water" wide art={<Glass full={1} width={30} />} title={w("log.water")} value={`${glasses} / ${goal}`} onOpen={() => grow("water")} />
         ) : (
-          <Num id="log-water" wide main lit={lit("water")} icon="drop" art={<Glass full={glasses / goal} />} title={w("log.water")} value={String(glasses)} unit={`/ ${goal}`} tone="u-skybg" onMinus={glasses ? glass(-1) : null} onPlus={glass(1)} />
+          <Num id="log-water" wide main lit={lit("water")} icon="drop" art={<Glass full={glasses / goal} drop={poured} />} title={w("log.water")} value={String(glasses)} unit={`/ ${goal}`} tone="u-skybg" onMinus={glasses ? glass(-1) : null} onPlus={glass(1)} />
         )}
 
-        {drink("tea", "leaf")}
-        {drink("coffee", "coffee")}
-        {late && <p className="u-quiet" style={{ fontWeight: 600 }}>{t("drink.late", { time: prefs.caffeineCutoff })}</p>}
+        <div className="l-cups">{drink("tea")}{drink("coffee")}</div>
 
-        {faces && (
-          <div id="log-mood" className="l-moods u-mist" role="group" aria-label={w("log.mood")} data-set={checkin.mood || undefined} data-lit={lit("mood") || undefined}>
-            {MOODS.map((f, i) => (
-              <button key={f} aria-label={t(MOOD_KEYS[i])} aria-pressed={checkin.mood === i + 1} onClick={() => {
-                vibrate("tap");
-                const was = checkin.mood;
-                undoable(`mood ${day}`, () => setMood(day, was));
-                void setMood(day, was === i + 1 ? null : ((i + 1) as Mood));
-              }}><Bean role={myRole} face={f} size={52} bust /></button>
-            ))}
-          </div>
+        {due.length > 0 && (
+          <Ticks us={us} day={day} open={still} early={early} all={due} isDone={isDone} onEarly={() => grow("did")} onEdit={() => { vibrate("tap"); closeLog(); show({ k: "habits" }); }}
+            onTick={(h, from) => { const done = isDone(h.id); vibrate(done ? "off" : "done"); if (!done) burst(from, myRole, 7); void tick(h); }} />
         )}
+
+        {settings.showMeals && <Food us={us} day={day} today={today} now={mealNow(today, hour ?? 12)} lit={lit("food")} />}
+
+        {faces && <MoodCard key={`mood${day}`} us={us} day={day} mood={checkin.mood} lit={lit("mood")} onPick={(m) => { const was = checkin.mood; undoable(`mood ${day}`, () => setMood(day, was)); void setMood(day, m); }} />}
         {sized.map(({ id, mini }, i) => {
           const wide = size[i] === "wide";
-          if (id === "mood") return <Mini key={id} id="log-mood" wide={wide} art={<Bean role={myRole} face={MOODS[(checkin.mood ?? 3) - 1]} size={44} bust />} title={w("log.mood")} onOpen={() => grow("mood")} />;
+          if (id === "mood") return <Mini key={id} id="log-mood" wide={wide} art={<Bean role={myRole} face={MOOD_FACES[(checkin.mood ?? 3) - 1]} size={44} bust />} title={w("log.mood")} onOpen={() => grow("mood")} />;
           if (id === "sleep") return mini ? <Mini key={id} id="log-sleep" wide={wide} icon="moon" title={w("log.sleep")} value={clock(hours)} onOpen={() => grow("sleep")} /> : (
             <Num key={id} id="log-sleep" wide={wide} lit={lit("sleep")} icon="moon" title={w("log.sleep")} value={clock(hours)} tone="u-mist" carried={slept == null} onKeep={() => { vibrate("done"); putSleep(hours); }} fromWatch={slept != null && watch?.sleep === slept}
-              onMinus={() => putSleep(step(hours, 0.25, -1, 0.5, 16))} onPlus={() => putSleep(step(hours, 0.25, 1, 0.5, 16))} />
+              onWhen={() => { vibrate("tap"); setNight(true); }} slide={{ at: hours, by: 0.25, min: 0.5, max: 16, long: 4, show: clock, put: putSleep }} onMinus={() => putSleep(step(hours, 0.25, -1, 0.5, 16))} onPlus={() => putSleep(step(hours, 0.25, 1, 0.5, 16))} />
           );
           return mini ? <Mini key={id} id="log-weight" wide={wide} icon="scale" title={w("log.weight")} value={kg.toFixed(1)} unit={wide ? w("kg") : undefined} onOpen={() => grow("weight")} /> : (
             <Num key={id} id="log-weight" wide={wide} lit={lit("weight")} icon="scale" title={w("log.weight")} value={kg.toFixed(1)} unit={w("kg")} tone="u-mist" carried={!kgToday} onKeep={() => { vibrate("done"); putKg(kg); }}
-              onMinus={() => putKg(step(kg, 0.1, -1, 20, 400))} onPlus={() => putKg(step(kg, 0.1, 1, 20, 400))} />
+              slide={{ at: kg, by: 0.1, min: 20, max: 400, long: 10, show: (v) => v.toFixed(1), put: (v) => putKg(Math.round(v * 10) / 10) }} onMinus={() => putKg(step(kg, 0.1, -1, 20, 400))} onPlus={() => putKg(step(kg, 0.1, 1, 20, 400))} />
           );
         })}
-
-        {due.length > 0 && (
-          <section id="log-habits" className="l-group">
-            <header className="l-with"><h2 className="u-h2 u-grow">{w("log.ticks")}</h2><button className="u-chip" onClick={() => { vibrate("tap"); closeLog(); show({ k: "habits" }); }}><Icon name="pen" className="size-5" />{w("hab.edit")}</button></header>
-            <div className="l-ticks">
-              {still.map(tickRow)}
-              {early.length > 0 && (grown.has("did") ? early.map(tickRow) : (
-                <button className="l-mini u-mist" data-wide aria-label={`${w("log.did")}: ${early.length}`} onClick={() => { vibrate("tap"); grow("did"); }}>
-                  <span>{w("log.did")}</span>
-                  <span className="u-grow"><b className="u-num">{early.length}</b></span>
-                  <span className="l-did">{early.slice(0, 5).map((h) => <span key={h.id} className="u-tick" data-on data-role={myRole}><Icon name="check" className="size-5" /></span>)}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
 
         <section className="l-group">
           <h2 className="u-h2">{w("log.more")}</h2>
@@ -316,6 +297,7 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
       <div className="l" aria-busy={!ready}>{body}</div>
     </Over>
     {/* The older cards bring their own look, so they open beside the log and not inside its styles. */}
+    {night && checkin && <NightPan us={us} day={day} hours={checkin.sleep} close={() => setNight(false)} />}
     <MoreSheet which={rare} close={() => setRare(null)} day={day} />
     </>
   );

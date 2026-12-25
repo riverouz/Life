@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { daysBetween } from "@/lib/dates";
 import { dress } from "@/lib/duo/store";
-import { bothDays } from "@/lib/duo/twos";
+import { bothDays } from "@/lib/duo/habits";
 import type { Role, Wear } from "@/lib/duo/types";
 import { BOTH_DAYS, isOpen, nextPiece, pieceOf, PIECES, piecesFor, SLOTS, type Have, type PieceId, type Slot } from "@/lib/duo/wear";
 import { burst } from "@/lib/burst";
@@ -15,7 +15,7 @@ import { TwoArt } from "./art";
 import type { Us } from "../useUs";
 
 /** What opens the pieces: flowers, how close the wedding is, and a honeymoon with a date. */
-export const haveOf = ({ s, wedding, today }: Us): Have => ({ flowers: s.blooms.length, daysLeft: wedding ? daysBetween(today, wedding) : 999, trip: !!s.couple?.trip_from, both: bothDays(s.twos) });
+export const haveOf = ({ s, wedding, today }: Us): Have => ({ flowers: s.blooms.length, daysLeft: wedding ? daysBetween(today, wedding) : 999, trip: !!s.couple?.trip_from, both: bothDays(s.halves) });
 const FRAME: Record<Slot, string> = { hat: "-64 -168 128 118", face: "-50 -142 104 96", neck: "-56 -98 112 104", body: "-70 -108 140 118" };
 const LIKES: readonly MoveName[] = ["dance", "cheer", "nod", "bounce", "wiggle", "tip"];
 const same = (a: Wear, b: Wear) => SLOTS.every((s) => a[s] === b[s]);
@@ -69,7 +69,7 @@ export function Wardrobe({ us, them = false, close }: { us: Us; them?: boolean; 
   const more = news.next && PIECES[news.next];
   return (
     <Over title={w("wear")} onClose={close} right={<button className="u-round w-any" aria-label={w("wear.any")} onClick={any}><Icon name="dice" className="size-7" /></button>}>
-      <div className="w-room" data-role={role}>
+      <div className="w-closet" data-role={role}>
         <div className="w-mirror">
           <span className="w-rug" aria-hidden />
           <Bean key={role} role={role} face="calm" look={2} size={196} touch wear={wear} act={turn ? { key: turn, do: LIKES[turn % LIKES.length] } : { key: "in", do: "wave" }} />

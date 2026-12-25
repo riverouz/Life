@@ -1,4 +1,4 @@
-import { BOX, FLAT, LINES, playDots } from "@/lib/duo/games/dots";
+import { BOX, FLAT, LINES, lineOn, playDots } from "@/lib/duo/games/dots";
 import { COLS, playFour } from "@/lib/duo/games/four";
 import { playPairs } from "@/lib/duo/games/pairs";
 import { playTug, TUG_WINS } from "@/lib/duo/games/tug";
@@ -7,7 +7,8 @@ import { playDraw, playMeld } from "@/lib/duo/games/words";
 import type { Game, GameKind } from "@/lib/duo/types";
 import type { Us } from "../useUs";
 import { GameArt } from "./art";
-import { roleOf, Strokes } from "./boards";
+import { roleOf } from "./boards";
+import { Strokes } from "./Draw";
 import { movesOf, setupOf } from "./view";
 
 const FILL = { bride: "#ffc531", groom: "#3f7bf6" } as const;
@@ -16,7 +17,7 @@ const FILL = { bride: "#ffc531", groom: "#3f7bf6" } as const;
 export function Preview({ us, kind, g }: { us: Us; kind: GameKind; g?: Game }) {
   const { s, lang } = us;
   const rest = <span className="y-pre"><GameArt kind={kind} size={132} /></span>;
-  if (!g || kind === "know") return rest;
+  if (!g || kind === "know" || kind === "lines") return rest;
   const setup = setupOf(s, g), moves = movesOf(s, g);
   const fill = (x: Side) => FILL[roleOf(us, setup, x)];
   if (kind === "four") {
@@ -27,17 +28,18 @@ export function Preview({ us, kind, g }: { us: Us; kind: GameKind; g?: Game }) {
     return <span className="y-pre y-four" dir="ltr">{cells.slice(from).map((c, i) => <i key={i} style={c === null ? undefined : { background: fill(c) }} />)}</span>;
   }
   if (kind === "dots") {
-    const v = playDots(setup, moves), S = 40;
+    const v = playDots(setup, moves), n = v.size, S = 200 / n;
     return (
       <span className="y-pre">
-        <svg viewBox={`-8 -8 ${BOX * S + 16} ${BOX * S + 16}`} aria-hidden direction="ltr">
+        <svg viewBox="-8 -8 216 216" aria-hidden direction="ltr">
           {v.boxes.map((b, i) => b !== null && <rect key={i} x={(i % BOX) * S + 4} y={Math.floor(i / BOX) * S + 4} width={S - 8} height={S - 8} rx={8} fill={fill(b)} />)}
           {[...Array(LINES)].map((_, l) => {
+            if (!lineOn(l, n)) return null;
             const own = v.lines[l], flat = l < FLAT, u = l - FLAT;
             const [x, y] = flat ? [(l % BOX) * S, Math.floor(l / BOX) * S] : [(u % (BOX + 1)) * S, Math.floor(u / (BOX + 1)) * S];
             return <path key={l} d={`M${x + (flat ? 7 : 0)} ${y + (flat ? 0 : 7)}${flat ? `h${S - 14}` : `v${S - 14}`}`} stroke={own === null ? "var(--g-hole)" : fill(own)} strokeWidth={own === null ? 4 : 6} strokeLinecap="round" />;
           })}
-          {[...Array((BOX + 1) ** 2)].map((_, i) => <circle key={i} cx={(i % (BOX + 1)) * S} cy={Math.floor(i / (BOX + 1)) * S} r={5} fill="var(--u-ink)" />)}
+          {[...Array((n + 1) ** 2)].map((_, i) => <circle key={i} cx={(i % (n + 1)) * S} cy={Math.floor(i / (n + 1)) * S} r={5} fill="var(--u-ink)" />)}
         </svg>
       </span>
     );

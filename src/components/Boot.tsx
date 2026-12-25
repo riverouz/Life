@@ -4,16 +4,17 @@ import { startUpdates } from "@/lib/updates";
 import { useEffect } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { claimDevice, clearLocalBook, DIRTY_EVENT, ensureSeed, getSettings } from "@/lib/actions";
-import { DEFAULT_TZ } from "@/lib/dates";
+import { addDays, DEFAULT_TZ, staleKeys, todayIn } from "@/lib/dates";
 import { initHealth, isNativeApp, syncHealth } from "@/lib/healthBridge";
 import { loadSupabase, supabaseConfigured } from "@/lib/supabase";
 import { seedDemo, wantsDemo } from "@/lib/demo";
 import { syncOnce } from "@/lib/sync";
-import { setSyncRunner, setSyncState } from "@/lib/syncStatus";
+import { leftOnPurpose, setSyncRunner, setSyncState } from "@/lib/syncStatus";
 import { applyTheme } from "@/lib/theme";
 import { setChimeQuiet } from "@/lib/chime";
 import { setHapticsQuiet } from "@/lib/haptics";
-import { usePrefs } from "@/lib/hooks";
+import { usePrefs, warmDay } from "@/lib/hooks";
+import { TASK_KIND } from "@/lib/brainDump";
 
 /** App-wide side effects: seed local data, service worker, theme, sync loop. */
 export function Boot() {
@@ -43,6 +44,7 @@ export function Boot() {
   }, []);
 
   useEffect(() => {
+    warmDay(TASK_KIND);
     // Testing aid: ?bigtext=1 previews the app at 130% text in this tab, like a phone set to large text.
     try {
       if (new URLSearchParams(location.search).get("bigtext") === "1") sessionStorage.setItem("life-bigtext", "1");
@@ -69,6 +71,7 @@ export function Boot() {
     let stop: (() => void) | null = null;
     let cancelled = false;
     const start = window.setTimeout(() => {
+      try { for (const k of staleKeys(Object.keys(localStorage), addDays(todayIn(), -40))) localStorage.removeItem(k); } catch {} // full or closed storage: nothing to tidy
       void loadSupabase().then((sb) => {
         if (!sb || cancelled) return;
         stop = startSync(sb);
@@ -86,7 +89,10 @@ export function Boot() {
   return null;
 }
 
-/** The sync loop: on open, on changes, when back online or visible, and every minute. Returns its teardown. */
+/** How often the account is asked for news while Life stays open. What's entered here goes up by itself, seconds later. */
+const SYNC_EVERY_MS = 5 * 60_000;
+
+/** The sync loop: on open, on changes, when back online or visible, and every few minutes. Returns its teardown. */
 function startSync(sb: SupabaseClient): () => void {
   // One queue so a sign-out wipe always finishes before the next upload.
   let chain: Promise<void> = Promise.resolve();
@@ -124,14 +130,15 @@ function startSync(sb: SupabaseClient): () => void {
   window.addEventListener(DIRTY_EVENT, onDirty);
   window.addEventListener("online", run);
   document.addEventListener("visibilitychange", onVisible);
-  const interval = setInterval(run, 60_000);
+  const interval = setInterval(onVisible, SYNC_EVERY_MS);
 
   const { data: auth } = sb.auth.onAuthStateChange((event, session) => {
     // Supabase advises against awaiting its own calls inside this callback.
     setTimeout(() => {
       if (event === "SIGNED_OUT") {
+        const empty = leftOnPurpose();
         void enqueue(async () => {
-          await clearLocalBook();
+          if (empty) await clearLocalBook();
           setSyncState({ email: null, phase: "idle" });
         });
         return;

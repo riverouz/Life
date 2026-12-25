@@ -6,7 +6,9 @@ import { MOODS, moodLabel, type MoodLift } from "@/lib/insights";
 import { displayName } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { Card, CardTitle } from "../ui";
-import type { HeatLevel } from "./Heatmap";
+
+/** How much of a day was done, in five steps. */
+export type HeatLevel = 0 | 1 | 2 | 3 | 4;
 
 const PAD_L = 30;
 const PAD_R = 8;
@@ -42,7 +44,7 @@ export function MoodHabitsCard({
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setWidth(Math.round(e.contentRect.width)));
+    const ro = new ResizeObserver(([e]) => { if (e.contentRect.width) setWidth(Math.round(e.contentRect.width)); });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);

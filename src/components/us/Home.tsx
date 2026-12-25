@@ -1,13 +1,13 @@
 "use client";
 import Link from "next/link";
-import { useRef, type MouseEvent } from "react";
-import { daysBetween } from "@/lib/dates";
+import { useRef, type MouseEvent, type ReactNode } from "react";
+import { daysBetween, localDay } from "@/lib/dates";
 import { countForm } from "@/lib/duo/copy";
 import { show } from "@/lib/duo/overlay";
 import { homeOrder, partOf24 } from "@/lib/duo/now";
 import { flowerAt, gardenOf } from "@/lib/duo/garden";
 import { questionFor } from "@/lib/duo/questions";
-import { amount, duelScore, goalSum, revealState, slotAt } from "@/lib/duo/rules";
+import { amount, duelScore, goalSum, mealNow, revealState } from "@/lib/duo/rules";
 import type { Post } from "@/lib/duo/types";
 import { clockOf, readMeta } from "@/lib/duo/voice";
 import { growFrom } from "@/lib/grow";
@@ -21,21 +21,25 @@ import { AppUpdateCard } from "../today/AppUpdateCard";
 import { AlbumTile } from "./Album";
 import { Bean, Duo, isFace, type Face } from "./Bean";
 import { Both } from "./Both";
+import { GoalCard, useFill } from "./GoalCard";
 import { ArchArt, Blooms, gridPoint, unpack, useGarden } from "./Garden";
 import { goalText } from "./goals";
+import { HabitCall } from "./habits/Two";
+import { StoryDoor } from "./story/Story";
+import { HomeDay } from "./health/HomeDay";
 import { NextJob } from "./Jobs";
 import { unread } from "./news";
+import { GameArt } from "./games/art";
 import { GameTile, PlateLead, PlateTile, QuestionLead, QuestionTile, SleepLead } from "./Now";
 import { NightLead, NightTile } from "./night/Card";
-import { Count, Photo } from "./parts";
+import { Count, Photo, useBelow } from "./parts";
 import { Meet } from "./pea/meet";
 import { sendPoke } from "./pea/moments";
 import { HereButtons, useMeetShow, WaitsBubble } from "./Meet";
 import { HillHouse, MarkCard, MissionCard, Shelf, TripCard, VoteCall } from "./onward/HomeCards";
-import { AskedCall, TwoStrip } from "./habits/Two";
 import { HangerArt } from "./onward/art";
-import { ThenCard } from "./onward/Numbers";
-import { DayCard } from "./onward/TheDay";
+import { DayCard } from "./onward/DayCard";
+import { ThenCard } from "./onward/ThenCard";
 import { daysToTrip, tripState } from "./onward/Things";
 import { useHour, useNight, useUs, type Us } from "./useUs";
 import { Furniture, Guests, Lights, Poles, useBuilt } from "./Wedding";
@@ -46,11 +50,12 @@ export function Home() {
   const hour = useHour();
   const push = usePush();
   useAskOnce(push);
+  const below = useBelow();
   const duel = s.duels.find((d) => !d.closed_at);
   const on = duel?.accepted_at ? duel : undefined;
   const score = on && duelScore(on, s.duelDays, s.me, today);
-  const slot = slotAt(hour ?? 12);
-  const plate = s.reveals.find((r) => r.kind === "meal" && r.day === today && r.slot === slot);
+  const meal = mealNow(today, hour ?? 12), slot = meal.slot;
+  const plate = s.reveals.find((r) => r.kind === "meal" && r.day === meal.day && r.slot === slot);
   const ask = s.reveals.find((r) => r.kind === "question" && r.day === today);
   const q = s.couple ? questionFor(s.couple.id, today) : null;
   // What comes first follows the hour, and what's already done makes room for the next thing.
@@ -66,6 +71,7 @@ export function Home() {
     question: q ? revealState(ask, s.me) : null,
   });
   const goals = s.goals.filter((g) => !g.done_at).slice(0, 3);
+  const fill = useFill(goals, us);
 
   return (
     <div className="u">
@@ -73,9 +79,11 @@ export function Home() {
       <div className="u-sheet">
         <AppUpdateCard />
         <DayCard us={us} />
+        <HomeDay us={us} />
+        <StoryDoor us={us} />
+        <HabitCall us={us} />
         <MarkCard us={us} />
         <VoteCall us={us} />
-        <AskedCall us={us} />
         {on && score ? (
           <button className="u-tugrow" onClick={() => show({ k: "duel" })}>
             <Count className="u-big u-num" n={score.theirs} show={(n) => amount(on.metric, n)} />
@@ -86,51 +94,51 @@ export function Home() {
           <button className="u-btn u-btn-sun" style={{ marginBottom: 16 }} onClick={() => show({ k: "duel" })}>{wt("duel.asks")}</button>
         ) : null}
 
-        {lead === "night" && night ? <NightLead us={us} n={night} /> : lead === "sleep" ? <SleepLead us={us} /> : lead === "question" && q ? <QuestionLead us={us} q={q} r={ask} /> : <PlateLead us={us} slot={slot} r={plate} />}
-        <TwoStrip us={us} />
-        <Shelf us={us} />
-        <div className="u-tiles n-rest" data-odd={rest.length % 2 || undefined}>
-          {rest.map((c) => c === "plate" ? <PlateTile key={c} us={us} slot={slot} r={plate} /> : c === "question" && q ? <QuestionTile key={c} us={us} q={q} r={ask} /> : c === "game" ? <GameTile key={c} us={us} /> : c === "night" && night ? <NightTile key={c} us={us} n={night} /> : null)}
+        {lead === "night" && night ? <NightLead us={us} n={night} /> : lead === "sleep" ? <SleepLead us={us} /> : lead === "question" && q ? <QuestionLead us={us} q={q} r={ask} /> : <PlateLead us={us} day={meal.day} slot={slot} r={plate} />}
+        {below && <>
+        <Deck label={w("mission")}>
+          {rest.map((c) => c === "plate" ? <PlateTile key={c} us={us} day={meal.day} slot={slot} r={plate} /> : c === "question" && q ? <QuestionTile key={c} us={us} q={q} r={ask} /> : c === "game" ? <GameTile key={c} us={us} /> : c === "night" && night ? <NightTile key={c} us={us} n={night} /> : null)}
+          <MissionCard us={us} />
           <AlbumTile us={us} />
-        </div>
-        <MissionCard us={us} />
-        <TripCard us={us} />
-        <ThenCard us={us} />
-        {push.can && !push.on && (
-          <button className="u-btn u-btn-soft" style={{ marginTop: 12 }} onClick={() => void push.ask().then((r) => r !== "settings" && toast("", w(r === "on" ? "me.pushOn" : "me.pushNo")))}><Icon name="bell" className="size-6" />{w("me.push")}</button>
-        )}
-
-        <NextJob us={us} />
+        </Deck>
 
         <Both us={us} />
 
+        <DayCard us={us} far />
+        <NextJob us={us} />
+        <TripCard us={us} />
+        <Shelf us={us} />
+        <ThenCard us={us} />
+        {push.can && !push.on && (
+          <button className="u-btn u-btn-soft" style={{ marginTop: 20 }} onClick={() => void push.ask().then((r) => r !== "settings" && toast("", w(r === "on" ? "me.pushOn" : "me.pushNo")))}><Icon name="bell" className="size-6" />{w("me.push")}</button>
+        )}
+
+        {goals.length > 0 && (
         <section className="u-section">
           <div style={{ display: "flex", alignItems: "center", marginBottom: 14 }}>
             <h2 className="u-h2 u-grow">{w("goals")}</h2>
             <button className="u-btn u-btn-soft u-btn-sm" onClick={() => show({ k: "goal" })}>{w("goal.new")}</button>
           </div>
           <div className="u-stack">
-            {goals.map((g) => {
-              const sum = goalSum(g, s.adds, s.me);
-              return (
-                <button key={g.id} onClick={() => show({ k: "goal" })} style={{ display: "block", width: "100%" }}>
-                  <span style={{ display: "flex", gap: 12, fontWeight: 700, marginBottom: 6 }}>
-                    <span className="u-grow">{goalText(us, g.title)}</span>
-                    <span className="u-num"><bdi dir="ltr">{(sum.mine + sum.theirs).toLocaleString("en-US")} / {g.target.toLocaleString("en-US")}</bdi> {g.target > 2 ? unitFor(g.target, goalText(us, g.unit), us.lang) : goalText(us, g.unit)}</span>
-                  </span>
-                  <span className="u-bar" aria-hidden>
-                    <i style={{ width: `${(100 * Math.max(0, sum.theirs)) / g.target}%`, background: `var(--u-${theirRole === "bride" ? "sun" : "blue-body"})` }} />
-                    <i style={{ width: `${(100 * Math.max(0, sum.mine)) / g.target}%`, background: `var(--u-${myRole === "bride" ? "sun" : "blue-body"})` }} />
-                  </span>
-                </button>
-              );
-            })}
+            {goals.map((g) => <GoalCard key={g.id} us={us} g={g} fill={fill(g)} />)}
           </div>
-          {!duel && <button className="u-btn u-btn-soft" style={{ marginTop: 20 }} onClick={() => show({ k: "duel" })}>{w("duel.new")}</button>}
         </section>
+        )}
+        {(goals.length === 0 || !duel) && (
+          <div className="lk-starts">
+            {goals.length === 0 && <button className="u-tile u-blue" onClick={() => show({ k: "goal" })}><svg viewBox="0 0 72 48" aria-hidden><path d="M2 46Q34 10 70 46Z" fill="var(--u-grass)" /><path d="M38 28V5" stroke="var(--u-ink)" strokeWidth={3.5} strokeLinecap="round" /><path d="M38 5h21l-6 6 6 6H38Z" fill="#ff8a6b" /></svg><b>{w("goal.new")}</b></button>}
+            {!duel && <button className="u-tile u-sun" onClick={() => show({ k: "duel" })}><GameArt kind="tug" size={56} /><b>{w("duel.new")}</b></button>}
+          </div>
+        )}
+        </>}
       </div>
     </div>
   );
+}
+
+/** What takes both of them today, side by side to push through with a thumb. The next one always shows its edge. */
+function Deck({ label, children }: { label: string; children: ReactNode }) {
+  return <section className="lk-deal"><h2 className="u-h2">{label}</h2><div className="lk-deck no-scrollbar">{children}</div></section>;
 }
 
 /** Where the two stand in the picture, and the part of it they move in. */
@@ -161,10 +169,10 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
   const tune = useMeetShow(us);
   const theirFace: Face = night?.theirs && !s.here.on ? "sleep" : pull === null ? (fresh ? "happy" : s.here.on || !late ? "calm" : "sleep") : pull < -0.08 ? "laugh" : pull > 0.08 ? "grit" : "calm";
   const myFace: Face = night?.mine ? "sleep" : pull === null ? "happy" : pull > 0.08 ? "laugh" : pull < -0.08 ? "grit" : "calm";
-  const lastAt = s.posts.at(-1)?.created_at, today0 = new Date().toISOString().slice(0, 10);
+  const lastAt = s.posts.at(-1)?.created_at;
   const garden = useGarden(us);
   const seen = useBuilt(left);
-  const quiet = hour !== null && !!lastAt && lastAt.slice(0, 10) !== today0;
+  const quiet = hour !== null && !!lastAt && localDay(lastAt) !== us.today;
 
   // A tap on a flower opens its day. One of the two in front of it gets the tap first.
   const poked = useRef(0);

@@ -20,10 +20,10 @@ const toneOf = (role: Role) => (role === "bride" ? "u-sun" : "u-blue");
 
 // ------------------------------------------------------------------ the meal of the hour
 /** Two plates in one card, theirs and mine. Mine opens the camera at once. */
-export function PlateLead({ us, slot, r }: { us: Us; slot: MealSlot; r?: Reveal }) {
-  const { s, w, wt, theirRole, myRole, today } = us;
+export function PlateLead({ us, day, slot, r }: { us: Us; day: string; slot: MealSlot; r?: Reveal }) {
+  const { s, w, wt, theirRole, myRole } = us;
   const st = revealState(r, s.me);
-  const go = () => show({ k: "plate", day: today, slot });
+  const go = () => show({ k: "plate", day, slot });
   const [theirs, mine] = [partOf(s.parts, r, us.them?.user_id), partOf(s.parts, r, s.me)];
   const theirIn = st === "theirs" || st === "open";
   return (
@@ -38,7 +38,7 @@ export function PlateLead({ us, slot, r }: { us: Us; slot: MealSlot; r?: Reveal 
         <b>{theirIn && st !== "open" ? wt("plate.theirs") : us.name}</b>
       </button>
       {st === "empty" || st === "theirs" ? (
-        <PickPhoto camera className={`n-half ${toneOf(myRole)}`} label={w("plate.shoot")} onPick={(file) => show({ k: "plate", day: today, slot, file })}>
+        <PickPhoto camera className={`n-half ${toneOf(myRole)}`} label={w("plate.shoot")} onPick={(file) => show({ k: "plate", day, slot, file })}>
           <span className="n-dish"><span className={`n-cam n-cam-${myRole}`}><Icon name="camera" className="size-9" /></span></span>
           <b>{w("now.yours")}</b>
         </PickPhoto>
@@ -55,11 +55,11 @@ export function PlateLead({ us, slot, r }: { us: Us; slot: MealSlot; r?: Reveal 
   );
 }
 
-export function PlateTile({ us, slot, r }: { us: Us; slot: MealSlot; r?: Reveal }) {
-  const { s, w, wt, today, theirRole, myRole } = us;
+export function PlateTile({ us, day, slot, r }: { us: Us; day: string; slot: MealSlot; r?: Reveal }) {
+  const { s, w, wt, theirRole, myRole } = us;
   const st = revealState(r, s.me);
   return (
-    <button className="u-tile u-sun n-tile" onClick={() => show({ k: "plate", day: today, slot })} data-news={st === "theirs" || undefined}>
+    <button className="u-tile u-sun n-tile" onClick={() => show({ k: "plate", day, slot })} data-news={st === "theirs" || undefined}>
       <span className="n-art">
         {st === "eaten" ? <CrumbArt size={92} /> : st === "open"
           ? <span className="n-duo"><Photo path={partOf(s.parts, r, us.them?.user_id)?.photo} /><Photo path={partOf(s.parts, r, s.me)?.photo} /></span>
@@ -143,7 +143,7 @@ export function GameTile({ us }: { us: Us }) {
     <Link href={open ? `/play?g=${open.kind}` : "/play"} data-mine={!!turn} data-news={!!turn || undefined} className="u-tile u-blue n-tile">
       <span className="n-art"><GameArt kind={open?.kind ?? "four"} size={62} /></span>
       <h2 className="u-h2">{open ? w(`game.${open.kind}`) : w("tab.play")}</h2>
-      <small>{open ? (turn ? w("play.yours") : wt("play.theirs")) : w("play.start")}</small>
+      <small>{open ? (turn ? w(turn.over_at ? "lines.read" : "play.yours") : wt("play.theirs")) : w("play.start")}</small>
     </Link>
   );
 }

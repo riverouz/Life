@@ -2,29 +2,19 @@
 
 import { useDraft } from "@/lib/drafts";
 import { useEffect, useRef, useState } from "react";
-import { addWater } from "@/lib/actions";
 import {
   caffeineMg,
-  nowMinIn,
-  sleepScore,
-  sleepWeek,
   STRETCHES,
-  windDown,
   type Drink,
 } from "@/lib/care";
-import { addDays, DEFAULT_TZ, formatDay, type Day } from "@/lib/dates";
-import { putEntry, removeEntry, updatePrefs } from "@/lib/entries";
-import { suppTip } from "@/lib/suppTips";
-import { useCheckins, useDoneDays, useEntries, useHabits, usePrefs, useSettings, useWater } from "@/lib/hooks";
+import { addDays, formatDay, type Day } from "@/lib/dates";
+import { putEntry } from "@/lib/entries";
+import { useEntries, usePrefs } from "@/lib/hooks";
 import { vibrate } from "@/lib/haptics";
-import { displayName, type Key } from "@/lib/i18n";
+import { type Key } from "@/lib/i18n";
 import { falconReact } from "@/lib/mascot";
-import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
-import { LOW, readStock, servingsLeft } from "@/lib/supply";
-import { Icon } from "../Icon";
-import { Button, Card, CardTitle, Sheet } from "../ui";
-import { readNum } from "@/lib/num";
+import { Button, Card, CardTitle } from "../ui";
 import { SegRing } from "../SegRing";
 
 /** The last seven days ending today, oldest first. */
@@ -50,139 +40,6 @@ export function WeekBars({ days, values, max, hue, label }: { days: Day[]; value
         );
       })}
     </div>
-  );
-}
-
-// --- Water bottle ---------------------------------------------------------------
-
-/** A bottle that fills as you drink. Tap + for a glass, − to take one back. */
-export function WaterBottle({ today }: { today: Day }) {
-  const { t } = useI18n();
-  const settings = useSettings();
-  const water = useWater(today);
-  if (!settings) return null;
-  const count = water?.count ?? 0;
-  const goal = settings.waterGoal || 8;
-  const frac = Math.min(1, count / goal);
-  const liters = ((count * settings.waterUnitMl) / 1000).toFixed(1);
-  const add = (d: number) => {
-    if (d < 0 && count === 0) return;
-    vibrate(d > 0 ? "tap" : "tick");
-    if (d > 0) falconReact("water");
-    if (d > 0 && count + d === goal) toast("💧", t("bottle.goal"));
-    void addWater(today, d);
-  };
-  const y = 150 - frac * 118; // water surface inside the bottle body
-  return (
-    <Card>
-      <CardTitle icon="💧" tone="water" sub={t("bottle.sub", { n: count, goal, l: liters })}>
-        {t("bottle.title")}
-      </CardTitle>
-      <div className="flex items-center justify-between gap-4">
-        <button onClick={() => add(-1)} disabled={count === 0} className="press grid size-14 place-items-center rounded-full bg-sunken text-2xl font-bold text-ink-2 disabled:opacity-35" aria-label={t("water.remove", { unit: "" })}>
-          −
-        </button>
-        <svg viewBox="0 0 100 170" className="h-44" role="img" aria-label={t("bottle.sub", { n: count, goal, l: liters })}>
-          <defs>
-            <clipPath id="bottle-clip">
-              <path d="M38 8h24v14c0 6 20 10 20 30v100a10 10 0 0 1-10 10H28a10 10 0 0 1-10-10V52c0-20 20-24 20-30Z" />
-            </clipPath>
-          </defs>
-          <g clipPath="url(#bottle-clip)">
-            <rect width="100" height="170" fill="var(--c-water-soft)" />
-            <g style={{ transform: `translateY(${y}px)`, transition: "transform 900ms var(--ease-settle)" }}>
-              <path className="wave" d="M-40 0 q15 -8 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V200 H-40Z" fill="var(--c-water)" opacity="0.85" />
-              <path className="wave wave2" d="M-40 3 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V200 H-40Z" fill="var(--c-water)" opacity="0.55" />
-            </g>
-          </g>
-          <path d="M38 8h24v14c0 6 20 10 20 30v100a10 10 0 0 1-10 10H28a10 10 0 0 1-10-10V52c0-20 20-24 20-30Z" fill="none" stroke="var(--c-water)" strokeWidth="3" strokeLinejoin="round" />
-          <rect x="36" y="2" width="28" height="8" rx="3" fill="var(--c-water)" />
-        </svg>
-        <button onClick={() => add(1)} className="press on-fill grid size-14 place-items-center rounded-full bg-water text-2xl font-bold" aria-label={t("water.add", { unit: "" })}>
-          +
-        </button>
-      </div>
-      {count >= goal && <p className="mt-2 text-center text-sm font-semibold text-water">{t("bottle.full")}</p>}
-    </Card>
-  );
-}
-
-// --- Wind down -----------------------------------------------------------------
-
-function inLabel(min: number, t: ReturnType<typeof useI18n>["t"]) {
-  if (min <= 0) return min > -60 ? t("wind.now") : t("wind.past");
-  if (min < 60) return t("wind.inMin", { n: min });
-  return t("wind.inH", { h: Math.floor(min / 60), m: min % 60 });
-}
-
-/** When the phone goes away, when you're in bed, and how last night went. */
-export function WindDownCard({ today, left }: { today: Day; left: number }) {
-  const { t } = useI18n();
-  const prefs = usePrefs();
-  const settings = useSettings();
-  const checkins = useCheckins();
-  const tz = settings?.timezone || DEFAULT_TZ;
-  const [now, setNow] = useState(() => nowMinIn(tz));
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(nowMinIn(tz)), 30_000);
-    return () => window.clearInterval(id);
-  }, [tz]);
-
-  const w = windDown(prefs, left, now);
-  const nights = Array.from({ length: 7 }, (_, i) => checkins?.sleep.get(addDays(today, -i)) ?? 0).filter((h) => h > 0);
-  const last = checkins?.sleep.get(today) ?? checkins?.sleep.get(addDays(today, -1));
-  const week = sleepWeek(nights);
-  const early = left >= 0 && left <= 14;
-
-  return (
-    <Card>
-      <CardTitle icon="🌙" tone="sleep" sub={t("wind.sub", { bed: w.bedtime })}>
-        {t("wind.title")}
-      </CardTitle>
-      <div className="grid grid-cols-2 gap-2">
-        <div className="i-wind">
-          <Icon name="vibrate" />
-          <span>{t("wind.phone")}</span>
-          <b>{w.phoneAway}</b>
-          <small>{inLabel(w.untilPhone, t)}</small>
-        </div>
-        <div className="i-wind">
-          <Icon name="moon" />
-          <span>{t("wind.bed")}</span>
-          <b>{w.bedtime}</b>
-          <small>{inLabel(w.untilBed, t)}</small>
-        </div>
-      </div>
-      {early && <p className="mt-2 text-[0.8125rem] text-ink-3">{t("wind.earlier")}</p>}
-      <div className="mt-3 border-t border-line pt-3 text-[0.875rem]">
-        {last != null ? (
-          <p>
-            <span className="text-ink-3">{t("wind.last")} </span>
-            <span className="figure font-extrabold text-sleep">{t("wind.score", { n: sleepScore(last) })}</span>
-            <span className="text-ink-3"> · {t("week.sleepVal", { n: last })}</span>
-          </p>
-        ) : (
-          <p className="text-ink-3">{t("wind.noSleep")}</p>
-        )}
-        {week && week.nights > 1 && <p className="mt-1 text-ink-3">{t("wind.week", { avg: week.avg, score: week.score, debt: week.debt })}</p>}
-      </div>
-      <button
-        role="switch"
-        aria-checked={prefs.nightTint}
-        onClick={() => {
-          vibrate("tick");
-          void updatePrefs((p) => ({ nightTint: !p.nightTint }));
-        }}
-        className="press mt-3 flex w-full items-center gap-3 rounded-2xl bg-sunken px-3 py-2.5 text-start"
-      >
-        <Icon name="sunset" className="size-6 shrink-0" />
-        <span className="min-w-0 flex-1">
-          <span className="block text-[0.875rem] font-semibold">{t("tint.title")}</span>
-          <span className="block text-[0.7812rem] text-ink-3">{t("tint.sub")}</span>
-        </span>
-        <span className={`care-switch ${prefs.nightTint ? "on" : ""}`} aria-hidden />
-      </button>
-    </Card>
   );
 }
 
@@ -367,126 +224,5 @@ export function GratitudeField({ today }: { today: Day }) {
         {saved && shown.trim() === String(saved.data.text) ? t("grat.saved") : t("grat.save")}
       </Button>
     </div>
-  );
-}
-
-// --- Supplement shelf ----------------------------------------------------------
-
-export function SupplementShelf({ today }: { today: Day }) {
-  const { t, lang } = useI18n();
-  const settings = useSettings();
-  const lists = useHabits();
-  const done = useDoneDays();
-  const stocks = useEntries("stock");
-  const [supplyOpen, setSupplyOpen] = useState(false);
-  if (!settings || !lists || !done || !stocks) return null;
-  const left = (id: string) => {
-    const st = readStock(stocks.find((e) => e.id === `stock-${id}`)?.data);
-    return st ? servingsLeft(st, done.get(id)) : null;
-  };
-  const supps = lists.supplements;
-  return (
-    <Card>
-      <CardTitle icon="💊" tone="body">
-        {t("shelf.title")}
-      </CardTitle>
-      {!settings.supplementsEnabled ? (
-        <p className="text-[0.9375rem] text-ink-2">{t("shelf.off")}</p>
-      ) : supps.length === 0 ? (
-        <p className="text-[0.9375rem] text-ink-2">{t("shelf.empty")}</p>
-      ) : (
-        <ul className="space-y-1.5">
-          {supps.map((s) => {
-            const rest = left(s.id);
-            return (
-              <li key={s.id} className="flex items-center gap-2 text-[0.875rem] text-ink-2">
-                <span aria-hidden>{s.emoji}</span>
-                <span className="flex-1"><bdi>{displayName(s.name, lang)}</bdi></span>
-                <span className={`supply-pill tabular ${rest !== null && rest <= LOW ? "supply-low" : ""}`}>
-                  {rest !== null ? t("supply.left", { n: rest }) : "—"}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {settings.supplementsEnabled && supps.some((s) => (left(s.id) ?? LOW + 1) <= LOW) && (
-        <p className="mt-3 rounded-2xl bg-gold-soft px-3 py-2 text-[0.8125rem] leading-snug text-gold">
-          {t("supply.low", {
-            names: supps
-              .filter((s) => (left(s.id) ?? LOW + 1) <= LOW)
-              .map((s) => displayName(s.name, lang))
-              .join(lang === "ar" ? "، " : ", "),
-          })}
-        </p>
-      )}
-      {settings.supplementsEnabled && supps.length > 0 && (
-        <button className="mt-3 text-[0.8125rem] font-semibold text-ink-3" onClick={() => setSupplyOpen(true)}>
-          📦 {t("supply.open")}
-        </button>
-      )}
-      {settings.supplementsEnabled && supps.some((s) => suppTip(s.name)) && (
-        <details className="supp-when mt-3 rounded-2xl bg-sunken px-3 py-2">
-          <summary className="cursor-pointer text-[0.8125rem] font-semibold text-ink-2">🕒 {t("suppWhen.title")}</summary>
-          <ul className="mt-2 space-y-2 pb-1">
-            {supps.map((s) => {
-              const tip = suppTip(s.name);
-              if (!tip) return null;
-              return (
-                <li key={s.id} className="flex gap-2 text-[0.8438rem] leading-snug">
-                  <span aria-hidden>{s.emoji}</span>
-                  <span>
-                    <span className="font-semibold"><bdi>{displayName(s.name, lang)}</bdi>: </span>
-                    <span className="text-ink-2">{lang === "ar" ? tip.ar : tip.en}</span>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="mt-1 text-[0.75rem] text-ink-3">{t("suppWhen.note")}</p>
-        </details>
-      )}
-      <Sheet open={supplyOpen} onClose={() => setSupplyOpen(false)} title={t("supply.title")}>
-        <p className="mb-3 text-[0.875rem] leading-snug text-ink-2">{t("supply.lead")}</p>
-        <ul className="space-y-2">
-          {supps.map((s) => (
-            <SupplyRow key={s.id} name={displayName(s.name, lang)} emoji={s.emoji} id={s.id} today={today} left={left(s.id)} />
-          ))}
-        </ul>
-      </Sheet>
-    </Card>
-  );
-}
-
-
-/** One supplement in the supply sheet: type how many servings are in the tub now. */
-function SupplyRow({ id, name, emoji, today, left }: { id: string; name: string; emoji: string; today: Day; left: number | null }) {
-  const { t } = useI18n();
-  const [value, setValue] = useState(left === null ? "" : String(left));
-  const save = () => {
-    const n = Math.round(readNum(value));
-    if (!value.trim() || !Number.isFinite(n) || n <= 0) {
-      if (left !== null) void removeEntry(`stock-${id}`);
-      return;
-    }
-    if (n === left) return;
-    vibrate("tap");
-    void putEntry({ id: `stock-${id}`, kind: "stock", day: today, data: { count: Math.min(n, 999), since: today } });
-  };
-  return (
-    <li className="flex items-center gap-3 rounded-2xl bg-sunken p-3">
-      <span className="text-2xl" aria-hidden>{emoji}</span>
-      <span className="min-w-0 flex-1 truncate font-semibold">{name}</span>
-      <input
-        inputMode="numeric"
-        value={value}
-        onChange={(e) => setValue(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
-        onBlur={save}
-        placeholder="0"
-        aria-label={t("supply.aria", { name })}
-        className="figure w-16 rounded-xl border border-line bg-transparent px-2 py-1 text-center text-lg outline-none focus:border-gold"
-      />
-      <span className="w-16 text-[0.75rem] text-ink-3">{t("supply.unit")}</span>
-    </li>
   );
 }

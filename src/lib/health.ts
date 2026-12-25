@@ -1,4 +1,4 @@
-import { addDays, todayIn, type Day } from "./dates";
+import { addDays, dateFormat, todayIn, type Day } from "./dates";
 
 // Pure mapping from Health Connect records (as the Capacitor health plugin returns
 // them) to Life's own entries. No plugin, no database: everything here is tested.
@@ -30,7 +30,7 @@ export const dayOf = (iso: string, tz: string): Day => todayIn(tz, new Date(iso)
 
 /** Local clock time as fractional hours (13.5 = 1:30 PM). */
 export function hourOf(iso: string, tz: string): number {
-  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(
+  const parts = dateFormat("en-GB", { timeZone: tz, hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(
     new Date(iso),
   );
   const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
@@ -352,6 +352,8 @@ export interface Imported {
   standHours?: number;
   /** "HH:MM" you woke, from the watch. */
   wake?: string;
+  /** When you fell asleep the evening before: minutes after that evening's midnight, over 1440 once past it. */
+  bed?: number;
   /** Deep sleep minutes for the night that ended this morning. */
   deep?: number;
   /** The weekly challenge was ticked from the watch (so an untick stays). */

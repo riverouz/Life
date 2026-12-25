@@ -1,4 +1,5 @@
-import type { Day } from "./dates";
+import { addDays, type Day } from "./dates";
+import { isDue, type Schedule } from "./schedule";
 
 /** How many servings were in the tub on the day it was counted. */
 export interface Stock {
@@ -21,4 +22,11 @@ export function readStock(data: Record<string, unknown> | undefined): Stock | nu
   const since = String(data?.since ?? "");
   if (!Number.isFinite(count) || count <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(since)) return null;
   return { count: Math.round(count), since };
+}
+
+/** The last day there is still one for, going by its own days. Null when none are left or it reaches past a year. */
+export function lastsUntil(left: number, plan: Schedule, taken: ReadonlySet<Day> | undefined, today: Day): Day | null {
+  let n = left, last: Day | null = null;
+  for (let i = taken?.has(today) ? 1 : 0; i < 366 && n > 0; i++) { const d = addDays(today, i); if (isDue(plan, d)) { n--; last = d; } }
+  return n > 0 ? null : last;
 }

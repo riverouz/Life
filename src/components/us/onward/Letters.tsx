@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { addDays, formatDay } from "@/lib/dates";
+import { addDays, dateFormat, formatDay } from "@/lib/dates";
 import { useDraft } from "@/lib/drafts";
 import { dropLetter, goesAt, putLetter, waitingLetters, whens, type When } from "@/lib/duo/letters";
 import type { LaterNote } from "@/lib/duo/types";
@@ -14,9 +14,10 @@ import { Over } from "../parts";
 import type { Us } from "../useUs";
 
 const ART: Record<When, IconName> = { tomorrow: "sunrise", wedding: "heart", year: "cookie", own: "clock" };
+const STARTS = ["later.s1", "later.s2", "later.s3"] as const;
 const pad = (n: number) => String(n).padStart(2, "0");
 const local = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const clock = (us: Us, d: Date) => d.toLocaleTimeString(us.lang === "ar" ? "ar-u-nu-latn" : "en-US", { hour: "numeric", minute: "2-digit" });
+const clock = (us: Us, d: Date) => dateFormat(us.lang === "ar" ? "ar-u-nu-latn" : "en-US", { hour: "numeric", minute: "2-digit" }).format(d);
 
 /** Written today, read some other day. The other one hears nothing of it until it arrives. */
 export function Letters({ us, close }: { us: Us; close: () => void }) {
@@ -55,7 +56,7 @@ export function Letters({ us, close }: { us: Us; close: () => void }) {
         if (edit) setEdit(null); else setText("");
         toast("", w("later.saved"));
       }}>
-        <div className="l-paper"><textarea dir="auto" maxLength={2000} value={body} placeholder={wt("later.write")} aria-label={wt("later.write")} onChange={(e) => (edit ? setMine : setText)(e.target.value)} /><span className="l-seal" aria-hidden><Letter role={myRole} size={64} /></span></div>
+        <div className="l-paper"><textarea dir="auto" maxLength={2000} value={body} placeholder={wt("later.write")} aria-label={wt("later.write")} onChange={(e) => (edit ? setMine : setText)(e.target.value)} />{!body.trim() && <span className="l-starts">{STARTS.map((k) => <button key={k} type="button" onClick={(e) => { vibrate("tick"); const box = e.currentTarget.closest(".l-paper")?.querySelector("textarea"); (edit ? setMine : setText)(`${w(k)} `); setTimeout(() => { box?.focus(); box?.setSelectionRange(box.value.length, box.value.length); }); }}>{w(k)}…</button>)}</span>}<span className="l-seal" aria-hidden><Letter role={myRole} size={64} /></span></div>
         <div className="l-when" role="radiogroup">
           {choices.map((c) => <button key={c.k} type="button" role="radio" aria-checked={when === c.k} onClick={() => { vibrate("tick"); setWhen(c.k); }}><Icon name={ART[c.k]} className="size-6" /><b>{w(`later.${c.k}`)}</b></button>)}
         </div>

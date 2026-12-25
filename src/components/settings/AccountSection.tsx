@@ -5,8 +5,9 @@ import { useState } from "react";
 import { tokenFromLink } from "@/lib/authLink";
 import { loadSupabase } from "@/lib/supabase";
 import { pendingCount } from "@/lib/sync";
-import { requestSync, syncSettled, useSyncState } from "@/lib/syncStatus";
+import { leaveOnPurpose, requestSync, syncSettled, useSyncState } from "@/lib/syncStatus";
 import { useI18n } from "@/lib/useI18n";
+import { Icon } from "../Icon";
 import { Button, Card, CardTitle, useBackClose } from "../ui";
 import { normalizeNum } from "@/lib/num";
 import { ENTRIES_SQL } from "@/lib/entriesSql";
@@ -22,6 +23,7 @@ export function AccountSection() {
   const { t } = useI18n();
   const sync = useSyncState();
   const pending = useLiveQuery(pendingCount, []) ?? 0;
+  const [open, setOpen] = useState(false);
 
   if (!sync.configured) {
     return (
@@ -31,6 +33,18 @@ export function AccountSection() {
       </Card>
     );
   }
+
+  // Signed out it is one row: the form comes when it's asked for.
+  if (!sync.email && !open)
+    return (
+      <Card>
+        <button className="press flex min-h-14 w-full items-center gap-3 text-start" aria-expanded={false} onClick={() => setOpen(true)}>
+          <Icon name="copy" className="size-6" />
+          <span className="flex-1 text-lg font-bold">{t("sync.title")}</span>
+          <Icon name="down" className="size-5" />
+        </button>
+      </Card>
+    );
 
   return (
     <Card>
@@ -90,6 +104,7 @@ function SignedIn({ email, pending }: { email: string; pending: number }) {
     const left = await pendingCount();
     const ok = window.confirm(left > 0 ? t("sync.outPending", { n: left }) : t("sync.outAsk"));
     if (!ok) return;
+    leaveOnPurpose();
     await loadSupabase().then((sb) => sb?.auth.signOut());
   }
 }

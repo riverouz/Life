@@ -1,9 +1,9 @@
-import { addDays, weekday, type Day } from "./dates";
+import { addDays, dateFormat, weekday, type Day } from "./dates";
 
 /** Hijri date (Umm al-Qura), or null where the browser can't do that calendar. */
 export function hijriOf(day: Day): { y: number; m: number; d: number } | null {
   try {
-    const parts = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn", {
+    const parts = dateFormat("en-u-ca-islamic-umalqura-nu-latn", {
       day: "numeric",
       month: "numeric",
       year: "numeric",

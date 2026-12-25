@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { updatePrefs } from "@/lib/entries";
-import { usePrefs } from "@/lib/hooks";
+import { usePrefs, usePrefsRead } from "@/lib/hooks";
 import { setFem } from "@/lib/i18n";
 
 /**
@@ -10,15 +10,17 @@ import { setFem } from "@/lib/i18n";
  * invite link his fiancée opens (/?role=bride) on her own phone.
  */
 export function RoleSync() {
-  const prefs = usePrefs();
+  const prefs = usePrefs(), read = usePrefsRead();
   useEffect(() => {
+    // Not from the defaults: her phone would open in his colours and his words for a moment, every time.
+    if (!read) return;
     setFem(prefs.role === "bride");
     // The bride gets her own colours. Kept in localStorage too, so the first paint already wears them.
     document.documentElement.dataset.role = prefs.role;
     try {
       localStorage.setItem("life-role", prefs.role);
     } catch {}
-  }, [prefs.role]);
+  }, [read, prefs.role]);
   useEffect(() => {
     try {
       const url = new URL(window.location.href);

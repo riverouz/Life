@@ -1,3 +1,4 @@
+import { localDay } from "../dates";
 import type { Member, Post } from "./types";
 
 /** What the chat works out from its messages, without a screen: runs, who has read what, and what a message is made of. */
@@ -10,6 +11,39 @@ export const PAUSE = 10 * 60_000;
 /** Two messages that belong together: the same person, one right after the other. */
 export const together = (a: Post | undefined, b: Post | undefined): boolean =>
   !!a && !!b && a.author === b.author && !EVENTS.has(a.kind) && !EVENTS.has(b.kind) && at(b) - at(a) < PAUSE && new Date(a.created_at).getDate() === new Date(b.created_at).getDate();
+
+/** Photos sent in one go stand together: this close to each other, and only the first may say something. */
+const GO = 2 * 60_000;
+export type Row = { p: Post; /** The photos that came along with it. */ more: Post[]; prev?: Post; next?: Post };
+const NONE: Post[] = [];
+/** The chat in rows: one for each message, and one for each handful of photos. */
+export function rowsOf(posts: readonly Post[]): Row[] {
+  const rows: Row[] = [];
+  const shot = (p: Post) => p.kind === "photo" && !p.gone_at;
+  for (let i = 0; i < posts.length; ) {
+    const p = posts[i];
+    let n = i + 1;
+    if (shot(p)) while (n < posts.length && shot(posts[n]) && !posts[n].body && !posts[n].reply_to && together(posts[n - 1], posts[n]) && at(posts[n]) - at(posts[n - 1]) < GO) n++;
+    rows.push({ p, more: n > i + 1 ? posts.slice(i + 1, n) : NONE, prev: posts[i - 1], next: posts[n] });
+    i = n;
+  }
+  return rows;
+}
+
+/** The rows from `skip` on, a day at a time, so each day can keep its name in sight. */
+export function byDay(rows: readonly Row[], skip = 0): { day: string; rows: Row[] }[] {
+  const out: { day: string; rows: Row[] }[] = [];
+  for (const row of rows.slice(skip)) {
+    const day = localDay(row.p.created_at), last = out[out.length - 1];
+    if (last?.day === day) last.rows.push(row);
+    else out.push({ day, rows: [row] });
+  }
+  return out;
+}
+/** Longer than this without a word, and the time is worth saying. */
+export const QUIET = 40 * 60_000;
+/** Whether the time stands under this message: at the end of a talk, not under every line of it. */
+export const timed = (end: Post, next: Post | undefined): boolean => !next || at(next) - at(end) > QUIET || localDay(next.created_at) !== localDay(end.created_at);
 
 /** The last message of mine that they have seen. Theirs stands beside it. */
 export function lastRead(posts: readonly Post[], me: string | null, them: Pick<Member, "read_at"> | undefined): string | null {

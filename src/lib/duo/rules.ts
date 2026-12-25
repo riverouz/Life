@@ -9,6 +9,9 @@ export function slotAt(hour: number): MealSlot {
   return "snack";
 }
 
+/** The meal of the hour and the day it belongs to: a dinner at half past midnight is still last evening's. */
+export const mealNow = (today: string, hour: number): { day: string; slot: MealSlot } => ({ day: hour < 2 ? addDays(today, -1) : today, slot: slotAt(hour) });
+
 export type RevealState = "empty" | "theirs" | "mine" | "open" | "eaten";
 /** Who is in: nobody, only them, only me, or both. Or one was in for so long that it was eaten. */
 export function revealState(r: Reveal | undefined, me: string | null): RevealState {
@@ -53,6 +56,14 @@ export function goalSum(g: Goal, adds: GoalAdd[], me: string | null): { mine: nu
   return { mine, theirs, share: Math.max(0, Math.min(1, (mine + theirs) / g.target)) };
 }
 
+/** What one tap adds: ones and fives or tens for small goals, and as much more as the goal is bigger. */
+export function goalSteps(target: number): number[] {
+  if (target < 20) return [1];
+  if (target < 100) return [1, 5];
+  const one = 10 ** (Math.floor(Math.log10(target)) - 2);
+  return [one, one * 10];
+}
+
 /** Days in a row, up to today or yesterday, on which both plates opened at least once. */
 export function streak(reveals: Reveal[], today: string): number {
   const days = new Set(reveals.filter((r) => r.kind === "meal" && r.opened_at).map((r) => r.day));
@@ -63,4 +74,17 @@ export function streak(reveals: Reveal[], today: string): number {
     d = addDays(d, -1);
   }
   return n;
+}
+
+/** What a duel over the seven days before today would have come to, from what the two already see of each other. Null while either side has fewer than three days. */
+export function lastWeek(metric: Metric, days: readonly { user_id: string; day: string; data: Partial<Record<Metric, unknown>> }[], me: string | null, today: string): { mine: number; theirs: number } | null {
+  const from = addDays(today, -7), sum = { mine: 0, theirs: 0 }, n = { mine: 0, theirs: 0 };
+  for (const x of days) {
+    const v = Number(x.data[metric]);
+    if (x.day < from || x.day >= today || !(v > 0)) continue;
+    const side = x.user_id === me ? "mine" : "theirs";
+    sum[side] += v;
+    n[side]++;
+  }
+  return n.mine < 3 || n.theirs < 3 ? null : sum;
 }

@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { place, words } from "../../../supabase/functions/duo-push/words";
-import { addDays, type Day } from "../dates";
+import { addDays } from "../dates";
 import { freeClock, isOn, mineFor, nowPos, planAt, posOf, pushBack, stepsOf } from "./day";
 import { backThen, best } from "./then";
 import { KINDS } from "./things";
-import { askedOf, bothDays, daysIn, lastDays, mineIn, theirsIn, twoOf, twoStats } from "./twos";
-import type { HabitTwo, Post, Thing } from "./types";
+import type { Post, Thing } from "./types";
 
 const step = (id: string, clock: string | null, p: Partial<Thing> = {}): Thing => ({ id, list: "day", title: id, note: null, kind: "party", who: "both", day: null, clock, done_at: null, done_by: null, at: "2026-12-01", ...p }) as Thing;
 
@@ -43,30 +42,6 @@ describe("the wedding day", () => {
   });
 });
 
-describe("habits for two", () => {
-  const today: Day = "2026-12-24", back = (n: number) => addDays(today, -n);
-  const t = (p: Partial<HabitTwo> = {}): HabitTwo => ({ id: "t", title: "Walk", art: "🚶", plan: { frequency: "daily", everyN: 1, days: [] }, made_by: 0, h0: "a", h1: "b", d0: [], d1: [], created_at: "2026-12-01", ...p }) as HabitTwo;
-  it("know whose side is whose", () => {
-    const x = t({ h1: null, d0: [back(1)] });
-    expect([mineIn(x, 0), theirsIn(x, 0), mineIn(x, 1), theirsIn(x, 1)]).toEqual(["a", null, null, "a"]);
-    expect(daysIn(x, 0)).toEqual([back(1)]);
-    expect([askedOf([x], 1).length, askedOf([x], 0).length, askedOf([x], undefined).length]).toEqual([1, 0, 0]);
-    expect([twoOf([x], "a", 0)?.id, twoOf([x], "a", 1)?.id]).toEqual(["t", undefined]);
-  });
-  it("count a day once both did it, and don't lose the streak before the day is over", () => {
-    const mine = new Set([back(3), back(2), back(1), today]), theirs = new Set([back(4), back(3), back(2), back(1)]);
-    const st = twoStats(t(), mine, theirs, today);
-    expect([st.current, st.best, st.days.size]).toEqual([3, 3, 3]);
-    expect(twoStats(t(), mine, new Set([...theirs, today]), today).current).toBe(4);
-    expect(twoStats(t(), new Set(), new Set(), today).current).toBe(0);
-  });
-  it("open the matching clothes by days, however many habits they share", () => {
-    const d = [back(1), back(2)];
-    expect(bothDays([t({ d0: d, d1: d }), t({ d0: [back(2), back(3)], d1: [back(2), back(3)] }), t({ d0: [back(9)] })])).toBe(3);
-    expect(lastDays(today)).toEqual([6, 5, 4, 3, 2, 1, 0].map(back));
-  });
-});
-
 describe("this day back then", () => {
   it("looks at years first, then half a year, a hundred days and a month", () => {
     const x = backThen("2026-12-24");
@@ -86,13 +61,13 @@ describe("this day back then", () => {
 describe("what the other phone hears", () => {
   const ARABIC = /[\u0600-\u06ff]/, WRONG = /[\u06f0-\u06f9\u0660-\u0669پچژگی]/;
   it("is said in both languages and to both of them", () => {
-    for (const [kind, info] of [["habit_new", { title: "Walk", art: "🚶" }], ["habit_on", { title: "Walk", art: "🚶" }], ["habit_in", { title: "Walk", art: "🚶" }], ["day_next", { title: "Zaffa", clock: "19:00" }]] as const) for (const lang of ["ar", "en"] as const) for (const role of ["bride", "groom"] as const) {
-      const got = words({ kind, info, lang, role, from: "سارة" }), body = got.body.replace(/سارة|Walk|Zaffa/g, "");
+    for (const [kind, info] of [["day_next", { title: "Zaffa", clock: "19:00" }]] as const) for (const lang of ["ar", "en"] as const) for (const role of ["bride", "groom"] as const) {
+      const got = words({ kind, info, lang, role, from: "سارة" }), body = got.body.replace(/سارة|Zaffa/g, "");
       expect(got.body + got.title).toContain(info.title);
       expect(`${got.title}${got.body}`).not.toContain("undefined");
       if (lang === "ar") { expect(got.body).toMatch(ARABIC); expect(got.body).not.toMatch(WRONG); } else expect(body).not.toMatch(ARABIC);
     }
     expect(words({ kind: "day_next", info: { title: "Zaffa", clock: "19:00" }, lang: "en", role: "bride", from: "x" }).title).toContain("19:00");
-    expect([place("day_next", null), place("habit_new", null), place("habit_on", null), place("habit_in", null)]).toEqual(["/?go=day", "/?go=habits", "/?go=habits", "/?go=habits"]);
+    expect(place("day_next", null)).toBe("/?go=day");
   });
 });

@@ -1,5 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { prizeOf, raceOf, weekOf } from "@/lib/duo/race";
+import { addDays } from "@/lib/dates";
 import type { Game, Role } from "@/lib/duo/types";
 import { vibrate } from "../../ui";
 import { Duo, type Face } from "../Bean";
@@ -21,13 +23,20 @@ export function useEnded(id: string | null): boolean {
 
 const FIELD = [-70, 0, 530, 440] as const, PLACE = { mid: 195, ground: 414, apart: 78, size: 1.5 };
 /** The end of a game: who won, the count between the two, and the next game one tap away. */
-export function End({ us, g, won, winner, both, title, sub, asked, onAgain, onBoard }: {
+export function End({ us, g, won, winner, both, title, sub, wall, asked, onAgain, onBoard }: {
   us: Us; g: Game; won: Role | null; winner: string | null; both: boolean | null; title: string | null; sub: string | null;
+  /** What they made in it, to look back at. */
+  wall?: ReactNode;
   /** The other one already started the next game. */
   asked: boolean; onAgain: () => void; onBoard: () => void;
 }) {
-  const { s, w, wt, dir, name, myRole, theirRole } = us;
-  const before = (me: boolean) => s.games.filter((x) => x.id !== g.id && x.winner && (x.winner === s.me) === me).length;
+  const { s, w, wt, dir, lang, name, today, myRole, theirRole } = us;
+  // The race of this week, over every game with a winner, and what it is about. A new week opens with who took the last one.
+  const week = weekOf(today), race = raceOf(s.games, week, s.me, g.id), was = raceOf(s.games, addDays(week, -7), s.me);
+  const before = (me: boolean) => (me ? race.mine : race.theirs);
+  const prize = (day: string) => prizeOf(s.couple?.id ?? "", day)[lang === "ar" ? 1 : 0];
+  const opens = race.mine + race.theirs === 0 && was.mine !== was.theirs;
+  const stake = both !== null ? null : opens ? (was.mine > was.theirs ? w : wt)(was.mine > was.theirs ? "week.won" : "week.lost", { p: prize(addDays(week, -7)) }) : w("week.prize", { p: prize(week) });
   const now = (me: boolean) => before(me) + Number(winner !== null && (winner === s.me) === me);
   // The new point is counted in front of them.
   const [up, setUp] = useState(false);
@@ -46,7 +55,9 @@ export function End({ us, g, won, winner, both, title, sub, asked, onAgain, onBo
           {([theirRole, myRole] as const).map((r, i) => <b key={r} data-role={r} data-up={(up && r === won) || undefined} className="u-num u-live"><Count n={up ? now(!!i) : before(!!i)} /></b>)}
         </p>
       )}
-      <div className="f-stage">
+      {stake && <p className="f-stake">{stake}</p>}
+      {wall}
+      <div className="f-stage" data-low={!!wall || undefined}>
         <svg viewBox="0 0 390 120" preserveAspectRatio="none" aria-hidden><path d="M0 46Q150-14 390 40V120H0Z" fill="var(--u-grass)" /></svg>
         <Duo box={FIELD} at={PLACE} left={left} right={right} faces={[face(left), face(right)]} moments={false} as={Ending} tune={(d) => { const e = d as Ending; e.won = won; e.both = both; e.start(); }} />
       </div>

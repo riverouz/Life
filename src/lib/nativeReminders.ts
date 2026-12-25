@@ -30,6 +30,8 @@ export interface NativeInput {
   tasks?: { id: string; title: string; emoji: string; day: Day; time: string | null; done: boolean }[];
   prefs: Pick<Prefs, "quiet" | "travel" | "notify" | "bedtime" | "wake" | "weddingWake" | "timeline" | "screenOffMin" | "ramadan" | "iftar" | "suhoor">;
   now: number;
+  /** Evenings already closed: their reminder has nothing left to say. */
+  closed?: ReadonlySet<Day>;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -62,7 +64,7 @@ export function nativeReminders(i: NativeInput): NativeReminder[] {
     if (i.remindersOn) {
       for (const task of i.tasks ?? []) {
         if (task.day !== day || !task.time || task.done) continue;
-        add({ id: `t-${task.id}`, at: zonedTime(day, task.time, i.tz).getTime(), title: `${task.emoji} ${task.title}`.trim(), body: tr(i.lang, "rem.due"), kind: "plain", day, button: "" });
+        add({ id: `t-${task.id}`, at: zonedTime(day, task.time, i.tz).getTime(), title: `${task.emoji} ${task.title}`.trim(), body: tr(i.lang, "rem.due"), kind: "habit", habitId: task.id, day, button: tr(i.lang, "rem.doneBtn") });
       }
     }
     if (quiet) continue;
@@ -73,7 +75,7 @@ export function nativeReminders(i: NativeInput): NativeReminder[] {
         add({ id: `w-${day}-${m}`, at: zonedTime(day, hhmm(m), i.tz).getTime(), title: tr(i.lang, "ping.water"), body: tr(i.lang, "eve.waterBody"), kind: "water", day, button: tr(i.lang, "ping.waterBtn") });
       }
     }
-    if (i.prefs.notify.checkin) {
+    if (i.prefs.notify.checkin && !i.closed?.has(day)) {
       add({ id: `c-${day}`, at: zonedTime(day, i.prefs.notify.checkinAt, i.tz).getTime(), title: tr(i.lang, "eve.title"), body: tr(i.lang, "eve.pingBody"), kind: "checkin", day, button: "" });
     }
     if (i.prefs.notify.bedtime) {

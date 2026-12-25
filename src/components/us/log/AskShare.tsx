@@ -29,7 +29,7 @@ export function AskShare({ us }: { us: Us }) {
         <ShareList us={us} />
       ) : (
         <div className="u-stack">
-          <div style={{ display: "grid", justifyItems: "center" }}><Bean role={theirRole} face="look" size={112} bust touch /></div>
+          <div style={{ display: "grid", justifyItems: "center", marginBottom: "0.5rem" }}><Bean role={theirRole} face="look" size={112} bust touch /></div>
           <p>{w("ask.body")}</p>
           <button className="u-btn" onClick={() => answer(all)}>{w("ask.all")}</button>
           <button className="u-btn u-btn-soft" onClick={() => setChoosing(true)}>{w("ask.some")}</button>
@@ -61,7 +61,7 @@ export function ShareList({ us }: { us: Us }) {
       <p className="u-quiet" style={{ marginBottom: 8 }}>{w("me.private")}</p>
       {SHARE_KEYS.map((k) => (
         <button key={k} role="switch" aria-checked={!!mine[k]} className="u-row" onClick={() => flip(k)}>
-          <span className="u-grow" style={{ fontWeight: 700, textTransform: "capitalize" }}>{w(`m.${k}`)}</span>
+          <span className="u-grow a-cap" style={{ fontWeight: 700 }}>{w(`m.${k}`)}</span>
           <span className="u-switch" data-on={!!mine[k]} />
         </button>
       ))}

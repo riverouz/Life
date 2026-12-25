@@ -1,28 +1,32 @@
 "use client";
 
 import { useState } from "react";
-import type { Habit, Machine, WorkoutSet } from "@/lib/db";
-import { addDays, addMonths, formatDay, monthStart, type Day } from "@/lib/dates";
-import { EMPTY_DAYS, useCheckins, useDoneDays, useHabits, useEntries, useMachines, useNotes, useSets, useSettings, useToday, useWeights } from "@/lib/hooks";
+import type { Habit } from "@/lib/db";
+import { addDays, formatDay, monthStart, type Day } from "@/lib/dates";
+import { EMPTY_DAYS, useCheckins, usePrefs, useDoneDays, useHabits, useEntries, useMachines, useSets, useSettings, useToday, useWeights } from "@/lib/hooks";
 import { moodByHabit, moodLabel } from "@/lib/insights";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { displayName } from "@/lib/i18n";
-import { dayIsAway, habitStats, reachedMilestones } from "@/lib/streaks";
+import { dayIsAway, reachedMilestones } from "@/lib/streaks";
 import { useI18n } from "@/lib/useI18n";
-import { summarize, workoutDays } from "@/lib/workouts";
-import { Icon } from "../Icon";
+import { workoutDays } from "@/lib/workouts";
+import { show } from "@/lib/duo/overlay";
+import { vibrate } from "@/lib/haptics";
 import { Card, CardTitle, Skeleton } from "../ui";
 import { weekPercent } from "@/lib/weekGrid";
+import { statsOf } from "../us/health/data";
 import { Nights } from "../us/me/Nights";
+import { Bean, BeanShape } from "../us/Bean";
+import { Way } from "../us/me/Way";
 import { PageTop, Tabs } from "../us/me/Page";
 import { Road } from "../us/me/Road";
 import { useWeek, WeekGrid } from "../us/me/WeekGrid";
-import { Heatmap, type HeatLevel } from "./Heatmap";
-import { MoodHabitsCard } from "./MoodHabitsCard";
-import { FlightPath } from "./FlightPath";
+import { MonthTab } from "./MonthTab";
+import { MoodHabitsCard, type HeatLevel } from "./MoodHabitsCard";
 import { WeeklyReport } from "../care/WeeklyReport";
 import { DrinksCard, MindCard } from "../care/Cards";
-import { MonthRecapCard } from "../today/MonthRecap";
+import { MonthTell } from "../us/story/Month";
+import { useUs } from "../us/useUs";
 import { MonthAgoCard } from "../today/MonthAgo";
 import { BodyPanel } from "../weight/WeightScreen";
 import { Nest, YearCard } from "./Nest";
@@ -30,7 +34,6 @@ import { useSegDir, useSegment } from "../Segments";
 import { Safe } from "../Safe";
 import { ToolList } from "../ToolList";
 import { JournalPanel } from "./JournalPanel";
-import { WorkingCard } from "./WorkingCard";
 import { pace } from "@/lib/pace";
 import { withAverage } from "@/lib/weightTrend";
 
@@ -43,19 +46,6 @@ function workoutHabit(firstDay: Day): Habit {
   return { id: WORKOUT_ID, name: "Workout", emoji: "🏋️", kind: "habit", sortOrder: 0, startDay: firstDay, archived: false, updatedAt: "", dirty: 0 };
 }
 
-function workoutLine(day: Day, sets: WorkoutSet[], byId: ReadonlyMap<string, Machine>, lang: "en" | "ar" = "en"): string | null {
-  const daySets = sets.filter((s) => s.day === day);
-  if (!daySets.length) return null;
-  const ids = [...new Set(daySets.map((s) => s.machineId))];
-  return ids
-    .map((id) => {
-      const m = byId.get(id);
-      return m ? `${m.emoji} ${displayName(m.name, lang)} ${summarize(daySets.filter((s) => s.machineId === id), m.kind, lang)}` : null;
-    })
-    .filter(Boolean)
-    .join(" · ");
-}
-
 function level(frac: number): HeatLevel {
   if (frac <= 0) return 0;
   if (frac < 0.34) return 1;
@@ -66,6 +56,7 @@ function level(frac: number): HeatLevel {
 
 /** Everything that looks back, in one place: the week, the month, the body and the badges. */
 export function JourneyScreen() {
+  const us = useUs();
   const { lang, t } = useI18n();
   const today = useToday();
   const settings = useSettings();
@@ -75,14 +66,12 @@ export function JourneyScreen() {
   const sets = useSets();
   const machines = useMachines();
   const weightLogs = useWeights();
-  const notes = useNotes();
   const journal = useEntries("journal");
   const [month, setMonth] = useState<Day | null>(null);
-  const [filter, setFilter] = useState<string>("all");
-  const [selected, setSelected] = useState<Day | null>(null);
   const [tab, setTab] = useSegment("journey", "week", HIST_TABS);
   const segDir = useSegDir(tab, HIST_TABS);
   const grid = useWeek(today);
+  const role = usePrefs().role;
   const pct = grid && weekPercent(grid.rows.habits);
 
   if (!today || !settings || !lists || !doneDays || !checkins || !sets || !machines || !weightLogs) {
@@ -94,35 +83,9 @@ export function JourneyScreen() {
     );
   }
 
-  const shown = month ?? monthStart(today);
   const tracked: Habit[] = [...lists.habits, ...(settings.supplementsEnabled ? lists.supplements : [])];
-  const visible = filter === "all" ? lists.habits : tracked.filter((h) => h.id === filter);
   const daysFor = (id: string) => doneDays.get(id) ?? EMPTY_DAYS;
-  const firstMonth = monthStart(settings.journeyStart < today ? settings.journeyStart : today);
-
   const away = (day: Day) => dayIsAway(day, settings.awayFrom, settings.awayUntil);
-  const dayInfo = (day: Day) => {
-    if (away(day)) return { eligible: 0, done: 0 };
-    const eligible = visible.filter((h) => isDue(scheduleOf(h), day));
-    const done = eligible.filter((h) => daysFor(h.id).has(day)).length;
-    return { eligible: eligible.length, done };
-  };
-  const levelOf = (day: Day): HeatLevel | null => {
-    if (day > today) return null;
-    const { eligible, done } = dayInfo(day);
-    if (!eligible) return null;
-    return level(done / eligible);
-  };
-
-  const sel = selected ?? today;
-  // What you wrote that day: journal pages first, an older day note when there's no page.
-  const selText =
-    (journal ?? [])
-      .filter((e) => e.day === sel)
-      .map((e) => String(e.data.text ?? "").trim())
-      .filter(Boolean)
-      .join("\n\n") || notes?.get(sel) || "";
-  const selHabits = tracked.filter((h) => isDue(scheduleOf(h), sel) || daysFor(h.id).has(sel));
 
   // Insights always look at all habits, whatever the calendar filter says.
   const allInfo = (day: Day) => {
@@ -149,8 +112,6 @@ export function JourneyScreen() {
     return parts.join(" · ") || t("hd.nothing");
   };
 
-  const machineById = new Map(machines.map((m) => [m.id, m]));
-  const selWorkout = workoutLine(sel, sets, machineById, lang);
   const weightPoints = withAverage(weightLogs);
   const chartFrom = [addDays(today, -29), settings.journeyStart].sort()[1];
   const firstWorkout = [...wDays].sort()[0];
@@ -195,110 +156,28 @@ export function JourneyScreen() {
             </Safe>
           )}
           <Safe name="SleepChart"><Nights today={today} sleep={checkins.sleep} /></Safe>
-          <Safe name="WorkingCard"><WorkingCard today={today} sleep={checkins.sleep} moods={checkins.moods} /></Safe>
           </>
         )}
         {tab === "month" && (
           <>
-          <div className="u p-tabs no-scrollbar" role="tablist" aria-label={t("hist.filter")}>
-            {[{ id: "all", emoji: "✨", name: t("hist.all") } as const, ...tracked.map((h) => ({ ...h, name: displayName(h.name, lang) }))].map((h) => (
-              <button
-                key={h.id}
-                role="tab"
-                aria-selected={filter === h.id}
-                onClick={() => setFilter(h.id)}
-                className="u-chip"
-              >
-                {h.emoji} {h.name}
-              </button>
-            ))}
-          </div>
-          <Card>
-            <div className="mb-3 flex items-center justify-between">
-              <button
-                onClick={() => setMonth(addMonths(shown, -1))}
-                disabled={shown <= firstMonth}
-                aria-label={t("hist.prev")}
-                className="press grid size-11 place-items-center rounded-full bg-sunken disabled:opacity-30"
-              >
-                <Icon name="chevronLeft" />
-              </button>
-              <h2 className="text-lg font-bold">{formatDay(shown, { month: "long", year: "numeric" })}</h2>
-              <button
-                onClick={() => setMonth(addMonths(shown, 1))}
-                disabled={shown >= monthStart(today)}
-                aria-label={t("hist.next")}
-                className="press grid size-11 place-items-center rounded-full bg-sunken disabled:opacity-30"
-              >
-                <Icon name="chevronRight" />
-              </button>
-            </div>
-            <Heatmap
-              month={shown}
-              today={today}
-              selected={sel}
-              levelOf={levelOf}
-              describe={(d) => {
-                const { eligible, done } = dayInfo(d);
-                return eligible ? t("hist.doneOf", { done, n: eligible }) : t("hist.notTracked");
-              }}
-              onSelect={setSelected}
-            />
-          </Card>
-          <Card>
-            <CardTitle>{sel === today ? t("hist.today") : formatDay(sel, { weekday: "long", day: "numeric", month: "long" })}</CardTitle>
-            {selText && <p dir="auto" className="mb-2 line-clamp-6 text-[0.9375rem] whitespace-pre-line">{selText}</p>}
-            {selHabits.length === 0 ? (
-              selText ? null : <p className="text-ink-2">{t("hist.nothing")}</p>
-            ) : (
-              <>
-                {sel !== today && <p className="mb-2 text-sm text-ink-3">{t("hist.fixToday")}</p>}
-                {(checkins.moods.has(sel) || checkins.sleep.has(sel) || checkins.meals.some((m) => m.day === sel)) && (
-                  <p className="mb-2 text-sm text-ink-2">{describeDay(sel, { withHabits: false, withWorkout: false })}</p>
-                )}
-                {selWorkout && <p className="tabular mb-2 text-sm text-ink-2">{selWorkout}</p>}
-                <ul className="space-y-2">
-                  {selHabits.map((h) => {
-                    const done = daysFor(h.id).has(sel);
-                    return (
-                      <li key={h.id} className={`todo-row rounded-2xl${done ? " todo-row-done" : ""}`}>
-                        <div className="flex min-h-14 w-full items-center gap-3 px-3 text-start" aria-label={done ? `${displayName(h.name, lang)} ✓` : undefined}>
-                          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sunken text-xl" aria-hidden>
-                            {h.emoji}
-                          </span>
-                          <span className={`flex-1 font-semibold ${done ? "text-ink-3 line-through decoration-2 decoration-accent/60" : ""}`}>
-                            <bdi>{displayName(h.name, lang)}</bdi>
-                          </span>
-                          <span
-                            className={`grid size-8 shrink-0 place-items-center rounded-full border-2 ${
-                              done ? "border-accent bg-accent text-accent-ink" : "border-line text-transparent"
-                            }`}
-                          >
-                            <Icon name="check" className="size-5" />
-                          </span>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </>
-            )}
-          </Card>
-          <Safe name="MonthRecap"><MonthRecapCard today={today} /></Safe>
+          <Safe name="MonthTab"><MonthTab us={us} onMonth={setMonth} /></Safe>
+          <Safe name="MonthTell"><div className="u"><MonthTell key={month ?? today} us={us} start={month ?? monthStart(today)} /></div></Safe>
           <Safe name="MonthAgoCard"><MonthAgoCard today={today} /></Safe>
           <Safe name="YearCard"><YearCard settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} /></Safe>
           </>
         )}
         {tab === "reports" && (
           <ToolList
+            grid
             tools={[
-              { id: "report", hue: "var(--accent)", emoji: "🗒️", title: t("report.title"), render: () => <WeeklyReport today={today} /> },
-              { id: "mind", hue: "var(--c-mind)", emoji: "🧠", title: t("mind.title"), render: () => <MindCard today={today} /> },
-              { id: "drinks", hue: "var(--warm)", emoji: "☕", title: t("drink.title"), render: () => <DrinksCard today={today} /> },
+              { id: "report", tone: "u-blue", pic: <span className="lk-mini">{(grid?.rows.habits ?? []).map((v, i) => <i key={i} style={{ height: `${Math.max(12, 100 * (v ?? 0))}%` }} data-now={i === 6 || undefined} />)}</span>, note: pct === null ? null : `${pct}%`, emoji: "🗒️", title: t("report.title"), render: () => <WeeklyReport today={today} /> },
+              { id: "mind", tone: "lk-lilac", pic: <Bean role={role} face="calm" size={64} bust />, emoji: "🧠", title: t("mind.title"), render: () => <MindCard today={today} /> },
+              { id: "drinks", tone: "lk-clay", pic: <svg viewBox="0 0 44 40" width={58}><path d="M9 3c-3 4 3 5 0 9M19 3c-3 4 3 5 0 9" fill="none" stroke="var(--v-cup)" strokeWidth={3} strokeLinecap="round" opacity={0.5} /><path d="M2 16h28v12a10 10 0 0 1-10 10h-8A10 10 0 0 1 2 28Z" fill="var(--v-cup)" /><path d="M30 20h4a5 5 0 0 1 0 10h-4" fill="none" stroke="var(--v-cup)" strokeWidth={3.5} /></svg>, emoji: "☕", title: t("drink.title"), render: () => <DrinksCard today={today} /> },
               ...(settings.showMood
                 ? [{
                     id: "moodHabits",
-                    hue: "var(--c-mood)",
+                    tone: "u-sun",
+                    pic: <span className="lk-trio">{(["calm", "happy", "love"] as const).map((f) => <svg key={f} viewBox="-54 -152 108 124"><BeanShape role={role} face={f} legs={false} /></svg>)}</span>,
                     emoji: "🙂",
                     title: t("mh.title"),
                     render: () => (
@@ -306,37 +185,28 @@ export function JourneyScreen() {
                     ),
                   }]
                 : []),
-              { id: "journal", hue: "var(--c-mind)", emoji: "📓", title: t("rep.journal"), render: () => <JournalPanel /> },
+              { id: "journal", tone: "u-coral", pic: <svg viewBox="0 0 48 44" width={58}><rect x={7} y={6} width={36} height={36} rx={7} fill="var(--u-cloud)" /><rect x={3} y={2} width={36} height={36} rx={7} fill="#ff8a6b" /><path d="M12 13h18M12 20h18M12 27h11" stroke="#fff" strokeWidth={3} strokeLinecap="round" /></svg>, note: journal?.length || null, emoji: "📓", title: t("rep.journal"), render: () => <JournalPanel /> },
             ]}
           />
         )}
         {tab === "body" && <Safe name="BodyPanel"><BodyPanel /></Safe>}
         {tab === "badges" && (
           <>
-          <Safe name="FlightPath"><FlightPath start={settings.journeyStart} wedding={settings.weddingDate} today={today} /></Safe>
+          <Safe name="Way"><Way start={settings.journeyStart} wedding={settings.weddingDate} today={today} /></Safe>
           <Safe name="Nest"><Nest settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} /></Safe>
           <Card>
             <CardTitle sub={t("hist.streakNote")}>{t("hist.streaks")}</CardTitle>
-            <div className="grid grid-cols-[1fr_3.25rem_3.25rem_3.5rem] items-center gap-x-2 text-[0.6875rem] font-semibold text-ink-3" aria-hidden>
-              <span />
-              <span className="text-center">{t("hist.current")}</span>
-              <span className="text-center">{t("hist.best")}</span>
-              <span className="text-center">{t("hist.d30")}</span>
-            </div>
-            <ul className="mt-1 divide-y divide-[var(--line)]">
+            <ul className="u v-runs">
               {tracked.map((h) => {
-                const s = habitStats(daysFor(h.id), h.startDay, today, scheduleOf(h), away);
+                const s = statsOf(h, daysFor(h.id), today, settings), rate = Math.round(s.last30 * 100);
                 const name = displayName(h.name, lang);
                 return (
-                  <li key={h.id} className="grid min-h-12 grid-cols-[1fr_3.25rem_3.25rem_3.5rem] items-center gap-x-2 py-2"
-                    aria-label={`${name}: ${t("hist.current")} ${s.current}, ${t("hist.best")} ${s.best}, ${t("hist.d30")} ${Math.round(s.last30 * 100)}%`}>
-                    <span className="flex min-w-0 items-center gap-2 font-semibold">
-                      <span aria-hidden>{h.emoji}</span>
-                      <bdi className="truncate">{name}</bdi>
-                    </span>
-                    <span className="figure tabular text-center font-bold" aria-hidden>{s.current > 0 ? <>🔥{s.current}</> : <span className="text-ink-3">0</span>}</span>
-                    <span className="figure tabular text-center font-bold text-ink-2" aria-hidden>{s.best}</span>
-                    <span className="figure tabular text-center text-[0.8125rem] font-bold" aria-hidden style={{ color: s.last30 >= 0.7 ? "var(--c-food)" : "var(--ink-2)" }}>{Math.round(s.last30 * 100)}%</span>
+                  <li key={h.id} aria-label={`${name}: ${t("hist.current")} ${s.current}, ${t("hist.best")} ${s.best}, ${t("hist.d30")} ${rate}%`}>
+                    <button onClick={() => { vibrate("tap"); show({ k: "habits", id: h.id }); }}>
+                      <i aria-hidden>{h.emoji}</i>
+                      <span className="u-grow" aria-hidden><b dir="auto">{name}</b><span className="u-bar"><i style={{ width: `${rate}%` }} /></span></span>
+                      <span className="v-run" aria-hidden><b className="u-num">{s.current > 0 ? `🔥${s.current}` : "0"}</b><small>{t("hist.best")} <span className="u-num">{s.best}</span></small></span>
+                    </button>
                   </li>
                 );
               })}
@@ -375,16 +245,10 @@ function Moments({
   return (
     <Card>
       <CardTitle>{t("hist.milestones")}</CardTitle>
-      <ul className="space-y-2">
+      <ul className="u v-wins">
         {rows.map((row) => (
-          <li key={`${row.name}-${row.day}-${row.streak}`} className="todo-row flex min-h-14 items-center gap-3 rounded-2xl px-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sunken text-xl" aria-hidden>
-              {row.emoji}
-            </span>
-            <span className="flex-1 font-semibold">
-              {t("hist.milestone", { name: displayName(row.name, lang), n: row.streak })}
-            </span>
-            <span className="text-sm text-ink-3">{formatDay(row.day, { day: "numeric", month: "short" })}</span>
+          <li key={`${row.name}-${row.day}-${row.streak}`} aria-label={`${t("hist.milestone", { name: displayName(row.name, lang), n: row.streak })}, ${formatDay(row.day, { day: "numeric", month: "long" })}`}>
+            <i aria-hidden>{row.emoji}</i><b className="u-num" aria-hidden>{row.streak}</b><small aria-hidden>{formatDay(row.day, { day: "numeric", month: "short" })}</small>
           </li>
         ))}
       </ul>

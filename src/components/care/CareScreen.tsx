@@ -1,11 +1,8 @@
 "use client";
 
 import { Safe } from "@/components/Safe";
-import { BodyScanCard } from "./BodyScan";
-import { ReframeCard } from "./Reframe";
 import { PostureCard } from "./Posture";
 import { SpeechCard } from "./Speech";
-import { GroundingCard, WorryBox } from "./Worry";
 import { ToolList } from "../ToolList";
 import type { Key } from "@/lib/i18n";
 import { daysBetween, type Day } from "@/lib/dates";
@@ -18,11 +15,10 @@ import { Skeleton } from "../ui";
 import { usePrefs } from "@/lib/hooks";
 import { ShareCountdownCard } from "./ShareCountdown";
 import { ChecklistCard } from "./Checklist";
-import { Breathing } from "./Breathing";
-import { StretchCard, SupplementShelf, WindDownCard } from "./Cards";
-import { FastingCard, MealsPerDayCard, IraqiDishes, PortionGuide } from "./Food";
+import { CalmPage } from "./CalmPage";
+import { ShelfDoor } from "../us/health/ShelfDoor";
+import { FoodPage } from "./FoodPage";
 import { GroomingCard, DanceCard, LetterCard, NervesCard, TimelineCard } from "./Wedding";
-import { SoundsCard } from "./Sounds";
 import { SuitCard } from "../weight/Suit";
 import { BodyClockCard } from "./BodyClock";
 import { CalmCheckCard } from "./CalmCheck";
@@ -33,15 +29,22 @@ import { useSegment } from "../Segments";
 import { useEffect } from "react";
 import { addLayer } from "@/lib/back";
 import { PageTop } from "../us/me/Page";
-import { PlanHub } from "./PlanHub";
+import { PlanHub, WeddingList } from "./PlanHub";
 
 export const PLAN_TABS = ["habits", "gym", "food", "calm", "wedding"] as const;
 type Tab = (typeof PLAN_TABS)[number];
 type Ctx = { today: Day; left: number; wedding: Day };
 type PlanCard = { id: string; render: (c: Ctx) => ReactNode; emoji?: string; title?: Key; bride?: { emoji: string; title: Key } };
 
-/** Tabs whose cards fold into one quiet list, each opening on tap. Habits and Gym show their setup as is. */
-const FOLDED: ReadonlySet<Tab> = new Set(["food", "calm", "wedding"]);
+/** Tabs whose cards fold into one quiet list, each opening on tap. The others are pages of their own. */
+const FOLDED: ReadonlySet<Tab> = new Set(["wedding"]);
+
+/** What there is besides the list, by what it's for. */
+const WEDDING: { title: Key; tone: string; ids: readonly string[] }[] = [
+  { title: "wg.day", tone: "u-blue", ids: ["timeline", "clock", "speech", "story"] },
+  { title: "wg.look", tone: "u-sun", ids: ["suit", "grooming", "posture", "dance"] },
+  { title: "wg.heart", tone: "p-green", ids: ["calmcheck", "nerves", "letter", "sharecount"] },
+];
 
 /** One colour per area, used on every screen: food green, calm pink, wedding gold. */
 export const AREA_HUE: Record<Tab, string> = {
@@ -56,25 +59,11 @@ export const AREA_HUE: Record<Tab, string> = {
 export const CARDS: Record<Tab, PlanCard[]> = {
   habits: [
     { id: "setup", render: () => <DaySetup /> },
-    { id: "shelf", render: ({ today }) => <SupplementShelf today={today} /> },
+    { id: "shelf", render: () => <ShelfDoor /> },
   ],
   gym: [{ id: "gym", render: () => <WorkoutScreen embedded /> }],
-  food: [
-    { id: "mealsPerDay", emoji: "🍽️", title: "mpd.title", render: () => <MealsPerDayCard /> },
-    { id: "fasting", emoji: "⏳", title: "fast.title", render: () => <FastingCard /> },
-    { id: "portion", emoji: "🖐️", title: "portion.title", render: () => <PortionGuide /> },
-    { id: "dishes", emoji: "📓", title: "dish.title", render: () => <IraqiDishes /> },
-  ],
-  calm: [
-    { id: "breathe", emoji: "🫧", title: "breathe.title", render: ({ today }) => <Breathing today={today} /> },
-    { id: "winddown", emoji: "🌙", title: "wind.title", render: ({ today, left }) => <WindDownCard today={today} left={left} /> },
-    { id: "worry", emoji: "📦", title: "worry.title", render: ({ today }) => <WorryBox today={today} /> },
-    { id: "ground", emoji: "🌿", title: "ground.title", render: () => <GroundingCard /> },
-    { id: "reframe", emoji: "🔁", title: "reframe.title", render: () => <ReframeCard /> },
-    { id: "scan", emoji: "⭐", title: "scan.title", render: () => <BodyScanCard /> },
-    { id: "sounds", emoji: "🎧", title: "snd.title", render: () => <SoundsCard /> },
-    { id: "stretch", emoji: "🧍", title: "stretch.title", render: ({ today }) => <StretchCard today={today} /> },
-  ],
+  food: [{ id: "food", render: () => <FoodPage /> }],
+  calm: [{ id: "calm", render: ({ today, left }) => <CalmPage today={today} left={left} /> }],
   wedding: [
     { id: "checklist", emoji: "📋", title: "ck.title", render: ({ today, wedding }) => <ChecklistCard today={today} wedding={wedding} /> },
     { id: "timeline", emoji: "🗓️", title: "tl.title", render: ({ left }) => <TimelineCard left={left} /> },
@@ -117,13 +106,16 @@ export function PlanScreen() {
       {tab === "hub" ? <PlanHub today={today} open={setTab} /> : (
         <div key={tab} className="stage space-y-4" style={{ "--area": AREA_HUE[tab] } as React.CSSProperties}>
           {FOLDED.has(tab) ? (
-            <ToolList
-              grid
-              tools={CARDS[tab].map((c) => {
-                const b = role === "bride" ? c.bride : undefined;
-                return { id: c.id, emoji: b?.emoji ?? c.emoji ?? "•", title: b ? t(b.title) : c.title ? t(c.title) : c.id, hue: AREA_HUE[tab], render: () => c.render(ctx), go: c.id === "checklist" && shared ? () => show({ k: "jobs" }) : undefined };
-              })}
-            />
+            <>
+              <WeddingList open={shared ? () => show({ k: "jobs" }) : null}><ChecklistCard today={today} wedding={settings.weddingDate} /></WeddingList>
+              <ToolList
+                groups={WEDDING.map((g) => ({ ...g, title: t(g.title) }))}
+                tools={CARDS[tab].map((c) => {
+                  const b = role === "bride" ? c.bride : undefined;
+                  return { id: c.id, emoji: b?.emoji ?? c.emoji ?? "•", title: b ? t(b.title) : c.title ? t(c.title) : c.id, render: () => c.render(ctx) };
+                })}
+              />
+            </>
           ) : (
             CARDS[tab].map((c) => (
               <Safe key={c.id} name={c.id}>{c.render(ctx)}</Safe>

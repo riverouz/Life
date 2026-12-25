@@ -30,6 +30,8 @@ export function PullToRefresh() {
   // It stays drawn on its way back up, and is only there at all around a pull.
   const [peek, setPeek] = useState(false);
   if (pull > 0 && !peek) setPeek(true);
+  // It leaves once it's back up. By the clock, because a phone with animations off has no end of a slide to wait for.
+  useEffect(() => { if (!peek || pull > 0 || busy) return; const id = setTimeout(() => setPeek(false), 450); return () => clearTimeout(id); }, [peek, pull, busy]);
   const busyRef = useRef(false);
 
   useEffect(() => {
@@ -109,7 +111,6 @@ export function PullToRefresh() {
     <div
       className="u f-pull" data-held={pull > 0 || undefined} data-busy={busy || undefined}
       style={{ transform: `translateY(${shown - 76}px)` }}
-      onTransitionEnd={() => { if (!pull && !busy) setPeek(false); }}
       role="status"
       aria-live="polite"
     >
