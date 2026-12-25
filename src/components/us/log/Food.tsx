@@ -10,7 +10,7 @@ import type { MealSlot } from "@/lib/duo/types";
 import { vibrate } from "@/lib/haptics";
 import { useDayCheckin, useEntries } from "@/lib/hooks";
 import type { Key } from "@/lib/i18n";
-import { dishPicks } from "@/lib/dishNames";
+import { dishArt, dishKey, dishPicks } from "@/lib/dishNames";
 import { type MealPick, copyMeals, mealFavs, mealHistory, mealSkipId, MEAL_SKIP_KIND, setMealName, setSkipped, skippedOf, slotStates } from "@/lib/meals";
 import { removePhoto, useBlobUrl, usePhotos } from "@/lib/photos";
 import { keepMeal, platesShared, sendSoon } from "@/lib/plates";
@@ -90,6 +90,14 @@ function Mine({ row }: { row: Row }) {
 
 const MARKS: { q: MealQuality; label: Key }[] = [{ q: "healthy", label: "meals.healthy" }, { q: "ok", label: "meals.ok" }, { q: "bad", label: "meals.bad" }];
 
+/** The panel a meal opens in the log, from anywhere else: any day, and the same photo, name and marks. */
+export function MealSheet({ us, day, slot, close }: { us: Us; day: Day; slot: MealSlot; close: () => void }) {
+  const { w, s, today } = us, photos = usePhotos("meal"), [at, setAt] = useState(slot), live = day === today;
+  const take = async (x: MealSlot, file: Blob) => { vibrate("done"); offerUndo("", await keepMeal(day, x, file, live && platesShared(us.me))); if (live) sendSoon(today); };
+  if (!photos) return null;
+  return <MealPan us={us} day={day} slot={at} pick={setAt} label={(x) => w(x === "snack" ? "log.snack" : `slot.${x}`)} row={photos.filter((p) => p.day === day && p.tag === at).at(-1)} sent={partOf(s.parts, s.reveals.find((r) => r.kind === "meal" && r.day === day && r.slot === at), s.me)?.photo ?? null} take={take} close={close} />;
+}
+
 /** One meal up close: change its photo, and for whoever wants more, how it was and what it was. */
 function MealPan({ us, day, slot, pick, label, row, sent, take, close }: { us: Us; day: Day; slot: MealSlot; pick: (x: MealSlot) => void; label: (x: MealSlot) => string; row?: Row; sent: string | null; take: (slot: MealSlot, b: Blob) => Promise<void>; close: () => void }) {
   const { w } = us;
@@ -146,17 +154,17 @@ export function DishChips({ day, slot, first }: { day: Day; slot: CoreSlot; firs
   const [list, setList] = useState<{ key: string; picks: MealPick[] } | null>(null), key = `${day}${slot}${lang}`;
   if (got && list?.key !== key) setList({ key, picks: dishPicks(got.history, got.favs, slot, lang) });
   if (!got || !list) return <div className="l-dishes" />;
-  const now = got.here?.name ?? null;
+  const now = got.here?.name ?? null, is = (p: MealPick) => !!now && dishKey(now) === dishKey(p.name);
   return (
     <div className="l-dishes no-scrollbar">
       {first}
       {list.picks.map((p) => (
-        <button key={p.name} className="u-chip" dir="auto" aria-pressed={now === p.name} onClick={async () => {
-          vibrate(now === p.name ? "off" : "on");
-          if (now === p.name) return void (await setMealName(day, slot, null));
+        <button key={p.name} className="u-chip" dir="auto" aria-pressed={is(p)} onClick={async () => {
+          vibrate(is(p) ? "off" : "on");
+          if (is(p)) return void (await setMealName(day, slot, null));
           await setMealName(day, slot, p.name);
           if (!got.here?.quality && p.quality) await setMeal(day, slot, p.quality);
-        }}>{p.name}</button>
+        }}><i aria-hidden>{dishArt(p.name)}</i>{p.name}</button>
       ))}
     </div>
   );

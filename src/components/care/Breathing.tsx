@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { calmMinutes } from "@/lib/calm";
 import { breathAt, PATTERNS, type BreathPatternId } from "@/lib/breathe";
 import { putEntry } from "@/lib/entries";
 import { falconReact } from "@/lib/mascot";
@@ -15,20 +16,28 @@ const IDS: BreathPatternId[] = ["calm", "box", "sleep"];
 const MINUTES = [1, 3, 5];
 
 /** One of the two breathes with you. Logs the session when it finishes. */
-export function Breathing({ today }: { today: Day }) {
+export function Breathing({ today, go, onDone }: { today: Day; /** Starts by itself, for this many minutes. */ go?: number; onDone?: () => void }) {
   const { t } = useI18n();
   const [pattern, setPattern] = useState<BreathPatternId>("calm");
-  const [minutes, setMinutes] = useState(3);
-  const [running, setRunning] = useState(false);
+  const [minutes, setMinutes] = useState(go ?? 3);
+  const [running, setRunning] = useState(!!go);
   const [elapsed, setElapsed] = useState(0);
   const [finished, setFinished] = useState(false);
   const lastKind = useRef<string>("");
   const startedAt = useRef(0);
+  const after = useRef(onDone);
+  useEffect(() => { after.current = onDone; });
 
   const total = minutes * 60;
   useEffect(() => {
     if (!running) return;
     startedAt.current = performance.now();
+    // The screen stays on while the eyes are closed.
+    let gone = false, lock: { release(): Promise<void> } | null = null;
+    void (navigator as { wakeLock?: { request(k: "screen"): Promise<{ release(): Promise<void> }> } }).wakeLock?.request("screen").then((l) => { if (gone) void l.release(); else lock = l; }).catch(() => {});
+    // Left before the end, by the button or by closing the page, the minutes that were done still count.
+    let kept = false;
+    const keep = (m: number) => { if (kept || !m) return; kept = true; void putEntry({ kind: "breathe", day: today, data: { pattern, minutes: m } }); };
     const id = window.setInterval(() => {
       const e = (performance.now() - startedAt.current) / 1000;
       if (e < total) {
@@ -42,9 +51,10 @@ export function Breathing({ today }: { today: Day }) {
       setFinished(true);
       vibrate("done");
       falconReact("breathe");
-      void putEntry({ kind: "breathe", day: today, data: { pattern, minutes } });
+      keep(minutes);
+      after.current?.();
     }, 100);
-    return () => window.clearInterval(id);
+    return () => { gone = true; void lock?.release().catch(() => {}); window.clearInterval(id); keep(calmMinutes((performance.now() - startedAt.current) / 1000)); };
   }, [running, total, today, pattern, minutes]);
 
   const steps = PATTERNS[pattern];

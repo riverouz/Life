@@ -1,14 +1,14 @@
 import { addDays, weekday, type Day } from "./dates";
 
 /** A number about the body or the day that has a page of its own. */
-export const STAT_IDS = ["habits", "sleep", "steps", "weight", "heart", "water", "mood", "energy", "stand", "drinks", "waist", "deep", "oxygen", "fat"] as const;
+export const STAT_IDS = ["habits", "sleep", "steps", "weight", "heart", "water", "mood", "energy", "calm", "stand", "drinks", "waist", "deep", "oxygen", "fat"] as const;
 export type StatId = (typeof STAT_IDS)[number];
 export type Series = ReadonlyMap<Day, number>;
 
 /** Which way is good. 0: neither, it's only told. */
-export const GOOD: Record<StatId, 1 | -1 | 0> = { habits: 1, sleep: 1, steps: 1, weight: 0, heart: -1, water: 1, mood: 1, energy: 1, stand: 1, drinks: -1, waist: 0, deep: 1, oxygen: 0, fat: 0 };
+export const GOOD: Record<StatId, 1 | -1 | 0> = { habits: 1, sleep: 1, steps: 1, weight: 0, heart: -1, water: 1, mood: 1, energy: 1, calm: 1, stand: 1, drinks: -1, waist: 0, deep: 1, oxygen: 0, fat: 0 };
 /** What grows until midnight: today isn't over, so it stays out of averages and comparisons. */
-export const GROWS: ReadonlySet<StatId> = new Set<StatId>(["habits", "steps", "water", "stand", "drinks"]);
+export const GROWS: ReadonlySet<StatId> = new Set<StatId>(["habits", "steps", "water", "stand", "drinks", "calm"]);
 /** Numbers that move a little around a place of their own read better as a line. The others start at zero and are bars. */
 export const LINES: ReadonlySet<StatId> = new Set<StatId>(["weight", "heart", "waist", "oxygen", "fat"]);
 

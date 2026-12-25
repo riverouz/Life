@@ -8,16 +8,13 @@ import {
   type Drink,
 } from "@/lib/care";
 import { addDays, formatDay, type Day } from "@/lib/dates";
-import { putEntry, removeEntry } from "@/lib/entries";
-import { suppTip } from "@/lib/suppTips";
-import { useDoneDays, useEntries, useHabits, usePrefs, useSettings } from "@/lib/hooks";
+import { putEntry } from "@/lib/entries";
+import { useEntries, usePrefs } from "@/lib/hooks";
 import { vibrate } from "@/lib/haptics";
-import { displayName, type Key } from "@/lib/i18n";
+import { type Key } from "@/lib/i18n";
 import { falconReact } from "@/lib/mascot";
 import { useI18n } from "@/lib/useI18n";
-import { LOW, readStock, servingsLeft } from "@/lib/supply";
-import { Button, Card, CardTitle, Sheet } from "../ui";
-import { readNum } from "@/lib/num";
+import { Button, Card, CardTitle } from "../ui";
 import { SegRing } from "../SegRing";
 
 /** The last seven days ending today, oldest first. */
@@ -227,126 +224,5 @@ export function GratitudeField({ today }: { today: Day }) {
         {saved && shown.trim() === String(saved.data.text) ? t("grat.saved") : t("grat.save")}
       </Button>
     </div>
-  );
-}
-
-// --- Supplement shelf ----------------------------------------------------------
-
-export function SupplementShelf({ today }: { today: Day }) {
-  const { t, lang } = useI18n();
-  const settings = useSettings();
-  const lists = useHabits();
-  const done = useDoneDays();
-  const stocks = useEntries("stock");
-  const [supplyOpen, setSupplyOpen] = useState(false);
-  if (!settings || !lists || !done || !stocks) return null;
-  const left = (id: string) => {
-    const st = readStock(stocks.find((e) => e.id === `stock-${id}`)?.data);
-    return st ? servingsLeft(st, done.get(id)) : null;
-  };
-  const supps = lists.supplements;
-  return (
-    <Card>
-      <CardTitle icon="💊" tone="body">
-        {t("shelf.title")}
-      </CardTitle>
-      {!settings.supplementsEnabled ? (
-        <p className="text-[0.9375rem] text-ink-2">{t("shelf.off")}</p>
-      ) : supps.length === 0 ? (
-        <p className="text-[0.9375rem] text-ink-2">{t("shelf.empty")}</p>
-      ) : (
-        <ul className="space-y-1.5">
-          {supps.map((s) => {
-            const rest = left(s.id);
-            return (
-              <li key={s.id} className="flex items-center gap-2 text-[0.875rem] text-ink-2">
-                <span aria-hidden>{s.emoji}</span>
-                <span className="flex-1"><bdi>{displayName(s.name, lang)}</bdi></span>
-                <span className={`supply-pill tabular ${rest !== null && rest <= LOW ? "supply-low" : ""}`}>
-                  {rest !== null ? t("supply.left", { n: rest }) : "—"}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {settings.supplementsEnabled && supps.some((s) => (left(s.id) ?? LOW + 1) <= LOW) && (
-        <p className="mt-3 rounded-2xl bg-gold-soft px-3 py-2 text-[0.8125rem] leading-snug text-gold">
-          {t("supply.low", {
-            names: supps
-              .filter((s) => (left(s.id) ?? LOW + 1) <= LOW)
-              .map((s) => displayName(s.name, lang))
-              .join(lang === "ar" ? "، " : ", "),
-          })}
-        </p>
-      )}
-      {settings.supplementsEnabled && supps.length > 0 && (
-        <button className="mt-3 text-[0.8125rem] font-semibold text-ink-3" onClick={() => setSupplyOpen(true)}>
-          📦 {t("supply.open")}
-        </button>
-      )}
-      {settings.supplementsEnabled && supps.some((s) => suppTip(s.name)) && (
-        <details className="supp-when mt-3 rounded-2xl bg-sunken px-3 py-2">
-          <summary className="cursor-pointer text-[0.8125rem] font-semibold text-ink-2">🕒 {t("suppWhen.title")}</summary>
-          <ul className="mt-2 space-y-2 pb-1">
-            {supps.map((s) => {
-              const tip = suppTip(s.name);
-              if (!tip) return null;
-              return (
-                <li key={s.id} className="flex gap-2 text-[0.8438rem] leading-snug">
-                  <span aria-hidden>{s.emoji}</span>
-                  <span>
-                    <span className="font-semibold"><bdi>{displayName(s.name, lang)}</bdi>: </span>
-                    <span className="text-ink-2">{lang === "ar" ? tip.ar : tip.en}</span>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="mt-1 text-[0.75rem] text-ink-3">{t("suppWhen.note")}</p>
-        </details>
-      )}
-      <Sheet open={supplyOpen} onClose={() => setSupplyOpen(false)} title={t("supply.title")}>
-        <p className="mb-3 text-[0.875rem] leading-snug text-ink-2">{t("supply.lead")}</p>
-        <ul className="space-y-2">
-          {supps.map((s) => (
-            <SupplyRow key={s.id} name={displayName(s.name, lang)} emoji={s.emoji} id={s.id} today={today} left={left(s.id)} />
-          ))}
-        </ul>
-      </Sheet>
-    </Card>
-  );
-}
-
-
-/** One supplement in the supply sheet: type how many servings are in the tub now. */
-function SupplyRow({ id, name, emoji, today, left }: { id: string; name: string; emoji: string; today: Day; left: number | null }) {
-  const { t } = useI18n();
-  const [value, setValue] = useState(left === null ? "" : String(left));
-  const save = () => {
-    const n = Math.round(readNum(value));
-    if (!value.trim() || !Number.isFinite(n) || n <= 0) {
-      if (left !== null) void removeEntry(`stock-${id}`);
-      return;
-    }
-    if (n === left) return;
-    vibrate("tap");
-    void putEntry({ id: `stock-${id}`, kind: "stock", day: today, data: { count: Math.min(n, 999), since: today } });
-  };
-  return (
-    <li className="flex items-center gap-3 rounded-2xl bg-sunken p-3">
-      <span className="text-2xl" aria-hidden>{emoji}</span>
-      <span className="min-w-0 flex-1 truncate font-semibold">{name}</span>
-      <input
-        inputMode="numeric"
-        value={value}
-        onChange={(e) => setValue(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
-        onBlur={save}
-        placeholder="0"
-        aria-label={t("supply.aria", { name })}
-        className="figure w-16 rounded-xl border border-line bg-transparent px-2 py-1 text-center text-lg outline-none focus:border-gold"
-      />
-      <span className="w-16 text-[0.75rem] text-ink-3">{t("supply.unit")}</span>
-    </li>
   );
 }

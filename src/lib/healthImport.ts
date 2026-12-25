@@ -1,4 +1,5 @@
 import { addStand, getSettings, importWatchSet, logWeight, SEED_IDS, setSleep, tickIfUntouched } from "./actions";
+import { NIGHT_KIND, nightAtOf, nightHolds } from "./calm";
 import { bedtimeFor, wakeFor } from "./care";
 import { challengeFor, ticked } from "./challenge";
 import { daysBetween, type Day } from "./dates";
@@ -236,6 +237,12 @@ export async function watchDays(from: Day): Promise<Map<Day, Imported>> {
     } catch {
       // a broken row says nothing
     }
+  }
+  // A night told by hand stands before what the watch saw, for as long as its hours do.
+  const told = (await db.entries.where("kind").equals(NIGHT_KIND).toArray()).filter((x) => !!x.day && x.day >= from), slept = told.length ? await db.sleep.bulkGet(told.map((x) => x.day!)) : [];
+  for (const [i, e] of told.entries()) {
+    const n = nightAtOf(e), day = e.day!;
+    if (n && nightHolds(n, slept[i]?.hours)) out.set(day, { ...out.get(day), bed: n.bed, wake: n.wake });
   }
   return out;
 }
