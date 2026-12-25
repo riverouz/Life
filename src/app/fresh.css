@@ -90,3 +90,34 @@ html[data-moves] .c-foot:not([data-far]) .c-quick { animation: u-rise 0.24s var(
 /* A game that ended, in the colour of who won it. */
 .u .c-game { align-self: center; display: flex; align-items: flex-end; gap: 0.75rem; width: min(100%, 19.5rem); min-height: 4.75rem; margin-block: 0.75rem; padding: 0 0.875rem; border-radius: 1.875rem; background: var(--u-mist); color: inherit; text-decoration: none; overflow: hidden; } .u .c-game[data-role="groom"] { background: var(--g-groom-on); } .u .c-game[data-role="bride"] { background: var(--g-bride-on); } .u .c-game[data-both] { background: var(--u-coral-soft); }
 .c-game > .u-grow { align-self: center; display: grid; min-width: 0; line-height: 1.2; } .c-game b { font-weight: 800; font-size: calc(1.1875rem * var(--zt)); } .c-game small { font-weight: 600; font-size: calc(0.9375rem * var(--zt)); } .c-game > i { flex: none; align-self: center; display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 50%; background: var(--u-paper); } .c-game .bean { flex: none; margin-bottom: -0.25rem; } .c-pair { display: flex; } .c-pair .bean + .bean { margin-inline-start: -1rem; }
+
+/* ---------- the first minutes: one hill from the launch screen to the moment both are in */
+.w-room { --tall: 100dvh; position: relative; min-height: 100dvh; display: flex; flex-direction: column; background: var(--u-paper); } .w-room:not([data-step="who"]) { --tall: max(18rem, 41dvh); }
+.w-scene { position: relative; flex: none; height: var(--tall); overflow: hidden; background: var(--u-sky); } html[data-moves] .w-scene { transition: height 0.42s var(--u-out); }
+.w-hill { position: absolute; bottom: 0; inset-inline: 0; width: 100%; height: 40%; }
+.w-two { position: absolute; inset-inline: 0; bottom: calc(38% - 2.75rem); display: flex; justify-content: center; }
+.u .w-pea { position: relative; flex: none; padding: 0; opacity: 1; color: var(--u-ink); } html[data-moves] .w-pea { transition: transform 0.46s var(--u-spring), opacity 0.3s; }
+.w-pea > .u-h { position: absolute; top: 100%; inset-inline: 0; margin-top: 0.5rem; text-align: center; font-size: calc(1.625rem * var(--zt)); transition: opacity 0.16s; } .w-room:not([data-step="who"]) .w-pea > .u-h { opacity: 0; }
+.w-pea:active:not(:disabled) { transform: scale(0.95); }
+.w-room[data-step="name"] .w-pea { transform: translateX(calc(4.625rem * var(--to))); --to: 1; } .w-room[data-step="name"] .w-pea[data-at="1"] { --to: -1; }
+.w-room[data-step="name"] .w-pea:not([data-mine]) { transform: translateX(calc(-9rem * var(--to))) scale(0.8); opacity: 0; }
+.w-room:is([data-step="how"], [data-step="code"], [data-step="wait"]) .w-pea:not([data-mine]) { opacity: 0.42; }
+.w-who { position: absolute; top: calc(env(safe-area-inset-top) + 13%); inset-inline: 1.25rem; text-align: center; font-size: calc(clamp(2.75rem, 14vw, 3.75rem) * var(--zh)); } html[data-moves] .w-who { animation: u-rise 0.36s 0.1s var(--u-out) backwards; }
+.w-old { position: absolute; inset-inline: 1.125rem; bottom: calc(env(safe-area-inset-bottom) + 1rem); }
+.u .w-back { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 0.875rem); inset-inline-start: 1rem; background: var(--u-paper); }
+/* What the one who's awake says, with its tail over them. */
+.w-say { position: absolute; z-index: 1; top: calc(env(safe-area-inset-top) + 1rem); left: 50%; width: max-content; max-width: calc(100% - 9.5rem); translate: -50%; padding: 0.625rem 1.25rem; border-radius: 1.75rem; background: var(--u-paper); text-align: center; font-weight: 800; font-size: calc(1.375rem * var(--zt)); line-height: 1.2; overflow-wrap: anywhere; } html[data-moves] .w-say { animation: u-pop 0.3s var(--u-spring); }
+.w-say::after { content: ""; position: absolute; top: calc(100% - 0.125rem); left: calc(50% + var(--by)); --by: 0px; margin-left: -0.625rem; border: 0.625rem solid transparent; border-top-color: var(--u-paper); border-bottom: 0; } .w-room:not([data-step="name"]) .w-say { --by: 0px; } .w-room:not([data-step="name"]) .w-say::after { --by: -3rem; } .w-room:not([data-step="name"]) .w-say[data-at="1"]::after { --by: 3rem; }
+.w-sheet { position: relative; z-index: 1; flex: 1; margin-top: -1.75rem; padding: 1.5rem 1.25rem calc(env(safe-area-inset-bottom) + 1.25rem); border-radius: 2.125rem 2.125rem 0 0; background: var(--u-paper); } .w-room[data-step="wait"] .w-sheet { padding-bottom: var(--u-dock-clear); } html[data-moves] .w-sheet { animation: w-up 0.42s var(--u-out); } html[data-moves] .w-sheet > * { animation: u-rise 0.26s 0.06s var(--u-out) backwards; } @keyframes w-up { from { transform: translateY(60%); } }
+.u .w-name { min-height: 4.25rem; border-radius: 2.125rem; text-align: center; font-weight: 800; font-size: calc(1.625rem * var(--zh)); }
+.w-sheet .u-quiet { text-align: center; }
+.w-more { display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; } .w-more .u-btn { padding-inline: 0.5rem; font-size: calc(1.125rem * var(--zt)); }
+.u .w-code { position: relative; display: block; width: 100%; padding: 0; } .w-code input { position: absolute; inset: 0; z-index: 1; width: 100%; opacity: 0; font-size: 1rem; }
+.w-tiles { display: grid; grid-template-columns: repeat(4, 1fr) 0.375rem repeat(4, 1fr); gap: 0.25rem; } .w-tiles i:nth-child(5) { grid-column: 6; }
+.w-tiles i { display: grid; place-items: center; height: 4rem; border-radius: 1rem; background: var(--u-mist); font-style: normal; font-weight: 800; font-size: calc(1.75rem * var(--zt)); transition: background 0.16s, box-shadow 0.16s; } .w-tiles i[data-in] { background: var(--p-off); } .w-code:focus-within i[data-at] { box-shadow: inset 0 0 0 0.1875rem var(--u-blue); }
+html[data-moves] .w-tiles b { animation: u-pop 0.24s var(--u-spring); } html[data-moves] button.w-code .w-tiles b { animation-delay: calc(var(--i) * 34ms); animation-fill-mode: backwards; }
+html[data-moves] .w-code[data-bad] { animation: w-no 0.36s; } @keyframes w-no { 20%, 60% { transform: translateX(-0.5rem); } 40%, 80% { transform: translateX(0.5rem); } } .w-code[data-bad] .w-tiles i { background: var(--u-coral-soft); }
+html:has(.w-room:not([data-step="wait"])) .u-dock { display: none; }
+.w-met { position: fixed; inset: 0; z-index: 88; overflow: hidden; background: var(--u-sky); text-align: center; padding: calc(env(safe-area-inset-top) + 15vh) 1.25rem 0; transition: opacity 0.24s; } .w-met[data-bye] { opacity: 0; } .w-met > .u-big { font-size: calc(clamp(2.5rem, 12vw, 3.5rem) * var(--zh)); overflow-wrap: anywhere; } .w-met > .u-h { margin-top: 0.5rem; }
+.w-hug > .duo { inset: auto; bottom: 17%; left: 50%; height: min(60vh, 27.5rem); width: auto; aspect-ratio: 530 / 440; transform: translateX(-50%); max-width: none; }
+@media (max-width: 350px) { .w-tiles i { height: 3.5rem; border-radius: 0.875rem; font-size: calc(1.5rem * var(--zt)); } }
