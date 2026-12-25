@@ -115,7 +115,8 @@ const drawers = {};
 window.labPhone = (w) => {
   const f = phones[Number(w.name.slice(9))]; if (!f) return;
   const root = w.document.documentElement, me = f.who === "her" ? HER : HIM, box = (drawers[f.i] ??= new Map(Object.entries({ "theme-v4": f.look, theme: f.look, "life-lang": f.lang, "life-role": f.who === "her" ? "bride" : "groom", ...(f.who === "new" ? {} : { "life-duo-auth": JSON.stringify({ ...session(me), user: person(me) }) }), ...(f.flags.includes("still") ? { "life-moves": "0" } : {}) })));
-  if (f.who === "new") box.delete("life-role");
+  if (f.last) { box.delete("life-place"); f.last = false; }
+  if (f.who === "new" && !f.met) { f.met = true; box.delete("life-role"); }
   const store = new Proxy({ getItem: (k) => box.get(String(k)) ?? null, setItem: (k, v) => void box.set(String(k), String(v)), removeItem: (k) => void box.delete(String(k)), clear: () => box.clear(), key: (i) => [...box.keys()][i] ?? null }, { get: (t, k) => (k === "length" ? box.size : t[k] ?? box.get(k)), ownKeys: () => [...box.keys()], getOwnPropertyDescriptor: (t, k) => (box.has(k) ? { value: box.get(k), enumerable: true, configurable: true } : undefined) });
   Object.defineProperty(w, "localStorage", { value: store, configurable: true });
   const held = new Map(); Object.defineProperty(w, "sessionStorage", { configurable: true, value: { getItem: (k) => held.get(k) ?? null, setItem: (k, v) => void held.set(k, String(v)), removeItem: (k) => void held.delete(k), clear: () => held.clear(), key: (i) => [...held.keys()][i] ?? null, get length() { return held.size; } } });
@@ -176,7 +177,7 @@ async function setOut(f, frame) {
   tx.objectStore("entries").put({ ...p, data: { ...p.data, ...(f.who === "new" ? {} : { role: f.who === "her" ? "bride" : "groom" }), seen: [...(p.data.seen ?? []), "welcome", "whatsnew-2026-12-11"] } });
   if (f.who !== "new") for (let i = 0; i < 40; i++) tx.objectStore("meta").put({ key: `health:day:${dayAgo(i)}`, value: JSON.stringify({ steps: i ? 4800 + ((i * 2311) % 6900) : 7420, resting: 58 + ((i * 7) % 6), standHours: 6 + (i % 5), wake: `0${7 + (i % 2)}:${10 + ((i * 13) % 45)}`, deep: 48 + ((i * 17) % 50), km: 3.4 + ((i * 7) % 40) / 10, spo2: 95 + (i % 4) }) });
   await new Promise((ok) => (tx.oncomplete = ok)); d.close();
-  drawers[f.i]?.delete("life-place");
+  f.last = true;
   await go(f.path);
 }
 (async () => {
