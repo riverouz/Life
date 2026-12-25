@@ -29,7 +29,7 @@ import { useSegment } from "../Segments";
 import { useEffect } from "react";
 import { addLayer } from "@/lib/back";
 import { PageTop } from "../us/me/Page";
-import { PlanHub } from "./PlanHub";
+import { PlanHub, WeddingList } from "./PlanHub";
 
 export const PLAN_TABS = ["habits", "gym", "food", "calm", "wedding"] as const;
 type Tab = (typeof PLAN_TABS)[number];
@@ -38,6 +38,13 @@ type PlanCard = { id: string; render: (c: Ctx) => ReactNode; emoji?: string; tit
 
 /** Tabs whose cards fold into one quiet list, each opening on tap. The others are pages of their own. */
 const FOLDED: ReadonlySet<Tab> = new Set(["wedding"]);
+
+/** What there is besides the list, by what it's for. */
+const WEDDING: { title: Key; tone: string; ids: readonly string[] }[] = [
+  { title: "wg.day", tone: "u-blue", ids: ["timeline", "clock", "speech", "story"] },
+  { title: "wg.look", tone: "u-sun", ids: ["suit", "grooming", "posture", "dance"] },
+  { title: "wg.heart", tone: "p-green", ids: ["calmcheck", "nerves", "letter", "sharecount"] },
+];
 
 /** One colour per area, used on every screen: food green, calm pink, wedding gold. */
 export const AREA_HUE: Record<Tab, string> = {
@@ -99,13 +106,16 @@ export function PlanScreen() {
       {tab === "hub" ? <PlanHub today={today} open={setTab} /> : (
         <div key={tab} className="stage space-y-4" style={{ "--area": AREA_HUE[tab] } as React.CSSProperties}>
           {FOLDED.has(tab) ? (
-            <ToolList
-              grid
-              tools={CARDS[tab].map((c) => {
-                const b = role === "bride" ? c.bride : undefined;
-                return { id: c.id, emoji: b?.emoji ?? c.emoji ?? "•", title: b ? t(b.title) : c.title ? t(c.title) : c.id, hue: AREA_HUE[tab], render: () => c.render(ctx), go: c.id === "checklist" && shared ? () => show({ k: "jobs" }) : undefined };
-              })}
-            />
+            <>
+              <WeddingList open={shared ? () => show({ k: "jobs" }) : null}><ChecklistCard today={today} wedding={settings.weddingDate} /></WeddingList>
+              <ToolList
+                groups={WEDDING.map((g) => ({ ...g, title: t(g.title) }))}
+                tools={CARDS[tab].map((c) => {
+                  const b = role === "bride" ? c.bride : undefined;
+                  return { id: c.id, emoji: b?.emoji ?? c.emoji ?? "•", title: b ? t(b.title) : c.title ? t(c.title) : c.id, render: () => c.render(ctx) };
+                })}
+              />
+            </>
           ) : (
             CARDS[tab].map((c) => (
               <Safe key={c.id} name={c.id}>{c.render(ctx)}</Safe>

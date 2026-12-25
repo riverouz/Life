@@ -10,6 +10,7 @@ import { Icon } from "../Icon";
 import { useBackClose, vibrate } from "../ui";
 import { Cloche, Duo, type Face } from "./Bean";
 import { CrumbArt } from "./cake/art";
+import { DishChips } from "./log/Food";
 import { BackArrow, Over, Photo, PickPhoto } from "./parts";
 import { isStill } from "./pea/stage";
 import { Thieves } from "./pea/thieves";
@@ -19,7 +20,7 @@ import type { Us } from "./useUs";
 const EDGE = [0, -90, 390, 316] as const;
 const STAND = { mid: 195, ground: 182, apart: 148, size: 0.7 };
 
-type Side = { role: Role; children: ReactNode; photo?: ReactNode; name?: string | null };
+type Side = { role: Role; children: ReactNode; photo?: ReactNode; name?: string | null; /** Its lid is on, though this phone knows the photo. */ under?: boolean };
 /** `lid`: "shut" while both lids rattle, "up" once they fly, null when there is nothing to lift. */
 function Two({ us, title, close, top, bottom, open, bite = null, lid = null, faces, cue, foot }: {
   us: Us; title: string; close: () => void; top: Side; bottom: Side; open: boolean; bite?: Role | null; lid?: "shut" | "up" | null;
@@ -33,7 +34,7 @@ function Two({ us, title, close, top, bottom, open, bite = null, lid = null, fac
     <section className="t-half" data-role={s.role} data-photo={!!s.photo || undefined}>
       {s.photo && (open
         ? <button className="t-photo u-live" data-bite={(bite === s.role && big !== at) || undefined} aria-pressed={big === at} aria-label={at === "top" ? us.name : w("you")} onClick={() => { vibrate("tick"); setBig(big === at ? null : at); }}>{s.photo}</button>
-        : <div className="t-photo u-live">{s.photo}</div>)}
+        : <div className="t-photo u-live" data-under={s.under || undefined}>{s.photo}</div>)}
       {lid && <span className="t-lid u-live" aria-hidden><Cloche role={s.role} size={330} /></span>}
       {s.children}
       {open && !lid && s.name && <b className="t-name">{s.name}</b>}
@@ -94,6 +95,11 @@ export function Plate({ us, day, slot, first, close }: { us: Us; day: string; sl
     setShot(b);
   };
   const [busy, setBusy] = useState(false);
+  // What was just hidden stays in hand, so the plate never goes blank while the sent one comes back.
+  const [hid, setHid] = useState<Blob | null>(null);
+  const hidUrl = useMemo(() => (hid ? URL.createObjectURL(hid) : null), [hid]);
+  useEffect(() => () => void (hidUrl && URL.revokeObjectURL(hidUrl)), [hidUrl]);
+  const [peek, setPeek] = useState(false); // my own lid, up for a look
   const url = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
   const r = s.reveals.find((x) => x.kind === "meal" && x.day === day && x.slot === slot);
@@ -139,14 +145,17 @@ export function Plate({ us, day, slot, first, close }: { us: Us; day: string; sl
       await keepMeal(day, slot, file, false);
     });
     setBusy(false);
-    if (ok) setFile(null);
+    if (ok) { setHid(file); setPeek(false); setFile(null); }
   };
   useEffect(() => { if (eaten && r) markOpen(`eaten-${r.id}`); }, [eaten, r]);
   const open = st === "open" || eaten;
   const myPhoto = file && url && !open
     // eslint-disable-next-line @next/next/no-img-element -- a picture still on this phone
     ? <img src={url} alt="" />
-    : mine ? <Photo path={mine.photo} alt={w("you")} /> : undefined;
+    // eslint-disable-next-line @next/next/no-img-element -- the same picture, before it's back from the server
+    : hidUrl && !open ? <img src={hidUrl} alt="" /> : mine ? <Photo path={mine.photo} alt={w("you")} /> : undefined;
+  // Mine is under its lid until theirs is in. A tap lifts it for me alone.
+  const under = !open && !file && (!!mine || !!hid), core = slot === "snack" ? null : slot;
   const faces = (role: Role): Face => (eaten ? (role === theirRole ? "laugh" : "wink") : open ? (lid === "shut" ? "look" : "happy") : role === theirRole ? (them ? "happy" : "calm") : file ? "wink" : mine ? "happy" : "look");
 
   return (
@@ -158,19 +167,26 @@ export function Plate({ us, day, slot, first, close }: { us: Us; day: string; sl
         children: eaten ? !theirs && <Crumbs say={w("plate.eaten")} /> : !open && <><span className="t-dish" data-in={them || undefined}><Cloche role={theirRole} size={270} /></span><b className="t-say">{them ? wt("plate.theirs") : w("plate.wait")}</b></>,
       }}
       bottom={{
-        role: myRole, name: mine?.body, photo: myPhoto,
-        children: eaten ? !mine && <Crumbs say={w("plate.eaten")} /> : !open && !file && !mine && still && (
+        role: myRole, name: mine?.body, photo: myPhoto, under: under && !peek,
+        children: eaten ? !mine && <Crumbs say={w("plate.eaten")} /> : under ? (
+          <button className="t-mine u-live" aria-pressed={peek} aria-label={w("plate.peek")} onClick={() => { vibrate("tap"); setPeek(!peek); }}><Cloche role={myRole} size={270} up={peek} /></button>
+        ) : !open && !file && still && (
           <div className="t-shoot">
             <PickPhoto camera className="t-cam" label={w("plate.shoot")} onPick={setFile}><Icon name="camera" className="size-14" /></PickPhoto>
             <PickPhoto className="t-gallery" onPick={setFile}>{w("plate.pick")}</PickPhoto>
           </div>
         ),
       }}
-      foot={!open && (file || (mine && still)) ? (
+      foot={!open && (file || ((mine || hid) && still)) ? (
         <div className="t-foot">
           {file ? (
             <>
               <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={busy} onClick={() => void seal()}>{st === "theirs" ? w("plate.lift") : w("plate.seal")}</button>
+              <PickPhoto camera className="u-round t-redo" label={w("plate.again")} onPick={setFile}><Icon name="camera" className="size-7" /></PickPhoto>
+            </>
+          ) : core ? (
+            <>
+              <DishChips day={day} slot={core} />
               <PickPhoto camera className="u-round t-redo" label={w("plate.again")} onPick={setFile}><Icon name="camera" className="size-7" /></PickPhoto>
             </>
           ) : <PickPhoto camera className="u-btn t-again" onPick={setFile}><Icon name="camera" className="size-6" />{w("plate.again")}</PickPhoto>}

@@ -45,7 +45,16 @@ html[data-theme="dark"] .h-bulb, .u-scene[data-part="night"] .h-bulb { fill: #ff
 .t-foot { position: absolute; z-index: 4; inset-inline: 0; bottom: 0; display: flex; align-items: center; gap: 0.625rem; padding: 0 1.125rem calc(env(safe-area-inset-bottom) + 1.25rem); }
 .u .t-foot .t-redo { width: 3.75rem; height: 3.75rem; background: var(--u-paper); } .u .t-foot .t-again { background: var(--u-paper); color: var(--u-ink); }
 .t-name { position: absolute; z-index: 2; bottom: 0.875rem; max-width: 50%; padding: 0.1875rem 0.875rem; border-radius: 1.25rem; background: var(--u-paper); font-weight: 800; font-size: calc(1.0625rem * var(--zt)); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.t-half:first-child .t-name { bottom: auto; top: calc(env(safe-area-inset-top) + 4rem); }
 .t-half:last-child .t-name { bottom: calc(env(safe-area-inset-bottom) + 1.25rem); }
+/* My own plate waits under its lid: it drops the moment the photo is hidden, and a tap lifts it for a look. */
+.t-half .t-photo[data-under] { clip-path: circle(0% at 50% 58%); } .t-photo { transition: clip-path 0.3s var(--u-out); } html:not([data-moves]) .t-photo { transition: none; }
+.u .t-mine { position: relative; z-index: 2; display: block; width: min(68%, 30dvh); margin-bottom: 3.5rem; } .t-mine .cloche { width: 100%; height: auto; animation: t-drop 0.42s cubic-bezier(0.5, 0, 0.9, 0.6); } .t-mine .cloche-lid { transition: transform 0.32s var(--u-spring), opacity 0.2s; }
+.t-mine[aria-pressed="true"] { transform: translateY(6.5rem) scale(0.5); opacity: 0.92; } .t-mine { transition: transform 0.36s var(--u-spring); }
+@keyframes t-drop { 0% { transform: translateY(-150%) rotate(-6deg); opacity: 0; } 25% { opacity: 1; } 72% { transform: none; } 84% { transform: translateY(-5%) rotate(1.5deg); } 100% { transform: none; } }
+.l-dishes { display: flex; gap: 0.5rem; min-height: 2.75rem; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; } .u .l-dishes .u-chip { flex: none; white-space: nowrap; }
+.u-pan .l-dishes { margin-inline: -1.25rem; padding-inline: 1.25rem; }
+.t-foot .l-dishes { flex: 1; min-width: 0; margin-inline-start: -1.125rem; padding-inline-start: 1.125rem; mask-image: linear-gradient(90deg, #000 88%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); } html[dir="rtl"] .t-foot .l-dishes { mask-image: linear-gradient(270deg, #000 88%, transparent); -webkit-mask-image: linear-gradient(270deg, #000 88%, transparent); } .u .t-foot .u-chip:not([aria-pressed="true"]) { background: var(--u-paper); }
 /* Both lids rattle, then fly off together while the photos open out from under them. */
 .t-lid { position: absolute; z-index: 2; inset: 0; display: grid; place-items: center; padding-top: 1.25rem; pointer-events: none; }
 .t-lid > .cloche { width: min(76%, 38dvh); height: auto; } .t-half:first-child .t-lid { padding-top: 3rem; }
@@ -103,21 +112,23 @@ html[dir="rtl"] .e-pair > .duo { inset-inline: auto 50%; }
 .e-write:focus-within .e-letter > div { box-shadow: 0 0 0 4px var(--u-dock); }
 .u .e-go { position: absolute; z-index: 3; bottom: 0.75rem; inset-inline: 12%; width: auto; min-height: 3.25rem; transition: opacity 0.12s, transform 0.36s var(--u-spring); }
 .e-write[data-role="bride"] .e-go { background: #1b2445; color: #fff; } .e-write[data-role="groom"] .e-go { background: #fff; color: #1b2445; }
-.u .e-go:disabled { opacity: 0.5; }
+.u .e-go:disabled { background: color-mix(in srgb, #fff 45%, transparent); color: color-mix(in srgb, #1b2445 70%, transparent); }
 .e-write[data-going] .e-letter { transform: translateY(68%); } .e-write[data-going] .e-go { opacity: 0; }
 .e-write[data-going] .e-flap { transition: transform 0.2s 0.3s var(--u-spring); } .e-write[data-going] .e-up { transition: transform 0.12s 0.2s ease-in; }
 
 .u .e-peek { position: relative; display: block; width: calc(100% - 2.25rem); margin: 0 auto; height: calc(env(safe-area-inset-bottom) + 4.75rem); flex: none; text-align: start; }
 .e-peek .e-sheet { position: absolute; inset: 1.125rem 0 0; border-radius: 1.875rem 1.875rem 0 0; background: var(--u-paper); display: flex; align-items: flex-start; justify-content: space-between; padding: 0.875rem 1.25rem; }
 .e-peek .e-sheet:nth-child(1) { inset: 0.125rem 1.75rem 0; opacity: 0.45; } .e-peek .e-sheet:nth-child(2) { inset: 0.625rem 0.875rem 0; opacity: 0.7; }
+.e-note:has(.e-talk) { display: grid; justify-items: center; gap: 0.75rem; } .u .e-talk { display: inline-flex; background: var(--u-paper); color: var(--u-ink); min-height: 3rem; }
+.e-tally { display: grid; justify-items: center; gap: 0.25rem; } .e-tally small { display: flex; align-items: flex-end; gap: 0.25rem; font-weight: 700; font-size: calc(1rem * var(--zt)); }
 .e-pile { position: relative; flex: 1; min-height: 22rem; margin: 0.75rem 1.5rem 0; touch-action: pan-y; }
 .e-card { position: absolute; inset: 0 0 1.5rem; display: flex; flex-direction: column; gap: 0.75rem; padding: 1.5rem 1.375rem 1.375rem; border-radius: 2.25rem; background: var(--u-paper); overflow: hidden; user-select: none; -webkit-user-select: none; transition: transform 0.2s var(--u-out); }
 .e-card[data-k="1"] { transform: translateY(0.75rem) rotate(2.4deg) scale(0.97); background: color-mix(in srgb, var(--u-paper) 78%, var(--u-coral-soft)); } .e-card[data-k="2"] { transform: translateY(1.375rem) rotate(-2.6deg) scale(0.95); background: color-mix(in srgb, var(--u-paper) 55%, var(--u-coral-soft)); }
 .e-card[data-k="0"] { transition: none; } .e-card[data-k="2"] > * { opacity: 0; }
 .e-card small { font-weight: 700; font-size: calc(1rem * var(--zb)); color: var(--u-ink-2); } .e-card h2 { font-size: calc(2.25rem * var(--zh)); line-height: 1.18; }
-.e-said { margin-top: auto; display: grid; gap: 1rem; } .e-said > span { display: flex; align-items: flex-end; gap: 0.5rem; } .e-said > span[data-me] { flex-direction: row-reverse; } .e-said .bean { flex: none; }
+.e-said { margin-block: auto; display: grid; gap: 0.75rem; } .e-said > span { display: flex; align-items: flex-end; gap: 0.5rem; } .e-said > span[data-me] { flex-direction: row-reverse; } .e-said .bean { flex: none; }
 .e-said b { min-width: 0; padding: 0.875rem 1.25rem; margin-bottom: 1.25rem; border-radius: 1.75rem; background: var(--u-blue); color: #fff; font-weight: 700; font-size: calc(1.375rem * var(--zt)); line-height: 1.3; overflow-wrap: anywhere; } .e-said [data-role="bride"] b { background: var(--u-sun); color: #1b2445; }
-.e-card em { align-self: center; font-style: normal; font-weight: 800; padding: 0.25rem 1.125rem; border-radius: 1.25rem; background: var(--u-coral-soft); }
+.e-card em { align-self: center; margin-bottom: 0.5rem; font-style: normal; font-weight: 800; padding: 0.25rem 1.125rem; border-radius: 1.25rem; background: var(--u-coral-soft); }
 .e-turn { display: flex; align-items: center; justify-content: space-between; padding: 0 1.5rem calc(env(safe-area-inset-bottom) + 1.25rem); }
 .u .e-turn .u-round { width: 3.5rem; height: 3.5rem; background: var(--u-paper); } .u .e-turn .u-round:disabled { opacity: 0.35; }
 /* With the keyboard up there's only room for the question and the letter. */

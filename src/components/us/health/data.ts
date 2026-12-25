@@ -1,9 +1,9 @@
 "use client";
-import { useLiveQuery } from "dexie-react-hooks";
-import { useEffect, useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import { addDays, type Day } from "@/lib/dates";
-import { db, type Habit } from "@/lib/db";
-import { EMPTY_DAYS, useCheckins, useDoneDays, useEntries, useHabits, useImported, usePrefs, useSettings, useWaists, useWatchDays, useWater, useWeights, useDayCheckin } from "@/lib/hooks";
+import type { Entry, Habit, Settings, StandLog } from "@/lib/db";
+import { keepLast } from "@/lib/keepLast";
+import { EMPTY_DAYS, useAllStands, useCheckins, useDoneDays, useEntries, useHabits, usePrefs, useSettings, useWaists, useWatchDays, useWeights, useWholeDay } from "@/lib/hooks";
 import { clock, type LogAt } from "@/lib/log";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { USUAL_GOAL, type Factor, type StatId } from "@/lib/stats";
@@ -35,30 +35,32 @@ export function told(id: StatId, v: number, avg = false): string {
   return avg && v % 1 ? v.toFixed(1) : String(Math.round(v));
 }
 
+type Asked<T> = NonNullable<T>;
+const countSeries = keepLast((c: Asked<ReturnType<typeof useCheckins>>, watch: Asked<ReturnType<typeof useWatchDays>>, weights: Asked<ReturnType<typeof useWeights>>, waists: Asked<ReturnType<typeof useWaists>>, energy: Entry[], drinks: Entry[], lists: Asked<ReturnType<typeof useHabits>>, done: Asked<ReturnType<typeof useDoneDays>>, settings: Settings, stands: StandLog[], from: Day, today: Day): Record<StatId, Map<Day, number>> => {
+  const seen = <K extends "steps" | "resting" | "deep" | "spo2" | "fat">(k: K) => new Map([...watch].flatMap(([d, x]) => (x[k] ? [[d, x[k] as number] as const] : [])));
+  const cups = new Map<Day, number>();
+  for (const e of drinks) if (e.day && ["tea", "coffee"].includes(String(e.data.type))) cups.set(e.day, (cups.get(e.day) ?? 0) + 1);
+  const kept = new Map<Day, number>();
+  for (let d = from; d <= today; d = addDays(d, 1)) {
+    if (dayIsAway(d, settings.awayFrom, settings.awayUntil)) continue;
+    const due = lists.habits.filter((h) => isDue(scheduleOf(h), d));
+    if (due.length) kept.set(d, (100 * due.filter((h) => done.get(h.id)?.has(d)).length) / due.length);
+  }
+  return {
+    habits: kept, sleep: new Map([...c.sleep].filter(([, h]) => h > 0)), steps: seen("steps"), weight: new Map(weights.map((x) => [x.day, x.weightKg])), heart: seen("resting"),
+    water: new Map([...c.water].flatMap(([d, x]) => (x.count > 0 ? [[d, x.count] as const] : []))), mood: new Map(c.moods),
+    energy: new Map(energy.flatMap((e) => (e.day && Number(e.data.level) ? [[e.day, Number(e.data.level)] as const] : []))),
+    stand: new Map(stands.filter((x) => x.count > 0).map((x) => [x.day, x.count])), drinks: cups, waist: new Map(waists.map((x) => [x.day, x.cm])), deep: seen("deep"), oxygen: seen("spo2"), fat: seen("fat"),
+  };
+});
+
 /** Everything there is to look back on, by day, as far as the longest view reaches. */
 export function useSeries(today: Day): Record<StatId, Map<Day, number>> | null {
   const from = addDays(today, -200);
   const c = useCheckins(), watch = useWatchDays(from), weights = useWeights(), waists = useWaists(), energy = useEntries("energy"), drinks = useEntries("drink");
-  const lists = useHabits(), done = useDoneDays(), settings = useSettings();
-  const stands = useLiveQuery(() => db.stands.toArray(), []);
-  return useMemo(() => {
-    if (!c || !watch || !weights || !waists || !energy || !drinks || !lists || !done || !settings || !stands) return null;
-    const seen = <K extends "steps" | "resting" | "deep" | "spo2" | "fat">(k: K) => new Map([...watch].flatMap(([d, x]) => (x[k] ? [[d, x[k] as number] as const] : [])));
-    const cups = new Map<Day, number>();
-    for (const e of drinks) if (e.day && ["tea", "coffee"].includes(String(e.data.type))) cups.set(e.day, (cups.get(e.day) ?? 0) + 1);
-    const kept = new Map<Day, number>();
-    for (let d = from; d <= today; d = addDays(d, 1)) {
-      if (dayIsAway(d, settings.awayFrom, settings.awayUntil)) continue;
-      const due = lists.habits.filter((h) => isDue(scheduleOf(h), d));
-      if (due.length) kept.set(d, (100 * due.filter((h) => done.get(h.id)?.has(d)).length) / due.length);
-    }
-    return {
-      habits: kept, sleep: new Map([...c.sleep].filter(([, h]) => h > 0)), steps: seen("steps"), weight: new Map(weights.map((x) => [x.day, x.weightKg])), heart: seen("resting"),
-      water: new Map([...c.water].flatMap(([d, x]) => (x.count > 0 ? [[d, x.count] as const] : []))), mood: new Map(c.moods),
-      energy: new Map(energy.flatMap((e) => (e.day && Number(e.data.level) ? [[e.day, Number(e.data.level)] as const] : []))),
-      stand: new Map(stands.filter((x) => x.count > 0).map((x) => [x.day, x.count])), drinks: cups, waist: new Map(waists.map((x) => [x.day, x.cm])), deep: seen("deep"), oxygen: seen("spo2"), fat: seen("fat"),
-    };
-  }, [c, watch, weights, waists, energy, drinks, lists, done, settings, stands, from, today]);
+  const lists = useHabits(), done = useDoneDays(), settings = useSettings(), stands = useAllStands();
+  if (!c || !watch || !weights || !waists || !energy || !drinks || !lists || !done || !settings || !stands) return null;
+  return countSeries(c, watch, weights, waists, energy, drinks, lists, done, settings, stands, from, today);
 }
 
 /** What each number is measured against, where there is something to reach. */
@@ -94,17 +96,18 @@ export const asHabit = (x: Task): Habit => ({ id: x.id, name: x.title, emoji: x.
 
 /** Today as three rings and a list: habits, moving (or the night, on a phone with no watch) and water. */
 export function useMyDay(today: Day) {
-  const settings = useSettings(), prefs = usePrefs(), lists = useHabits(), done = useDoneDays(), water = useWater(today), checkin = useDayCheckin(today), watch = useImported(today), rows = useEntries(TASK_KIND);
+  const settings = useSettings(), prefs = usePrefs(), lists = useHabits(), done = useDoneDays(), whole = useWholeDay(today, TASK_KIND);
   // The clock, looked at when the page comes up: the order must not change under a finger.
   const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const look = () => { if (document.visibilityState === "visible") { const d = new Date(); setNow(d.getHours() * 60 + d.getMinutes()); } };
     look();
     document.addEventListener("visibilitychange", look);
     return () => document.removeEventListener("visibilitychange", look);
   }, []);
   return useMemo(() => {
-    if (!settings || !lists || !done || water === undefined || !checkin || !watch || !rows || now === null) return null;
+    if (!settings || !lists || !done || !whole || now === null) return null;
+    const { water, checkin, watch, rows } = whole;
     const all = [...lists.habits, ...(settings.supplementsEnabled ? lists.supplements : [])];
     const has = (h: Habit, d: Day) => done.get(h.id)?.has(d) ?? false;
     const away = dayIsAway(today, settings.awayFrom, settings.awayUntil);
@@ -123,6 +126,6 @@ export function useMyDay(today: Day) {
       { id: "water", v: glasses / goal, big: String(glasses), of: String(goal) },
     ];
     return { away, due, pile, once, first: firstOn(prefs.first, today), did, missed, now, rings, isDone: (h: Habit) => once.get(h.id)?.done ?? has(h, today), days: (h: Habit) => done.get(h.id) ?? EMPTY_DAYS, settings };
-  }, [settings, lists, done, water, checkin, watch, rows, now, today, prefs]);
+  }, [settings, lists, done, whole, now, today, prefs]);
 }
 export type MyDay = NonNullable<ReturnType<typeof useMyDay>>;

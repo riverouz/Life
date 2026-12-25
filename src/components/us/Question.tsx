@@ -1,7 +1,8 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { formatDay } from "@/lib/dates";
-import { useDraft } from "@/lib/drafts";
+import { setDraft, useDraft } from "@/lib/drafts";
 import { allRead, olderAlbum, useMore, type Answer } from "@/lib/duo/album";
 import { markOpen, sawOpen } from "@/lib/duo/lifted";
 import { questionFor, questionText } from "@/lib/duo/questions";
@@ -9,7 +10,7 @@ import { partOf, revealState } from "@/lib/duo/rules";
 import { later } from "@/lib/duo/store";
 import type { Role } from "@/lib/duo/types";
 import { Icon } from "../Icon";
-import { vibrate } from "../ui";
+import { leaveSheet, vibrate } from "../ui";
 import { theirsFirst, useAlbum } from "./Album";
 import { Bean, Duo, type Face } from "./Bean";
 import { Over } from "./parts";
@@ -47,6 +48,7 @@ const FIELD = [0, 0, 390, 236] as const, FEET = { mid: 195, ground: 228, apart: 
 /** The question of the day. Each writes a letter; the two envelopes open at the same moment. */
 export function Ask({ us, day, close }: { us: Us; day: string; close: () => void }) {
   const { s, w, wt, dir, myRole, theirRole, me, them, lang, today } = us;
+  const router = useRouter();
   const q = questionFor(s.couple?.id ?? "", day);
   const r = s.reveals.find((x) => x.kind === "question" && x.day === day);
   const st = revealState(r, s.me);
@@ -85,6 +87,8 @@ export function Ask({ us, day, close }: { us: Us; day: string; close: () => void
   const seated = (seat: string | null | undefined) => s.members.find((m) => String(m.seat) === seat);
   const open = st === "open" && !shut;
   const same = open && !!mine && (q.kind === "who" ? mine === theirs : mine.trim().toLowerCase() === theirs?.trim().toLowerCase());
+  // The chat already holds the opened answers; talking about them is a reply to that.
+  const post = s.posts.find((p) => p.kind === "reveal" && !p.gone_at && p.meta.reveal === r?.id);
   const long = Math.max(mine?.length ?? 0, theirs?.length ?? 0) > 56;
   const writing = going || (st !== "open" && (st === "empty" || st === "theirs" || again));
   const letter = (body: string | null | undefined) => {
@@ -132,7 +136,7 @@ export function Ask({ us, day, close }: { us: Us; day: string; close: () => void
                 {st === "mine" && <button className="u-round e-pen" aria-label={w("q.change")} onClick={() => { setText(q.kind === "who" ? "" : (mine ?? "")); setAgain(true); }}><Icon name="pen" className="size-5" /></button>}
               </Envelope>
             </div>
-            <p className="e-note">{open ? (same ? w("q.same") : q.kind === "who" ? w("q.differ") : "") : st === "mine" ? w("q.sealed") : ""}</p>
+            <p className="e-note">{open && post ? <button className="u-btn u-btn-sm e-talk" onClick={() => { vibrate("tap"); setDraft("chat-reply", post.id); close(); leaveSheet(() => router.push("/chat")); }}><Icon name="chat" className="size-5" />{w("q.talk")}</button> : null}{open ? (same ? w("q.same") : q.kind === "who" ? w("q.differ") : "") : st === "mine" ? w("q.sealed") : ""}</p>
             <div className="e-pair e-stand">{two}</div>
             <Peek us={us} day={day} onOpen={() => setDeck(true)} />
           </>
@@ -147,6 +151,7 @@ const CARDS = <svg viewBox="0 0 28 28" width={28} height={28} fill="none" stroke
 const DeckButton = ({ onClick, label }: { onClick: () => void; label: string }) => <button className="u-round" onClick={onClick} aria-label={label}>{CARDS}</button>;
 
 /** The answers so far, newest first. */
+const sameOf = (a: Answer) => a.parts.length > 1 && !!a.parts[0].body && a.parts[0].body.trim().toLowerCase() === a.parts[1].body?.trim().toLowerCase();
 function useAnswers(us: Us, skip: string): Answer[] {
   return useAlbum(us).flatMap((d) => (d.answer && d.day !== skip && d.answer.parts.length > 1 ? [d.answer] : []));
 }
@@ -164,8 +169,8 @@ function Peek({ us, day, onOpen }: { us: Us; day: string; onOpen: () => void }) 
 
 /** Old answers as a pile of cards: push the top one away and the day before lies under it. */
 function Deck({ us, skip, close }: { us: Us; skip: string; close: () => void }) {
-  const { w, dir } = us;
-  const list = useAnswers(us, skip), more = useMore();
+  const { w, dir, theirRole, myRole } = us;
+  const list = useAnswers(us, skip), more = useMore(), alike = list.filter(sameOf).length;
   const [at, setAt] = useState(0);
   const top = useRef<HTMLDivElement>(null);
   const held = useRef<{ x: number; y: number; dx: number; on: boolean } | null>(null);
@@ -218,7 +223,7 @@ function Deck({ us, skip, close }: { us: Us; skip: string; close: () => void }) 
       </div>
       <div className="e-turn">
         <button className="u-round" disabled={at === 0} onClick={() => turn(-1)} aria-label={w("q.newer")}><Icon name="chevronLeft" className="size-7" /></button>
-        <b className="u-h2 u-num" dir="ltr">{list.length ? `${at + 1} / ${list.length}${end ? "" : "+"}` : ""}</b>
+        <span className="e-tally"><b className="u-h2 u-num" dir="ltr">{list.length ? `${at + 1} / ${list.length}${end ? "" : "+"}` : ""}</b>{alike > 1 && <small><Bean role={theirRole} face="love" size={30} bust /><Bean role={myRole} face="love" size={30} bust />{w("q.alike", { n: alike })}</small>}</span>
         <button className="u-round" disabled={at >= list.length - 1} onClick={() => turn(1)} aria-label={w("q.older")}><Icon name="chevronRight" className="size-7" /></button>
       </div>
     </Over>
@@ -228,7 +233,7 @@ function Card({ us, a }: { us: Us; a: Answer }) {
   const { s, lang, w, theirRole, myRole } = us;
   const q = questionFor(s.couple?.id ?? "", a.day), two = theirsFirst(us, a.parts);
   const seated = (seat: string | null | undefined) => s.members.find((m) => String(m.seat) === seat);
-  const same = two[0]?.body?.trim().toLowerCase() === two[1]?.body?.trim().toLowerCase();
+  const same = sameOf(a);
   return (
     <>
       <small>{formatDay(a.day, { weekday: "long", day: "numeric", month: "long" })}</small>
