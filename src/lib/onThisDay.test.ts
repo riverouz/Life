@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lookBack } from "./onThisDay";
+import { lookBack, tilt } from "./onThisDay";
 
 describe("lookBack", () => {
   const today = "2026-12-11";
@@ -26,4 +26,11 @@ describe("lookBack", () => {
     expect(r?.note?.length).toBe(140);
     expect(r?.note?.endsWith("…")).toBe(true);
   });
+});
+
+it("leans the seesaw further for more, and never to the ground", () => {
+  expect(tilt(0)).toBe(0);
+  expect(tilt(0.3)).toBeGreaterThan(5);
+  expect(tilt(3)).toBeGreaterThan(tilt(1));
+  expect(tilt(40)).toBe(15);
 });

@@ -13,7 +13,7 @@ import { savePushSubscription } from "@/lib/push";
 import { standDue } from "@/lib/stand";
 import { waterBehind } from "@/lib/waterGoal";
 import { minutesOf } from "@/lib/prefs";
-import { nativeReminders, type NativeReminder } from "@/lib/nativeReminders";
+import { nativeReminders, openReminders, type NativeInput, type NativeReminder } from "@/lib/nativeReminders";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { displayName, getStoredLang, t as tr } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
@@ -134,9 +134,10 @@ export function Reminders() {
   const taskRows = useEntries(TASK_KIND);
   useEffect(() => {
     const p = nativePlugin();
-    if (!p || !today || !settings || !lists || !doneDays || !evenings) return;
+    // Every list has to be read first: what isn't in `open` is dropped from what was put off.
+    if (!p || !today || !settings || !lists || !doneDays || !evenings || !taskRows) return;
     const habits = [...lists.habits, ...(settings.supplementsEnabled && prefs.notify.supplements ? lists.supplements : [])];
-    const items = nativeReminders({
+    const input: NativeInput = {
       today,
       tz: settings.timezone || DEFAULT_TZ,
       lang,
@@ -148,11 +149,13 @@ export function Reminders() {
       prefs,
       closed: new Set(evenings.flatMap((e) => (e.day ? [e.day] : []))),
       now: Date.now(),
-    });
-    const key = JSON.stringify(items);
+    };
+    const items = nativeReminders(input);
+    const open = openReminders(input);
+    const key = JSON.stringify([items, open]);
     if (key === lastNative) return;
     lastNative = key;
-    void p.schedule({ items }).catch(() => {
+    void p.schedule({ items, open }).catch(() => {
       lastNative = "";
     });
     // Ask once for permission to show them (Android 13+). Never again after a no.
@@ -168,7 +171,7 @@ export function Reminders() {
 }
 
 let lastNative = "";
-type NativePlugin = { schedule(d: { items: NativeReminder[] }): Promise<void>; askNotify(): Promise<{ state: string }> };
+type NativePlugin = { schedule(d: { items: NativeReminder[]; open: string[] }): Promise<void>; askNotify(): Promise<{ state: string }> };
 function nativePlugin(): NativePlugin | null {
   const cap = (window as unknown as {
     Capacitor?: { isNativePlatform?: () => boolean; isPluginAvailable?: (n: string) => boolean; Plugins?: Record<string, unknown> };

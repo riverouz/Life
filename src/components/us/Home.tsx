@@ -21,6 +21,7 @@ import { AppUpdateCard } from "../today/AppUpdateCard";
 import { AlbumTile } from "./Album";
 import { Bean, Duo, isFace, type Face } from "./Bean";
 import { Both } from "./Both";
+import { DuelCard, useOffer } from "./DuelCard";
 import { GoalCard, useFill } from "./GoalCard";
 import { ArchArt, Blooms, gridPoint, unpack, useGarden } from "./Garden";
 import { goalText } from "./goals";
@@ -30,6 +31,7 @@ import { HomeDay } from "./health/HomeDay";
 import { NextJob } from "./Jobs";
 import { unread } from "./news";
 import { GameArt } from "./games/art";
+import { StampCall } from "./Stamp";
 import { GameTile, PlateLead, PlateTile, QuestionLead, QuestionTile, SleepLead } from "./Now";
 import { NightLead, NightTile } from "./night/Card";
 import { Count, Photo, useBelow } from "./parts";
@@ -46,7 +48,7 @@ import { Furniture, Guests, Lights, Poles, useBuilt } from "./Wedding";
 
 export function Home() {
   const us = useUs();
-  const { s, w, wt, today, theirRole, myRole } = us;
+  const { s, w, today, theirRole, myRole } = us;
   const hour = useHour();
   const push = usePush();
   useAskOnce(push);
@@ -72,6 +74,8 @@ export function Home() {
   });
   const goals = s.goals.filter((g) => !g.done_at).slice(0, 3);
   const fill = useFill(goals, us);
+  // What Life offers further up isn't offered again at the foot.
+  const offer = useOffer(us), free = !duel && !offer;
 
   return (
     <div className="u">
@@ -80,6 +84,7 @@ export function Home() {
         <AppUpdateCard />
         <DayCard us={us} />
         <HomeDay us={us} />
+        <StampCall us={us} />
         <StoryDoor us={us} />
         <HabitCall us={us} />
         <MarkCard us={us} />
@@ -90,9 +95,7 @@ export function Home() {
             <span className="u-quiet" style={{ fontWeight: 600 }}>{w(`m.${on.metric}`)}</span>
             <Count className="u-big u-num" n={score.mine} show={(n) => amount(on.metric, n)} />
           </button>
-        ) : duel && duel.asked_by !== s.me ? (
-          <button className="u-btn u-btn-sun" style={{ marginBottom: 16 }} onClick={() => show({ k: "duel" })}>{wt("duel.asks")}</button>
-        ) : null}
+        ) : <DuelCard us={us} />}
 
         {lead === "night" && night ? <NightLead us={us} n={night} /> : lead === "sleep" ? <SleepLead us={us} /> : lead === "question" && q ? <QuestionLead us={us} q={q} r={ask} /> : <PlateLead us={us} day={meal.day} slot={slot} r={plate} />}
         {below && <>
@@ -124,10 +127,10 @@ export function Home() {
           </div>
         </section>
         )}
-        {(goals.length === 0 || !duel) && (
+        {(goals.length === 0 || free) && (
           <div className="lk-starts">
             {goals.length === 0 && <button className="u-tile u-blue" onClick={() => show({ k: "goal" })}><svg viewBox="0 0 72 48" aria-hidden><path d="M2 46Q34 10 70 46Z" fill="var(--u-grass)" /><path d="M38 28V5" stroke="var(--u-ink)" strokeWidth={3.5} strokeLinecap="round" /><path d="M38 5h21l-6 6 6 6H38Z" fill="#ff8a6b" /></svg><b>{w("goal.new")}</b></button>}
-            {!duel && <button className="u-tile u-sun" onClick={() => show({ k: "duel" })}><GameArt kind="tug" size={56} /><b>{w("duel.new")}</b></button>}
+            {free && <button className="u-tile u-sun" onClick={() => show({ k: "duel" })}><GameArt kind="tug" size={56} /><b>{w("duel.new")}</b></button>}
           </div>
         )}
         </>}

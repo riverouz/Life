@@ -120,7 +120,7 @@ async function read(key: Key): Promise<Partial<Tables>> {
     case "parts": return { parts: await get(sb.from("duo_reveal_parts").select("reveal_id,user_id,photo,body,at").order("at", { ascending: false }).limit(400)) };
     case "duels": return { duels: await get(sb.from("duo_duels").select("*").order("created_at", { ascending: false }).limit(30)) };
     case "duelDays": return { duelDays: await get(sb.from("duo_duel_days").select("duel_id,user_id,day,value").order("day", { ascending: false }).limit(420)) };
-    case "goals": return { goals: await get(sb.from("duo_goals").select("*").is("gone_at", null).order("created_at", { ascending: false }).limit(60)) };
+    case "goals": return { goals: await get(sb.from("duo_goals").select("*").is("gone_at", null).order("created_at", { ascending: false }).limit(300)) };
     case "adds": return { adds: await get(sb.from("duo_goal_adds").select("id,goal_id,user_id,amount,at").order("at", { ascending: false }).limit(1000)) };
     case "days": return { days: await get(sb.from("duo_days").select("user_id,day,data,updated_at").gte("day", since(35).slice(0, 10))) };
     case "blooms": return { blooms: await get(sb.rpc("duo_garden")) };

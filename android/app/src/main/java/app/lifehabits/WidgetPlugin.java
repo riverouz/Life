@@ -66,8 +66,9 @@ public class WidgetPlugin extends Plugin {
             call.reject("No items");
             return;
         }
+        JSArray open = call.getArray("open", null);
         try {
-            LifeReminders.replace(getContext(), new JSONArray(items.toString()));
+            LifeReminders.replace(getContext(), new JSONArray(items.toString()), open == null ? null : new JSONArray(open.toString()));
             call.resolve();
         } catch (JSONException e) {
             call.reject("Bad items", e);

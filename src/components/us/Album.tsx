@@ -6,10 +6,11 @@ import { albumDays, allRead, bestDays, olderAlbum, openAlbum, useMore, type Albu
 import { rpc } from "@/lib/duo/client";
 import { countForm } from "@/lib/duo/copy";
 import { recapWeek } from "@/lib/duo/garden";
+import { stampsOf } from "@/lib/duo/stamps";
 import { refresh, showAtOnce } from "@/lib/duo/store";
 import { show } from "@/lib/duo/overlay";
 import { questionFor, questionText } from "@/lib/duo/questions";
-import type { Part, Role } from "@/lib/duo/types";
+import type { Goal, Part, Role } from "@/lib/duo/types";
 import { usePrefs, useSettings } from "@/lib/hooks";
 import { storyWeekDay, weekStartOf } from "@/lib/insights";
 import { tellId } from "@/lib/weekStory";
@@ -22,6 +23,7 @@ import { Months } from "./Months";
 import { Strokes } from "./games/Draw";
 import { Count, Over, Photo } from "./parts";
 import { OldPlates } from "./Plates";
+import { StampArt, StampLine, StampPage, StampRow } from "./Stamp";
 import type { Us } from "./useUs";
 
 /** Everything the two have opened so far, newest day first. */
@@ -37,8 +39,8 @@ export function useAlbum(us: Us): AlbumDay[] {
   }, [couple, moved]);
   return useMemo(() => {
     const out = new Set([...s.albumOut, ...s.posts.filter((p) => p.gone_at).map((p) => p.id)]);
-    return albumDays([...s.reveals, ...more.reveals], [...s.parts, ...more.parts], more.drawings, tz, { chat: joined ? more.chat.filter((p) => !out.has(p.id)) : [], marks: s.marks });
-  }, [s.reveals, s.parts, s.albumOut, s.posts, s.marks, joined, more, tz]);
+    return albumDays([...s.reveals, ...more.reveals], [...s.parts, ...more.parts], more.drawings, tz, { chat: joined ? more.chat.filter((p) => !out.has(p.id)) : [], marks: s.marks, stamps: stampsOf(s.goals, tz) });
+  }, [s.reveals, s.parts, s.albumOut, s.posts, s.marks, s.goals, joined, more, tz]);
 }
 
 export const theirsFirst = (us: Us, parts: Part[]) => [parts.find((p) => p.user_id !== us.s.me), parts.find((p) => p.user_id === us.s.me)] as const;
@@ -48,7 +50,7 @@ export const wordOf = (us: Us, d: Drawing) => d.word.split("|")[us.lang === "ar"
 /** English only tells one from many. */
 export const enForm = (n: number, lang: string) => (lang === "en" ? (n === 1 ? "one" : "many") : countForm(n));
 
-export type Look = { k: "meal"; it: Meal } | { k: "draw"; it: Drawing } | { k: "pic"; it: ChatPhoto };
+export type Look = { k: "meal"; it: Meal } | { k: "draw"; it: Drawing } | { k: "pic"; it: ChatPhoto } | { k: "stamp"; it: Goal };
 
 /** The newest day in full, then the best ones, then every month as a calendar of pictures. */
 export function Album({ us, close }: { us: Us; close: () => void }) {
@@ -79,6 +81,7 @@ export function Album({ us, close }: { us: Us; close: () => void }) {
         </div>
         <Meadow us={us} onDay={setDay} />
         <div className="a-days">
+          <StampRow us={us} open={(it) => setLook({ k: "stamp", it })} />
           {newest && (
             <section className="a-day">
               <h2>
@@ -129,6 +132,7 @@ function Cover({ us, d }: { us: Us; d: AlbumDay }) {
   if (meal) return <span className="a-cover" data-two>{theirsFirst(us, meal.parts).map((p, k) => <Photo key={k} path={p?.photo} />)}</span>;
   if (d.photos.length) return <span className="a-cover"><Photo path={d.photos[0].path} /></span>;
   if (d.drawings.length) return <span className="a-cover"><svg viewBox="0 0 1000 1000" aria-hidden><Strokes list={d.drawings[0].strokes} /></svg></span>;
+  if (d.stamps.length) return <span className="a-cover a-coverflower"><StampArt g={d.stamps[0]} day={d.day} rtl={us.dir === "rtl"} size={104} /></span>;
   return <span className="a-cover a-coverflower"><DayFlower day={d.day} kind={us.s.blooms.find((b) => b.day === d.day)?.kind} size={96} /></span>;
 }
 
@@ -143,6 +147,7 @@ export function Spread({ us, d, open }: { us: Us; d: AlbumDay; open: (l: Look) =
           <em>{w(m.slot === "snack" ? "log.snack" : `slot.${m.slot}`)}</em>
         </button>
       ))}
+      {d.stamps.map((g) => <StampLine key={g.id} us={us} g={g} open={(it) => open({ k: "stamp", it })} />)}
       {d.answer && <Said us={us} a={d.answer} />}
       {d.drawings.map((x, i) => (
         <button key={x.id} className="a-draw" data-wide={(d.drawings.length % 2 === 1 && i === 0) || undefined} onClick={() => open({ k: "draw", it: x })}>
@@ -200,6 +205,7 @@ export function Closer({ us, look, close }: { us: Us; look: Look; close: () => v
       </Over>
     );
   }
+  if (look.k === "stamp") return <StampPage us={us} g={look.it} close={close} again={(id) => show({ k: "goal", id })} />;
   if (look.k === "pic") return <Pic us={us} p={look.it} close={close} />;
   const two = theirsFirst(us, look.it.parts);
   return <OldPlates us={us} title={w(look.it.slot === "snack" ? "log.snack" : `slot.${look.it.slot}`)} theirs={two[0]} mine={two[1]} close={close} />;

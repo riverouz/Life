@@ -6,10 +6,12 @@
 -- the file off the server.
 -- Who made it is kept by seat, so moving to a new phone changes nothing.
 -- Additive, safe to run twice. An older Life shows one of the faces in its place. To go back:
---   put duo.photo_open and duo.photos_lost from 20261224000020_duo_onward.sql back, then
+--   put the rule "duo photos out" from 20261223000000_duo.sql and public.duo_photos_lost from
+--   20261223000001_duo_tidy.sql back, then
 --   drop table public.duo_stickers;
 --   drop function public.duo_sticker_put(uuid, text, text, integer, integer), public.duo_sticker_drop(uuid),
---     duo.sticker_put(uuid, text, text, integer, integer), duo.sticker_drop(uuid);
+--     duo.sticker_put(uuid, text, text, integer, integer), duo.sticker_drop(uuid),
+--     duo.sticker_open(text), duo.stickers_kept(text);
 
 create table if not exists public.duo_stickers (
   id uuid primary key,
@@ -55,34 +57,21 @@ language sql security definer set search_path = '' as $$
   where id = p_id and couple_id = duo.my_couple() and seat = duo.seat() and gone_at is null
 $$;
 
--- As in 20261224000020_duo_onward.sql, and now for stickers as well.
-create or replace function duo.photo_open(p text) returns boolean
+-- May the caller open this file because it is a sticker of the two? It stands beside duo.photo_open instead of
+-- inside it, so the two rules can be changed, and put in place, in any order.
+create or replace function duo.sticker_open(p text) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select p like duo.my_couple()::text || '/%' and (
-    split_part(p, '/', 2) = (select auth.uid())::text
-    or exists (select 1 from public.duo_posts x
-               where x.photo = p and x.couple_id = duo.my_couple() and x.gone_at is null)
-    or exists (select 1 from public.duo_stickers k
-               where k.photo = p and k.couple_id = duo.my_couple() and k.gone_at is null)
-    or exists (select 1 from public.duo_votes v
-               where v.couple_id = duo.my_couple() and v.options @> jsonb_build_array(jsonb_build_object('p', p)))
-    or exists (select 1 from public.duo_reveal_parts a
-               join public.duo_reveals r on r.id = a.reveal_id
-               where a.photo = p and a.couple_id = duo.my_couple() and coalesce(r.opened_at, r.eaten_at) is not null)
-  )
+  select exists (select 1 from public.duo_stickers k where k.photo = p and k.couple_id = duo.my_couple() and k.gone_at is null)
 $$;
-create or replace function duo.photos_lost() returns setof text
-language sql stable security definer set search_path = '' as $$
-  select o.name from storage.objects o
-  where o.bucket_id = 'duo-photos'
-    and not exists (select 1 from public.duo_posts p where p.photo = o.name)
-    and not exists (select 1 from public.duo_stickers k where k.photo = o.name)
-    and not exists (select 1 from public.duo_reveal_parts r where r.photo = o.name)
-    and not exists (select 1 from public.duo_votes v where v.couple_id::text = split_part(o.name, '/', 1) and v.options @> jsonb_build_array(jsonb_build_object('p', o.name)))
-    and (o.created_at < now() - interval '1 day'
-      or not exists (select 1 from public.duo_couples c where c.id::text = split_part(o.name, '/', 1)))
-  limit 500
-$$;
+drop policy if exists "duo photos out" on storage.objects;
+create policy "duo photos out" on storage.objects for select to authenticated
+  using (bucket_id = 'duo-photos' and (duo.photo_open(name) or duo.sticker_open(name)));
+
+-- What the nightly tidy asks for: never a sticker that is still in the tray.
+create or replace function duo.stickers_kept(p text) returns boolean
+language sql stable security definer set search_path = '' as $$ select exists (select 1 from public.duo_stickers k where k.photo = p) $$;
+create or replace function public.duo_photos_lost() returns setof text
+language sql stable security invoker set search_path = '' as $$ select x from duo.photos_lost() x where not duo.stickers_kept(x) $$;
 
 create or replace function public.duo_sticker_put(p_id uuid, p_photo text, p_face text, p_w integer, p_h integer) returns void language sql security invoker set search_path = '' as $$ select duo.sticker_put(p_id, p_photo, p_face, p_w, p_h) $$;
 create or replace function public.duo_sticker_drop(p_id uuid) returns void language sql security invoker set search_path = '' as $$ select duo.sticker_drop(p_id) $$;
@@ -90,11 +79,13 @@ create or replace function public.duo_sticker_drop(p_id uuid) returns void langu
 do $$
 declare f text;
 begin
-  foreach f in array array['duo.sticker_put(uuid,text,text,integer,integer)', 'duo.sticker_drop(uuid)',
+  foreach f in array array['duo.sticker_put(uuid,text,text,integer,integer)', 'duo.sticker_drop(uuid)', 'duo.sticker_open(text)',
     'public.duo_sticker_put(uuid,text,text,integer,integer)', 'public.duo_sticker_drop(uuid)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role, authenticated', f);
   end loop;
 end $$;
+revoke all on function duo.stickers_kept(text) from public, anon, authenticated;
+grant execute on function duo.stickers_kept(text) to service_role;
 
 notify pgrst, 'reload schema';

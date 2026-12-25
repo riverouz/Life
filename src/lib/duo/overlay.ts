@@ -7,7 +7,7 @@ export type Over =
   | { k: "plate"; day: string; slot: MealSlot; file?: Blob }
   | { k: "question"; day: string }
   | { k: "duel" }
-  | { k: "goal" }
+  | { k: "goal"; /** One of them: the road there, or its stamp once it was reached. */ id?: string }
   | { k: "jobs" }
   | { k: "cake"; job: string }
   | { k: "night" }

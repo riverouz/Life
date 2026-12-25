@@ -77,7 +77,6 @@ html:not([data-moves]) .lk-card, html:not([data-moves]) .lk-card * { transition:
 .lk-peek b { font-weight: 800; font-size: calc(1.25rem * var(--zt)); line-height: 1; } .lk-peek small { font-size: 0.76em; color: var(--u-ink-2); font-weight: 700; } html:not([data-moves]) .u .lk-peek { transition: none; }
 .lk-peek .v-ring-on { opacity: 1 !important; }
 
-.lk-week .u-chip { display: flex; align-items: center; gap: 0.375rem; }
 
 /* ---------- Home: what takes both of them, in a deck */
 .lk-deal { margin-top: 1.5rem; } .lk-deal > .u-h2, .lk-deal + .u-section > .u-h2 { margin-bottom: 0.75rem; }
