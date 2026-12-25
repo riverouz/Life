@@ -37,7 +37,10 @@ export async function storyCard(title: string, rtl: boolean, scenes: readonly Ca
   g.textBaseline = "middle";
   const words = (text: string, size: number, weight: number, wide: number) => {
     g.font = `${weight} ${size}px ${FONT}`;
-    const rows = wrap((s) => g.measureText(s).width, text, wide);
+    const cut = (w: number) => wrap((s) => g.measureText(s).width, text, w);
+    let rows = cut(wide);
+    // Narrower for as long as it takes no more lines, so no word is left alone at the end.
+    for (let w = wide * 0.94, next = cut(w); rows.length > 1 && next.length === rows.length && w > wide * 0.45; w -= wide * 0.05, next = cut(w)) rows = next;
     return { rows, wide: Math.max(...rows.map((r) => g.measureText(r).width)), size, step: size * 1.24 };
   };
   const write = (t: ReturnType<typeof words>, mid: number, top: number, colour: string) => {
@@ -56,7 +59,7 @@ export async function storyCard(title: string, rtl: boolean, scenes: readonly Ca
     g.fillStyle = s.air;
     g.fillRect(x, y, W, H);
     for (const l of layers[i]) if (l) g.drawImage(l, x, y + H - PIC, W, PIC);
-    const what = words(s.what, 27, 700, W - 84), tall = what.rows.length * what.step + 18;
+    const what = words(s.what, 30, 700, W - 78), tall = what.rows.length * what.step + 18;
     g.fillStyle = "rgb(27 36 69 / 0.86)";
     g.beginPath();
     g.roundRect(x + (W - what.wide) / 2 - 24, y + 18, what.wide + 48, tall, 26);
@@ -65,7 +68,7 @@ export async function storyCard(title: string, rtl: boolean, scenes: readonly Ca
     // From the heads up, so the words are always near the one who says them.
     let foot = y + H - PIC + 86;
     [...s.lines].reverse().forEach((b) => {
-      const t = words(b.text, 32, 700, W * 0.72), w = Math.max(110, t.wide + 48), h = t.rows.length * t.step + 24;
+      const t = words(b.text, 36, 700, W * 0.76), w = Math.max(110, t.wide + 48), h = t.rows.length * t.step + 24;
       const bx = b.left ? x + 18 : x + W - 18 - w, by = foot - h, tip = b.left ? bx + 52 : bx + w - 52;
       g.fillStyle = SKIN[b.role][0];
       g.beginPath();
