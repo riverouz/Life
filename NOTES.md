@@ -270,6 +270,18 @@ Asked for: better games. Styles at the end of `src/app/games.css`.
 - **Watch it again**: back at the board after the end, the round button plays four in a row, dots or pairs from the first move (`tape` in `Play.tsx`).
 - Dots and boxes has a quick board: the 4 by 4 corner of the same 5 by 5 board, so an older Life plays along. The first line says so (`q: 1`). A line outside the corner can only come from an older Life and opens the whole board again.
 
+## Food, mood, calm, nights and supplements (Dec 25)
+Asked for: health tracking, more focus on habits and health. Lived as a week by each of the two first. Styles in `src/app/daily.css` (prefix dd-, after `learn.css`).
+- **The table** (`lib/table.ts`, `us/food/Table.tsx`, overlay `table`): a week of plates by meal, what came most often, when meals are. It shows what was there and never marks it: no good, no bad, no amounts. A photo without a name asks "What was this?", with the usual dishes as chips. The month's story has a page for it (`food`).
+- **What a mood was about** (`lib/why.ts`, entries of kind `why`, one a day): asked in the space of the five faces once one is picked, so nothing below moves, and on the evening's mood page. It stays on this phone: never among what the other one sees. The mood's page counts reasons on good and hard days from four noted days on, and says no more than that.
+- **Calm** (`lib/calm.ts`, overlay `calm`, `go` begins at once): breathing, body scan and worry box all count as minutes (`calm` in `stats.ts`). Left early, half a minute counts as one. A reminder or shortcut `?open=breathe` opens it over whatever is there.
+- **A night by hand** (entries of kind `nightAt`): its two ends stand before the watch's, and only while the hours of that night still match (`nightHolds`), so changing the hours alone lets go of them. "Asleep by" is the wake-up time less the goal somebody set.
+- **Supplements** of the same hour are one card on Home (`boxed`, ids start with `box:`), one tap for all. The shelf (`us/health/Shelf.tsx`, overlay `shelf`) says until when a tub lasts (`lastsUntil`). Life gives no doses.
+- **A habit can tick itself** from calm (`calm`) or from a meal marked healthy (`meal`).
+- **Two months side by side** on a shared habit's page (`habits/TwoMonths.tsx`); the pencil on mine opens the big month where days are ticked.
+- **Taken is applied** (`QuickLaunch.tsx`): reading the queue of taps made on notifications empties it. The effect runs twice at a start (the language arrives), and what the first run had taken used to be dropped: 20 of 48 in a test, now none. Never return early between taking and applying.
+- **At night** warm colours thinned out turn to mud, so mood, food and drinks lie on blue there and only the marks have the colour. **Big numbers** use proportional figures; `u-live` keeps the even ones.
+
 ## Left for later
 - Prayer-time anchors (skipped on purpose).
 

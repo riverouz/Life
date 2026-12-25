@@ -21,7 +21,7 @@ export function factorName(us: Us, id: string, goals: Partial<Record<StatId, num
   const h = habits.find((x) => x.id === id);
   if (h) return { art: h.emoji, name: displayName(h.name, us.lang) };
   const k = id as StatId;
-  return { art: <Icon name={LOOK[k].icon} className="size-6" />, name: k === "drinks" ? us.w("go.few", { n: FEW_CUPS }) : `${us.w(`st.${k}`)} ${told(k, goals[k] ?? 0)}+` };
+  return { art: <Icon name={LOOK[k].icon} className="size-6" />, name: k === "drinks" ? us.w("go.few", { n: FEW_CUPS }) : k === "calm" ? us.w("calm.did") : `${us.w(`st.${k}`)} ${told(k, goals[k] ?? 0)}+` };
 }
 
 /** Everything that went together lately, strongest first. */

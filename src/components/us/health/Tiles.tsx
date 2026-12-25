@@ -13,6 +13,7 @@ import { vibrate } from "../../ui";
 import { Bean, BeanShape, type Face } from "../Bean";
 import { Moon } from "../night/art";
 import type { Us } from "../useUs";
+import { TableCard } from "../food/Table";
 import { LOOK, told, useGoals } from "./data";
 
 export const MOOD_FACES: Face[] = ["cry", "sad", "calm", "happy", "love"];
@@ -27,7 +28,7 @@ export function Tiles({ us, series, skip }: { us: Us; series: Series; /** What t
   const month = addDays(today, -30);
   const has = (id: StatId) => [...series[id].keys()].some((d) => d > month && d <= today);
   const carried = (id: StatId) => { const on = RIDES[id]; return !!on && (WIDE.includes(on) || has(on)); };
-  const small = STAT_IDS.filter((id) => id !== "habits" && !WIDE.includes(id) && !skip.includes(id) && !carried(id) && has(id));
+  const small = STAT_IDS.filter((id) => id !== "habits" && !WIDE.includes(id) && !skip.includes(id) && !carried(id) && (id === "calm" || has(id)));
   const rides = (on: StatId) => STAT_IDS.filter((id) => RIDES[id] === on && has(id));
   return (
     <section className="v-sec">
@@ -36,6 +37,7 @@ export function Tiles({ us, series, skip }: { us: Us; series: Series; /** What t
         <Night us={us} series={series} rides={rides("sleep")} />
         <Weight us={us} series={series} rides={rides("weight")} />
         <Moods us={us} series={series} rides={rides("mood")} />
+        <TableCard us={us} />
         {small.map((id) => <Small key={id} us={us} id={id} series={series} rides={rides(id)} />)}
       </div>
     </section>
@@ -54,7 +56,7 @@ function lastOf(s: Map<Day, number>, today: Day): { v: number; day: Day } | null
 function Card({ us, id, series, rides, className, children, side }: { us: Us; id: StatId; series: Series; rides: readonly StatId[]; className: string; /** Beside the number. */ side?: ReactNode; children?: ReactNode }) {
   const { w, today } = us;
   const box = useRef<HTMLDivElement>(null), seen = useSeen(box), last = lastOf(series[id], today);
-  const open = (x: StatId) => { vibrate("tap"); if (series[x].size) show({ k: "stat", id: x }); else openLog(LOOK[x].at ?? null); };
+  const open = (x: StatId) => { vibrate("tap"); if (series[x].size) show({ k: "stat", id: x }); else if (x === "calm") show({ k: "calm" }); else openLog(LOOK[x].at ?? null); };
   const wide = WIDE.includes(id);
   const extra = rides.map((x) => { const r = lastOf(series[x], today); return r && <button key={x} className="lk-ride" aria-label={`${w(`st.${x}`)}: ${told(x, r.v)}`} onClick={() => open(x)}>{wide ? <span>{w(`st.${x}`)}</span> : <Icon name={LOOK[x].icon} className="size-5" />}<b className="u-num" dir="ltr">{x === "energy" ? `${r.v}/5` : told(x, r.v)}</b></button>; });
   return (
@@ -134,7 +136,7 @@ function Small({ us, id, series, rides }: { us: Us; id: StatId; series: Series; 
   const { today, w } = us, goals = useGoals(), last = lastOf(series[id], today);
   const cups = id === "drinks" ? (series.drinks.get(today) ?? 0) : 0;
   return (
-    <Card us={us} id={id} series={series} rides={rides} className={`lk-small lk-${id}`} side={last && <Value id={id} v={id === "drinks" ? cups : last.v} old={id !== "drinks" && last.day !== today} unit={id === "heart" ? w("st.bpm") : undefined} />}>
+    <Card us={us} id={id} series={series} rides={rides} className={`lk-small lk-${id}`} side={last && <Value id={id} v={id === "drinks" ? cups : last.v} old={id !== "drinks" && last.day !== today} unit={id === "heart" ? w("st.bpm") : id === "calm" ? w("st.min") : undefined} />}>
       {id === "heart" && last ? (
         <svg className="lk-pulse" viewBox="0 0 150 56" aria-hidden style={{ "--beat": `${(60 / last.v).toFixed(2)}s` } as CSSProperties}>
           <path d="M2 32H42l7-9 8 26 10-44 8 34 6-7H104" pathLength={1} /><path className="lk-heart" d="M128 45c-12-8-17-14-17-21a9 9 0 0 1 17-4.500 9 9 0 0 1 17 4.500c0 7-5 13-17 21Z" />

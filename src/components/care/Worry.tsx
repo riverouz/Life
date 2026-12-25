@@ -1,6 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { calmMinutes } from "@/lib/calm";
+import { todayIn } from "@/lib/dates";
+import { putEntry } from "@/lib/entries";
+import { useToday } from "@/lib/hooks";
 import { vibrate } from "@/lib/haptics";
 import { falconReact } from "@/lib/mascot";
 import { useI18n } from "@/lib/useI18n";
@@ -17,11 +21,12 @@ const GROUND = [
 /** 5-4-3-2-1: back into the room when the head runs ahead. One sense at a time, tap to move on. */
 export function GroundingCard() {
   const { t } = useI18n();
-  const [step, setStep] = useState(-1);
+  const [step, setStep] = useState(-1), began = useRef(0), today = useToday() ?? todayIn();
   const done = step >= GROUND.length;
   const next = () => {
     vibrate(step + 1 >= GROUND.length ? "done" : "tick");
-    if (step + 1 >= GROUND.length) falconReact("breathe");
+    if (step < 0) began.current = Date.now();
+    if (step + 1 >= GROUND.length) { falconReact("breathe"); void putEntry({ kind: "calm", day: today, data: { what: "ground", minutes: Math.max(1, calmMinutes((Date.now() - began.current) / 1000)) } }); }
     setStep((s) => s + 1);
   };
   return (

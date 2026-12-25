@@ -9,6 +9,7 @@ import { byWeekday, monthCells, moveMonth, stateOf, trueStart } from "@/lib/habi
 import { AUTO_KINDS, AUTO_STEP, autoFor, type Auto, type AutoKind } from "@/lib/auto";
 import { settleAuto } from "@/lib/autoRun";
 import type { Word } from "@/lib/duo/copy";
+import { show } from "@/lib/duo/overlay";
 import { askHabit, endShared, sharedNow, waitingFor } from "@/lib/duo/habits";
 import { updatePrefs } from "@/lib/entries";
 import { EMPTY_DAYS, useDoneDays, useEveryHabit, usePrefs, useSettings } from "@/lib/hooks";
@@ -26,6 +27,7 @@ import { EmojiPad } from "../chat/Emoji";
 import { Count, Over, Pan } from "../parts";
 import type { Us } from "../useUs";
 import { TwoCard, TwoHabits } from "./Two";
+import { TwoMonths } from "./TwoMonths";
 
 /** 13 December 2026 was a Sunday. The week starts on Saturday, as it does on every calendar here. */
 const WEEK = [6, 0, 1, 2, 3, 4, 5].map((n) => ({ n, day: `2026-12-${13 + n}` as Day }));
@@ -103,7 +105,7 @@ export function Habits({ us, id, close }: { us: Us; id?: string; close: () => vo
         )}
         <TwoHabits us={us} />
         {habits.some((h) => !two.has(h.id)) ? <ul className="hb-list">{habits.filter((h) => !two.has(h.id)).map(row)}</ul> : habits.length === 0 && <button className="u-btn" onClick={() => setAdding(true)}><Icon name="plus" className="size-6" />{w("hab.add")}</button>}
-        {supps.length > 0 && <section><h2 className="u-h2">{w("hab.supp")}</h2><ul className="hb-list">{supps.map(row)}</ul></section>}
+        {supps.length > 0 && <section><button className="dd-link" onClick={() => { vibrate("tap"); show({ k: "shelf" }); }}><h2 className="u-h2">{w("hab.supp")}</h2><Icon name="box" className="size-5" /></button><ul className="hb-list">{supps.map(row)}</ul></section>}
         {habits.length + supps.length > 1 && <button className="u-btn u-btn-soft u-btn-sm hb-sort" aria-pressed={sort} onClick={() => { vibrate("tick"); setSort(!sort); }}>{w(sort ? "done" : "hab.sort")}</button>}
         {shut.length > 0 && (
           <section><h2 className="u-h2">{w("hab.away")}</h2>
@@ -163,7 +165,7 @@ function Form({ us, draft, onClose }: { us: Us; draft: Draft; onClose: () => voi
     }
     onClose();
   };
-  const lim = d.auto && AUTO_STEP[d.auto.by], autoName = (k: AutoKind): Word => (k === "water" || k === "workout" ? `auto.${k}` : `st.${k}`);
+  const lim = d.auto && AUTO_STEP[d.auto.by], autoName = (k: AutoKind): Word => (k === "water" || k === "workout" || k === "meal" ? `auto.${k}` : `st.${k}`);
   const more = (by: 1 | -1) => { if (!d.auto || !lim) return; vibrate("tick"); set({ auto: { ...d.auto, n: Math.min(lim.max, Math.max(lim.min, (d.auto.n ?? lim.from) + by * lim.by)) } }); };
   if (pad) return <Pan title={w("chat.emoji")} onClose={() => setPad(false)}><EmojiPad us={us} onPick={(e) => { set({ emoji: e }); setPad(false); }} /></Pan>;
   return (
@@ -198,7 +200,7 @@ function Form({ us, draft, onClose }: { us: Us; draft: Draft; onClose: () => voi
 /** One habit: its month, its run, and which days of the week it goes well. Any past day can be put right. */
 function One({ us, h, done, away, onTick, onEdit, close }: { us: Us; h: Habit; done: ReadonlySet<Day>; away: (d: Day) => boolean; onTick: (h: Habit, day: Day, el: Element) => void; onEdit: () => void; close: () => void }) {
   const { w, today, myRole, lang } = us;
-  const [month, setMonth] = useState(today.slice(0, 7));
+  const [month, setMonth] = useState(today.slice(0, 7)), [cal, setCal] = useState(false);
   const s = scheduleOf(h), st = habitStats(done, trueStart(s, done, away), today, s, away);
   const name = displayName(h.name, lang), week = byWeekday(s, done, today, away);
   const first = [h.startDay, ...done].reduce((a, b) => (a < b ? a : b)).slice(0, 7);
@@ -214,10 +216,11 @@ function One({ us, h, done, away, onTick, onEdit, close }: { us: Us; h: Habit; d
           <Bean role={myRole} face={st.status === "done-today" ? (st.current >= 7 ? "star" : "laugh") : st.missedInARow > 1 ? "sleep" : "calm"} size={96} bust touch act={{ key: done.size, do: st.status === "done-today" ? "cheer" : "nod" }} />
         </div>
         {two && <TwoCard us={us} h={two} bare />}
+        {two && <TwoMonths us={us} h={two} editing={cal} onEdit={() => { vibrate("tap"); setCal(!cal); }} />}
         {canAsk && <button className="q-share" onClick={() => { vibrate("done"); void askHabit(h, today); }}><Bean role={us.theirRole} face="look" size={52} bust /><span className="u-grow"><b>{us.wt("two.ask")}</b><small>{us.wt("two.sees")}</small></span><Icon name="plus" className="size-6" /></button>}
         {waits && <div className="q-share"><Bean role={us.theirRole} face="look" size={52} bust /><b className="u-grow">{us.wt("two.wait")}</b><button className="u-chip" onClick={() => { vibrate("off"); void endShared(h.id); }}>{w("cancel")}</button></div>}
         <div className="hb-nums"><span><b className="u-num">{st.best}</b><small>{w("hab.best")}</small></span><span><b className="u-num" dir="ltr">{Math.round(st.last30 * 100)}%</b><small>{w("hab.rate")}</small></span><span><b className="u-num">{done.size}</b><small>{w("hab.total")}</small></span></div>
-        <section className="hb-cal">
+        {(!two || cal) && <section className="hb-cal">
           <header><button className="u-round" aria-label={w("hab.before")} disabled={month <= first} onClick={() => go(-1)}><Icon name="chevronLeft" className="size-6" /></button><h2 className="u-h2">{formatDay(`${month}-15`, { month: "long", year: "numeric" })}<small className="u-num">{inMonth}</small></h2><button className="u-round" aria-label={w("hab.after")} disabled={month >= today.slice(0, 7)} onClick={() => go(1)}><Icon name="chevronRight" className="size-6" /></button></header>
           <div className="hb-grid" key={month}>
             {WEEK.map(({ n, day }) => <b key={n} aria-hidden>{formatDay(day, { weekday: "narrow" })}</b>)}
@@ -227,7 +230,7 @@ function One({ us, h, done, away, onTick, onEdit, close }: { us: Us; h: Habit; d
               return <button key={d} data-is={is} data-spare={st.spares.has(d) || undefined} data-today={d === today || undefined} disabled={is === "ahead"} aria-pressed={is === "done"} aria-label={formatDay(d, { weekday: "long", day: "numeric", month: "long" })} onClick={(e) => onTick(h, d, e.currentTarget)}>{Number(d.slice(8))}</button>;
             })}
           </div>
-        </section>
+        </section>}
         {cells.some((d) => d && st.spares.has(d)) && <p className="hh-spare"><i aria-hidden />{w("spare")}</p>}
         {week.filter((x) => x !== null).length > 1 && (
           <section className="hb-days7"><h2 className="u-h2">{w("hab.weekdays")}</h2><div>{WEEK.map(({ n, day }) => <span key={n}><span className="hb-pole"><i data-none={week[n] === null || undefined} style={{ "--v": week[n] ?? 0 } as CSSProperties} /></span><b>{formatDay(day, { weekday: "narrow" })}</b></span>)}</div></section>
