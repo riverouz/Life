@@ -76,7 +76,7 @@ const TABLE_KEY: Record<string, Key[]> = {
   duo_couples: ["couple"], duo_members: ["members"], duo_posts: ["posts"], duo_reacts: ["reacts"],
   duo_reveals: ["reveals", "parts", "blooms"], duo_duels: ["duels"], duo_duel_days: ["duelDays"], duo_goals: ["goals"],
   duo_goal_adds: ["adds"], duo_days: ["days"], duo_blooms: ["blooms"], duo_marks: ["marks"], duo_album: ["chatYes"], duo_album_out: ["albumOut"], duo_games: ["games", "blooms"], duo_moves: ["moves", "games"], duo_seals: ["seals"], duo_jobs: ["jobs"],
-  duo_nights: ["nights"], duo_cakes: ["cakes", "jobs"], duo_quizzes: ["quizzes", "strips"], duo_votes: ["votes"], duo_things: ["things"],
+  duo_nights: ["nights"], duo_cakes: ["cakes", "jobs"], duo_quizzes: ["quizzes", "strips"], duo_cards: ["cards"], duo_votes: ["votes"], duo_things: ["things"],
   duo_habits: ["shared"], duo_habit_days: ["halves"],
 };
 const ALL = Object.keys(EMPTY) as Key[];
@@ -143,7 +143,8 @@ async function read(key: Key): Promise<Partial<Tables>> {
     case "shared": return { shared: await get<Tables["shared"]>(sb.from("duo_habits").select("id,name,emoji,plan,start,asked_by,yes_at,gone_at,at").order("at").limit(60)).catch(none) };
     case "halves": return { halves: await get<Tables["halves"]>(sb.from("duo_habit_days").select("habit_id,day,seat").order("day", { ascending: false }).limit(1000)).catch(none) };
     case "quizzes": return { quizzes: await get<Tables["quizzes"]>(sb.rpc("duo_quizzes")).catch(none) };
-    case "strips": return { strips: await get<Tables["strips"]>(sb.rpc("duo_lines")).catch(none) };
+    case "strips": return { strips: await get<Tables["strips"]>(sb.rpc("duo_stories")).catch((e) => { if (missing(e)) return get<Tables["strips"]>(sb.rpc("duo_lines")); throw e; }).catch(none) };
+    case "cards": return { cards: await get<Tables["cards"]>(sb.rpc("duo_cards")).catch(none) };
   }
 }
 

@@ -31,7 +31,8 @@ export const unread = (list: readonly Strip[], seen: (id: string) => boolean): S
 
 /** As a row among the other games, like "Who knows who". */
 export function stripGames(list: readonly Strip[], members: readonly Member[]): Game[] {
-  return list.map((x) => ({
+  // One that waits for me stands before one that waits for them: there can be a story about the two and another one.
+  return [...list].sort((a, b) => Number(!b.mine && !b.done_at) - Number(!a.mine && !a.done_at)).map((x) => ({
     id: x.id, kind: "lines", seed: x.n, first: members.find((m) => m.seat === x.by)?.user_id ?? "", moves: Number(!!x.mine) + Number(x.theirs_in),
     over_at: x.done_at, winner: null, created_at: x.created_at, moved_at: x.done_at ?? x.put_at ?? x.created_at,
   }));

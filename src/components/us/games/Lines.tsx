@@ -6,8 +6,10 @@ import { rpc } from "@/lib/duo/client";
 import { firstSeat, isFull, LONGEST, readSheet, SCENES, unread, type Line, type Sheet } from "@/lib/duo/lines";
 import { markOpen, sawOpen } from "@/lib/duo/lifted";
 import { later, peekDuo, post, refresh, setPlace, showAtOnce } from "@/lib/duo/store";
-import { readyText, storyFor, titleOf, whatOf, type Scene } from "@/lib/duo/stories";
+import { factsOf, nextOurs, oursOf } from "@/lib/duo/ours";
+import { readyText, storyFor, titleOf, whatOf, type Scene, type Story } from "@/lib/duo/stories";
 import type { Role, Strip } from "@/lib/duo/types";
+import { useJobs } from "../useJobs";
 import { Icon } from "../../Icon";
 import { vibrate } from "../../ui";
 import { BeanShape, Duo, isFace, type Face } from "../Bean";
@@ -17,52 +19,63 @@ import { toast } from "@/lib/toast";
 import { Duet } from "../pea/shows";
 import type { Us } from "../useUs";
 import { GameArt } from "./art";
-import { airOf, CarFront, FRONT, PLACES, PROPS } from "./scenes";
+import { airOf, CarFront, FRONT, PLACES, propOf } from "./scenes";
 
 /** Say it for me: write what the other one says in a story, alone, and read it all once both are in. */
 export function Lines({ us, close }: { us: Us; close: () => void }) {
   const { s, me, w, tryIt } = us;
+  // A story about the two that only a newer Life can tell isn't here yet for this one.
+  const strips = useMemo(() => s.strips.filter((x) => !x.about || oursOf(x.about)), [s.strips]);
+  const left = useJobs()?.all.filter((j) => !j.done).length ?? 0;
+  const next = useMemo(() => nextOurs(factsOf(s, left, us.today), s.strips), [s, left, us.today]);
   const [at, setAt] = useState<{ id: string; told: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     setPlace("lines");
     return () => setPlace(null);
   }, []);
-  const fresh = at ? undefined : unread(s.strips, sawOpen);
+  const fresh = at ? undefined : unread(strips, sawOpen);
   if (fresh) setAt({ id: fresh.id, told: false });
-  const open = s.strips.find((x) => !x.done_at), shown = at && s.strips.find((x) => x.id === at.id);
-  const begin = async () => {
+  const open = strips.find((x) => !x.done_at && !x.mine) ?? strips.find((x) => !x.done_at), shown = at && strips.find((x) => x.id === at.id);
+  const begin = async (about: Strip["about"] = null) => {
     setBusy(true);
     await tryIt(async () => {
-      const id = await rpc<string>("lines_new"), { strips } = peekDuo();
+      const id = await (about ? rpc<string>("story_new", { p_about: about }) : rpc<string>("lines_new")), { strips } = peekDuo();
       // On the screen at once; what the server says takes its place a moment later.
-      if (!strips.some((x) => x.id === id)) showAtOnce({ strips: [{ id, n: Math.max(-1, ...strips.map((x) => x.n)) + 1, by: me?.seat ?? 0, created_at: new Date().toISOString(), mine: null, theirs: null, theirs_in: false, put_at: null, done_at: null, my_marks: null, their_marks: null }, ...strips] });
+      if (!strips.some((x) => x.id === id)) showAtOnce({ strips: [{ id, n: Math.max(about ? 1_000_000 - 1 : -1, ...strips.filter((x) => !!x.about === !!about).map((x) => x.n)) + 1, about, by: me?.seat ?? 0, created_at: new Date().toISOString(), mine: null, theirs: null, theirs_in: false, put_at: null, done_at: null, my_marks: null, their_marks: null }, ...strips] });
       refresh(["strips"], 0);
       setAt(null);
     });
     setBusy(false);
   };
-  const past = <Past us={us} not={shown?.id} read={(id) => { vibrate("tap"); setAt({ id, told: true }); }} />;
+  const ours = next && oursOf(next);
+  const past = <Past us={us} strips={strips} not={shown?.id} read={(id) => { vibrate("tap"); setAt({ id, told: true }); }} />;
   let body: ReactNode;
   if (shown) body = shown.done_at && !at.told ? <Show key={shown.id} us={us} x={shown} done={() => { markOpen(shown.id); setAt({ id: shown.id, told: true }); }} /> : (
     <Read key={shown.id} us={us} x={shown}>
       <button className="u-round u-mist" aria-label={w("lines.again")} onClick={() => setAt({ id: shown.id, told: false })}><Icon name="undo" className="size-6" /></button>
-      {open ? <button className="u-btn" onClick={() => setAt(null)}>{w(open.mine ? "back" : "play.yours")}</button> : <button className="u-btn" disabled={busy} onClick={() => void begin()}>{w("lines.new")}</button>}
+      {open ? <button className="u-btn" onClick={() => setAt(null)}>{w(open.mine ? "back" : "play.yours")}</button> : <button className="u-btn" onClick={() => setAt(null)}>{w("lines.new")}</button>}
     </Read>
   );
   else if (!open) body = (
     <div className="ln-start">
-      <GameArt kind="lines" size={148} />
+      {ours && next ? <Cover us={us} story={ours} /> : <GameArt kind="lines" size={148} />}
       <p className="u-h2">{w("lines.rule")}</p>
-      <button className="u-btn" disabled={busy} onClick={() => void begin()}>{w("play.start")}</button>
+      {ours && next ? (
+        <div className="ln-two">
+          <button className={`u-btn ${us.myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={busy} onClick={() => void begin(next)}>{w("lines.ours")}</button>
+          <button className="u-btn u-btn-soft" disabled={busy} onClick={() => void begin()}>{w("lines.other")}</button>
+        </div>
+      ) : <button className="u-btn" disabled={busy} onClick={() => void begin()}>{w("play.start")}</button>}
       {past}
     </div>
   );
   else body = open.mine ? <Wait us={us} x={open}>{past}</Wait> : <Ask key={open.id} us={us} x={open} />;
-  return <Over title={shown ? titleOf(storyFor(s.couple?.id ?? "", shown.n), us.lang) : w("game.lines")} tone="ln-over" onClose={close} right={!shown && open?.mine && !open.theirs_in && <PokeButton us={us} id={open.id} />}>{body}</Over>;
+  return <Over title={shown ? titleOf(storyOf(us, shown), us.lang) : w("game.lines")} tone="ln-over" onClose={close} right={!shown && open?.mine && !open.theirs_in && <PokeButton us={us} id={open.id} />}>{body}</Over>;
 }
 
-const useStory = (us: Us, x: Strip) => { const c = us.s.couple?.id ?? ""; return useMemo(() => storyFor(c, x.n), [c, x.n]); };
+const storyOf = (us: Us, x: Pick<Strip, "n" | "about">): Story => (x.about && oursOf(x.about)) || storyFor(us.s.couple?.id ?? "", x.n);
+const useStory = (us: Us, x: Strip) => { const { n, about } = x, c = us.s.couple?.id ?? ""; return useMemo(() => (about && oursOf(about)) || storyFor(c, n), [c, n, about]); };
 /** What one of them says, to the other one, in the reader's language. Own words stay as they were written. */
 const said = (us: Us, scene: Scene, l: Line | null | undefined, speaker: Role): string => (!l ? "" : "t" in l ? l.t : scene.say[l.l] ? readyText(scene.say[l.l], us.lang, speaker === "groom") : "");
 const faceOf = (l: Line | null | undefined): Face => (l && isFace(l.f) ? l.f : "calm");
@@ -75,7 +88,7 @@ export type Bubble = { role: Role; text: string; /** Not there to be read yet. *
 function Panel({ us, scene, faces, bubbles, talk, children }: { us: Us; scene: Scene; faces: Record<Role, Face>; /** In the order they are said. */ bubbles: Bubble[]; /** Who speaks right now; a new key each time. */ talk?: { key: string; role: Role; long: number }; children?: ReactNode }) {
   const { lang, dir, myRole, theirRole, w } = us;
   const [left, right] = dir === "rtl" ? [myRole, theirRole] : [theirRole, myRole];
-  const n = !!scene.night, prop = scene.with, car = scene.at === "car", front = !!prop && FRONT.has(prop);
+  const n = !!scene.night, prop = scene.with, car = scene.at === "car", front = !!prop && FRONT.has(prop), thing = prop && propOf(prop, scene.note?.[lang === "ar" ? 1 : 0]);
   const cast = useRef<Duet | null>(null);
   const key = talk?.key;
   useEffect(() => {
@@ -99,13 +112,19 @@ function Panel({ us, scene, faces, bubbles, talk, children }: { us: Us; scene: S
         })}
       </div>
       <div className="ln-set">
-        <svg viewBox="0 0 360 250" aria-hidden>{PLACES[scene.at].draw(n)}{prop && !front && PROPS[prop]}</svg>
+        <svg viewBox="0 0 360 250" aria-hidden>{PLACES[scene.at].draw(n)}{thing && !front && thing}</svg>
         <Duo box={BOX} at={car ? SEAT : STAND} left={left} right={right} faces={[faces[left], faces[right]]} moments={false} as={Cast} tune={(d) => { cast.current = d; }} />
-        {(car || front) && <svg className="ln-front" viewBox="0 0 360 250" aria-hidden>{car && <CarFront n={n} />}{front && PROPS[prop!]}</svg>}
+        {(car || front) && <svg className="ln-front" viewBox="0 0 360 250" aria-hidden>{car && <CarFront n={n} />}{front && thing}</svg>}
       </div>
       {children}
     </section>
   );
+}
+
+/** The first picture of a story that hasn't begun, with its title. */
+function Cover({ us, story }: { us: Us; story: Story }) {
+  const scene = { ...story.scenes[0], what: story.title };
+  return <div className="ln-cover"><Panel us={us} scene={scene} faces={{ bride: "wink", groom: "look" }} bubbles={[]} /></div>;
 }
 
 // ------------------------------------------------------------------ writing
@@ -180,17 +199,17 @@ function Wait({ us, x, children }: { us: Us; x: Strip; children: ReactNode }) {
     </div>
   );
 }
-function Past({ us, not, read }: { us: Us; not?: string; read: (id: string) => void }) {
-  const { s, w, lang } = us;
-  const list = s.strips.filter((x) => x.done_at && x.mine && x.theirs && x.id !== not);
+function Past({ us, strips, not, read }: { us: Us; strips: readonly Strip[]; not?: string; read: (id: string) => void }) {
+  const { w, lang } = us;
+  const list = strips.filter((x) => x.done_at && x.mine && x.theirs && x.id !== not);
   if (!list.length) return null;
   const count = (m: string | null) => (m ?? "").split("1").length - 1;
   return (
     <section className="ln-past">
       <h2 className="u-h2">{w("lines.past")}</h2>
-      {list.slice(0, 30).map((x) => { const story = storyFor(s.couple?.id ?? "", x.n), scene = story.scenes[0], hits = count(x.their_marks) + count(x.my_marks); return (
+      {list.slice(0, 30).map((x) => { const story = storyOf(us, x), scene = story.scenes[0], hits = count(x.their_marks) + count(x.my_marks); return (
         <button key={x.id} onClick={() => read(x.id)}>
-          <span className="ln-thumb" style={{ background: airOf(scene.at, !!scene.night) }}><svg viewBox="60 60 240 190" aria-hidden>{PLACES[scene.at].draw(!!scene.night)}{scene.with && PROPS[scene.with]}</svg></span>
+          <span className="ln-thumb" style={{ background: airOf(scene.at, !!scene.night) }}><svg viewBox="60 60 240 190" aria-hidden>{PLACES[scene.at].draw(!!scene.night)}{scene.with && propOf(scene.with, scene.note?.[lang === "ar" ? 1 : 0])}</svg></span>
           <b>{titleOf(story, lang)}</b>
           {hits > 0 && <span className="ln-got" aria-label={`${w("lines.me")} ${hits}`}><Icon name="check" className="size-4" />{hits}</span>}
         </button>

@@ -57,7 +57,10 @@ export type Cake = { id: string; job_id: string; seed: number; mine: number[] | 
 export type Quiz = { id: string; n: number; by: 0 | 1; created_at: string; mine: string | null; theirs: string | null; theirs_in: boolean; in_at: string | null; done_at: string | null; winner: 0 | 1 | null };
 
 /** "Say it for me": a line and a face for the other one in each of four scenes (see lines.ts). Theirs shows once both are in. */
-export type Strip = { id: string; n: number; by: 0 | 1; created_at: string; mine: Line[] | null; theirs: Line[] | null; theirs_in: boolean; put_at: string | null; done_at: string | null; /** Which of the four lines sound like me, "0110": mine on theirs, theirs on mine. */ my_marks: string | null; their_marks: string | null };
+export type Strip = { id: string; n: number; by: 0 | 1; created_at: string; mine: Line[] | null; theirs: Line[] | null; theirs_in: boolean; put_at: string | null; done_at: string | null; /** Which of the four lines sound like me, "0110": mine on theirs, theirs on mine. */ my_marks: string | null; their_marks: string | null;
+  /** A story about the two: which one, and what it mentions as it was when it began (see oursOf). */ about?: { s: string; v: Record<string, unknown> } | null };
+/** A photo the two picked for Pairs. `chat`: it is the one of the message with this id. */
+export type Card = { id: string; seat: 0 | 1; photo: string; chat: boolean; at: string };
 
 /** A question with two to four answers. `theirs` stays null until both have picked. */
 export type Vote = { id: string; seat: 0 | 1; title: string; options: { t?: string; p?: string }[]; mine: number | null; theirs: number | null; theirs_in: boolean; created_at: string; done_at: string | null };
@@ -100,7 +103,8 @@ export type Tables = {
   cakes: Cake[];
   quizzes: Quiz[];
   strips: Strip[];
+  cards: Card[];
   shared: SharedHabit[];
   halves: HabitDay[];
 };
-export const EMPTY: Tables = { votes: [], letters: [], things: [], couple: null, members: [], posts: [], reacts: [], reveals: [], parts: [], duels: [], duelDays: [], goals: [], adds: [], days: [], blooms: [], marks: [], chatYes: [], albumOut: [], games: [], moves: [], seals: [], jobs: [], nights: [], cakes: [], quizzes: [], strips: [], shared: [], halves: [] };
+export const EMPTY: Tables = { votes: [], letters: [], things: [], couple: null, members: [], posts: [], reacts: [], reveals: [], parts: [], duels: [], duelDays: [], goals: [], adds: [], days: [], blooms: [], marks: [], chatYes: [], albumOut: [], games: [], moves: [], seals: [], jobs: [], nights: [], cakes: [], quizzes: [], strips: [], cards: [], shared: [], halves: [] };

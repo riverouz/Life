@@ -46,3 +46,9 @@ html[dir="rtl"] .u .ln-say { transform-origin: 80% 100%; } html[dir="rtl"] .u .l
 .ln-end { position: sticky; bottom: 0; z-index: 3; display: flex; gap: 0.625rem; align-items: center; padding: 0.5rem 0 calc(env(safe-area-inset-bottom) + 0.25rem); } .ln-end > .u-btn { flex: 1; } .u .ln-end > .u-round { width: 3.75rem; height: 3.75rem; background: var(--u-paper); }
 .ln-card { display: grid; gap: 0.625rem; justify-items: center; } .ln-card > img { width: auto; max-width: 100%; height: auto; max-height: 52dvh; margin-bottom: 0.375rem; border-radius: 1.25rem; }
 @media (max-height: 43rem) { .ln-card > img { max-height: 42dvh; } }
+
+/* ---------- a story about the two, before it begins: its first picture, then the choice */
+.ln-cover { width: 100%; max-width: 24rem; } .ln-cover .ln-says { min-height: 2.5rem; margin-bottom: -2.25rem; padding: 0; } .ln-cover .ln-what { font-size: calc(1.375rem * var(--zt)); padding-inline: 1.375rem; border-radius: 1.5rem; }
+.ln-two { display: grid; gap: 0.625rem; width: 100%; max-width: 24rem; } .u .ln-two .u-btn { width: 100%; } .u .ln-two .u-btn-soft { background: var(--u-paper); }
+.ln-start:has(.ln-cover) { justify-content: flex-start; }
+.ln-set text { font-family: inherit; }

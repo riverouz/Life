@@ -76,7 +76,7 @@ export function startUpdates(): (() => void) | undefined {
   // Parts that load on first use are fetched once per version while there's a signal, so they're here without one.
   const warm = window.setTimeout(() => {
     if (!navigator.onLine) return;
-    for (const part of [import("./photos"), import("./duo/share"), import("./insights"), import("./meals"), import("@/components/us/games/Lines"), import("@/components/us/games/Know"), import("./duo/games/drawWords")]) part.catch(() => {});
+    for (const part of [import("./photos"), import("./duo/share"), import("./insights"), import("./meals"), import("@/components/us/games/Lines"), import("@/components/us/games/Know"), import("@/components/us/games/Pics"), import("./duo/games/drawWords")]) part.catch(() => {});
   }, 8000);
   const every = window.setInterval(look, EVERY);
   const watch = window.setInterval(() => move(), 5000);

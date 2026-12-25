@@ -6,11 +6,11 @@ import type { Lang } from "./types";
  * after anything the other one may have been made to say. Loaded with the game, never with the rest of Life.
  * A line goes out by its number, so the order here never changes: new stories go at the end.
  */
-export type Place = "kitchen" | "living" | "bakery" | "hall" | "bedroom" | "car" | "field" | "house" | "venue" | "shop" | "table" | "park" | "airport" | "beach";
-export type Prop = "plate" | "crumbs" | "cakes" | "fridge" | "clothes" | "gift" | "guests" | "sign" | "sheep" | "fuel" | "spider" | "sofa" | "sofas" | "boxes" | "chair" | "smoke" | "pot" | "dish" | "kebab" | "notes" | "mic" | "alarm" | "bench" | "bread" | "photos" | "shoes" | "suitcase" | "phone" | "sun" | "tea" | "candles" | "tv" | "cat" | "rain" | "cards" | "plant" | "wilted";
+export type Place = "kitchen" | "living" | "bakery" | "hall" | "bedroom" | "car" | "field" | "house" | "venue" | "shop" | "table" | "park" | "airport" | "beach" | "plane" | "city";
+export type Prop = "plate" | "crumbs" | "cakes" | "fridge" | "clothes" | "gift" | "guests" | "sign" | "sheep" | "fuel" | "spider" | "sofa" | "sofas" | "boxes" | "chair" | "smoke" | "pot" | "dish" | "kebab" | "notes" | "mic" | "alarm" | "bench" | "bread" | "photos" | "shoes" | "suitcase" | "phone" | "sun" | "tea" | "candles" | "tv" | "cat" | "rain" | "cards" | "plant" | "wilted" | "calendar" | "list" | "minis" | "camel" | "banner" | "board" | "parcel";
 /** The face that suits it, the English, the Arabic, and the Arabic said to a woman where it differs. */
 export type Ready = readonly [face: string, en: string, ar: string, toHer?: string];
-export type Scene = { at: Place; night?: true; with?: Prop; what: readonly [en: string, ar: string]; say: readonly [Ready, Ready, Ready, Ready] };
+export type Scene = { at: Place; night?: true; with?: Prop; /** What is written on it: a date, a place, their names. */ note?: readonly [en: string, ar: string]; what: readonly [en: string, ar: string]; say: readonly [Ready, Ready, Ready, Ready] };
 export type Story = { title: readonly [en: string, ar: string]; scenes: readonly [Scene, Scene, Scene, Scene] };
 
 export const STORIES: readonly Story[] = [

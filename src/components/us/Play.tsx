@@ -6,6 +6,7 @@ import { openGame, useGame } from "@/lib/duo/overlay";
 import { userOf } from "@/lib/duo/games/types";
 import { playDots } from "@/lib/duo/games/dots";
 import { playPairs } from "@/lib/duo/games/pairs";
+import { photosOf } from "@/lib/duo/games/photoCards";
 import { playTug } from "@/lib/duo/games/tug";
 import { DRAW_ROUNDS, playDraw, playMeld } from "@/lib/duo/games/words";
 import { peekDuo, readMoves, refresh, sendLive, setPlace, showAtOnce } from "@/lib/duo/store";
@@ -20,7 +21,7 @@ import { Table } from "./games/Table";
 import { useThrow } from "./games/Throw";
 import { PokeButton } from "./Meet";
 import { DrawBoard, Wall } from "./games/Draw";
-import { DotsBoard, FourBoard, MeldBoard, PairsBoard, Road, TugBoard } from "./games/boards";
+import { DotsBoard, FourBoard, Found, MeldBoard, PairsBoard, Road, TugBoard } from "./games/boards";
 import { gameView, isKind, movesOf, setupOf } from "./games/view";
 import { Over } from "./parts";
 import { lookAt } from "./pea/stage";
@@ -207,7 +208,7 @@ function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know
     return (
       <Over title={w(`game.${kind}`)} tone={`f-over ${winRole ? `f-${winRole}` : ""}`} right={thrown.button} onClose={close}>
         <End us={us} g={g} won={winRole} winner={winner} both={together ? view.together : null} title={title} sub={best}
-          wall={kind === "draw" ? <Wall us={us} g={g} setup={setup} moves={moves} /> : kind === "meld" ? <Road us={us} g={g} rounds={playMeld(setup, moves).round + 1} /> : undefined}
+          wall={kind === "draw" ? <Wall us={us} g={g} setup={setup} moves={moves} /> : kind === "meld" ? <Road us={us} g={g} rounds={playMeld(setup, moves).round + 1} /> : kind === "pairs" && photosOf(moves).length > 0 ? <Found us={us} g={g} setup={setup} moves={moves} /> : undefined}
           asked={!!live && live.id !== g.id} onAgain={rematch} onBoard={() => setLook(true)} />
         {thrown.air}
       </Over>

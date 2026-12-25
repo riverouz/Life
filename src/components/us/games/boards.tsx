@@ -1,10 +1,12 @@
 "use client";
+import dynamic from "next/dynamic";
 import { useDraft } from "@/lib/drafts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BOX, FLAT, LINES, lineOn, linesOf, playDots, type Size } from "@/lib/duo/games/dots";
 import { COLS, dropRow, playFour, ROWS } from "@/lib/duo/games/four";
 import { playPairs } from "@/lib/duo/games/pairs";
+import { cardsLeft, deal, photosOf, readIds } from "@/lib/duo/games/photoCards";
 import { picturesOf } from "@/lib/duo/games/pictures";
 import { themeOf } from "@/lib/duo/games/themes";
 import { heavesOf, heaving, playTug, rope, TUG_MAX, TUG_SECONDS, TUG_WINS } from "@/lib/duo/games/tug";
@@ -12,13 +14,18 @@ import { userOf, type MoveRow, type Setup, type Side } from "@/lib/duo/games/typ
 import { bare, playMeld } from "@/lib/duo/games/words";
 import { rpc } from "@/lib/duo/client";
 import { onLive, refresh, sendLive } from "@/lib/duo/store";
+import { thumbUrl } from "@/lib/duo/thumbs";
 import type { Game, Role } from "@/lib/duo/types";
 import { vibrate } from "../../ui";
 import { Icon } from "../../Icon";
 import { Bean, Duo, type BeanProps, type Face } from "../Bean";
+import { Pan, Photo } from "../parts";
 import type { Us } from "../useUs";
 import { CARD_ART } from "./cards";
 import { useTheir } from "./their";
+
+/** Picking the photos for Pairs comes when it is wanted. */
+const Pics = dynamic(() => import("./Pics").then((m) => m.Pics), { ssr: false });
 
 export type BoardProps = { us: Us; g: Game; setup: Setup; moves: MoveRow[]; myTurn: boolean; play: (move: Record<string, unknown>, quiet?: boolean) => void;
   /** Where a board that needs a button puts it: beside me, under the thumb. */
@@ -153,8 +160,38 @@ export function DotsBoard({ us, g, setup, moves, myTurn, play, slot, over }: Boa
   );
 }
 
-export function PairsBoard({ us, g, setup, moves, myTurn, play, over }: BoardProps) {
+/** Small copies of these photos, fetched ahead: undefined while one is on its way, null for one that can't be had. */
+export function useThumbs(paths: readonly string[]): ReadonlyMap<string, string | null> {
+  const [got, setGot] = useState<ReadonlyMap<string, string | null>>(new Map());
+  const key = paths.join(" ");
+  useEffect(() => {
+    let on = true;
+    for (const p of key ? key.split(" ") : []) void thumbUrl(p).then((url) => on && setGot((was) => (was.get(p) === url ? was : new Map(was).set(p, url))));
+    return () => { on = false; };
+  }, [key]);
+  return got;
+}
+/** The photo on each of the ten pairs, where there is one, for a game as it was dealt. */
+export function facesOf(us: Us, ids: readonly string[]): (string | null)[] {
+  const left = new Map(cardsLeft(us.s.cards, us.s.posts).map((c) => [c.id, c.photo]));
+  return ids.map((id) => left.get(id) ?? null);
+}
+
+export function PairsBoard({ us, g, setup, moves, myTurn, play, slot, over }: BoardProps) {
+  const { w, s } = us;
   const v = playPairs(setup, moves), pictures = picturesOf(setup, g.created_at);
+  // Whoever turns the first card picks between drawings and their own photos, and it stays picked for the next time.
+  const [liked, like] = useDraft("pairs-with"), [held, hold] = useDraft(`deal-${g.id}`), [choose, setChoose] = useState(false);
+  const fresh = !s.moves.some((m) => m.game_id === g.id) && !over;
+  const left = useMemo(() => cardsLeft(s.cards, s.posts), [s.cards, s.posts]);
+  const last = useMemo(() => { const was = s.games.find((x) => x.kind === "pairs" && x.id !== g.id); return was ? photosOf(s.moves.filter((m) => m.game_id === was.id && m.n === 0)) : []; }, [s.games, s.moves, g.id]);
+  // What they deal is here as soon as they turn a card, ahead of the move that says so.
+  const [theirDeal, setTheirDeal] = useState<string[]>([]);
+  useEffect(() => onLive("deal", (p) => { if (p.game === g.id) setTheirDeal(photosOf([{ move: p }])); }), [g.id]);
+  const mine = useMemo(() => (held ? readIds(held) : liked === "photos" ? deal(left, setup.seed, last) : []), [held, liked, left, setup.seed, last]);
+  const faces = facesOf(us, fresh ? (myTurn ? mine : theirDeal) : photosOf(s.moves.filter((m) => m.game_id === g.id && m.n === 0)));
+  const thumbs = useThumbs(faces.filter((x) => x !== null));
+  const [big, setBig] = useState<string | null>(null);
   // The first card stays turned, also for someone who looks at it, leaves and comes back.
   const [kept, keep] = useDraft(`pick-${g.id}-${moves.length}`);
   const pick = kept === "" ? null : Number(kept), setPick = (i: number | null) => keep(i === null ? "" : String(i));
@@ -178,12 +215,21 @@ export function PairsBoard({ us, g, setup, moves, myTurn, play, over }: BoardPro
     return () => clearTimeout(off);
   }, [showing]);
   const tap = (i: number) => {
+    // A photo that was found can be looked at.
+    const found = v.taken[i] !== null ? faces[v.deck[i]] : null;
+    if (found) { vibrate("tap"); return setBig(found); }
     if (!myTurn || showing || v.taken[i] !== null || i === pick) return;
     vibrate("tick");
-    if (pick === null) { tell(String(i)); return setPick(i); }
-    play({ a: pick, b: i });
+    if (pick === null) {
+      // From the first card on the deal stays as it is, whatever is picked for the next game.
+      if (fresh && mine.length) { hold(JSON.stringify(mine)); sendLive("deal", { game: g.id, p: mine }); }
+      tell(String(i));
+      return setPick(i);
+    }
+    play({ a: pick, b: i, ...(fresh && mine.length > 0 && { p: mine }) });
     setPick(null);
   };
+  const photos = liked === "photos", pack = left.slice(0, 3);
   return (
     <div className="u-board">
       <div className="u-cards">
@@ -194,12 +240,52 @@ export function PairsBoard({ us, g, setup, moves, myTurn, play, over }: BoardPro
             <button key={i} className="u-card u-live" data-up={up} data-last={showing?.b === i ? "" : undefined} data-own={own !== null ? roleOf(us, setup, own) : undefined} aria-label={String(i + 1)} onClick={() => tap(i)}>
               <span className="u-flip u-live">
                 <span><svg viewBox="0 0 48 48" width="46%" aria-hidden><path d="M24 40C11 30 7 25 7 18a9 9 0 0 1 17-4 9 9 0 0 1 17 4c0 7-4 12-17 22Z" fill="#fff" opacity={0.4} /></svg></span>
-                <span>{up && <svg viewBox="0 0 48 48" width="68%" aria-hidden>{CARD_ART[pictures[art]]}</svg>}</span>
+                <span>{up && <CardFace photo={faces[art] ? thumbs.get(faces[art]) : null}><svg viewBox="0 0 48 48" width="68%" aria-hidden>{CARD_ART[pictures[art]]}</svg></CardFace>}</span>
               </span>
             </button>
           );
         })}
       </div>
+      {slot && fresh && pick === null && createPortal(
+        <div className="x-with">
+          {myTurn && <div className="x-size" role="group">
+            <button aria-pressed={!photos} aria-label={w("pairs.art")} onClick={() => { vibrate("tick"); like(""); }}><svg viewBox="0 0 48 48" aria-hidden>{CARD_ART[0]}</svg></button>
+            <button aria-pressed={photos} aria-label={w("pairs.photos")} onClick={() => { vibrate("tick"); like("photos"); if (!left.length) setChoose(true); }}>{pack.length ? <Pack paths={pack.map((c) => c.photo)} /> : <Icon name="image" className="size-7" />}</button>
+          </div>}
+          {(!myTurn || photos) && <button className="u-round" aria-label={w("pairs.photos")} onClick={() => { vibrate("tap"); setChoose(true); }}><Icon name={myTurn ? "plus" : "image"} className="size-6" /></button>}
+        </div>, slot)}
+      {choose && <Pics us={us} close={() => setChoose(false)} />}
+      {big && <BigPhoto us={us} path={big} close={() => setBig(null)} />}
+    </div>
+  );
+}
+/** A photo on its card. Until it is here the card stays empty, so it never gives itself away as something else. */
+function CardFace({ photo, children }: { photo: string | null | undefined; children: React.ReactNode }) {
+  // eslint-disable-next-line @next/next/no-img-element -- from this phone's own store
+  return photo === null ? children : photo === undefined ? null : <img className="x-pic" src={photo} alt="" draggable={false} />;
+}
+/** Up to three of the photos, one on the other. */
+function Pack({ paths }: { paths: string[] }) {
+  const thumbs = useThumbs(paths);
+  // eslint-disable-next-line @next/next/no-img-element -- from this phone's own store
+  return <span className="x-pack">{paths.map((p) => { const url = thumbs.get(p); return url ? <img key={p} src={url} alt="" draggable={false} /> : <i key={p} />; })}</span>;
+}
+/** One photo, as large as the panel is. */
+function BigPhoto({ us, path, close }: { us: Us; path: string; close: () => void }) {
+  return <Pan title={us.w("chat.photo")} onClose={close}><Photo path={path} className="x-big" /></Pan>;
+}
+/** At the end of a game with photos: who found which. */
+export function Found({ us, g, setup, moves }: Pick<BoardProps, "us" | "g" | "setup" | "moves">) {
+  const v = playPairs(setup, moves), faces = facesOf(us, photosOf(moves)), thumbs = useThumbs(faces.filter((x) => x !== null)), pictures = picturesOf(setup, g.created_at);
+  const [big, setBig] = useState<string | null>(null);
+  const won = v.deck.flatMap((art, i) => { const side = v.taken[i]; return side !== null && v.deck.indexOf(art) === i ? [{ art, role: roleOf(us, setup, side) }] : []; });
+  // Theirs first, then mine, like the count above.
+  won.sort((a, b) => Number(a.role === us.myRole) - Number(b.role === us.myRole));
+  return (
+    <div className="x-found">
+      {won.map(({ art, role }) => { const p = faces[art], face = <CardFace photo={p ? thumbs.get(p) : null}><svg viewBox="0 0 48 48" width="68%" aria-hidden>{CARD_ART[pictures[art]]}</svg></CardFace>;
+        return p ? <button key={art} data-role={role} aria-label={us.w("chat.photo")} onClick={() => { vibrate("tap"); setBig(p); }}>{face}</button> : <span key={art} data-role={role}>{face}</span>; })}
+      {big && <BigPhoto us={us} path={big} close={() => setBig(null)} />}
     </div>
   );
 }
