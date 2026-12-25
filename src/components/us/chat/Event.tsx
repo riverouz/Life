@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cakeOf } from "@/lib/duo/cake";
 import { jobName } from "@/lib/duo/jobs";
 import { show } from "@/lib/duo/overlay";
+import { useNext } from "@/lib/next";
 import { questionFor, questionText } from "@/lib/duo/questions";
 import type { MealSlot, Post, Role } from "@/lib/duo/types";
 import { Bean } from "../Bean";
@@ -17,7 +18,7 @@ import type { Us } from "../useUs";
 
 /** Something the two did together: plates that opened, a duel, a goal, a game. */
 export function Event({ us, p }: { us: Us; p: Post }) {
-  const { s, w, wt } = us;
+  const { s, w, wt } = us, slim = useNext();
   const m = p.meta as Record<string, string>;
   const winner = (id: string | null | undefined) => s.members.find((x) => x.user_id === id);
   const said = (id: string, key: "post.duel.won" | "post.game.won") => (id === s.me ? w("play.won") : wt(key));
@@ -54,6 +55,12 @@ export function Event({ us, p }: { us: Us; p: Post }) {
   const win = winner(g?.winner);
   const kind = g?.kind ?? (m.kind === "know" || m.kind === "lines" ? m.kind : "four");
   const both = g && (kind === "draw" || kind === "meld") && gameView(s, g).together;
+  if (slim) return (
+    <Link className="c-game" href={`/play?g=${kind}`} data-role={win?.role} data-both={both || undefined}>
+      {win ? <Bean role={win.role} face="laugh" size={64} bust act={{ key: p.id, do: "cheer" }} /> : <span className="c-pair"><Bean role={us.theirRole} face={both ? "love" : "wink"} size={56} bust /><Bean role={us.myRole} face={both ? "love" : "wink"} size={56} bust /></span>}
+      <span className="u-grow"><b>{kind === "lines" ? w("lines.opening") : win ? said(win.user_id, "post.game.won") : both ? w("post.game.both") : w("post.game.level")}</b><small>{w(`game.${kind}`)}</small></span><i aria-hidden><GameArt kind={kind} size={34} /></i>
+    </Link>
+  );
   return <Link className="u-event u-blue" href={`/play?g=${kind}`} style={{ color: "inherit", textDecoration: "none" }}><GameArt kind={kind} size={44} /><span className="u-grow">{w(`game.${kind}`)}<span className="u-quiet" style={{ display: "block", fontWeight: 600 }}>{kind === "lines" ? w("lines.opening") : win ? said(win.user_id, "post.game.won") : both ? w("post.game.both") : w("post.game.level")}</span></span></Link>;
 }
 

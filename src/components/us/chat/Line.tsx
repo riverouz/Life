@@ -1,9 +1,11 @@
 "use client";
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { burst } from "@/lib/burst";
 import { dateFormat, formatDay, localDay } from "@/lib/dates";
 import { reactTo } from "@/lib/duo/store";
-import { EVENTS, magicOf, onlyEmoji, pieces, together } from "@/lib/duo/chat";
+import { EVENTS, magicOf, onlyEmoji, pieces, timed, together } from "@/lib/duo/chat";
+import { holdStill } from "@/lib/feel";
+import { useNext } from "@/lib/next";
 import { show } from "@/lib/duo/overlay";
 import { questionFor, questionText } from "@/lib/duo/questions";
 import type { Bloom, MealSlot, Post } from "@/lib/duo/types";
@@ -67,6 +69,13 @@ const same = (a: Props, b: Props): boolean => {
     && (x === y || (!EVENTS.has(a.p.kind) && x.me === y.me && x.members === y.members && x.reacts === y.reacts && x.online === y.online && (!a.p.reply_to || x.posts === y.posts)));
 };
 
+/** The day the messages under it are from. It stays in sight while they pass, and carries the flower the two grew that day. */
+export function DayMark({ us, day, bloom }: { us: Us; day: string; bloom?: Bloom }) {
+  const { w, today } = us, kind = bloom?.kind && `kind.${bloom.kind}` in KIND_NAMES ? w(`kind.${bloom.kind}` as keyof typeof KIND_NAMES) : null;
+  const name = <span>{day === today ? w("me.today") : formatDay(day, { weekday: "long", day: "numeric", month: "long" })}{kind && <small>{kind}</small>}</span>;
+  return bloom ? <button className="c-date" data-bloom onClick={() => { vibrate("tap"); show({ k: "day", day }); }}><DayFlower day={day} kind={bloom.kind} size={34} bare />{name}</button> : <p className="c-date">{name}</p>;
+}
+
 export const Line = memo(function Line({ us, p, prev, next, day, bloom, fresh, theyAreHere, more, onMenu, onZoom, onReply, onJump }: Props) {
   const { s, w, them } = us;
   const mine = p.author === s.me;
@@ -78,7 +87,7 @@ export const Line = memo(function Line({ us, p, prev, next, day, bloom, fresh, t
   const before = !day && !fresh && together(prev, p), after = together(end, next);
   // Only what arrives while you watch makes an entrance; what was already there just stands there.
   const [born] = useState(() => Date.now() - Date.parse(p.created_at) < 5000);
-  const row = useRef<HTMLDivElement>(null);
+  const row = useRef<HTMLDivElement>(null), slim = useNext();
   const magic = born && p.kind === "text" && !p.gone_at ? magicOf(p.body) : null;
   useEffect(() => {
     if (!born) return;
@@ -87,6 +96,19 @@ export const Line = memo(function Line({ us, p, prev, next, day, bloom, fresh, t
     const id = setTimeout(() => { burst(row.current?.querySelector(".u-bub, .c-emoji"), role, 18, magic); if (!mine) vibrate("done"); }, 260);
     return () => clearTimeout(id);
     // Once, as it lands.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [born]);
+  // Mine flies up from where it was written. Counted after the page has moved to its end, before anything is painted.
+  useLayoutEffect(() => {
+    if (!slim || !born || !mine || holdStill()) return;
+    queueMicrotask(() => {
+      const el = row.current?.querySelector<HTMLElement>(".u-bub, .c-emoji, .u-pic, .c-wall, .bean"), from = document.querySelector(p.kind === "sticker" ? ".c-quick, .u-compose" : ".u-compose .u-write, .u-compose")?.getBoundingClientRect(), to = el?.getBoundingClientRect();
+      if (!el || !from || !to || !to.width) return;
+      row.current!.dataset.flown = "";
+      const x = from.left + from.width / 2 - (to.left + to.width / 2), y = from.top + from.height / 2 - (to.top + to.height / 2);
+      el.animate([{ transform: `translate(${x}px, ${y}px) scale(${p.kind === "sticker" ? 0.45 : 0.92})`, opacity: 0.4 }, { opacity: 1, offset: 0.3 }, { transform: "none" }], { duration: 340, easing: "cubic-bezier(0.25, 1.25, 0.4, 1)" });
+    });
+    // Once, as it leaves.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [born]);
   const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -151,9 +173,9 @@ export const Line = memo(function Line({ us, p, prev, next, day, bloom, fresh, t
       </div>
     );
   };
-  const kept = all.some((x) => x.meta.kept), edited = !!p.meta.edited;
+  const kept = all.some((x) => x.meta.kept), edited = !!p.meta.edited, told = slim ? timed(end, next) || (end.waiting && !s.online) : !after || kept || edited || theyAreHere;
   const read = mine && !!them?.read_at && Date.parse(end.created_at) <= Date.parse(them.read_at);
-  const foot = !p.gone_at && (!after || kept || edited || theyAreHere || react.length > 0);
+  const foot = !p.gone_at && (told || kept || edited || theyAreHere || react.length > 0);
   return (
     <>
       {day && <p className="u-day">{day}</p>}
@@ -165,12 +187,12 @@ export const Line = memo(function Line({ us, p, prev, next, day, bloom, fresh, t
           {foot && (
             <span className="c-under">
               {react.map((r) => !isFace(r.face) ? (onlyEmoji(r.face) === 1 ? <span key={r.post_id + r.user_id + r.face} className="u-react c-emo u-pop" data-role={s.members.find((m) => m.user_id === r.user_id)?.role ?? role}>{r.face}</span> : null) : <span key={r.post_id + r.user_id + r.face} className="u-react u-pop u-live"><Bean role={s.members.find((m) => m.user_id === r.user_id)?.role ?? role} face={r.face} size={34} bust /></span>)}
-              {(!after || kept || edited || theyAreHere) && (
+              {(told || kept || edited || theyAreHere) && (
                 <small className="c-time">
                   {kept && <Icon name="star" className="c-star" />}
                   {edited && <span>{w("chat.edited")}</span>}
-                  {end.waiting && !s.online ? <span>{w("chat.waiting")}</span> : <bdi className="u-num">{timeOf(us, end.created_at)}</bdi>}
-                  {mine && !read && !end.waiting && <Icon name="check" className="c-sent" />}
+                  {end.waiting && !s.online ? <span>{w("chat.waiting")}</span> : told && <bdi className="u-num">{timeOf(us, end.created_at)}</bdi>}
+                  {told && mine && !read && !end.waiting && <Icon name="check" className="c-sent" />}
                   {theyAreHere && <span key={p.id} className="c-eyes u-live" role="img" aria-label={w("chat.read")}><Bean role={us.theirRole} face="calm" size={24} bust /></span>}
                 </small>
               )}

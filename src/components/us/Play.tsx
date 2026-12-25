@@ -10,10 +10,12 @@ import { playTug } from "@/lib/duo/games/tug";
 import { DRAW_ROUNDS, playDraw, playMeld } from "@/lib/duo/games/words";
 import { peekDuo, readMoves, refresh, sendLive, setPlace, showAtOnce } from "@/lib/duo/store";
 import type { Game, GameKind, Move } from "@/lib/duo/types";
+import { useNext } from "@/lib/next";
 import { vibrate } from "../ui";
 import { Icon } from "../Icon";
 import { Bean, type BeanProps, type Face } from "./Bean";
 import { GameArt } from "./games/art";
+import { Deck, Race, Shelf, type Seat } from "./games/Arena";
 import { End, useEnded } from "./games/End";
 import { Preview } from "./games/Preview";
 import { Table } from "./games/Table";
@@ -61,6 +63,20 @@ export function Play() {
   const join = lead === at, mine = join || rank(lead) === 2;
   const [theirWins, myWins] = [wins(false), wins(true)];
   const played = theirWins + myWins > 0;
+  // Sat at, waiting for me, waiting for them: those are on the table. With none on, the one played last stands ready.
+  const on = KINDS.map((x) => x.k).filter((k) => rank(k) > 0).sort((a, b) => rank(b) - rank(a) || last(b).localeCompare(last(a)));
+  const seats: Seat[] = (on.length ? on : [lead]).map((k) => ({ k, g: live(k), join: k === at, mine: k === at || rank(k) === 2 }));
+  const next = useNext();
+  const screen = open && s.phase === "paired" && (open === "know" ? <Know us={us} close={() => openGame(null)} /> : open === "lines" ? <Lines us={us} close={() => openGame(null)} /> : <GameScreen key={open} us={us} kind={open} close={() => openGame(null)} />);
+  if (next) return (
+    <div className="u u-pad u-top pl" style={{ paddingBottom: "var(--u-dock-clear)" }}>
+      <h1 className="sr-only">{w("tab.play")}</h1>
+      <Race us={us} />
+      <Deck us={us} seats={seats} />
+      <Shelf us={us} kinds={[lead, ...rest].filter((k) => !seats.some((x) => x.k === k))} tone={(k) => KINDS.find((x) => x.k === k)!.tone} fresh={isNew} />
+      {screen}
+    </div>
+  );
   const mood = (d: number): Face => (!played ? "happy" : d > 0 ? "laugh" : d < 0 ? "grumpy" : "wink");
   return (
     <div className="u u-pad u-top" style={{ paddingBottom: "var(--u-dock-clear)" }}>
@@ -88,7 +104,7 @@ export function Play() {
         })}
         <button className="u-mist y-any" onClick={() => { vibrate("confirm"); const free = rest.filter((k) => !live(k)); const from = free.length ? free : rest; openGame(from[Math.floor(Math.random() * from.length)]); }}><Icon name="dice" className="size-12" /><b>{w("play.any")}</b></button>
       </div>
-      {open && s.phase === "paired" && (open === "know" ? <Know us={us} close={() => openGame(null)} /> : open === "lines" ? <Lines us={us} close={() => openGame(null)} /> : <GameScreen key={open} us={us} kind={open} close={() => openGame(null)} />)}
+      {screen}
     </div>
   );
 }
