@@ -1,0 +1,70 @@
+name: Reminders on a phone
+
+# "Later" on a reminder in the real Android shell, on an emulator. Needs no account.
+# Runs when its script changes, or by hand.
+on:
+  push:
+    paths: ["scripts/phone-reminders.mjs", ".github/workflows/reminders.yml"]
+    branches-ignore: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reminders-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { api: ["35", "36"] }
+    env:
+      API: ${{ matrix.api }}
+      ANDROID_AVD_HOME: /home/runner/.android/avd
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      # A site that knows no server: this check never signs anyone in.
+      - run: npm run build
+        env: { NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:9", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: none }
+      - run: LIFE_SITE=http://localhost:3000 npx cap sync android
+      - run: ./gradlew assembleDebug --no-daemon -q
+        working-directory: android
+      - name: Start the phone
+        timeout-minutes: 8
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc "$ANDROID_HOME/ndk" & # room for the phone; this machine is thrown away after
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          IMG="system-images;android-$API;google_apis;x86_64"
+          yes 2>/dev/null | sdkmanager --install "$IMG" emulator platform-tools > sdk.log 2>&1 || true
+          ls "$ANDROID_HOME/system-images/android-$API" || { tail -5 sdk.log; exit 1; }
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n phone -k "$IMG" -d pixel_6 --force > /dev/null
+          INI="$ANDROID_AVD_HOME/phone.avd/config.ini"
+          sed -i '/disk.dataPartition.size/d;/hw.ramSize/d;/sdcard.size/d;/hw.lcd/d;/^skin/d;/hw.cpu.ncore/d' "$INI"
+          # A small screen: this machine draws it without a graphics chip.
+          printf 'disk.dataPartition.size=2G\nhw.ramSize=3072\nsdcard.size=64M\nhw.keyboard=no\nhw.cpu.ncore=2\nhw.lcd.width=540\nhw.lcd.height=1200\nhw.lcd.density=210\n' >> "$INI"
+          nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emu.log 2>&1 &
+          sleep 12
+          pgrep -f qemu-system > /dev/null || { cat emu.log; exit 1; }
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { tail -40 emu.log; exit 1; }
+      - name: Try it
+        timeout-minutes: 25
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          which convert > /dev/null || sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get install -y -q imagemagick > /dev/null 2>&1
+          npx next start -p 3000 > serve.log 2>&1 &
+          for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 0; done
+          adb reverse tcp:3000 tcp:3000
+          adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+          node scripts/phone-reminders.mjs
