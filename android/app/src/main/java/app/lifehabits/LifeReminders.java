@@ -156,7 +156,7 @@ final class LifeReminders {
     static long when(long now, long wait, long bed, long wake) {
         long at = now + wait;
         if (bed <= 0 || wake <= bed) return at;
-        long days = now < wake ? 0 : (now - wake) / DAY + 1;
+        long days = Math.floorDiv(now - wake, DAY) + 1;
         bed += days * DAY;
         wake += days * DAY;
         if (at <= bed || at >= wake) return at;

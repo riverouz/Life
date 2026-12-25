@@ -187,7 +187,8 @@ public class RemindersTest {
 
     @Test
     public void aRestartKeepsIt() throws Exception {
-        LifeReminders.replace(context, list(habit(ID, now + MIN), habit("h-read-2026-12-26", now + 3 * HOUR)), list(ID, "h-read-2026-12-26"));
+        LifeReminders.replace(context, list(habit(ID, System.currentTimeMillis() + 500), habit("h-read-2026-12-26", now + 3 * HOUR)), list(ID, "h-read-2026-12-26"));
+        Thread.sleep(600); // its first time has really passed when the phone restarts
         ring(alarms(ReminderReceiver.ACTION_FIRE).get(0));
         press(shade().get(0), "Later");
         long at = alarms(ReminderReceiver.ACTION_BACK).get(0).getTriggerAtMs();
