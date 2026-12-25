@@ -306,7 +306,15 @@ The owner rejected the game-like, cinematic and "living sky" looks. Their refere
 
 ## Sample phones (Dec 25)
 `/lab.html?p=him,ar,light,1.5,/play&p=her,ar,light,1.5,/chat` shows Life on phones side by side, on the live site, for looking at a screen without a real pair.
-- Each `p`: who (him, her, new), language, light or dark, text size, page, then width, height and flags (`still`: movement off; `next`: `html[data-next]`, for a screen that isn't out yet). `&fresh` empties the pair, `&alone=him` has one of them waiting, `&hello` plays the opening. A new phone pairs with KQTR-4827.
+- Each `p`: who (him, her, new), language, light or dark, text size, page, then width, height and flags (`still`: movement off; `next`: `html[data-next]`, for a screen that isn't out yet). `&fresh` empties the pair, `&alone=him` has one of them waiting, `&hello` plays the opening. A new phone pairs with KQTR-4827; `new2` is hers, so `p=new…&p=new2…` can pair with each other.
+- `&do=1~الشهر` taps the button that says so on phone 1, in order, and `!type words`, `!scroll px`, `!wait ms` do the rest. The page's title reads Done at the end.
 - `&set={"games":[{"kind":"dots","seed":3,"first":0,"moves":[[0,{"l":3}]],"seals":[[0,0,"tea"]]}],"strips":[…]}` puts games just as far as they are wanted; seats (0 him, 1 her) stand for people. Shorter: `&scene=draw` (or pick, draw2, dots, dots4, dots5, pairs, found, tug, meld, won, wall, road) and `&story=12,13` (with the flag `read` they wait in the list).
 - `public/lab.js` is both the page and a small stand-in for the server: two made-up people, in memory, talking to each other live. The real server is never asked, and a frame keeps its book in databases of its own (`lab0-life`; two windows at once each need their own `&as=x`).
 - The only hook in Life is `LAB_SCRIPT` in `<head>`, which does nothing outside such a frame. `next.config.ts` lets only `?lab` pages be framed, and only by Life's own site.
+
+## Play, month, chat and the first minutes (Dec 25)
+Styles in `fresh.css`: `pl-` Play, `mm-` the month, `c-` the chat, `w-` the first minutes.
+- **Play** is `Arena.tsx`: `Race` (this week's wins as steps, with the week's prize), `Deck` (a card for every game that is on, in the colour of whose turn it is), `Shelf` (the others).
+- **Month** is `MonthTab.tsx` with `lib/monthLook.ts`: a disc fills as far as the day did; one habit alone shows its runs as bands.
+- **Chat**: `byDay` makes a section of each day, `DayMark` stays in sight only while the messages move (`data-going`, a scroll-state query), and `timed` says the time once, 40 quiet minutes after a message or at the end. Every message's time is in its menu.
+- **First minutes** are `First.tsx`: one hill for all the steps, and `Met` for the moment both phones are in. `Two` shows it only when the phase turns to paired while Life is open.

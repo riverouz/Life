@@ -1,18 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import type { Habit, Machine, WorkoutSet } from "@/lib/db";
-import { addDays, addMonths, formatDay, monthStart, type Day } from "@/lib/dates";
-import { EMPTY_DAYS, useCheckins, usePrefs, useDoneDays, useHabits, useEntries, useMachines, useNotes, useSets, useSettings, useToday, useWeights } from "@/lib/hooks";
+import type { Habit } from "@/lib/db";
+import { addDays, formatDay, monthStart, type Day } from "@/lib/dates";
+import { EMPTY_DAYS, useCheckins, usePrefs, useDoneDays, useHabits, useEntries, useMachines, useSets, useSettings, useToday, useWeights } from "@/lib/hooks";
 import { moodByHabit, moodLabel } from "@/lib/insights";
 import { isDue, scheduleOf } from "@/lib/schedule";
 import { displayName } from "@/lib/i18n";
 import { dayIsAway, reachedMilestones } from "@/lib/streaks";
 import { useI18n } from "@/lib/useI18n";
-import { summarize, workoutDays } from "@/lib/workouts";
+import { workoutDays } from "@/lib/workouts";
 import { show } from "@/lib/duo/overlay";
 import { vibrate } from "@/lib/haptics";
-import { Icon } from "../Icon";
 import { Card, CardTitle, Skeleton } from "../ui";
 import { weekPercent } from "@/lib/weekGrid";
 import { statsOf } from "../us/health/data";
@@ -22,10 +21,8 @@ import { Way } from "../us/me/Way";
 import { PageTop, Tabs } from "../us/me/Page";
 import { Road } from "../us/me/Road";
 import { useWeek, WeekGrid } from "../us/me/WeekGrid";
-import { useNext } from "@/lib/next";
-import { Heatmap, type HeatLevel } from "./Heatmap";
 import { MonthTab } from "./MonthTab";
-import { MoodHabitsCard } from "./MoodHabitsCard";
+import { MoodHabitsCard, type HeatLevel } from "./MoodHabitsCard";
 import { WeeklyReport } from "../care/WeeklyReport";
 import { DrinksCard, MindCard } from "../care/Cards";
 import { MonthTell } from "../us/story/Month";
@@ -49,19 +46,6 @@ function workoutHabit(firstDay: Day): Habit {
   return { id: WORKOUT_ID, name: "Workout", emoji: "🏋️", kind: "habit", sortOrder: 0, startDay: firstDay, archived: false, updatedAt: "", dirty: 0 };
 }
 
-function workoutLine(day: Day, sets: WorkoutSet[], byId: ReadonlyMap<string, Machine>, lang: "en" | "ar" = "en"): string | null {
-  const daySets = sets.filter((s) => s.day === day);
-  if (!daySets.length) return null;
-  const ids = [...new Set(daySets.map((s) => s.machineId))];
-  return ids
-    .map((id) => {
-      const m = byId.get(id);
-      return m ? `${m.emoji} ${displayName(m.name, lang)} ${summarize(daySets.filter((s) => s.machineId === id), m.kind, lang)}` : null;
-    })
-    .filter(Boolean)
-    .join(" · ");
-}
-
 function level(frac: number): HeatLevel {
   if (frac <= 0) return 0;
   if (frac < 0.34) return 1;
@@ -82,15 +66,12 @@ export function JourneyScreen() {
   const sets = useSets();
   const machines = useMachines();
   const weightLogs = useWeights();
-  const notes = useNotes();
   const journal = useEntries("journal");
   const [month, setMonth] = useState<Day | null>(null);
-  const [filter, setFilter] = useState<string>("all");
-  const [selected, setSelected] = useState<Day | null>(null);
   const [tab, setTab] = useSegment("journey", "week", HIST_TABS);
   const segDir = useSegDir(tab, HIST_TABS);
   const grid = useWeek(today);
-  const role = usePrefs().role, next = useNext();
+  const role = usePrefs().role;
   const pct = grid && weekPercent(grid.rows.habits);
 
   if (!today || !settings || !lists || !doneDays || !checkins || !sets || !machines || !weightLogs) {
@@ -102,35 +83,9 @@ export function JourneyScreen() {
     );
   }
 
-  const shown = month ?? monthStart(today);
   const tracked: Habit[] = [...lists.habits, ...(settings.supplementsEnabled ? lists.supplements : [])];
-  const visible = filter === "all" ? lists.habits : tracked.filter((h) => h.id === filter);
   const daysFor = (id: string) => doneDays.get(id) ?? EMPTY_DAYS;
-  const firstMonth = monthStart(settings.journeyStart < today ? settings.journeyStart : today);
-
   const away = (day: Day) => dayIsAway(day, settings.awayFrom, settings.awayUntil);
-  const dayInfo = (day: Day) => {
-    if (away(day)) return { eligible: 0, done: 0 };
-    const eligible = visible.filter((h) => isDue(scheduleOf(h), day));
-    const done = eligible.filter((h) => daysFor(h.id).has(day)).length;
-    return { eligible: eligible.length, done };
-  };
-  const levelOf = (day: Day): HeatLevel | null => {
-    if (day > today) return null;
-    const { eligible, done } = dayInfo(day);
-    if (!eligible) return null;
-    return level(done / eligible);
-  };
-
-  const sel = selected ?? today;
-  // What you wrote that day: journal pages first, an older day note when there's no page.
-  const selText =
-    (journal ?? [])
-      .filter((e) => e.day === sel)
-      .map((e) => String(e.data.text ?? "").trim())
-      .filter(Boolean)
-      .join("\n\n") || notes?.get(sel) || "";
-  const selHabits = tracked.filter((h) => isDue(scheduleOf(h), sel) || daysFor(h.id).has(sel));
 
   // Insights always look at all habits, whatever the calendar filter says.
   const allInfo = (day: Day) => {
@@ -157,8 +112,6 @@ export function JourneyScreen() {
     return parts.join(" · ") || t("hd.nothing");
   };
 
-  const machineById = new Map(machines.map((m) => [m.id, m]));
-  const selWorkout = workoutLine(sel, sets, machineById, lang);
   const weightPoints = withAverage(weightLogs);
   const chartFrom = [addDays(today, -29), settings.journeyStart].sort()[1];
   const firstWorkout = [...wDays].sort()[0];
@@ -205,80 +158,10 @@ export function JourneyScreen() {
           <Safe name="SleepChart"><Nights today={today} sleep={checkins.sleep} /></Safe>
           </>
         )}
-        {tab === "month" && next && (
+        {tab === "month" && (
           <>
-          <Safe name="MonthTab"><MonthTab us={us} /></Safe>
-          <Safe name="MonthTell"><div className="u"><MonthTell us={us} start={monthStart(today)} /></div></Safe>
-          <Safe name="MonthAgoCard"><MonthAgoCard today={today} /></Safe>
-          <Safe name="YearCard"><YearCard settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} /></Safe>
-          </>
-        )}
-        {tab === "month" && !next && (
-          <>
-          <div className="u p-tabs no-scrollbar" role="tablist" aria-label={t("hist.filter")}>
-            {[{ id: "all", emoji: "✨", name: t("hist.all") } as const, ...tracked.map((h) => ({ ...h, name: displayName(h.name, lang) }))].map((h) => (
-              <button
-                key={h.id}
-                role="tab"
-                aria-selected={filter === h.id}
-                onClick={() => setFilter(h.id)}
-                className="u-chip"
-              >
-                {h.emoji} {h.name}
-              </button>
-            ))}
-          </div>
-          <Card>
-            <div className="mb-3 flex items-center justify-between">
-              <button
-                onClick={() => setMonth(addMonths(shown, -1))}
-                disabled={shown <= firstMonth}
-                aria-label={t("hist.prev")}
-                className="press grid size-11 place-items-center rounded-full bg-sunken disabled:opacity-30"
-              >
-                <Icon name="chevronLeft" />
-              </button>
-              <h2 className="text-lg font-bold">{formatDay(shown, { month: "long", year: "numeric" })}</h2>
-              <button
-                onClick={() => setMonth(addMonths(shown, 1))}
-                disabled={shown >= monthStart(today)}
-                aria-label={t("hist.next")}
-                className="press grid size-11 place-items-center rounded-full bg-sunken disabled:opacity-30"
-              >
-                <Icon name="chevronRight" />
-              </button>
-            </div>
-            <Heatmap
-              month={shown}
-              today={today}
-              selected={sel}
-              levelOf={levelOf}
-              describe={(d) => {
-                const { eligible, done } = dayInfo(d);
-                return eligible ? t("hist.doneOf", { done, n: eligible }) : t("hist.notTracked");
-              }}
-              onSelect={setSelected}
-            />
-          </Card>
-          <Card>
-            <CardTitle>{sel === today ? t("hist.today") : formatDay(sel, { weekday: "long", day: "numeric", month: "long" })}</CardTitle>
-            {selText && <p dir="auto" className="mb-2 line-clamp-6 text-[0.9375rem] whitespace-pre-line">{selText}</p>}
-            {selHabits.length === 0 ? (
-              selText ? null : <p className="text-ink-2">{t("hist.nothing")}</p>
-            ) : (
-              <>
-                {sel !== today && <p className="mb-2 text-sm text-ink-3">{t("hist.fixToday")}</p>}
-                {(checkins.moods.has(sel) || checkins.sleep.has(sel) || checkins.meals.some((m) => m.day === sel)) && (
-                  <p className="mb-2 text-sm text-ink-2">{describeDay(sel, { withHabits: false, withWorkout: false })}</p>
-                )}
-                {selWorkout && <p className="tabular mb-2 text-sm text-ink-2">{selWorkout}</p>}
-                <ul className="u lk-was">
-                  {selHabits.map((h) => { const done = daysFor(h.id).has(sel); return <li key={h.id} data-on={done || undefined} aria-label={`${displayName(h.name, lang)}${done ? " ✓" : ""}`}><i aria-hidden>{h.emoji}{done && <span><Icon name="check" className="size-4" /></span>}</i><b dir="auto">{displayName(h.name, lang)}</b></li>; })}
-                </ul>
-              </>
-            )}
-          </Card>
-          <Safe name="MonthTell"><div className="u"><MonthTell key={shown} us={us} start={shown} /></div></Safe>
+          <Safe name="MonthTab"><MonthTab us={us} onMonth={setMonth} /></Safe>
+          <Safe name="MonthTell"><div className="u"><MonthTell key={month ?? today} us={us} start={month ?? monthStart(today)} /></div></Safe>
           <Safe name="MonthAgoCard"><MonthAgoCard today={today} /></Safe>
           <Safe name="YearCard"><YearCard settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} /></Safe>
           </>
