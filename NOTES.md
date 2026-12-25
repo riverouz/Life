@@ -268,6 +268,7 @@ Asked for: better games. Styles at the end of `src/app/games.css`.
 - **Who knows who**: a second heap of 48 (`knowBank.ts`), asked once the first has been round. **Say it for me**: stories go round ten at a time (`HEAP`). In both, never mix new ones into the old: a round is told apart only by its number.
 - **The week's race** (`duo/race.ts`): games with a winner from Saturday on, and a prize the winner gets from the other one. Shown at the end of a game. Nothing is kept.
 - **Watch it again**: back at the board after the end, the round button plays four in a row, dots or pairs from the first move (`tape` in `Play.tsx`).
+- Dots and boxes has a quick board: the 4 by 4 corner of the same 5 by 5 board, so an older Life plays along. The first line says so (`q: 1`). A line outside the corner can only come from an older Life and opens the whole board again.
 
 ## Left for later
 - Prayer-time anchors (skipped on purpose).
@@ -294,5 +295,6 @@ The owner rejected the game-like, cinematic and "living sky" looks. Their refere
 ## Sample phones (Dec 25)
 `/lab.html?p=him,ar,light,1.5,/play&p=her,ar,light,1.5,/chat` shows Life on phones side by side, on the live site, for looking at a screen without a real pair.
 - Each `p`: who (him, her, new), language, light or dark, text size, page, then width, height and flags (`still`: movement off; `next`: `html[data-next]`, for a screen that isn't out yet). `&fresh` empties the pair, `&alone=him` has one of them waiting, `&hello` plays the opening. A new phone pairs with KQTR-4827.
-- `public/lab.js` is both the page and a small stand-in for the server: two made-up people, in memory, talking to each other live. The real server is never asked, and a frame keeps its book in databases of its own (`lab0-life`).
+- `&set={"games":[{"kind":"dots","seed":3,"first":0,"moves":[[0,{"l":3}]],"seals":[[0,0,"tea"]]}],"strips":[…]}` puts games just as far as they are wanted; seats (0 him, 1 her) stand for people. Shorter: `&scene=draw` (or pick, draw2, dots, dots4, dots5, pairs, tug, meld) and `&story=12`.
+- `public/lab.js` is both the page and a small stand-in for the server: two made-up people, in memory, talking to each other live. The real server is never asked, and a frame keeps its book in databases of its own (`lab0-life`; two windows at once each need their own `&as=x`).
 - The only hook in Life is `LAB_SCRIPT` in `<head>`, which does nothing outside such a frame. `next.config.ts` lets only `?lab` pages be framed, and only by Life's own site.
