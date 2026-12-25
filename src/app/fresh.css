@@ -92,7 +92,7 @@ html[data-moves] .c-foot:not([data-far]) .c-quick { animation: u-rise 0.24s var(
 .c-game > .u-grow { align-self: center; display: grid; min-width: 0; line-height: 1.2; } .c-game b { font-weight: 800; font-size: calc(1.1875rem * var(--zt)); } .c-game small { font-weight: 600; font-size: calc(0.9375rem * var(--zt)); } .c-game > i { flex: none; align-self: center; display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 50%; background: var(--u-paper); } .c-game .bean { flex: none; margin-bottom: -0.25rem; } .c-pair { display: flex; } .c-pair .bean + .bean { margin-inline-start: -1rem; }
 
 /* ---------- the first minutes: one hill from the launch screen to the moment both are in */
-.w-room { --tall: 100dvh; position: relative; min-height: 100dvh; display: flex; flex-direction: column; background: var(--u-paper); } .w-room:not([data-step="who"]) { --tall: max(18rem, 41dvh); }
+.w-room { --tall: 100dvh; position: relative; min-height: 100dvh; display: flex; flex-direction: column; background: var(--u-paper); } .w-room:not([data-step="who"]) { --tall: max(18rem, 41dvh); } .w-room[data-step="how"] { --tall: max(18rem, 58dvh); } .w-room[data-step="wait"] { --tall: max(18rem, 49dvh); }
 .w-scene { position: relative; flex: none; height: var(--tall); overflow: hidden; background: var(--u-sky); } html[data-moves] .w-scene { transition: height 0.42s var(--u-out); }
 .w-hill { position: absolute; bottom: 0; inset-inline: 0; width: 100%; height: 40%; }
 .w-two { position: absolute; inset-inline: 0; bottom: calc(38% - 2.75rem); display: flex; justify-content: center; }

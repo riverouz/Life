@@ -1,7 +1,7 @@
 /*
  * Life on sample phones, side by side, for looking at a screen without a real pair (see NOTES.md, "Sample phones").
  * /lab.html?p=him,ar,light,1.5,/play&p=her,ar,light,1.5,/chat
- * Each p: who (him, her, new, new2) , language, light|dark , text size , page [, width, height, flags]. Flags: next, still.
+ * Each p: who (him, her, new, new2) , language, light|dark , text size , page [, width, height, flags]. Flags: next, still, read (stories already opened).
  * Two made-up people and a small stand-in for the server live in this page's memory. The real server is never asked,
  * and each phone keeps its own drawer in this browser, apart from the real Life. A frame asks for this by its name.
  */
