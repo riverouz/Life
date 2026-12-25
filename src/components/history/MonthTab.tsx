@@ -99,10 +99,11 @@ export function MonthTab({ us }: { us: Us }) {
         <div className="mm-sum">
           <Rings size={132} width={15} parts={[{ id: "m", v: now.avg ?? 0, hue: "var(--p-mine)" }]}>{h ? <i className="mm-what" key={h.id} aria-hidden>{h.emoji}</i> : <Bean role={myRole} face={pct === null ? "look" : pct >= 80 ? "laugh" : pct >= 50 ? "happy" : "calm"} size={68} bust touch act={{ key: month, do: pct !== null && pct >= 80 ? "cheer" : "nod" }} />}</Rings>
           <div>
-            <p className="mm-pct"><b className="u-big u-num" dir="ltr">{pct === null ? "–" : `${pct}%`}</b>{!!diff && <span className="mm-diff" data-up={diff > 0 || undefined}><Icon name={diff > 0 ? "up" : "down"} className="size-5" /><b className="u-num">{Math.abs(diff)}</b></span>}</p>
+            <p className="mm-pct"><b className="u-big u-num" dir="ltr">{pct === null ? "–" : `${pct}%`}</b></p>
             <ul>
               <li><Icon name={h ? "check" : "star"} className="size-6" /><b className="u-num">{now.full}</b><span>{w(h ? "hd.tick" : "mon.full")}</span></li>
               <li><Icon name="flame" className="size-6" /><b className="u-num">{now.run}</b><span>{w("hab.run")}</span></li>
+              {!!diff && <li data-up={diff > 0 || undefined}><Icon name={diff > 0 ? "up" : "down"} className="size-6" /><b className="u-num" dir="ltr">{Math.abs(diff)}%</b><span>{w("mon.was")}</span></li>}
             </ul>
           </div>
         </div>

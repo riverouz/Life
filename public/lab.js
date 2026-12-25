@@ -187,4 +187,21 @@ async function setOut(f, frame) {
   for (const { name } of (await indexedDB.databases?.()) ?? []) if (new RegExp(`^lab${AS}\\d`).test(name)) indexedDB.deleteDatabase(name);
   await Promise.all(phones.map((f) => { const frame = document.createElement("iframe"); frame.name = `life-lab:${f.i}`; frame.title = `${f.who} ${f.i}`; frame.style.width = `${f.w}px`; frame.style.height = `${f.h}px`; document.getElementById("phones").append(frame); return setOut(f, frame); }));
   document.title = "Ready";
+  // &do=phone~what, in order: words on a button (or its label), !type words, !scroll pixels, !wait ms, !go path, !swipe start|end words
+  for (const one of q.getAll("do")) {
+    const [i, ...r] = one.split("~"), what = r.join("~"), frame = document.getElementsByName(`life-lab:${i}`)[0], w = frame?.contentWindow, d = w?.document; if (!w) continue;
+    const seen = (el) => el.getClientRects().length && w.getComputedStyle(el).visibility !== "hidden";
+    const find = (t) => { const all = [...d.querySelectorAll("button, a, [role=button], [role=tab], input, textarea, [data-day]")].filter(seen).reverse(), name = (e) => e.getAttribute("aria-label") ?? e.placeholder ?? e.textContent.trim(); return all.find((e) => name(e) === t) ?? all.find((e) => name(e).includes(t) || e.textContent.includes(t)); };
+    const [, act, arg] = what.match(/^!(\w+) ?(.*)$/s) ?? [];
+    if (act === "wait") { await wait(Number(arg)); continue; }
+    for (let n = 0; n < 40; n++) {
+      if (act === "scroll") { w.scrollBy({ top: Number(arg), behavior: "instant" }); break; }
+      if (act === "go") { find(arg)?.click(); break; }
+      if (act === "type") { const box = [...d.querySelectorAll("input:not([type=file]):not([type=checkbox]), textarea")].filter(seen).pop(); if (!box) { await wait(100); continue; } box.focus(); Object.getOwnPropertyDescriptor(w[box.tagName === "TEXTAREA" ? "HTMLTextAreaElement" : "HTMLInputElement"].prototype, "value").set.call(box, arg); box.dispatchEvent(new w.Event("input", { bubbles: true })); break; }
+      const el = find(what); if (el) { el.scrollIntoView({ block: "nearest" }); el.dispatchEvent(new w.PointerEvent("pointerdown", { bubbles: true, pointerId: 1 })); el.dispatchEvent(new w.PointerEvent("pointerup", { bubbles: true, pointerId: 1 })); el.click(); break; }
+      await wait(100); if (n === 39) note({ who: i }, `no "${what}"`);
+    }
+    await wait(350);
+  }
+  document.title = "Done";
 })();
