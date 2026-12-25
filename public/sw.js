@@ -5,7 +5,7 @@
 // Hashed build assets and icons: cache first (they never change in place).
 // Supabase and other cross-origin requests are never touched.
 
-const VERSION = "v83";
+const VERSION = "v90";
 const CACHE = `life-${VERSION}`;
 const PAGES = ["/", "/chat", "/play", "/me", "/journey", "/plan", "/settings", "/care", "/history", "/workout", "/weight"];
 const NETWORK_TIMEOUT_MS = 3500;
@@ -211,6 +211,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.searchParams.has("lab") || url.pathname.startsWith("/lab.")) return; // sample phones (lab.html) are framed, which only the server allows
 
   if (request.mode === "navigate") {
     if (!swept) {

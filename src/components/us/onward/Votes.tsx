@@ -4,6 +4,7 @@ import { useDraft } from "@/lib/drafts";
 import { formatDay } from "@/lib/dates";
 import { show } from "@/lib/duo/overlay";
 import { askVote, dropVote, letterOf, peasPick, pickVote, type Choice } from "@/lib/duo/vote";
+import { voteIdeas } from "@/lib/duo/voteIdeas";
 import type { Post, Vote } from "@/lib/duo/types";
 import { burst } from "@/lib/burst";
 import { holdStill } from "@/lib/feel";
@@ -86,13 +87,16 @@ function One({ us, v, close }: { us: Us; v: Vote; close: () => void }) {
 type Pic = { blob: Blob; url: string };
 /** A new question, what still waits, and what was decided. */
 function List({ us, close }: { us: Us; close: () => void }) {
-  const { s, w, tryIt, me } = us;
+  const { s, w, tryIt, me, lang, today } = us;
   const [title, setTitle] = useDraft("vote");
   const [text, setText] = useState<string[]>(["", ""]);
   const [pics, setPics] = useState<Record<number, Pic>>({});
   const [busy, setBusy] = useState(false);
   const live = s.votes.filter((v) => !v.done_at), past = s.votes.filter((v) => v.done_at);
   const ready = !!title.trim() && text.every((t, i) => t.trim() || pics[i]);
+  const bare = !title.trim() && !Object.keys(pics).length && text.every((t) => !t.trim());
+  const ideas = voteIdeas(today, lang, s.votes);
+  const [idea, setIdea] = useState<string | null>(null);
   const ask = async () => {
     setBusy(true);
     const ok = await tryIt(async () => {
@@ -105,10 +109,17 @@ function List({ us, close }: { us: Us; close: () => void }) {
   };
   return (
     <Over title={w("vote")} onClose={close}>
-      <div className="v-one">
+      <div className="v-one v-ask">
         {live.length > 0 && <div className="u-stack" style={{ gap: 8 }}>{live.map((v) => <VoteRow key={v.id} us={us} v={v} />)}</div>}
         <form className="v-new" onSubmit={(e) => { e.preventDefault(); if (ready && !busy) void ask(); }}>
           <input className="u-field" dir="auto" maxLength={120} value={title} placeholder={w("vote.what")} aria-label={w("vote.what")} onChange={(e) => setTitle(e.target.value)} />
+          {ideas.length > 0 && (bare || idea === title) && (
+            <div className="v-ideas no-scrollbar">
+              {ideas.map((x) => (
+                <button key={x.q} type="button" aria-pressed={idea === x.q && !bare} onClick={(e) => { vibrate("tick"); e.currentTarget.scrollIntoView({ block: "nearest", inline: "center", behavior: holdStill() ? "auto" : "smooth" }); setIdea(x.q); setTitle(x.q); setText([x.a, x.b]); }}><b>{x.q}</b></button>
+              ))}
+            </div>
+          )}
           <div className="v-make">
             {text.map((t, i) => (
               <div key={i} className={TONES[i]} data-pic={!!pics[i] || undefined}>
@@ -123,7 +134,6 @@ function List({ us, close }: { us: Us; close: () => void }) {
           </div>
           {text.length < 4 && <button type="button" className="u-btn u-btn-soft u-btn-sm" onClick={() => { vibrate("tap"); setText([...text, ""]); }}><Icon name="plus" className="size-5" />{w("vote.more")}</button>}
           <button className="u-btn" disabled={!ready || busy || !me}>{w("vote.ask")}</button>
-          {!s.votes.length && <p className="u-quiet">{w("vote.none")}</p>}
         </form>
         {past.length > 0 && <section><h2 className="u-h2">{w("vote.past")}</h2><div className="u-stack" style={{ gap: 8, marginTop: 10 }}>{past.map((v) => <VoteRow key={v.id} us={us} v={v} />)}</div></section>}
       </div>

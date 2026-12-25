@@ -57,6 +57,9 @@ main:has(> .u), main:has(> * > .u), main:has(.u) { max-width: 30rem; padding: 0;
 .u h1, .u h2, .u h3, .u p { margin: 0; }
 :where(.u button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
 :where(.u button:disabled) { opacity: 0.45; cursor: default; }
+/* An empty field reads from the page's own side: with dir="auto" and nothing typed the hint would stand at the wrong end in Arabic. */
+html[dir="rtl"] .u :is(input, textarea):placeholder-shown { direction: rtl; }
+.u .u-btn:disabled:not([class*="u-btn-"], .e-go) { opacity: 1; background: var(--u-mist); color: color-mix(in srgb, var(--u-ink) 48%, transparent); }
 .u :focus-visible { outline: 3px solid var(--u-blue); outline-offset: 3px; border-radius: 12px; }
 :where(.u input, .u textarea) { font: inherit; color: inherit; }
 .u-big { font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
@@ -356,7 +359,7 @@ html[data-moves] .j-in { animation: j-deal 0.26s var(--u-out); }
 .j-next b { display: block; font-size: calc(1.1875rem * var(--zh)); }
 .j-next .j-tick span:not([data-on="true"]) { background: var(--u-paper); }
 .u .j-more { align-self: flex-end; margin-bottom: -1.125rem; margin-inline-end: 0.25rem; }
-.j-line { position: absolute; inset-inline: 0; bottom: 0; height: 0.375rem; background: rgb(0 0 0 / 0.07); }
+.j-line { position: absolute; inset-inline: 1.25rem; bottom: 0.375rem; height: 0.3125rem; border-radius: 0.25rem; overflow: hidden; background: var(--u-paper); }
 .j-line i { display: block; height: 100%; background: var(--u-coral); transition: width 0.4s; }
 
 /* ---------- voice messages */

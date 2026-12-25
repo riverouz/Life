@@ -1,3 +1,4 @@
+import { localDay } from "../dates";
 import type { Member, Post } from "./types";
 
 /** What the chat works out from its messages, without a screen: runs, who has read what, and what a message is made of. */
@@ -28,6 +29,21 @@ export function rowsOf(posts: readonly Post[]): Row[] {
   }
   return rows;
 }
+
+/** The rows from `skip` on, a day at a time, so each day can keep its name in sight. */
+export function byDay(rows: readonly Row[], skip = 0): { day: string; rows: Row[] }[] {
+  const out: { day: string; rows: Row[] }[] = [];
+  for (const row of rows.slice(skip)) {
+    const day = localDay(row.p.created_at), last = out[out.length - 1];
+    if (last?.day === day) last.rows.push(row);
+    else out.push({ day, rows: [row] });
+  }
+  return out;
+}
+/** Longer than this without a word, and the time is worth saying. */
+export const QUIET = 40 * 60_000;
+/** Whether the time stands under this message: at the end of a talk, not under every line of it. */
+export const timed = (end: Post, next: Post | undefined): boolean => !next || at(next) - at(end) > QUIET || localDay(next.created_at) !== localDay(end.created_at);
 
 /** The last message of mine that they have seen. Theirs stands beside it. */
 export function lastRead(posts: readonly Post[], me: string | null, them: Pick<Member, "read_at"> | undefined): string | null {

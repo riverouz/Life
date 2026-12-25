@@ -22,7 +22,9 @@ import { Way } from "../us/me/Way";
 import { PageTop, Tabs } from "../us/me/Page";
 import { Road } from "../us/me/Road";
 import { useWeek, WeekGrid } from "../us/me/WeekGrid";
+import { useNext } from "@/lib/next";
 import { Heatmap, type HeatLevel } from "./Heatmap";
+import { MonthTab } from "./MonthTab";
 import { MoodHabitsCard } from "./MoodHabitsCard";
 import { WeeklyReport } from "../care/WeeklyReport";
 import { DrinksCard, MindCard } from "../care/Cards";
@@ -88,7 +90,7 @@ export function JourneyScreen() {
   const [tab, setTab] = useSegment("journey", "week", HIST_TABS);
   const segDir = useSegDir(tab, HIST_TABS);
   const grid = useWeek(today);
-  const role = usePrefs().role;
+  const role = usePrefs().role, next = useNext();
   const pct = grid && weekPercent(grid.rows.habits);
 
   if (!today || !settings || !lists || !doneDays || !checkins || !sets || !machines || !weightLogs) {
@@ -203,7 +205,15 @@ export function JourneyScreen() {
           <Safe name="SleepChart"><Nights today={today} sleep={checkins.sleep} /></Safe>
           </>
         )}
-        {tab === "month" && (
+        {tab === "month" && next && (
+          <>
+          <Safe name="MonthTab"><MonthTab us={us} /></Safe>
+          <Safe name="MonthTell"><div className="u"><MonthTell us={us} start={monthStart(today)} /></div></Safe>
+          <Safe name="MonthAgoCard"><MonthAgoCard today={today} /></Safe>
+          <Safe name="YearCard"><YearCard settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} /></Safe>
+          </>
+        )}
+        {tab === "month" && !next && (
           <>
           <div className="u p-tabs no-scrollbar" role="tablist" aria-label={t("hist.filter")}>
             {[{ id: "all", emoji: "✨", name: t("hist.all") } as const, ...tracked.map((h) => ({ ...h, name: displayName(h.name, lang) }))].map((h) => (
