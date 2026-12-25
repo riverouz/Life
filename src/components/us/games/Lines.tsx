@@ -5,14 +5,15 @@ import { draft, setDraft } from "@/lib/drafts";
 import { rpc } from "@/lib/duo/client";
 import { firstSeat, isFull, LONGEST, readSheet, SCENES, unread, type Line, type Sheet } from "@/lib/duo/lines";
 import { markOpen, sawOpen } from "@/lib/duo/lifted";
-import { later, peekDuo, refresh, setPlace, showAtOnce } from "@/lib/duo/store";
+import { later, peekDuo, post, refresh, setPlace, showAtOnce } from "@/lib/duo/store";
 import { readyText, storyFor, titleOf, whatOf, type Scene } from "@/lib/duo/stories";
 import type { Role, Strip } from "@/lib/duo/types";
 import { Icon } from "../../Icon";
 import { vibrate } from "../../ui";
 import { BeanShape, Duo, isFace, type Face } from "../Bean";
 import { PokeButton } from "../Meet";
-import { Over } from "../parts";
+import { Over, Pan } from "../parts";
+import { toast } from "@/lib/toast";
 import { Duet } from "../pea/shows";
 import type { Us } from "../useUs";
 import { GameArt } from "./art";
@@ -234,10 +235,43 @@ function Show({ us, x, done }: { us: Us; x: Strip; done: () => void }) {
   );
 }
 
+/** The story as one picture: a look at it first, then to the chat or out of Life. */
+function Card({ us, card, close }: { us: Us; card: { canvas: HTMLCanvasElement; url: string }; close: () => void }) {
+  const { w } = us;
+  const [busy, setBusy] = useState(false);
+  const file = (type: string) => new Promise<Blob>((ok, no) => card.canvas.toBlob((b) => (b ? ok(b) : no(new Error("no picture"))), type, 0.92));
+  const run = (job: () => Promise<void>) => { setBusy(true); void us.tryIt(job).then(() => setBusy(false)); };
+  return (
+    <Pan title={w("lines.card")} onClose={close}>
+      <div className="ln-card">
+        {/* eslint-disable-next-line @next/next/no-img-element -- made on this phone a moment ago */}
+        <img src={card.url} alt="" width={card.canvas.width} height={card.canvas.height} />
+        <button className={`u-btn ${us.myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={busy} onClick={() => run(async () => { await post({ kind: "photo", photo: await file("image/jpeg"), meta: { w: card.canvas.width, h: card.canvas.height } }); vibrate("confirm"); toast("", w("lines.sent")); close(); })}>{w("lines.toChat", { name: us.name })}</button>
+        <button className="u-btn u-btn-soft" disabled={busy} onClick={() => run(async () => { const { shareBlob } = await import("@/lib/shareCard"); await shareBlob(await file("image/png"), "story.png"); })}>{w("lines.out")}</button>
+      </div>
+    </Pan>
+  );
+}
+
 /** The whole story on one page. The lines written for me can be stamped: that one sounds like me. */
 function Read({ us, x, children }: { us: Us; x: Strip; children: ReactNode }) {
   const { s, w, theirRole } = us;
   const story = useStory(us, x);
+  const page = useRef<HTMLDivElement>(null);
+  const [card, setCard] = useState<{ canvas: HTMLCanvasElement; url: string } | null>(null);
+  // The picture is made of what is on the screen, so it always looks the same.
+  const draw = () => {
+    vibrate("tap");
+    void us.tryIt(async () => {
+      const { storyCard, svgText } = await import("@/lib/duo/storyCard");
+      const pics = [...page.current!.querySelectorAll(".ln-set")];
+      const canvas = await storyCard(titleOf(story, us.lang), us.dir === "rtl", story.scenes.map((scene, i) => ({
+        air: airOf(scene.at, !!scene.night), what: whatOf(scene, us.lang), layers: [...pics[i].querySelectorAll("svg")].map(svgText),
+        lines: inScene(us, x, scene, i).bubbles.map((b) => ({ role: b.role, text: b.text, left: (b.role === us.myRole) === (us.dir === "rtl") })),
+      })));
+      if (canvas) setCard({ canvas, url: canvas.toDataURL("image/jpeg", 0.8) });
+    });
+  };
   const marks = x.my_marks ?? "0000";
   const stamp = (i: number) => {
     const next = [...marks].map((c, k) => (k === i ? (c === "1" ? "0" : "1") : c)).join("");
@@ -245,13 +279,14 @@ function Read({ us, x, children }: { us: Us; x: Strip; children: ReactNode }) {
     void later("lines_mark", { p_id: x.id, p_marks: next }, ["strips"], { strips: s.strips.map((o) => (o.id === x.id ? { ...o, my_marks: next } : o)) });
   };
   return (
-    <div className="ln ln-read">
+    <div ref={page} className="ln ln-read">
       <p className="ln-tip">{w("lines.tip")}</p>
       {story.scenes.map((scene, i) => {
         const { bubbles, faces } = inScene(us, x, scene, i);
         return <Panel key={i} us={us} scene={scene} faces={faces} bubbles={bubbles.map((b) => ({ ...b, mark: b.role === theirRole ? { on: x.their_marks?.[i] === "1" } : { on: marks[i] === "1", tap: () => stamp(i) } }))} />;
       })}
-      <div className="ln-end">{children}</div>
+      <div className="ln-end">{children}<button className="u-round" aria-label={w("lines.card")} onClick={draw}><Icon name="image" className="size-6" /></button></div>
+      {card && <Card us={us} card={card} close={() => setCard(null)} />}
     </div>
   );
 }
