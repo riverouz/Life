@@ -242,6 +242,10 @@ Asked for: "keep upgrading the whole app including things you upgraded already".
 - **Wedding list**: the next job is a card (done, a week later, or play for it), then one month at a time.
 - **Album**: the newest day in full, the best days, then each month as a calendar (`Months.tsx`). Small copies of photos are made on the phone, two at a time (`duo/thumbs.ts`), and live in the same cache as the photos; a cache named `life-*` would be thrown out by the service worker.
 - **Friday**: one door only. The story of the week ends in the week for two; the album's tile takes that name only after the story was told (`tellId` in `weekStory.ts`).
+- **Goals** (`GoalCard.tsx`, `lib/duo/fill.ts`): a goal in kilometres, steps or workouts offers what the watch saw since it began, less what I've put in, as one button on Home and on the road. What was typed counts as part of it, so nothing is added twice, and nothing goes to the other one without a tap.
+- **Votes and letters** (`onward/`): ready questions fill a vote in a tap (`lib/duo/voteIdeas.ts`, another one first each day, never one asked before), and a letter offers three openings while it's empty. Both screens grow with the phone's height.
+- An empty field with `dir="auto"` follows the page's side in Arabic (rule in `us.css`), so a hint never stands at the wrong end.
+- **A running duel**: a tap on a day shows that day's numbers up in the ring.
 - **Settings**: the switches for touch are tiles, and the account form is folded until it's wanted.
 
 ## Say it for me, and answering over a game (Dec 25)
@@ -264,6 +268,7 @@ Asked for: better games. Styles at the end of `src/app/games.css`.
 - **Who knows who**: a second heap of 48 (`knowBank.ts`), asked once the first has been round. **Say it for me**: stories go round ten at a time (`HEAP`). In both, never mix new ones into the old: a round is told apart only by its number.
 - **The week's race** (`duo/race.ts`): games with a winner from Saturday on, and a prize the winner gets from the other one. Shown at the end of a game. Nothing is kept.
 - **Watch it again**: back at the board after the end, the round button plays four in a row, dots or pairs from the first move (`tape` in `Play.tsx`).
+- Dots and boxes has a quick board: the 4 by 4 corner of the same 5 by 5 board, so an older Life plays along. The first line says so (`q: 1`). A line outside the corner can only come from an older Life and opens the whole board again.
 
 ## Left for later
 - Prayer-time anchors (skipped on purpose).
@@ -286,3 +291,10 @@ The owner rejected the game-like, cinematic and "living sky" looks. Their refere
 - `PageHeader` in `ui.tsx`: big title, grey sub, optional white figure card with a coloured chip per scene.
 - Rules kept: animate transform/opacity only, no blur/backdrop-filter, reduced motion respected, no new routes (sw.js PAGES), bump sw.js VERSION on big visual changes.
 - Removed: cinema.css, TitleSequence, LogFlash, HomeHero.
+
+## Sample phones (Dec 25)
+`/lab.html?p=him,ar,light,1.5,/play&p=her,ar,light,1.5,/chat` shows Life on phones side by side, on the live site, for looking at a screen without a real pair.
+- Each `p`: who (him, her, new), language, light or dark, text size, page, then width, height and flags (`still`: movement off; `next`: `html[data-next]`, for a screen that isn't out yet). `&fresh` empties the pair, `&alone=him` has one of them waiting, `&hello` plays the opening. A new phone pairs with KQTR-4827.
+- `&set={"games":[{"kind":"dots","seed":3,"first":0,"moves":[[0,{"l":3}]],"seals":[[0,0,"tea"]]}],"strips":[…]}` puts games just as far as they are wanted; seats (0 him, 1 her) stand for people. Shorter: `&scene=draw` (or pick, draw2, dots, dots4, dots5, pairs, found, tug, meld, won, wall, road) and `&story=12`.
+- `public/lab.js` is both the page and a small stand-in for the server: two made-up people, in memory, talking to each other live. The real server is never asked, and a frame keeps its book in databases of its own (`lab0-life`; two windows at once each need their own `&as=x`).
+- The only hook in Life is `LAB_SCRIPT` in `<head>`, which does nothing outside such a frame. `next.config.ts` lets only `?lab` pages be framed, and only by Life's own site.

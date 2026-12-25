@@ -74,7 +74,7 @@ const MARK = 11;
 /** The ruler under a number: push it and the marks pass by, a tick for each. It's saved when the finger lifts, so one Undo takes it back. */
 function Ruler({ s, live, setLive }: { s: Slide; live: number | null; setLive: (v: number | null) => void }) {
   const { dir } = useUs();
-  const held = useRef<{ x: number; y: number; from: number; on: boolean } | null>(null);
+  const held = useRef<{ x: number; y: number; from: number; at: number; on: boolean } | null>(null);
   const now = live ?? s.at, way = dir === "rtl" ? 1 : -1;
   const [free, setFree] = useState(0); // what the finger has moved past the last mark
   const move = (e: PointerEvent) => {
@@ -90,19 +90,21 @@ function Ruler({ s, live, setLive }: { s: Slide; live: number | null; setLive: (
     const raw = (way * dx) / MARK, n = Math.round(raw);
     const next = Math.min(s.max, Math.max(s.min, Math.round((h.from + n * s.by) / s.by) * s.by));
     setFree(next === s.min || next === s.max ? 0 : (raw - n) * MARK);
-    if (Math.abs(next - now) > s.by / 2) { vibrate(next === s.min || next === s.max ? "edge" : "tick"); setLive(next); }
+    if (Math.abs(next - h.at) > s.by / 2) { h.at = next; vibrate(next === s.min || next === s.max ? "edge" : "tick"); setLive(next); }
   };
   const drop = () => {
     const h = held.current;
     held.current = null;
     setFree(0);
-    if (h?.on && live !== null) s.put(live);
+    // What the finger reached, not what was last drawn: a slow phone may be a frame behind.
+    if (h?.on && Math.abs(h.at - h.from) > s.by / 2) s.put(h.at);
+    else if (h?.on) setLive(null);
   };
   return (
     <div
       className="l-ruler" aria-hidden data-no-pull data-held={live !== null || undefined}
       style={{ ["--mark" as string]: `${MARK}px`, ["--long" as string]: `${MARK * s.long}px`, ["--at" as string]: `${way * ((now / s.by) * MARK + free)}px` }}
-      onPointerDown={(e) => { held.current = { x: e.clientX, y: e.clientY, from: s.at, on: false }; }} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop}
+      onPointerDown={(e) => { held.current = { x: e.clientX, y: e.clientY, from: s.at, at: s.at, on: false }; }} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop}
     />
   );
 }

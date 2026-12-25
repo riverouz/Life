@@ -21,6 +21,7 @@ import { AppUpdateCard } from "../today/AppUpdateCard";
 import { AlbumTile } from "./Album";
 import { Bean, Duo, isFace, type Face } from "./Bean";
 import { Both } from "./Both";
+import { GoalCard, useFill } from "./GoalCard";
 import { ArchArt, Blooms, gridPoint, unpack, useGarden } from "./Garden";
 import { goalText } from "./goals";
 import { HabitCall } from "./habits/Two";
@@ -68,6 +69,7 @@ export function Home() {
     question: q ? revealState(ask, s.me) : null,
   });
   const goals = s.goals.filter((g) => !g.done_at).slice(0, 3);
+  const fill = useFill(goals, us);
 
   return (
     <div className="u">
@@ -113,21 +115,7 @@ export function Home() {
             <button className="u-btn u-btn-soft u-btn-sm" onClick={() => show({ k: "goal" })}>{w("goal.new")}</button>
           </div>
           <div className="u-stack">
-            {goals.map((g) => {
-              const sum = goalSum(g, s.adds, s.me);
-              return (
-                <button key={g.id} onClick={() => show({ k: "goal" })} style={{ display: "block", width: "100%" }}>
-                  <span style={{ display: "flex", gap: 12, fontWeight: 700, marginBottom: 6 }}>
-                    <span className="u-grow">{goalText(us, g.title)}</span>
-                    <span className="u-num"><bdi dir="ltr">{(sum.mine + sum.theirs).toLocaleString("en-US")} / {g.target.toLocaleString("en-US")}</bdi> {g.target > 2 ? unitFor(g.target, goalText(us, g.unit), us.lang) : goalText(us, g.unit)}</span>
-                  </span>
-                  <span className="u-bar" aria-hidden>
-                    <i style={{ width: `${(100 * Math.max(0, sum.theirs)) / g.target}%`, background: `var(--u-${theirRole === "bride" ? "sun" : "blue-body"})` }} />
-                    <i style={{ width: `${(100 * Math.max(0, sum.mine)) / g.target}%`, background: `var(--u-${myRole === "bride" ? "sun" : "blue-body"})` }} />
-                  </span>
-                </button>
-              );
-            })}
+            {goals.map((g) => <GoalCard key={g.id} us={us} g={g} fill={fill(g)} />)}
           </div>
         </section>
         )}

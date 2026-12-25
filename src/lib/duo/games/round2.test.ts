@@ -4,12 +4,13 @@ import { ASKS } from "../know";
 import { asksFor, BANK, MORE } from "../knowBank";
 import { PRIZES, prizeOf, raceOf, weekOf } from "../race";
 import type { Game } from "../types";
+import { BOX, LINES, lineOn, linesOf, playDots } from "./dots";
 import { HEAPS, sealed, wordChoices } from "./drawWords";
 import { PAIRS } from "./pairs";
 import { PICTURES, picturesOf } from "./pictures";
 import { THEMES, themeOf } from "./themes";
 import { HEAVE, heavesOf, heaving, playTug, TUG_SECONDS } from "./tug";
-import type { MoveRow, Setup } from "./types";
+import { shuffled, type MoveRow, type Setup } from "./types";
 import { bare, blanksOf, DRAW_ROUNDS, lettersFor, playDraw } from "./words";
 
 const setup: Setup = { seed: 42, first: "a", players: ["b", "a"] };
@@ -100,5 +101,32 @@ describe("the week's race", () => {
   it("has another prize every week until all have been", () => {
     const got = new Set(Array.from({ length: PRIZES.length }, (_, i) => prizeOf("couple", new Date(Date.parse("2026-12-19") + i * 604_800_000).toISOString().slice(0, 10))[0]));
     expect(got.size).toBeGreaterThanOrEqual(PRIZES.length - 2);
+  });
+});
+
+describe("a quick board for dots and boxes", () => {
+  const quick = Array.from({ length: LINES }, (_, l) => l).filter((l) => lineOn(l, 4));
+  const played = (lines: number[], first: Record<string, unknown> = { q: 1 }) => {
+    const moves: MoveRow[] = [];
+    for (const l of lines) moves.push({ n: moves.length, user_id: playDots(setup, moves).turn === 0 ? "a" : "b", move: { l, ...(!moves.length && first) } });
+    return playDots(setup, moves);
+  };
+  it("is the corner of the same board: 40 lines, 16 boxes, and it ends with them", () => {
+    expect(quick).toHaveLength(40);
+    const s = played(quick);
+    expect([s.size, s.over, s.score[0] + s.score[1]]).toEqual([4, true, 16]);
+    expect(s.boxes.filter((b, i) => b !== null && (i % BOX > 3 || i >= 4 * BOX))).toHaveLength(0);
+    expect(played(quick.slice(0, 39)).over).toBe(false);
+  });
+  it("can end level", () => {
+    const ends = Array.from({ length: 60 }, (_, k) => played(shuffled(quick, k)));
+    expect(ends.every((x) => x.over && (x.winner === null) === (x.score[0] === 8))).toBe(true);
+    expect(ends.some((x) => x.winner === null)).toBe(true);
+  });
+  it("opens up again when an older Life draws outside it, and never by a later line", () => {
+    const out = linesOf(24)[3];
+    expect(played([0, out]).size).toBe(5);
+    expect(played([0, out]).lines[out]).toBe(1);
+    expect(playDots(setup, rows([["a", { l: 0 }], ["b", { l: 1, q: 1 }]])).size).toBe(5);
   });
 });

@@ -3,18 +3,19 @@ import { useDraft } from "@/lib/drafts";
 import { useRouter } from "next/navigation";
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { formatDay, localDay } from "@/lib/dates";
-import { firstNew, lastRead, rowsOf } from "@/lib/duo/chat";
+import { byDay, firstNew, lastRead, rowsOf, type Row } from "@/lib/duo/chat";
 import { openGame } from "@/lib/duo/overlay";
 import { editPost, loadBackTo, loadOlder, peekDuo, post, sendLive, setPlace, tellRead } from "@/lib/duo/store";
 import type { Post } from "@/lib/duo/types";
 import { playVoice, stopVoice, useVoice, whenEnded } from "@/lib/duo/voice";
 import { holdStill } from "@/lib/feel";
+import { useNext } from "@/lib/next";
 import { toast } from "@/lib/toast";
 import { vibrate } from "../ui";
 import { Icon } from "../Icon";
 import { Bean, FACES, isFace, type Face } from "./Bean";
 import { EmojiPad } from "./chat/Emoji";
-import { gist, Line, when } from "./chat/Line";
+import { DayMark, gist, Line, when } from "./chat/Line";
 import { Menu } from "./chat/Menu";
 import { Plus } from "./chat/Plus";
 import { Room } from "./chat/Room";
@@ -57,6 +58,8 @@ export function Chat() {
   /** Scrolled up to read: when that began, so what comes in meanwhile can be counted. */
   const [away, setAway] = useState<number | null>(null);
   const near = useRef(true);
+  /** Well away from the end, reading: the faces make room for the messages. */
+  const [far, setFar] = useState(false), slim = useNext();
   /** At the very end, with nothing below. */
   const resting = useRef(true), feed = useRef<HTMLDivElement>(null);
   const typed = useRef(0);
@@ -79,14 +82,18 @@ export function Chat() {
   const skip = whole ? 0 : Math.max(0, Math.min(rows.length - FIRST, newest ? rows.findIndex((x) => holds(x, newest)) - 1 : Infinity));
   useLayoutEffect(() => { if (whole && near.current) toEnd(); }, [whole]);
   useEffect(() => {
+    let rest = 0;
     const fn = () => {
       const left = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
+      // Said on the element itself: the day in sight shows while the messages move, with nothing drawn again.
+      feed.current?.setAttribute("data-going", ""); clearTimeout(rest); rest = window.setTimeout(() => feed.current?.removeAttribute("data-going"), 1100);
       near.current = left < 220;
       resting.current = left < 60;
+      setFar((f) => left > (f ? 140 : 320));
       setAway((a) => (left < 600 ? null : (a ?? Date.now())));
     };
     window.addEventListener("scroll", fn, { passive: true });
-    return () => window.removeEventListener("scroll", fn);
+    return () => { window.removeEventListener("scroll", fn); clearTimeout(rest); };
   }, []);
   // Arriving from another page, the browser goes to the top once the page is in. Stay at the end until it's settled,
   // or at the first new message when there are more of them than fit.
@@ -257,6 +264,16 @@ export function Chat() {
   const here = lastRead(s.posts, s.me, us.them);
   const missed = away === null ? 0 : s.posts.filter((p) => p.author !== s.me && !p.gone_at && Date.parse(p.created_at) > away).length;
 
+  const line = (x: Row, own = false) => {
+    const { p, more, prev, next } = x, day = localDay(p.created_at);
+    return (
+      <Line key={p.id} us={us} p={p} more={more} prev={prev} next={next} fresh={holds(x, newest)} theyAreHere={holds(x, here)}
+        onMenu={(m) => { vibrate("confirm"); setMenu(m); }} onReply={() => { setEdit(null); setReply(p); focus(); }} onZoom={setZoom} onJump={(id) => void jump(peekDuo().posts.find((x) => x.id === id) ?? { id })}
+        bloom={own && (!next || localDay(next.created_at) !== day) ? s.blooms.find((b) => b.day === day) : undefined}
+        day={own && (!prev || localDay(prev.created_at) !== day) ? (day === today ? w("me.today") : formatDay(day, { weekday: "long", day: "numeric", month: "long" })) : null} />
+    );
+  };
+
   return (
     <div className={`u u-chat ${typing ? "u-kb" : ""}`}>
       <header className={`u-chat-head ${theirRole === "bride" ? "u-sun" : "u-blue"}`}>
@@ -271,22 +288,12 @@ export function Chat() {
         {!s.posts.length && (
           <div style={{ margin: "auto", display: "grid", justifyItems: "center", gap: 14, paddingBlock: 48 }}><Bean role={theirRole} face="look" size={132} touch act={{ key: 1, do: "wave" }} /><p className="u-h2">{w("chat.empty")}</p></div>
         )}
-        {rows.map((x, i) => {
-          if (i < skip) return null;
-          const { p, more, prev, next } = x;
-          const day = localDay(p.created_at);
-          return (
-            <Line key={p.id} us={us} p={p} more={more} prev={prev} next={next} fresh={holds(x, newest)} theyAreHere={holds(x, here)}
-              onMenu={(m) => { vibrate("confirm"); setMenu(m); }} onReply={() => { setEdit(null); setReply(p); focus(); }} onZoom={setZoom} onJump={(id) => void jump(peekDuo().posts.find((x) => x.id === id) ?? { id })}
-              bloom={(!next || localDay(next.created_at) !== day) ? s.blooms.find((b) => b.day === day) : undefined}
-              day={!prev || localDay(prev.created_at) !== day ? (day === today ? w("me.today") : formatDay(day, { weekday: "long", day: "numeric", month: "long" })) : null} />
-          );
-        })}
-        {s.here.typing && <div className="u-msg u-turn u-pop"><Bean role={theirRole} face="look" size={48} bust talking /></div>}
+        {slim ? byDay(rows, skip).map((d) => { const bloom = s.blooms.find((b) => b.day === d.day); return <section key={d.day} className="c-sec"><DayMark us={us} day={d.day} bloom={bloom} />{d.rows.map((x) => line(x))}</section>; }) : rows.map((x, i) => (i < skip ? null : line(x, true)))}
+        {s.here.typing && (slim ? <div className="c-talk u-live" data-role={theirRole} data-doing={s.here.doing}><Bean role={theirRole} face="look" size={48} bust talking /><span>{s.here.doing === "photo" ? <Icon name="camera" className="size-6" /> : [0, 1, 2, ...(s.here.doing === "voice" ? [3, 4] : [])].map((i) => <i key={i} />)}</span></div> : <div className="u-msg u-turn u-pop"><Bean role={theirRole} face="look" size={48} bust talking /></div>)}
       </div>
 
       {/* A tap on a button here must not take the keyboard away first: the line would move and the tap land beside it. */}
-      <div className="c-foot" onPointerDown={(e) => { if ((e.target as Element).closest("button:not(.v-mic)")) e.preventDefault(); }}>
+      <div className="c-foot" data-far={(slim && far && !typing) || undefined} onPointerDown={(e) => { if ((e.target as Element).closest("button:not(.v-mic)")) e.preventDefault(); }}>
       {away !== null && <button className="c-down u-pop" aria-label={w("chat.down")} onClick={() => { vibrate("tap"); near.current = true; toEnd(holdStill() ? "instant" : "smooth"); }}><Icon name="down" className="size-6" />{missed > 0 && <b className="u-num">{missed}</b>}</button>}
       {!typing && !write && !rec.busy && !reply && !edit && !pics.length && (
         <div className="c-quick">
