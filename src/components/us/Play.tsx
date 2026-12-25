@@ -236,7 +236,7 @@ function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know
     );
   }
   // Their turn: a bell for them, unless they're sitting here already.
-  const replay = look && tape === null && (kind === "four" || kind === "dots" || kind === "pairs") ? <button className="u-round" aria-label={w("play.replay")} onClick={() => { vibrate("tap"); setTape(0); }}><Icon name="undo" className="size-6" /></button> : null;
+  const replay = look && tape === null && (kind === "four" || kind === "dots" || kind === "pairs") ? <button className="u-round" aria-label={w("play.replay")} onClick={() => { vibrate("tap"); setTape(kind === "dots" ? 1 : 0); }}><Icon name="undo" className="size-6" /></button> : null;
   const bell = replay ?? (!over && !view.mine && moves.length > 0 && !more.length && !s.here.on ? <PokeButton us={us} id={g.id} /> : thrown.button ?? undefined);
   if (kind === "four" || kind === "dots" || kind === "pairs") {
     // At the end the winner's half stays lit; a level game lights both.

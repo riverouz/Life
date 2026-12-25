@@ -36,6 +36,13 @@ if (!q.has("fresh")) {
   game("dots", HER, [], false, null, 200, 3);
   [["four", HIM, 1470], ["four", HER, 2900], ["tug", HER, 3000], ["tug", HER, 1600], ["pairs", HIM, 4200], ["dots", HIM, 1300], ["four", HIM, 9000], ["pairs", HER, 12000], ["draw", null, 1400], ["meld", null, 2500]].forEach(([k, w, m], i) => game(k, i % 2 ? HIM : HER, [], true, w, m, i));
 }
+// &set={"games":[{"kind":"dots","first":0,"moves":[[0,{"l":3}]],"seals":[[0,0,"tea"]]}],"strips":[…]}: games just as far as they are wanted, seats for people.
+const SET = JSON.parse(q.get("set") ?? "{}"), seat = (n) => (n === null ? null : n ? HER : HIM);
+(SET.games ?? []).forEach((x) => {
+  T.duo_games = T.duo_games.filter((g) => g.kind !== x.kind || g.over_at || x.over);
+  const g = game(x.kind, seat(x.first ?? 0), x.moves.map(([u, m]) => [seat(u), m]), x.over, x.winner === undefined ? null : seat(x.winner), x.min ?? 5, x.seed);
+  (x.seals ?? []).forEach(([round, u, body]) => T.duo_seals.push({ game_id: g.id, round, user_id: seat(u), body, opened_at: ago(4) }));
+});
 said[11].meta = { game: T.duo_games.find((g) => g.over_at)?.id };
 if (q.has("alone")) T.duo_members.splice(q.get("alone") === "her" ? 0 : 1, 1);
 
@@ -60,8 +67,9 @@ const RPC = {
   code: () => "KQTR-4827",
   start: (me, a) => { T.duo_members.push({ user_id: me, seat: a.p_role === "groom" ? 0 : 1, name: a.p_name, role: a.p_role, lang: a.p_lang, share: {}, seen_at: iso(Date.now()), read_at: null, wear: {} }); return C; },
   join: (me, a) => { if (a.p_code.replace(/\W/g, "") !== "KQTR4827") no("wrong_code"); RPC.start(me, a); changed("duo_members"); return C; },
-  garden: () => (q.has("fresh") ? [] : [1, 2, 4, 5, 7, 8, 9, 12, 13, 15, 16, 18, 20, 21].map((n) => ({ day: dayAgo(n), kind: n % 5 ? undefined : "game" }))), cakes: () => [], votes: () => [], letters: () => [], quizzes: () => [], lines: () => [],
+  garden: () => (q.has("fresh") ? [] : [1, 2, 4, 5, 7, 8, 9, 12, 13, 15, 16, 18, 20, 21].map((n) => ({ day: dayAgo(n), kind: n % 5 ? undefined : "game" }))), cakes: () => [], votes: () => [], letters: () => [], quizzes: () => [], lines: (me) => (SET.strips ?? []).map((x) => (me === HER ? { ...x, mine: x.theirs, theirs: x.mine } : x)),
 };
+Object.assign(RPC, { seal_near: RPC.seal, guess_near: (me, a) => { const g = T.duo_games.find((x) => x.id === a.p_game), word = T.duo_seals.find((x) => x.game_id === a.p_game && x.round === a.p_round)?.body ?? "", ok = word.split("|").includes(a.p_body); T.duo_moves.push({ game_id: g.id, n: g.moves++, user_id: me, move: { sys: "guess", round: a.p_round, text: a.p_body, ok, up: false }, at: iso(Date.now()) }); changed("duo_moves"); return ok; } });
 const asked = [];
 function serve(me, method, url, body) {
   const name = url.pathname.split("/").pop();

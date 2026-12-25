@@ -2,7 +2,7 @@
 import { useDraft } from "@/lib/drafts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BOX, FLAT, LINES, linesOf, playDots } from "@/lib/duo/games/dots";
+import { BOX, FLAT, LINES, lineOn, linesOf, playDots, type Size } from "@/lib/duo/games/dots";
 import { COLS, dropRow, playFour, ROWS } from "@/lib/duo/games/four";
 import { playPairs } from "@/lib/duo/games/pairs";
 import { picturesOf } from "@/lib/duo/games/pictures";
@@ -89,15 +89,17 @@ export function FourBoard({ us, g, setup, moves, myTurn, play, slot, over }: Boa
 const HOLD = 1800;
 export function DotsBoard({ us, g, setup, moves, myTurn, play, slot, over }: BoardProps) {
   const v = playDots(setup, moves);
+  // Whoever starts picks the board, and it stays picked for the next time.
+  const [liked, like] = useDraft("dots-size"), fresh = !moves.length && myTurn, size: Size = fresh && liked === "4" ? 4 : v.size;
   // A finger is wider than the gap between two lines. So a line waits a moment before it counts: another tap moves it,
   // the button takes it back. One that closes a box is no slip and goes at once.
   const [held, setHeld] = useState<number | null>(null);
   const [aim, tell] = useTheir("aim", g.id, moves.length);
   const theirs = !myTurn && !over && aim !== null && v.lines[Number(aim)] === null ? Number(aim) : null;
-  const waits = useRef<{ l: number; id: ReturnType<typeof setTimeout> } | null>(null), go = useRef(play);
+  const waits = useRef<{ l: number; move: Record<string, unknown>; id: ReturnType<typeof setTimeout> } | null>(null), go = useRef(play);
   useEffect(() => { go.current = play; });
   const drop = useCallback(() => { const w = waits.current; if (w) clearTimeout(w.id); waits.current = null; setHeld(null); return w; }, []);
-  const settle = useCallback(() => { const w = drop(); if (w) go.current({ l: w.l }); }, [drop]);
+  const settle = useCallback(() => { const w = drop(); if (w) go.current(w.move); }, [drop]);
   // Left or put away in that moment, the line still counts.
   useEffect(() => {
     const away = () => { if (document.visibilityState === "hidden") settle(); };
@@ -110,11 +112,11 @@ export function DotsBoard({ us, g, setup, moves, myTurn, play, slot, over }: Boa
     drop();
     const closes = [...Array(BOX * BOX)].some((_, b) => { const four = linesOf(b); return four.includes(l) && four.every((x) => x === l || v.lines[x] !== null); });
     if (closes) return play({ l });
-    waits.current = { l, id: setTimeout(settle, HOLD) };
+    waits.current = { l, move: { l, ...(fresh && size === 4 && { q: 1 }) }, id: setTimeout(settle, HOLD) };
     setHeld(l);
     tell(String(l));
   };
-  const S = 64;
+  const S = 320 / size;
   const at = (l: number): [number, number, number, number] => {
     if (l < FLAT) return [(l % BOX) * S, Math.floor(l / BOX) * S, ((l % BOX) + 1) * S, Math.floor(l / BOX) * S];
     const u = l - FLAT;
@@ -126,10 +128,11 @@ export function DotsBoard({ us, g, setup, moves, myTurn, play, slot, over }: Boa
         {v.boxes.map((b, i) => b !== null && (
           <g key={i} className="u-pop u-live" style={{ transformBox: "fill-box", transformOrigin: "center" }}>
             <rect x={(i % BOX) * S + 5} y={Math.floor(i / BOX) * S + 5} width={S - 10} height={S - 10} rx={14} fill={FILL[roleOf(us, setup, b)]} />
-            <Piece x={((i % BOX) + 0.5) * S} y={(Math.floor(i / BOX) + 0.5) * S} r={18} role={roleOf(us, setup, b)} />
+            <Piece x={((i % BOX) + 0.5) * S} y={(Math.floor(i / BOX) + 0.5) * S} r={size === 4 ? 22 : 18} role={roleOf(us, setup, b)} />
           </g>
         ))}
         {[...Array(LINES)].map((_, l) => {
+          if (!lineOn(l, size)) return null;
           const [x1, y1, x2, y2] = at(l);
           const own = v.lines[l], soon = l === held ? us.myRole : l === theirs ? us.theirRole : null;
           const flat = l < FLAT;
@@ -142,8 +145,9 @@ export function DotsBoard({ us, g, setup, moves, myTurn, play, slot, over }: Boa
             </g>
           );
         })}
-        {[...Array((BOX + 1) ** 2)].map((_, i) => <circle key={i} cx={(i % (BOX + 1)) * S} cy={Math.floor(i / (BOX + 1)) * S} r={7.5} fill="var(--u-ink)" />)}
+        {[...Array((size + 1) ** 2)].map((_, i) => <circle key={i} cx={(i % (size + 1)) * S} cy={Math.floor(i / (size + 1)) * S} r={7.5} fill="var(--u-ink)" />)}
       </svg>
+      {slot && fresh && held === null && createPortal(<div className="x-size" role="group" dir="ltr">{([4, 5] as const).map((n) => <button key={n} aria-pressed={size === n} onClick={() => { vibrate("tick"); like(String(n)); }}>{n}×{n}</button>)}</div>, slot)}
       {slot && held !== null && createPortal(<button className="u-round x-undo u-pop u-live" aria-label={us.w("draw.undo")} onClick={() => { vibrate("tick"); tell(null); drop(); }}><Icon name="undo" className="size-7" /></button>, slot)}
     </div>
   );
