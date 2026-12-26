@@ -1172,6 +1172,31 @@ html[data-theme="amoled"] {
 }
 .st-flip-pop { animation: st-flip-pop 0.28s var(--st-spring-bouncy); }
 
+/* ---------- Wave 3 Phase 17: Chat Studio & Plus Tray ---------- */
+.u-chat-head {
+  border-bottom: 1.5px solid var(--st-edge);
+  box-shadow: 0 3px 0 var(--st-shade);
+}
+.u-compose .u-write {
+  border: 1.5px solid var(--st-edge);
+  box-shadow: 0 2px 0 var(--st-lip);
+}
+.c-quick button {
+  border: 1.5px solid var(--st-edge);
+  box-shadow: 0 2px 0 var(--st-lip);
+}
+.st-plus-sections { display: grid; gap: 1rem; }
+.st-plus-group { display: grid; gap: 0.45rem; }
+.st-plus-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+.st-plus-grid :is(button, label) {
+  border: 1.5px solid var(--st-edge);
+  box-shadow: 0 2px 0 var(--st-lip);
+}
+
 /* ---------- Strict motion guards ---------- */
 html:not([data-moves]) :is(.st-sticky-bar, .st-flow-pill, .st-arc-petal, .st-water-vessel .st-liquid, .st-paper, .st-hab-prog > span, .st-pet-hop, .st-steam, .st-jar-shake, .st-flip-pop) {
   animation: none !important;

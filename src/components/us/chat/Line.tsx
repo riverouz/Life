@@ -168,7 +168,7 @@ export const Line = memo(function Line({ us, p, prev, next, fresh, theyAreHere, 
         <div className={`u-bub u-bub-${role}`} {...tap(() => onMenu(p))}>
           {quote}
           <svg viewBox="0 0 300 240" className="up-doodle-svg" aria-label={p.body ?? "Doodle"}>
-            {doodle.map((st, i) => st.pts?.length >= 2 && <path key={i} d={st.pts.map(([x, y], j) => `${j ? "L" : "M"}${x} ${y}`).join("")} fill="none" stroke={st.c || "#1b2445"} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />)}
+            {doodle.map((st, i) => st.pts?.length >= 2 && <path key={i} d={st.pts.map(([x, y], j) => `${j ? "L" : "M"}${x} ${y}`).join("")} fill="none" stroke={st.c || "#1b2445"} strokeWidth={st.w || 4} strokeLinecap="round" strokeLinejoin="round" />)}
           </svg>
         </div>
       );
