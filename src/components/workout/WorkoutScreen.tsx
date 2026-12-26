@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { openLog } from "@/lib/log";
 import type { Machine, WorkoutSet } from "@/lib/db";
 import { daysBetween, formatDay, weekday } from "@/lib/dates";
 import { repeatSession, updateSettings } from "@/lib/actions";
-import { useMachines, usePrefs, useSets, useSettings, useToday } from "@/lib/hooks";
+import { useEntries, useMachines, usePrefs, useSets, useSettings, useToday } from "@/lib/hooks";
+import { deleteRoutine, parseRoutines, ROUTINE_KIND, saveRoutine } from "@/lib/routines";
 import { isRecordToday, kg, lastSessionBefore, sessionsFor, summarize, topWeight, volumeKg, weekGym, workoutDays } from "@/lib/workouts";
 import { GymDays } from "../GymDays";
 import { Icon } from "../Icon";
@@ -27,7 +29,10 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
   const prefs = usePrefs();
   const machines = useMachines();
   const sets = useSets();
+  const routineRows = useEntries(ROUTINE_KIND);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [activeRoutine, setActiveRoutine] = useState<string | null>(null);
+  const [routineName, setRoutineName] = useState("");
   const [machineSheet, setMachineSheet] = useState<MachineSheetState>(null);
   // First-time setup stays open while you tap every machine you own.
   const [settingUp, setSettingUp] = useState(false);
@@ -43,6 +48,9 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
   }
 
   const active = machines.filter((m) => !m.archived);
+  const routines = parseRoutines(routineRows ?? []);
+  const selectedRoutine = routines.find((r) => r.id === activeRoutine) ?? null;
+  const shown = selectedRoutine ? active.filter((m) => selectedRoutine.machineIds.includes(m.id)) : active;
   const byId = new Map(machines.map((m) => [m.id, m]));
   const days = workoutDays(sets);
   const goal = settings && settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3;
@@ -70,6 +78,11 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
       />}
 
       {!logging && settings && <PhaseCard left={daysBetween(today, settings.weddingDate)} ramadan={prefs.ramadan} />}
+      {!logging && (
+        <Button onClick={() => openLog("workout")} className="w-full min-h-12">
+          {lang === "ar" ? "🏋️ سجّل تمرين اليوم" : "🏋️ Log today's workout"}
+        </Button>
+      )}
 
       {!logging && <Card>
         <CardTitle icon="🔥" tone="move">{t("work.week")}</CardTitle>
@@ -162,6 +175,26 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
         </Card>
       )}
 
+      {active.length > 0 && (
+        <Card>
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => setActiveRoutine(null)} className={`press rounded-full px-3 py-1.5 text-sm font-bold ${!activeRoutine ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2"}`}>{lang === "ar" ? "الكل" : "All"}</button>
+            {routines.map((r) => (
+              <span key={r.id} className="inline-flex items-center gap-1 rounded-full bg-sunken">
+                <button type="button" onClick={() => setActiveRoutine(r.id)} className={`press rounded-full px-3 py-1.5 text-sm font-bold ${activeRoutine === r.id ? "bg-accent text-accent-ink" : "text-ink-2"}`}>{r.name}</button>
+                {!logging && <button type="button" aria-label={lang === "ar" ? "حذف الروتين" : "Delete routine"} onClick={() => { if (activeRoutine === r.id) setActiveRoutine(null); void deleteRoutine(r.id); }} className="pe-2 text-xs text-ink-3">×</button>}
+              </span>
+            ))}
+          </div>
+          {!logging && (
+            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const ids = todayMachines.length ? todayMachines : active.map((m) => m.id); if (routineName.trim() && ids.length) { void saveRoutine(routineName, ids); setRoutineName(""); } }}>
+              <input value={routineName} maxLength={32} placeholder={lang === "ar" ? "حفظ كروتين (مثلاً: صدر)" : "Save routine (e.g. Push)"} onChange={(e) => setRoutineName(e.target.value)} className="min-h-10 flex-1 rounded-xl bg-sunken px-3 text-sm" />
+              <Button variant="soft" type="submit" disabled={!routineName.trim()}>{lang === "ar" ? "حفظ" : "Save"}</Button>
+            </form>
+          )}
+        </Card>
+      )}
+
       <Card>
         <CardTitle icon="🏠" tone="move">{t("work.gym")}</CardTitle>
         {active.length === 0 || settingUp ? (
@@ -183,7 +216,7 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
           </div>
         ) : (
           <ul className="i-kit">
-            {active.map((m) => (
+            {shown.map((m) => (
               <MachineTile key={m.id} machine={m} sets={sets} today={today} onOpen={() => (logging ? setOpenId(m.id) : setMachineSheet({ mode: "edit", machine: m }))} />
             ))}
             <li>

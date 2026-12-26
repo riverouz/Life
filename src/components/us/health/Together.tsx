@@ -1,10 +1,12 @@
 "use client";
 import { type CSSProperties, type ReactNode } from "react";
-import type { Day } from "@/lib/dates";
+import { daysBetween, type Day } from "@/lib/dates";
+import { putEntry, removeEntry } from "@/lib/entries";
+import { EXP_KIND } from "@/lib/routines";
 import type { Habit } from "@/lib/db";
 import { show } from "@/lib/duo/overlay";
 import { vibrate } from "@/lib/haptics";
-import { useDoneDays, useHabits } from "@/lib/hooks";
+import { useDoneDays, useEntries, useHabits } from "@/lib/hooks";
 import { displayName } from "@/lib/i18n";
 import { keepLast } from "@/lib/keepLast";
 import { findings, notYet, TO_TELL, type Finding, type StatId } from "@/lib/stats";
@@ -65,7 +67,7 @@ export function TogetherCard({ us, series }: { us: Us; series: Series }) {
   );
 }
 
-/** All of them on one page, and what can be told soon. */
+/** All of them on one page, what can be told soon, and a 7-day personal experiment. */
 export function Links({ us, close }: { us: Us; close: () => void }) {
   const { w, today, myRole } = us;
   const series = useSeries(today), got = useFindings(today, series), soon = series ? notYet(series, today) : [];
@@ -73,6 +75,7 @@ export function Links({ us, close }: { us: Us; close: () => void }) {
     <Over title={w("go")} onClose={close}>
       {got && (
         <div className="v-page hh-links">
+          <ExperimentCard us={us} />
           {got.list.length ? got.list.map((f) => <Went key={f.of + f.id} us={us} f={f} goals={got.goals} habits={got.habits} />) : <div className="hh-none"><Bean role={myRole} face="look" size={132} touch /><h2 className="u-h2">{w("go.none")}</h2></div>}
           {got.list.length > 0 && <p className="hh-note"><Icon name="spark" className="size-6" />{w("go.note")}</p>}
           {soon.length > 0 && (
@@ -83,5 +86,47 @@ export function Links({ us, close }: { us: Us; close: () => void }) {
         </div>
       )}
     </Over>
+  );
+}
+
+const EXP_CHOICES = [
+  { id: "water10", en: "10 glasses of water / day", ar: "10 كواب ماي باليوم" },
+  { id: "bed23", en: "In bed by 23:00", ar: "النوم قبل 23:00" },
+  { id: "walk20", en: "20m daily walk", ar: "مشية 20 دقيقة يوميا" },
+  { id: "nocaf", en: "No caffeine after 16:00", ar: "بدون كافيين بعد 16:00" },
+] as const;
+
+function ExperimentCard({ us }: { us: Us }) {
+  const rows = useEntries(EXP_KIND);
+  const ar = us.lang === "ar";
+  const active = rows?.find((r) => !r.deleted);
+  if (!active) {
+    return (
+      <section className="v-box">
+        <h2 className="u-h2">{ar ? "تجربة 7 أيام" : "7-day experiment"}</h2>
+        <div className="up-qchips" style={{ marginTop: 8 }}>
+          {EXP_CHOICES.map((c) => (
+            <button key={c.id} type="button" onClick={() => { vibrate("done"); void putEntry({ id: "exp-active", kind: EXP_KIND, day: us.today, data: { label: ar ? c.ar : c.en, start: us.today } }); }}>
+              {ar ? c.ar : c.en}
+            </button>
+          ))}
+        </div>
+      </section>
+    );
+  }
+  const start = String(active.data.start ?? active.day ?? us.today);
+  const dayNo = Math.min(7, Math.max(1, daysBetween(start, us.today) + 1));
+  return (
+    <section className="v-box">
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div className="u-grow">
+          <h2 className="u-h2">{ar ? "تجربة 7 أيام" : "7-day experiment"}</h2>
+          <p style={{ fontWeight: 700 }}>{String(active.data.label ?? "")}</p>
+          <small className="u-quiet u-num">{ar ? `اليوم ${dayNo} / 7` : `Day ${dayNo} / 7`}</small>
+        </div>
+        <button className="u-btn u-btn-soft u-btn-sm" onClick={() => { vibrate("off"); void removeEntry(active.id); }}>{ar ? "إنهاء" : "End"}</button>
+      </div>
+      <div className="up-coop-bar" style={{ marginTop: 10 }}><span style={{ width: `${(dayNo / 7) * 100}%` }} /></div>
+    </section>
   );
 }

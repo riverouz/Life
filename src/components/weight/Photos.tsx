@@ -149,8 +149,13 @@ export function ProgressPhotos({ today, kgOn, mode = "view" }: { today: Day; kgO
             </button>
           ))}
         </div>
-        {log ? null : pair ? (
+        {pair && !log ? (
           <Compare key={`${pair.before.id}-${pair.after.id}`} before={pair.before} after={pair.after} kgOn={kgOn ?? (() => null)} />
+        ) : pair && log ? (
+          <details className="mb-3">
+            <summary className="cursor-pointer rounded-xl bg-sunken px-3 py-2 text-center text-sm font-bold text-accent">{t("photo.compare")}</summary>
+            <div className="mt-2"><Compare key={`${pair.before.id}-${pair.after.id}`} before={pair.before} after={pair.after} kgOn={kgOn ?? (() => null)} /></div>
+          </details>
         ) : (
           <div className="grid aspect-[16/10] place-items-center rounded-[22px] bg-sunken p-4 text-center">
             <p className="text-[0.875rem] leading-relaxed text-ink-2">{mine.length ? t("photo.needTwo") : t(log ? "photo.empty" : "photo.emptyView")}</p>

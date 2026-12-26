@@ -119,8 +119,21 @@ export function Num(p: NumProps) {
   // While the ruler is pushed the number follows the finger; once it's saved the saved one shows again.
   const [live, setLive] = useState<number | null>(null);
   const [was, setWas] = useState(p.slide?.at);
+  const [typing, setTyping] = useState(false);
+  const [raw, setRaw] = useState("");
   if (was !== p.slide?.at) { setWas(p.slide?.at); setLive(null); }
   const value = live !== null && p.slide ? p.slide.show(live) : p.value;
+  const commitType = () => {
+    setTyping(false);
+    if (!p.slide) return;
+    const cleaned = raw.trim().replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٫,]/g, ".");
+    const parsed = Number(cleaned);
+    if (Number.isFinite(parsed)) {
+      const clamped = Math.min(p.slide.max, Math.max(p.slide.min, parsed));
+      vibrate("confirm");
+      p.slide.put(clamped);
+    }
+  };
   const number = (
     <>
       <Roll className="u-num l-n" value={value} />
@@ -131,8 +144,14 @@ export function Num(p: NumProps) {
     <section id={p.id} className={`l-tile ${p.tone}`} data-wide={p.wide || undefined} data-main={p.main || undefined} data-art={p.art ? "" : undefined} data-slide={p.slide ? "" : undefined} data-lit={p.lit || undefined} aria-label={p.title}>
       {p.art && <span className="l-art">{p.art}</span>}
       <h2 className="l-name">{!p.art && <Icon name={p.icon} className="size-6" />}<span>{p.title}</span>{p.fromWatch && <span className="l-watch" role="img" aria-label={w("log.watch")}><Icon name="watch" className="size-5" /></span>}{p.onWhen && <button className="dd-when" aria-label={w("night.when")} onClick={p.onWhen}><Icon name="clock" className="size-5" /></button>}</h2>
-      {p.carried && live === null ? (
+      {typing && p.slide ? (
+        <form className="up-inline-num" onSubmit={(e) => { e.preventDefault(); commitType(); }}>
+          <input inputMode="decimal" autoFocus value={raw} onChange={(e) => setRaw(e.target.value)} onBlur={commitType} aria-label={p.title} />
+        </form>
+      ) : p.carried && live === null ? (
         <button className="l-value" data-carried onClick={p.onKeep} aria-label={`${w("log.keep")}: ${p.value}`}>{number}</button>
+      ) : p.slide ? (
+        <button className="l-value" aria-live="polite" onClick={() => { vibrate("tick"); setRaw(String(p.slide!.at)); setTyping(true); }}>{number}</button>
       ) : (
         <p className="l-value" aria-live="polite">{number}</p>
       )}

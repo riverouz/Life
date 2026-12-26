@@ -31,6 +31,12 @@ export type Over =
   | { k: "table" }
   | { k: "calm"; /** Starts at once, for this many minutes. */ go?: number }
   | { k: "shelf" }
+  | { k: "search" }
+  | { k: "room" }
+  | { k: "jar" }
+  | { k: "spinner" }
+  | { k: "couch" }
+  | { k: "dates" }
   | { k: "stat"; /** Which number about the body or the day. */ id: StatId };
 let over: Over | null = null;
 const subs = new Set<() => void>();

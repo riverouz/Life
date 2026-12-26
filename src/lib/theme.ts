@@ -1,9 +1,10 @@
-export type ThemePref = "system" | "light" | "dark";
+export type ThemePref = "system" | "light" | "dark" | "amoled";
 
 // A new key: Little us opens in its light colours for everyone once; dark stays one tap away in Settings.
 const KEY = "theme-v4";
 /** Browser bar colours: they follow the app's theme, not the phone's. */
 const DARK_BAR = "#25316a";
+const AMOLED_BAR = "#000000";
 const LIGHT_BAR = "#d8ecfb";
 
 /**
@@ -16,7 +17,7 @@ export const TEXT_SCALE_SCRIPT = `(function(){try{var h=document.documentElement
 export const LAB_SCRIPT = `(function(){try{if(name.slice(0,9)==="life-lab:"&&parent!==window)parent.labPhone(window)}catch(e){}})()`;
 
 /** Runs in <head> before first paint, so there's no light flash at night. */
-export const THEME_SCRIPT = `(function(){try{var p=localStorage.getItem("${KEY}")||"light";var d=p==="dark"||(p==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",d?"dark":"light");var r=localStorage.getItem("life-role");if(r==="bride"||r==="groom")document.documentElement.setAttribute("data-role",r);if(localStorage.getItem("life-moves")!=="0")document.documentElement.setAttribute("data-moves","");if(localStorage.getItem("peas-still")==="1")document.documentElement.setAttribute("data-peas-still","");document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.removeAttribute("media");m.setAttribute("content",d?"${DARK_BAR}":"${LIGHT_BAR}")})}catch(e){}})()`;
+export const THEME_SCRIPT = `(function(){try{var p=localStorage.getItem("${KEY}")||"light";var a=p==="amoled";var d=a||p==="dark"||(p==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",a?"amoled":d?"dark":"light");var r=localStorage.getItem("life-role");if(r==="bride"||r==="groom")document.documentElement.setAttribute("data-role",r);if(localStorage.getItem("life-moves")!=="0")document.documentElement.setAttribute("data-moves","");if(localStorage.getItem("peas-still")==="1")document.documentElement.setAttribute("data-peas-still","");document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.removeAttribute("media");m.setAttribute("content",a?"${AMOLED_BAR}":d?"${DARK_BAR}":"${LIGHT_BAR}")})}catch(e){}})()`;
 
 /**
  * The hello plays once per start, only on the way to Home: a tapped notification goes straight where it leads.
@@ -33,11 +34,12 @@ export function getThemePref(): ThemePref {
 }
 
 export function applyTheme(pref: ThemePref = getThemePref()) {
-  const dark = pref === "dark" || (pref === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  const amoled = pref === "amoled";
+  const dark = amoled || pref === "dark" || (pref === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.setAttribute("data-theme", amoled ? "amoled" : dark ? "dark" : "light");
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
     m.removeAttribute("media");
-    m.setAttribute("content", dark ? DARK_BAR : LIGHT_BAR);
+    m.setAttribute("content", amoled ? AMOLED_BAR : dark ? DARK_BAR : LIGHT_BAR);
   });
 }
 

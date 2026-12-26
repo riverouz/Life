@@ -9,6 +9,7 @@ import { vibrate } from "@/lib/haptics";
 import { useEntries, useImported, usePrefs, useWatchDays } from "@/lib/hooks";
 import { clock } from "@/lib/log";
 import { offerUndo } from "@/lib/undo";
+import { NAP_KIND } from "@/lib/routines";
 import { Pan } from "../parts";
 import type { Us } from "../useUs";
 import { Num } from "./Stepper";
@@ -19,8 +20,9 @@ const near = (m: number) => Math.round(m / 5) * 5;
 
 /** A night by its two ends: when sleep came and when it went. The hours follow by themselves. */
 export function NightPan({ us, day, hours, close }: { us: Us; day: Day; hours: number | null; close: () => void }) {
-  const { w } = us, prefs = usePrefs(), rows = useEntries(NIGHT_KIND), seen = useImported(day), past = useWatchDays(addDays(day, -14));
+  const { w, lang } = us, prefs = usePrefs(), rows = useEntries(NIGHT_KIND), naps = useEntries(NAP_KIND), seen = useImported(day), past = useWatchDays(addDays(day, -14));
   const [mine, setMine] = useState<NightAt | null>(null);
+  const napMins = Number(naps?.find((e) => e.id === `nap-${day}` && !e.deleted)?.data.mins) || 0;
   // Told before, else as the watch saw it, else the last night there was, else the usual hours.
   const start = useMemo((): NightAt | null => {
     if (!rows || !seen || !past) return null;
@@ -42,6 +44,13 @@ export function NightPan({ us, day, hours, close }: { us: Us; day: Day; hours: n
     offerUndo("", async () => { await setSleep(day, was); if (old && !old.deleted) await putEntry({ id: old.id, kind: NIGHT_KIND, day, data: old.data }); else await removeEntry(nightAtId(day)); });
     close();
   };
+  const setNap = async (mins: number) => {
+    const prev = napMins;
+    vibrate(mins ? "done" : "off");
+    if (mins > 0) await putEntry({ id: `nap-${day}`, kind: NAP_KIND, day, data: { mins } });
+    else await removeEntry(`nap-${day}`);
+    offerUndo("", async () => { if (prev > 0) await putEntry({ id: `nap-${day}`, kind: NAP_KIND, day, data: { mins: prev } }); else await removeEntry(`nap-${day}`); });
+  };
   // From eight in the evening to noon, as wide as the panel.
   const at = (m: number) => Math.min(1, Math.max(0, (m - 1200) / 960));
   return (
@@ -50,6 +59,13 @@ export function NightPan({ us, day, hours, close }: { us: Us; day: Day; hours: n
         <div className="dd-bar" aria-hidden><s style={{ "--a": at(now.bed), "--b": at(wake) } as CSSProperties}><b className="u-num" dir="ltr">{clock(long)}</b></s></div>
         <Num wide icon="moon" title={w("bed.from")} value={hhmm(now.bed)} tone="u-mist" slide={{ at: now.bed, by: 5, min: 1020, max: wake - 30, long: 12, show: hhmm, put: (v) => move({ bed: v }) }} onMinus={() => move({ bed: now.bed - 5 })} onPlus={() => move({ bed: now.bed + 5 })} />
         <Num wide icon="sunrise" title={w("bed.to")} value={now.wake} tone="u-mist" slide={{ at: wake, by: 5, min: now.bed + 30, max: 2280, long: 12, show: hhmm, put: (v) => move({ wake: v }) }} onMinus={() => move({ wake: wake - 5 })} onPlus={() => move({ wake: wake + 5 })} />
+        <div className="u-stack" style={{ gap: 6 }}>
+          <small className="u-quiet" style={{ fontWeight: 700 }}>{lang === "ar" ? `قيلولة اليوم${napMins ? `: ${napMins} د` : ""}` : `Daytime nap${napMins ? `: ${napMins}m` : ""}`}</small>
+          <div className="up-qchips">
+            {[20, 45, 90].map((m) => <button key={m} type="button" onClick={() => void setNap(m)}>+{m}m</button>)}
+            {napMins > 0 && <button type="button" onClick={() => void setNap(0)}>{lang === "ar" ? "مسح" : "Clear"}</button>}
+          </div>
+        </div>
         <button className="u-btn" onClick={() => void keep()}>{w("save")}</button>
       </div>
     </Pan>

@@ -15,7 +15,7 @@ export const LINES: ReadonlySet<StatId> = new Set<StatId>(["weight", "heart", "w
 /** What a day aims for until a hand sets something else. */
 export const USUAL_GOAL = { steps: 8000, sleep: 7 } as const;
 
-export const RANGES = [7, 30, 90] as const;
+export const RANGES = [7, 30, 90, 365] as const;
 export type Range = (typeof RANGES)[number];
 
 export type Slot = { from: Day; to: Day; value: number | null };
@@ -33,16 +33,21 @@ export type Summary = {
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 /** What a stretch needs before it is compared: three days of a week, more of a longer one. */
-export const enough = (range: Range) => (range === 7 ? 3 : range === 30 ? 8 : 20);
+export const enough = (range: Range) => (range === 7 ? 3 : range === 30 ? 8 : range === 90 ? 20 : 45);
 
-/** One stretch of a series up to `today`: a bar for each day, or for each week when it's three months. */
+/** One stretch of a series up to `today`: a bar for each day, week (90d), or month (365d). */
 export function summarize(id: StatId, s: Series, today: Day, range: Range, goal?: number | null): Summary {
   const at = (d: Day) => s.get(d) ?? null;
   const days = (end: Day) => Array.from({ length: range }, (_, i) => addDays(end, i - range + 1));
   const counts = (d: Day) => !(GROWS.has(id) && d === today);
   const got = (list: Day[]) => list.filter(counts).flatMap((d) => { const v = at(d); return v === null ? [] : [{ day: d, value: v }]; });
   const now = days(today), here = got(now), there = got(days(addDays(today, -range)));
-  const slots: Slot[] = range === 90
+  const slots: Slot[] = range === 365
+    ? Array.from({ length: 12 }, (_, i) => {
+        const to = addDays(today, (i - 11) * 30), span = Array.from({ length: 30 }, (_, k) => addDays(to, k - 29));
+        return { from: span[0], to, value: mean(got(span).map((x) => x.value)) };
+      })
+    : range === 90
     ? Array.from({ length: 13 }, (_, i) => {
         const to = addDays(today, (i - 12) * 7), week = Array.from({ length: 7 }, (_, k) => addDays(to, k - 6));
         return { from: week[0], to, value: mean(got(week).map((x) => x.value)) };

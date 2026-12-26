@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { Falcon } from "@/components/mascot/Falcon";
+import { BeanShape } from "@/components/us/Bean";
 import { getStoredLang, t } from "@/lib/i18n";
 import { BUILD, describe, hardReload } from "@/lib/recover";
 import { Safe } from "@/components/Safe";
@@ -17,8 +17,10 @@ export default function ScreenError({ error, retry }: { error: unknown; retry: (
 
   return (
     <div className="flex min-h-[70dvh] flex-col items-center justify-center px-6 text-center" dir={lang === "ar" ? "rtl" : "ltr"}>
-      <Safe name="ErrorFalcon">
-        <Falcon mood="worried" size={128} />
+      <Safe name="ErrorPea">
+        <svg viewBox="-64 -160 128 164" width={120} height={140} aria-hidden>
+          <BeanShape role="groom" face="sad" />
+        </svg>
       </Safe>
       <h1 className="figure mt-3 text-2xl font-extrabold tracking-tight">{t(lang, "err.title")}</h1>
       <p className="mt-2 max-w-xs text-[0.9375rem] leading-relaxed text-ink-2">{t(lang, "err.body")}</p>

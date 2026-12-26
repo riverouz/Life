@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { formatDay, type Day } from "@/lib/dates";
+import { addDays, formatDay, type Day } from "@/lib/dates";
 import type { Word } from "@/lib/duo/copy";
 import { show } from "@/lib/duo/overlay";
 import { vibrate } from "@/lib/haptics";
-import { useDoneDays, useHabits } from "@/lib/hooks";
+import { useDoneDays, useHabits, useWatchDays } from "@/lib/hooks";
 import { openLog } from "@/lib/log";
 import { byWeekday, GOOD, LINES, links, RANGES, scaleOf, STAT_IDS, summarize, type Range, type Slot, type StatId } from "@/lib/stats";
 import { smooth } from "@/lib/weightTrend";
@@ -32,6 +32,7 @@ export function Stat({ us, id, close }: { us: Us; id: StatId; close: () => void 
   const series = useSeries(today), goals = useGoals(), lists = useHabits(), done = useDoneDays();
   const [range, setRange] = useState<Range>(7);
   const [held, setHeld] = useState<Day | null>(null), [aim, setAim] = useState(false);
+  const [cmpId, setCmpId] = useState<StatId | null>(null);
   const tabs = useRef<HTMLDivElement>(null);
   useEffect(() => { tabs.current?.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest", inline: "center" }); }, [id, !series || !lists || !done]); // eslint-disable-line react-hooks/exhaustive-deps
   const look = LOOK[id], unit = UNIT[id];
@@ -39,9 +40,10 @@ export function Stat({ us, id, close }: { us: Us; id: StatId; close: () => void 
   if (!series || !lists || !done) return <Over title={w(`st.${id}`)} onClose={close} right={right}><span /></Over>;
 
   const s = series[id], goal = goals[id], sum = summarize(id, s, today, range, goal);
+  const cmpSlots = cmpId && cmpId !== id && series[cmpId].size > 0 ? summarize(cmpId, series[cmpId], today, range).slots : null;
   const pick = held === null ? null : (sum.slots.find((x) => x.to === held && x.value !== null) ?? null), setPick = (x: Slot | null) => setHeld(x?.to ?? null);
-  // The scale jumps about from day to day: the line follows the week around each day, and each reading is a dot beside it.
-  const calm = id === "weight" && range === 30 && sum.noted >= 5 ? smooth(s) : null;
+  // The scale jumps about from day to day: smooth weight, waist, and heart across 30d/90d/365d.
+  const calm = (id === "weight" || id === "waist" || id === "heart") && range >= 30 && sum.noted >= 5 ? smooth(s) : null;
   const has = STAT_IDS.filter((x) => series[x].size > 0 || x === id);
   const good = GOOD[id], d = sum.delta, flat = d === null || Math.abs(d) < Math.abs(sum.avg ?? 0) * 0.01;
   const mood: Face = !sum.noted ? "look" : flat || !good ? "happy" : d! * good > 0 ? "laugh" : "calm";
@@ -59,27 +61,37 @@ export function Stat({ us, id, close }: { us: Us; id: StatId; close: () => void 
     ...(sum.best ? [{ k: "best", big: told(id, sum.best.value), small: w("st.best") }] : []),
     ...(sum.hit !== null ? [{ k: "hit", big: `${sum.hit}/${sum.noted}`, small: w("st.hit") }] : [{ k: "noted", big: String(sum.noted), small: w("st.noted") }]),
   ];
+  const sliceFrom = Math.min(range >= 90 ? 7 : 0, Math.max(0, sum.slots.findIndex((x) => x.value !== null)));
   return (
     <Over title={w(`st.${id}`)} onClose={close} right={right}>
       <div className="v-page" data-of={id} style={{ "--hue": look.hue } as CSSProperties}>
         <div ref={tabs} className="v-ids no-scrollbar" role="tablist">
-          {has.map((x) => <button key={x} role="tab" aria-selected={x === id} aria-label={w(`st.${x}`)} style={{ "--hue": LOOK[x].hue } as CSSProperties} onClick={() => { if (x === id) return; vibrate("tick"); setPick(null); show({ k: "stat", id: x }); }}><Icon name={LOOK[x].icon} className="size-6" /></button>)}
+          {has.map((x) => <button key={x} role="tab" aria-selected={x === id} aria-label={w(`st.${x}`)} style={{ "--hue": LOOK[x].hue } as CSSProperties} onClick={() => { if (x === id) return; vibrate("tick"); setPick(null); setCmpId(null); show({ k: "stat", id: x }); }}><Icon name={LOOK[x].icon} className="size-6" /></button>)}
         </div>
         <section className="v-hero">
           <div className="v-say">
-            <p className="v-big"><b className="u-num" dir="ltr">{shown === null ? "–" : told(id, shown, pick ? range === 90 : !stands && !first)}</b>{unit && <span>{w(unit)}</span>}</p>
+            <p className="v-big"><b className="u-num" dir="ltr">{shown === null ? "–" : told(id, shown, pick ? range >= 90 : !stands && !first)}</b>{unit && <span>{w(unit)}</span>}</p>
             <p className="v-when">{pick ? when(pick) : !sum.noted ? w("st.none") : first ? w("me.today") : stands ? (last === today ? w("me.today") : formatDay(last, { weekday: "long", day: "numeric", month: "long" })) : w("st.avg")}</p>
             {!pick && d !== null && (flat ? <span className="v-delta">{w("st.same")}</span> : <span className="v-delta" data-good={good ? d * good > 0 : undefined}><Icon name={d > 0 ? "up" : "down"} className="size-5" /><b className="u-num" dir="ltr">{told(id, Math.abs(d), true)}</b> {w("st.before")}</span>)}
           </div>
           <Bean role={myRole} face={id === "mood" && shown ? (MOOD_FACES[Math.round(shown) - 1] ?? mood) : mood} size={92} bust touch act={{ key: `${id}${range}`, do: mood === "laugh" ? "cheer" : "nod" }} />
-          <Chart id={id} slots={sum.slots.slice(Math.min(range === 90 ? 7 : 0, Math.max(0, sum.slots.findIndex((x) => x.value !== null))))} goal={goal} today={today} rtl={us.dir === "rtl"} pick={pick} onPick={setPick} calm={calm} />
+          <Chart id={id} slots={sum.slots.slice(sliceFrom)} cmp={cmpSlots ? cmpSlots.slice(sliceFrom) : null} cmpHue={cmpId ? LOOK[cmpId].hue : undefined} goal={goal} today={today} rtl={us.dir === "rtl"} pick={pick} onPick={setPick} calm={calm} />
           {pick && pick.from === pick.to && <Fix us={us} id={id} day={pick.to} onGone={() => setPick(null)} />}
-          <div className="v-ranges" role="radiogroup">{RANGES.map((r) => <button key={r} role="radio" aria-checked={r === range} onClick={() => { if (r === range) return; vibrate("tick"); setPick(null); setRange(r); }}>{w(`st.r${r}`)}</button>)}</div>
+          <div className="v-ranges" role="radiogroup">{RANGES.map((r) => <button key={r} role="radio" aria-checked={r === range} onClick={() => { if (r === range) return; vibrate("tick"); setPick(null); setRange(r); }}>{r === 365 ? (us.lang === "ar" ? "سنة" : "1Y") : w(`st.r${r}`)}</button>)}</div>
+          {has.length > 1 && (
+            <div className="up-qchips" style={{ marginTop: 8, justifyContent: "center" }}>
+              <span className="u-quiet" style={{ alignSelf: "center", fontSize: "0.78rem", fontWeight: 700 }}>{us.lang === "ar" ? "قارن:" : "Compare:"}</span>
+              {has.filter((x) => x !== id).slice(0, 4).map((x) => (
+                <button key={x} type="button" style={cmpId === x ? { background: LOOK[x].hue, color: "#fff" } : undefined} onClick={() => { vibrate("tick"); setCmpId((cur) => (cur === x ? null : x)); }}>{w(`st.${x}`)}</button>
+              ))}
+            </div>
+          )}
         </section>
         {facts.length > 0 && <div className="hb-nums">{facts.map((f) => <span key={f.k}><b className="u-num" dir="ltr">{f.big}</b><small>{f.small}</small></span>)}</div>}
         {aims(id) && has.length > 0 && (goal || id === "weight") && <button className="hh-goal" onClick={() => { vibrate("tap"); setAim(true); }}><i><Icon name="flag" className="size-5" /></i><span className="u-grow">{w("aim")}</span>{goal ? <b className="u-num" dir="ltr">{told(id, goal)}</b> : null}<Icon name="pen" className="size-5" /></button>}
         {aim && aims(id) && <Aim us={us} id={id} series={s} onClose={() => setAim(false)} />}
         {id === "weight" && <Road us={us} />}
+        {id === "sleep" && <SleepStages us={us} />}
         {id === "sleep" && <Tonight us={us} />}
         {id === "sleep" && <BedTimes us={us} />}
         {id === "mood" && <Whys us={us} moods={s} />}
@@ -100,8 +112,8 @@ export function Stat({ us, id, close }: { us: Us; id: StatId; close: () => void 
 }
 
 const W = 340, H = 176, FOOT = 4, HEAD = 14;
-/** Bars or a line, with the goal across. A finger on it reads one day; the page still scrolls. */
-function Chart({ id, slots, goal, today, rtl, pick, onPick, calm }: { id: StatId; slots: Slot[]; goal?: number; today: Day; rtl: boolean; pick: Slot | null; onPick: (s: Slot | null) => void; /** A steadier line than the readings themselves. */ calm: ReadonlyMap<Day, number> | null }) {
+/** Bars or a line, with the goal across and optional secondary comparison overlay. */
+function Chart({ id, slots, cmp, cmpHue, goal, today, rtl, pick, onPick, calm }: { id: StatId; slots: Slot[]; cmp?: Slot[] | null; cmpHue?: string; goal?: number; today: Day; rtl: boolean; pick: Slot | null; onPick: (s: Slot | null) => void; /** A steadier line than the readings themselves. */ calm: ReadonlyMap<Day, number> | null }) {
   const vals = slots.flatMap((s) => (s.value === null ? [] : [s.value]));
   const line = LINES.has(id), near = goal !== undefined && (!line || (vals.length > 0 && Math.abs(goal - vals.at(-1)!) < (Math.max(...vals) - Math.min(...vals)) * 2 + 1.5));
   const { lo, hi } = scaleOf(id, vals, near ? goal : null);
@@ -109,6 +121,9 @@ function Chart({ id, slots, goal, today, rtl, pick, onPick, calm }: { id: StatId
   // Time runs the way the page reads.
   const X = (i: number) => { const x = (i + 0.5) * step; return rtl ? W - x : x; };
   const Y = (v: number) => H - FOOT - ((v - lo) / Math.max(hi - lo, 1e-6)) * (H - FOOT - HEAD);
+  const cmpVals = cmp ? cmp.flatMap((s) => (s.value === null ? [] : [s.value])) : [];
+  const cmpLo = cmpVals.length ? Math.min(...cmpVals) : 0, cmpHi = cmpVals.length ? Math.max(...cmpVals) : 1;
+  const cmpPath = cmp && cmpVals.length > 1 ? cmp.flatMap((s, i) => (s.value === null ? [] : [[X(i), H - FOOT - ((s.value - cmpLo) / Math.max(cmpHi - cmpLo, 1e-6)) * (H - FOOT - HEAD)] as const])).map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("") : "";
   const at = useRef<number>(-1);
   // The day under the finger when it came down on the one already held: lifting it there lets go of it again.
   const again = useRef(false);
@@ -142,6 +157,7 @@ function Chart({ id, slots, goal, today, rtl, pick, onPick, calm }: { id: StatId
           const h = s.value === null ? 5 : Math.max(8, H - FOOT - Y(s.value)), full = !near || (s.value ?? 0) >= goal!, on = pick?.to === s.to;
           return <rect key={`${id}${slots.length}${s.to}`} x={X(i) - wide / 2} y={H - FOOT - h} width={wide} height={h} rx={Math.min(wide / 2, 10)} className="v-col" style={{ animationDelay: `${Math.min(i * 14, 260)}ms` }} fill={s.value === null ? "var(--p-off)" : "var(--hue)"} opacity={s.value === null ? 1 : pick ? (on ? 1 : 0.3) : full || GOOD[id] < 0 ? 1 : 0.45} />;
         })}
+        {cmpPath && <path d={cmpPath} fill="none" stroke={cmpHue ?? "var(--u-ink)"} strokeWidth={3.5} strokeDasharray="6 6" strokeLinecap="round" opacity={0.85} />}
         {near && vals.length > 0 && <line x1={0} x2={W} y1={Y(goal!)} y2={Y(goal!)} stroke="var(--u-ink)" strokeWidth={2.5} strokeDasharray="1 8" strokeLinecap="round" opacity={0.45} />}
         {line && pick?.value != null && <circle cx={X(slots.findIndex((x) => x.to === pick.to))} cy={Y(pick.value)} r={9} fill="var(--v-paper)" stroke="var(--hue)" strokeWidth={5} />}
       </svg>
@@ -149,5 +165,34 @@ function Chart({ id, slots, goal, today, rtl, pick, onPick, calm }: { id: StatId
       {ends ? <p className="p-ends"><span>{formatDay(ends[0], { day: "numeric", month: "short" })}</span><span>{formatDay(ends[1], { day: "numeric", month: "short" })}</span></p>
         : <p className="v-letters" aria-hidden>{slots.map((s) => <span key={s.to} data-today={s.to === today || undefined}>{formatDay(s.to, { weekday: "narrow" })}</span>)}</p>}
     </div>
+  );
+}
+
+/** Stacked sleep stages ribbon from the latest Galaxy Watch night that recorded stages. */
+function SleepStages({ us }: { us: Us }) {
+  const days = useWatchDays(addDays(us.today, -14));
+  if (!days) return null;
+  const hit = [...days.entries()].filter(([, d]) => (d.deep ?? 0) + (d.rem ?? 0) + (d.light ?? 0) > 0).sort((a, b) => b[0].localeCompare(a[0]))[0];
+  if (!hit) return null;
+  const [day, d] = hit;
+  const parts = [
+    { k: "deep", v: d.deep ?? 0, col: "#3f51b5", en: "Deep", ar: "عميق" },
+    { k: "rem", v: d.rem ?? 0, col: "#7e57c2", en: "REM", ar: "أحلام" },
+    { k: "light", v: d.light ?? 0, col: "#64b5f6", en: "Light", ar: "خفيف" },
+    { k: "awake", v: d.awakeMin ?? 0, col: "#ffb74d", en: "Awake", ar: "صحو" },
+  ].filter((p) => p.v > 0);
+  const sum = parts.reduce((a, p) => a + p.v, 0) || 1;
+  const ar = us.lang === "ar";
+  return (
+    <section className="v-box">
+      <h2 className="u-h2">{ar ? "مراحل النوم" : "Sleep stages"}{d.efficiency != null ? ` · ${d.efficiency}%` : ""}</h2>
+      <p className="u-quiet" style={{ fontSize: "0.85rem" }}>{formatDay(day, { weekday: "short", day: "numeric", month: "short" })}</p>
+      <div className="up-stage-bar" role="img" aria-label={parts.map((p) => `${ar ? p.ar : p.en} ${p.v}m`).join(", ")}>
+        {parts.map((p) => <span key={p.k} style={{ width: `${(p.v / sum) * 100}%`, background: p.col }} />)}
+      </div>
+      <div className="up-stage-legend">
+        {parts.map((p) => <span key={p.k}><i style={{ background: p.col }} />{ar ? p.ar : p.en} {p.v}m</span>)}
+      </div>
+    </section>
   );
 }

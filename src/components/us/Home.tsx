@@ -11,6 +11,7 @@ import { amount, duelScore, goalSum, mealNow, revealState } from "@/lib/duo/rule
 import type { Post } from "@/lib/duo/types";
 import { clockOf, readMeta } from "@/lib/duo/voice";
 import { growFrom } from "@/lib/grow";
+import { occasionOf } from "@/lib/hijri";
 import { useAskOnce, usePush } from "@/lib/duo/usePush";
 import { numberShows, unitFor } from "@/lib/i18n";
 import { useDayCheckin, useSettings } from "@/lib/hooks";
@@ -81,14 +82,16 @@ export function Home() {
     <div className="u">
       <Scene us={us} pull={score?.pull ?? null} hour={hour} />
       <div className="u-sheet">
-        <AppUpdateCard />
-        <DayCard us={us} />
+        <div className="up-priority">
+          <AppUpdateCard />
+          <DayCard us={us} />
+          <StampCall us={us} />
+          <MarkCard us={us} />
+          <VoteCall us={us} />
+        </div>
         <HomeDay us={us} />
-        <StampCall us={us} />
         <StoryDoor us={us} />
         <HabitCall us={us} />
-        <MarkCard us={us} />
-        <VoteCall us={us} />
         {on && score ? (
           <button className="u-tugrow" onClick={() => show({ k: "duel" })}>
             <Count className="u-big u-num" n={score.theirs} show={(n) => amount(on.metric, n)} />
@@ -127,6 +130,29 @@ export function Home() {
           </div>
         </section>
         )}
+        <div className="up-world" aria-label={us.lang === "ar" ? "عالمنا" : "Our world"}>
+          <button className="up-world-tile u-sun" onClick={() => { vibrate("tap"); show({ k: "room" }); }}>
+            <i aria-hidden>🏠</i>
+            <b>{us.lang === "ar" ? "بيتنا" : "Our Home"}</b>
+            <small>{us.lang === "ar" ? "زيّنوا غرفتكم سوا" : "Decorate together"}</small>
+          </button>
+          <button className="up-world-tile u-coral" onClick={() => { vibrate("tap"); show({ k: "jar" }); }}>
+            <i aria-hidden>🫙</i>
+            <b>{us.lang === "ar" ? "جرة الحب" : "Love Jar"}</b>
+            <small>{us.lang === "ar" ? "رسايل دافية مخبّاة" : "Hidden sweet notes"}</small>
+          </button>
+          <button className="up-world-tile u-skybg" onClick={() => { vibrate("tap"); show({ k: "spinner" }); }}>
+            <i aria-hidden>🎡</i>
+            <b>{us.lang === "ar" ? "العجلة" : "Spin for It"}</b>
+            <small>{us.lang === "ar" ? "نحسمها بلفة" : "Pick together"}</small>
+          </button>
+          <button className="up-world-tile u-mist" onClick={() => { vibrate("tap"); show({ k: "dates" }); }}>
+            <i aria-hidden>📅</i>
+            <b>{us.lang === "ar" ? "مناسباتنا" : "Our Dates"}</b>
+            <small>{us.lang === "ar" ? "أيامنا الحلوة" : "Milestones & trips"}</small>
+          </button>
+        </div>
+
         {(goals.length === 0 || free) && (
           <div className="lk-starts">
             {goals.length === 0 && <button className="u-tile u-blue" onClick={() => show({ k: "goal" })}><svg viewBox="0 0 72 48" aria-hidden><path d="M2 46Q34 10 70 46Z" fill="var(--u-grass)" /><path d="M38 28V5" stroke="var(--u-ink)" strokeWidth={3.5} strokeLinecap="round" /><path d="M38 5h21l-6 6 6 6H38Z" fill="#ff8a6b" /></svg><b>{w("goal.new")}</b></button>}
@@ -208,7 +234,25 @@ export function Scene({ us, pull, hour }: { us: Us; pull: number | null; hour: n
         {/* What moves in the sky is its own layer, so the phone slides it and never redraws the hills. */}
         {[0, 1].map((k) => <svg key={k} viewBox={VIEW} aria-hidden className="u-sky-layer u-stars">{[[26, 128], [104, 206], [46, 218], [362, 150], [300, 236], [196, 196]].filter((_, i) => i % 2 === k).map(([x, y]) => <circle key={x} cx={x} cy={y} r={2.5} fill="var(--u-orb)" />)}</svg>)}
         {!fresh && <svg viewBox={VIEW} aria-hidden className="u-sky-layer u-cloud"><path d={`M${X(62) - 40} 240h62a12 12 0 0 0 0-24 19 19 0 0 0-37-5 15 15 0 0 0-25 29Z`} fill="var(--u-cloud)" /></svg>}
-        <svg viewBox={VIEW} aria-hidden className="h-front"><Lights left={left} seen={seen} /></svg>
+        <svg viewBox={VIEW} aria-hidden className="h-front">
+          <Lights left={left} seen={seen} />
+          {occasionOf(today) === "ramadan" && (
+            <g opacity={0.92}>
+              <line x1={X(54)} y1={110} x2={X(54)} y2={156} stroke="var(--u-ink)" strokeWidth={1.5} />
+              <path d={`M${X(47)} 156h14l3 11-10 10-10-10Z`} fill="#ffc531" stroke="var(--u-ink)" strokeWidth={1.6} strokeLinejoin="round" />
+              <circle cx={X(54)} cy={166} r={3.5} fill="#fff3c4" />
+              <path d={`M${X(ORB[part][0]) - 11} ${ORB[part][1] - 13}a15 15 0 1 0 18 22 12 12 0 1 1-18-22Z`} fill="var(--u-bg)" opacity={part === "night" ? 0.9 : 0} />
+            </g>
+          )}
+          {left !== null && left >= 0 && left <= 7 && (
+            <g>
+              <path d="M18 148Q195 190 372 148" fill="none" stroke="var(--u-ink)" strokeWidth={1.6} opacity={0.55} />
+              {[48, 92, 136, 180, 224, 268, 312, 344].map((x, i) => (
+                <path key={x} d={`M${x - 9} ${156 + Math.sin(((x - 18) / 354) * Math.PI) * 14}l9 18 9-18Z`} fill={["#ffc531", "#ff8a6b", "#3f7bf6", "#fff"][i % 4]} opacity={0.9} />
+              ))}
+            </g>
+          )}
+        </svg>
         <Duo
           className="u-pair" style={{ top: `${(100 * (FIELD[1] - TOP)) / TALL}%`, height: `${(100 * FIELD[3]) / TALL}%` }} box={FIELD} at={SPOTS}
           left={rtl ? myRole : theirRole} right={rtl ? theirRole : myRole} faces={rtl ? [myFace, theirFace] : [theirFace, myFace]}

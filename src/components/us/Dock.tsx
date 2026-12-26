@@ -1,16 +1,17 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { openLog, useLog } from "@/lib/log";
 import { vibrate } from "@/lib/haptics";
 import { spotOf } from "@/lib/tabs";
 import { Icon, type IconName } from "../Icon";
 import { Bean } from "./Bean";
+import { QuickRadial } from "./QuickRadial";
 import { useUs } from "./useUs";
 import { myMoves, unread } from "./news";
 
-/** Home, chat, the log, play, my health. The dot means something from them is waiting there. */
+/** Home, chat, the log (hold for radial quick-log), play, my health. */
 export function Dock() {
   const path = usePathname();
   const us = useUs();
@@ -18,6 +19,9 @@ export function Dock() {
   const paired = s.phase === "paired";
   const waiting = unread(us);
   const logging = !!useLog();
+  const [radial, setRadial] = useState(false);
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const held = useRef(false);
   // The mark leaves for the new tab under the finger, not once its page is in.
   const [aim, setAim] = useState<{ to: string; from: string } | null>(null);
   if (aim && aim.from !== path) setAim(null);
@@ -31,15 +35,32 @@ export function Dock() {
     </Link>
   );
   return (
+    <>
     <nav className="u u-dock" aria-label={w("tab.home")}>
       <div>
         <span className="u-mark" aria-hidden style={{ ["--at" as string]: at > 2 ? at - 1 : at, ["--past" as string]: at > 2 ? 1 : 0 }}><i key={at} /></span>
         {tab("/", "home", w("tab.home"))}
         {tab("/chat", "chat", w("tab.chat"), paired && waiting > 0, waiting)}
-        <button className="u-shot" data-open={logging || undefined} aria-label={w("log")} onClick={() => { vibrate("tap"); openLog(); }}><Icon name="plus" className="size-9" /></button>
+        <button
+          className="u-shot"
+          data-open={logging || radial || undefined}
+          aria-label={w("log")}
+          onPointerDown={() => {
+            held.current = false;
+            clearTimeout(holdTimer.current);
+            holdTimer.current = setTimeout(() => { held.current = true; vibrate("confirm"); setRadial(true); }, 320);
+          }}
+          onPointerUp={() => clearTimeout(holdTimer.current)}
+          onPointerLeave={() => clearTimeout(holdTimer.current)}
+          onPointerCancel={() => clearTimeout(holdTimer.current)}
+          onContextMenu={(e) => e.preventDefault()}
+          onClick={() => { if (held.current) { held.current = false; return; } vibrate("tap"); openLog(); }}
+        ><Icon name="plus" className="size-9" /></button>
         {tab("/play", "dice", w("tab.play"), paired && myMoves(us).length > 0)}
         {tab("/me", "pulse", w("tab.health"))}
       </div>
     </nav>
+    <QuickRadial open={radial} close={() => setRadial(false)} />
+    </>
   );
 }

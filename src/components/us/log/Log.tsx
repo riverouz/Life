@@ -11,6 +11,8 @@ import { show } from "@/lib/duo/overlay";
 import { mealNow } from "@/lib/duo/rules";
 import { putEntry, removeEntry, restoreEntry } from "@/lib/entries";
 import { burst } from "@/lib/burst";
+import { playWaterChime } from "@/lib/clicks";
+import { feels } from "@/lib/feel";
 import { vibrate } from "@/lib/haptics";
 import { useDayCheckin, useDoneDays, useEntries, useHabits, useImported, usePrefs, useSettings, useStand, useToday, useWaists, useWater, useWeights } from "@/lib/hooks";
 import { clock, closeLog, step, useLog, type LogAt, type LogOpen } from "@/lib/log";
@@ -19,6 +21,7 @@ import { isDue, scheduleOf } from "@/lib/schedule";
 import { dayIsAway, habitStats } from "@/lib/streaks";
 import { toast } from "@/lib/toast";
 import { offerUndo, runUndo, undoNow, useUndo } from "@/lib/undo";
+import { parseQuickLog, type ParsedAction } from "@/lib/quickParse";
 import { useI18n } from "@/lib/useI18n";
 import { Icon, type IconName } from "../../Icon";
 import { Bean } from "../Bean";
@@ -67,7 +70,7 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
   const prefs = usePrefs();
   const hour = useHour();
   // The order of the habits follows the clock at the moment the log opens.
-  const [opened] = useState(() => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); });
+  const [opened] = useState(() => nowMinIn(DEFAULT_TZ));
   const [night, setNight] = useState(false);
   const warned = useRef(false);
   const [poured, setPoured] = useState(0);
@@ -135,7 +138,10 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
         await addWater(day, glasses - now);
       });
       void addWater(day, by);
-      if (by > 0) setPoured((n) => n + 1);
+      if (by > 0) {
+        setPoured((n) => n + 1);
+        if (feels("clicks")) playWaterChime(glasses + 1);
+      }
       // The last glass of the day is worth a splash.
       if (by > 0 && glasses + 1 === goal) { vibrate("done"); burst(document.querySelector("#log-water .l-art"), myRole, 16); }
     };
@@ -234,10 +240,29 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
 
     body = (
       <>
+        <QuickBar lang={lang} onApply={async (actions) => {
+          for (const a of actions) {
+            if (a.kind === "water") await addWater(day, a.glasses);
+            if (a.kind === "weight") await logWeight(day, a.kg);
+            if (a.kind === "sleep") await setSleep(day, a.hours);
+            if (a.kind === "waist") await logWaist(day, a.cm);
+            if (a.kind === "mood") await setMood(day, a.level);
+            if (a.kind === "energy") await putEntry({ id: `energy-${day}`, kind: "energy", day, data: { level: a.level } });
+          }
+          vibrate("done");
+          toast("✨", lang === "ar" ? `تم تسجيل ${actions.length}` : `Logged ${actions.length}`);
+        }} />
+
         {small("water") && glasses >= goal ? (
           <Mini id="log-water" wide art={<Glass full={1} width={30} />} title={w("log.water")} value={`${glasses} / ${goal}`} onOpen={() => grow("water")} />
         ) : (
+          <>
           <Num id="log-water" wide main lit={lit("water")} icon="drop" art={<Glass full={glasses / goal} drop={poured} />} title={w("log.water")} value={String(glasses)} unit={`/ ${goal}`} tone="u-skybg" onMinus={glasses ? glass(-1) : null} onPlus={glass(1)} />
+          <div className="up-qchips" style={{ marginTop: "-0.25rem", justifyContent: "center" }}>
+            <button type="button" onClick={() => { vibrate("tap"); void addWater(day, 2); setPoured((n) => n + 1); if (feels("clicks")) playWaterChime(glasses + 2); }}>+2</button>
+            <button type="button" onClick={() => { vibrate("tap"); void addWater(day, 3); setPoured((n) => n + 1); if (feels("clicks")) playWaterChime(glasses + 3); }}>+3 {lang === "ar" ? "بطل" : "bottle"}</button>
+          </div>
+          </>
         )}
 
         <div className="l-cups">{drink("tea")}{drink("coffee")}</div>
@@ -245,6 +270,12 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
         {due.length > 0 && (
           <Ticks us={us} day={day} open={still} early={early} all={due} isDone={isDone} onEarly={() => grow("did")} onEdit={() => { vibrate("tap"); closeLog(); show({ k: "habits" }); }}
             onTick={(h, from) => { const done = isDone(h.id); vibrate(done ? "off" : "done"); if (!done) burst(from, myRole, 7); void tick(h); }} />
+        )}
+
+        {day === today && settings.gymDays?.includes(String(new Date().getDay())) && (
+          <button className="u-btn u-btn-soft" style={{ width: "100%", marginBottom: "0.75rem" }} onClick={() => { vibrate("tap"); setRare("workout"); }}>
+            <Icon name="dumbbell" className="size-6" />{lang === "ar" ? "اليوم يوم تمرين — سجّل" : "Gym day — log sets"}
+          </button>
         )}
 
         {settings.showMeals && <Food us={us} day={day} today={today} now={mealNow(today, hour ?? 12)} lit={lit("food")} />}
@@ -299,6 +330,26 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
     {/* The older cards bring their own look, so they open beside the log and not inside its styles. */}
     {night && checkin && <NightPan us={us} day={day} hours={checkin.sleep} close={() => setNight(false)} />}
     <MoreSheet which={rare} close={() => setRare(null)} day={day} />
+    </>
+  );
+}
+
+/** Natural-language bilingual quick multi-log bar ("2 water 81.5kg slept 7.5h" / "كاسين ماي وزن 81.5"). */
+function QuickBar({ lang, onApply }: { lang: "en" | "ar"; onApply: (a: ParsedAction[]) => Promise<void> }) {
+  const [text, setText] = useState("");
+  const parsed = parseQuickLog(text);
+  const ar = lang === "ar";
+  return (
+    <>
+      <form className="up-qbar" onSubmit={(e) => { e.preventDefault(); if (parsed.length) { void onApply(parsed); setText(""); } }}>
+        <input value={text} dir="auto" placeholder={ar ? "سريع: كاسين ماي، وزن 81.5، نوم 7.5" : "Quick: 2 water, 81.5kg, slept 7.5h"} onChange={(e) => setText(e.target.value)} />
+        {parsed.length > 0 && <button type="submit" className="u-round u-go" aria-label={ar ? "سجّل" : "Log"}><Icon name="check" className="size-5" /></button>}
+      </form>
+      {parsed.length > 0 && (
+        <div className="up-qchips">
+          {parsed.map((a, i) => <button key={i} type="button" onClick={() => { void onApply([a]); setText(""); }}>{a.label[lang]}</button>)}
+        </div>
+      )}
     </>
   );
 }

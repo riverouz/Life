@@ -1,13 +1,17 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { formatDay } from "@/lib/dates";
+import { addDays, formatDay } from "@/lib/dates";
+import { pickCoachTip } from "@/lib/coach";
+import { exportHealthReport } from "@/lib/healthPdf";
+import { occasionOf } from "@/lib/hijri";
+import { readinessOf } from "@/lib/readiness";
 import { rpc } from "@/lib/duo/client";
 import { jobName, keepJobs, tickOwn } from "@/lib/duo/jobs";
 import { show } from "@/lib/duo/overlay";
 import { leave, newCode, refresh } from "@/lib/duo/store";
 import { updatePrefs } from "@/lib/entries";
-import { useDayCheckin } from "@/lib/hooks";
+import { useDayCheckin, useEntries, useImported, usePrefs, useSettings, useSets, useWater } from "@/lib/hooks";
 import { weekShare } from "@/lib/weekGrid";
 import { toast } from "@/lib/toast";
 import { usePush } from "@/lib/duo/usePush";
@@ -32,15 +36,22 @@ import { Tasks } from "./me/Tasks";
 import { useWeek } from "./me/WeekGrid";
 import { Pan, useBelow } from "./parts";
 import { useJobs } from "./useJobs";
-import { useUs } from "./useUs";
+import { useHour, useUs } from "./useUs";
 
 /** My habits and my body first: today's rings, the habits to tick, every number. Then the ways to progress and the plan, and the app. The week itself is shown in Progress alone. */
 export function Me() {
   const us = useUs();
+  const hour = useHour();
   const { w, wt, myRole, today, s, me, wedding } = us;
   const day = useMyDay(today);
   const series = useSeries(today);
   const checkin = useDayCheckin(today);
+  const watchToday = useImported(today);
+  const waterToday = useWater(today);
+  const energies = useEntries("energy");
+  const sets = useSets();
+  const settings = useSettings();
+  const prefs = usePrefs();
   const jobs = useJobs();
   const push = usePush();
   const [pan, setPan] = useState<"share" | "phone" | "leave" | "name" | null>(null);
@@ -53,11 +64,43 @@ export function Me() {
   const ready = jobs?.all.filter((j) => j.done).length ?? 0;
   const week = useWeek(today), share = week && weekShare(week, today);
 
+  const sleepGoal = prefs.goals.sleep ?? 7.5;
+  const energyToday = Number(energies?.find((e) => e.day === today)?.data.level) || null;
+  const rhrVals = series ? [...series.heart.entries()].filter(([d]) => d < today && d >= addDays(today, -14)).map(([, v]) => v) : [];
+  const rhrBase = rhrVals.length >= 3 ? rhrVals.reduce((a, b) => a + b, 0) / rhrVals.length : null;
+  const rhrToday = series?.heart.get(today) ?? watchToday?.resting ?? null;
+  const readiness = readinessOf({
+    sleepHours: checkin?.sleep ?? null,
+    sleepGoal,
+    deepMin: watchToday?.deep ?? null,
+    remMin: watchToday?.rem ?? null,
+    rhrToday,
+    rhrBaseline: rhrBase,
+    mood: checkin?.mood ?? null,
+    energy: energyToday,
+  });
+  const coachTip = pickCoachTip({
+    month: Number(today.slice(5, 7)),
+    hour: hour ?? 12,
+    ramadan: prefs.ramadan || occasionOf(today) === "ramadan",
+    workedOutToday: !!sets?.some((x) => x.day === today),
+    stepsToday: watchToday?.steps ?? 0,
+    recentSleep: series ? [today, addDays(today, -1), addDays(today, -2)].map((d) => series.sleep.get(d) ?? null) : [],
+    sleepGoal,
+    waterCount: waterToday?.count ?? 0,
+    waterGoal: settings?.waterGoal ?? 8,
+    rhrToday,
+    rhrBase,
+    longestOpenStreak: 0,
+  });
+  const ar = us.lang === "ar";
+
   return (
     <div className="u u-pad u-top" style={{ paddingBottom: "var(--u-dock-clear)" }}>
       <header className={`v-top ${myRole === "bride" ? "u-sun" : "u-blue"}`}>
         <div className="v-bar1">
           <h1 className="u-h u-grow">{paired ? <button onClick={() => { setDraft(me?.name ?? ""); setPan("name"); }}><bdi>{me?.name}</bdi></button> : <bdi>{me?.name || w("tab.health")}</bdi>}</h1>
+          <button className="u-round u-paper" aria-label={ar ? "بحث" : "Search"} onClick={() => { vibrate("tap"); show({ k: "search" }); }}><Icon name="search" className="size-6" /></button>
           <Link href="/settings" className="u-round u-paper" aria-label={w("me.settings")}><Icon name="gear" className="size-6" /></Link>
         </div>
         <div className="v-stage">
@@ -73,7 +116,22 @@ export function Me() {
             ))}
           </div>
         </div>
+        {readiness && (
+          <div style={{ display: "flex", justifyContent: "center", paddingBottom: 10 }}>
+            <span className="up-readiness" data-level={readiness.level}>
+              <b className="u-num">{readiness.score}</b>
+              <span>{readiness.level === "push" ? (ar ? "جاهز للانطلاق" : "Ready to push") : readiness.level === "steady" ? (ar ? "يوم متوازن" : "Steady day") : (ar ? "وقت راحة" : "Recover gently")}</span>
+            </span>
+          </div>
+        )}
       </header>
+
+      {coachTip && (
+        <div className="up-coach" role="status">
+          <i aria-hidden>{coachTip.emoji}</i>
+          <div><b>{coachTip.title[us.lang]}</b><small>{coachTip.body[us.lang]}</small></div>
+        </div>
+      )}
 
       {day && !day.away && <Peek day={day} watch=".v-stage" />}
       <Moments us={us} />
@@ -127,6 +185,11 @@ export function Me() {
         <button className="u-row" style={{ color: "var(--u-coral)" }} onClick={() => setPan("leave")}><Icon name="close" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{w("me.leave")}</span></button>
       </section>}
 
+      <button className="u-row" style={{ width: "100%", marginTop: 12 }} onClick={() => { vibrate("tap"); void exportHealthReport(today, us.lang, 30).then((res) => toast(res === "failed" ? "⚠️" : "📄", res === "failed" ? (ar ? "تعذر التصدير" : "Export failed") : (ar ? "تم حفظ التقرير" : "Health PDF ready"))); }}>
+        <Icon name="chart" className="size-6" />
+        <span className="u-grow" style={{ fontWeight: 700 }}>{ar ? "تصدير تقرير الصحة (PDF)" : "Export Health Report (PDF)"}</span>
+        <Icon name="chevronRight" className="size-5" />
+      </button>
       <Backup us={us} />
       </>}
 

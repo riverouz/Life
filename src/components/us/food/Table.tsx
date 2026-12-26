@@ -119,11 +119,19 @@ export function Table({ us, close }: { us: Us; close: () => void }) {
 }
 
 const hour = (m: number) => `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, "0")}`;
-/** The day from six in the morning to two at night, with a dot for every photo of a meal and the usual hour named. */
+/** The day from six in the morning to two at night, with a dot for every photo of a meal, the usual hour named, and daily eating window. */
 function Hours({ us, hours }: { us: Us; hours: Hour[] }) {
-  const { w } = us, A = 6 * 60, B = 26 * 60, at = (m: number) => Math.min(1, Math.max(0, (m - A) / (B - A)));
+  const { w, lang } = us, A = 6 * 60, B = 26 * 60, at = (m: number) => Math.min(1, Math.max(0, (m - A) / (B - A)));
+  const first = hours.length >= 2 ? Math.min(...hours.map((h) => h.usual)) : null;
+  const last = hours.length >= 2 ? Math.max(...hours.map((h) => h.usual)) : null;
+  const span = first != null && last != null && last > first ? Math.round(((last - first) / 60) * 10) / 10 : null;
   return (
     <section className="v-box dd-hours"><h2 className="u-h2">{w("table.when")}</h2>
+      {span != null && first != null && last != null && (
+        <p className="u-quiet u-num" dir="ltr" style={{ marginBottom: 8, fontWeight: 700, fontSize: "0.875rem" }}>
+          {hour(Math.round(first / 5) * 5)} → {hour(Math.round(last / 5) * 5)} · {span}h {lang === "ar" ? "فترة الأكل" : "eating window"}
+        </p>
+      )}
       {hours.map((h) => (
         <div key={h.slot}><b>{w(`slot.${h.slot}`)}</b><span className="dd-line" aria-hidden>{h.all.map((m, i) => <i key={i} style={{ "--at": at(m) } as CSSProperties} />)}<s style={{ "--at": at(h.usual) } as CSSProperties} /></span><em className="u-num" dir="ltr">{hour(Math.round(h.usual / 5) * 5)}</em></div>
       ))}

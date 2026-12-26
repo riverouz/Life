@@ -6,6 +6,8 @@ import type { Machine, WorkoutSet } from "@/lib/db";
 import { formatDay, type Day } from "@/lib/dates";
 import { burst } from "@/lib/burst";
 import { startRest } from "@/lib/restTimer";
+import { estimate1RM, platesPerSide } from "@/lib/platesCalc";
+import { setSetRpe, type RpeLevel } from "@/lib/routines";
 import { kg, prefill, sessionsFor, summarize, topWeight, weightLabel } from "@/lib/workouts";
 import { Icon } from "../Icon";
 import { countWords, displayName } from "@/lib/i18n";
@@ -48,6 +50,8 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
   const [hintUsed, setHintUsed] = useState(false);
   const [newBest, setNewBest] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [rpe, setRpe] = useState<RpeLevel | null>(null);
+  const [showPlates, setShowPlates] = useState(false);
   const { lang, t } = useI18n();
   const { myRole } = useUs();
   const go = useRef<HTMLButtonElement>(null);
@@ -55,18 +59,22 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
   const todays = sessions.find((s) => s.day === today)?.sets ?? [];
   const last = sessions.find((s) => s.day < today);
   const best = sessions.reduce((m, s) => Math.max(m, topWeight(s.sets)), 0);
+  const e1rm = !cardio ? estimate1RM(weight, reps) : 0;
+  const plates = !cardio && weight >= 20 ? platesPerSide(weight) : null;
 
   const add = async () => {
     vibrate("confirm");
     if (editingId) {
       if (cardio) await updateSet(editingId, { minutes });
       else await updateSet(editingId, { reps, weightKg: weight });
+      if (rpe) await setSetRpe(editingId, rpe);
       setEditingId(null);
       return;
     }
     if (cardio) await addSet(today, machine.id, { minutes });
     else {
-      await addSet(today, machine.id, { reps, weightKg: weight });
+      const created = await addSet(today, machine.id, { reps, weightKg: weight });
+      if (rpe && created?.id) await setSetRpe(created.id, rpe);
       startRest();
       // A personal best only counts once there's a past to beat.
       if (best > 0 && weight > best) {
@@ -132,6 +140,21 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
           <Stepper label={t("work.weight")} unit={t("unit.kg")} value={weight} step={2.5} min={0} max={500} onChange={setWeight} />
           {weight === 0 && <p className="-mt-2 text-center text-sm text-ink-3">{t("work.body")}</p>}
           <Stepper label={t("work.reps")} value={reps} step={1} min={1} max={500} onChange={setReps} />
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            {e1rm > 0 && <span className="rounded-xl bg-sunken px-3 py-1.5 font-semibold text-ink-2 tabular">{lang === "ar" ? `تقدير 1RM: ~${e1rm} كغم` : `Est. 1RM: ~${e1rm} kg`}</span>}
+            {plates && <button type="button" onClick={() => setShowPlates((v) => !v)} className="press rounded-xl bg-sunken px-3 py-1.5 font-semibold text-accent">{lang === "ar" ? "الأقراص لكل جهة" : "Plates / side"}</button>}
+          </div>
+          {showPlates && plates && (
+            <div className="rounded-2xl bg-sunken px-3 py-2 text-sm text-ink-2 tabular">
+              {plates.plates.length ? `${plates.plates.join(" + ")} kg` : (lang === "ar" ? "البار فقط (20 كغم)" : "Empty bar (20 kg)")}
+              {!plates.exact && <span className="ms-2 text-ink-3">({plates.actual} kg)</span>}
+            </div>
+          )}
+          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={lang === "ar" ? "الجهد" : "Effort"}>
+            {([["easy", "Easy", "سهل"], ["solid", "Solid", "مضبوط"], ["max", "Max", "أقصى"]] as const).map(([k, en, ar]) => (
+              <button key={k} type="button" onClick={() => { vibrate("tick"); setRpe((x) => (x === k ? null : k)); }} className={`press min-h-10 rounded-xl text-sm font-bold ${rpe === k ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2"}`}>{lang === "ar" ? ar : en}</button>
+            ))}
+          </div>
         </>
       )}
 
