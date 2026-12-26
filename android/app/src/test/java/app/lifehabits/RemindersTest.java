@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import java.util.ArrayList;
@@ -17,9 +18,11 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
-import org.robolectric.Shadows;
+import org.robolectric.shadow.api.Shadow;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowAlarmManager;
+import org.robolectric.shadows.ShadowNotificationManager;
+import org.robolectric.shadows.ShadowPendingIntent;
 
 /** Reminders and their buttons, on Android's own code: what "Later" puts off comes back once. */
 @RunWith(RobolectricTestRunner.class)
@@ -59,28 +62,38 @@ public class RemindersTest {
         new ReminderReceiver().onReceive(context, i);
     }
 
+    // Shadow.extract, not Shadows.shadowOf: javac reads every shadowOf overload, and one names a
+    // class (FingerprintManager) that compileSdk 37 no longer has.
+    private static ShadowAlarmManager alarmShadow(AlarmManager am) {
+        return Shadow.extract(am);
+    }
+
+    private static Intent saved(PendingIntent p) {
+        return ((ShadowPendingIntent) Shadow.extract(p)).getSavedIntent();
+    }
+
     private List<ShadowAlarmManager.ScheduledAlarm> alarms(String action) {
         List<ShadowAlarmManager.ScheduledAlarm> out = new ArrayList<>();
-        for (ShadowAlarmManager.ScheduledAlarm a : Shadows.shadowOf(context.getSystemService(AlarmManager.class)).getScheduledAlarms()) {
-            if (action.equals(Shadows.shadowOf(a.getOperation()).getSavedIntent().getAction())) out.add(a);
+        for (ShadowAlarmManager.ScheduledAlarm a : alarmShadow(context.getSystemService(AlarmManager.class)).getScheduledAlarms()) {
+            if (action.equals(saved(a.operation).getAction())) out.add(a);
         }
         return out;
     }
 
     /** The clock reaches this alarm: Android drops it and sends what it holds. */
     private void ring(ShadowAlarmManager.ScheduledAlarm a) {
-        Intent i = Shadows.shadowOf(a.getOperation()).getSavedIntent();
-        context.getSystemService(AlarmManager.class).cancel(a.getOperation());
+        Intent i = saved(a.operation);
+        context.getSystemService(AlarmManager.class).cancel(a.operation);
         send(i);
     }
 
     private List<Notification> shade() {
-        return Shadows.shadowOf(context.getSystemService(NotificationManager.class)).getAllNotifications();
+        return ((ShadowNotificationManager) Shadow.extract(context.getSystemService(NotificationManager.class))).getAllNotifications();
     }
 
     private void press(Notification n, String label) {
         for (Notification.Action a : n.actions) if (label.contentEquals(a.title)) {
-            send(Shadows.shadowOf(a.actionIntent).getSavedIntent());
+            send(saved(a.actionIntent));
             return;
         }
         throw new AssertionError("No button " + label);
@@ -108,7 +121,7 @@ public class RemindersTest {
         List<ShadowAlarmManager.ScheduledAlarm> back = alarms(ReminderReceiver.ACTION_BACK);
         assertEquals(1, back.size());
         assertEquals(now + HOUR, back.get(0).getTriggerAtMs(), 30_000);
-        Intent again = Shadows.shadowOf(back.get(0).getOperation()).getSavedIntent();
+        Intent again = saved(back.get(0).operation);
         ring(back.get(0));
         assertEquals(1, shade().size());
         assertEquals("Back, as you asked.", text(shade().get(0)));
@@ -160,7 +173,7 @@ public class RemindersTest {
     public void tickedInLifeItNeverComesBack() throws Exception {
         showWalk();
         press(shade().get(0), "Later");
-        Intent late = Shadows.shadowOf(alarms(ReminderReceiver.ACTION_BACK).get(0).getOperation()).getSavedIntent();
+        Intent late = saved(alarms(ReminderReceiver.ACTION_BACK).get(0).operation);
         LifeReminders.replace(context, list(), list());
         assertTrue(alarms(ReminderReceiver.ACTION_BACK).isEmpty());
         send(late); // on its way already when the tick came
@@ -215,7 +228,7 @@ public class RemindersTest {
 
     private void dropAlarms() {
         AlarmManager am = context.getSystemService(AlarmManager.class);
-        for (ShadowAlarmManager.ScheduledAlarm a : new ArrayList<>(Shadows.shadowOf(am).getScheduledAlarms())) am.cancel(a.getOperation());
+        for (ShadowAlarmManager.ScheduledAlarm a : new ArrayList<>(alarmShadow(am).getScheduledAlarms())) am.cancel(a.operation);
     }
 
     @Test
