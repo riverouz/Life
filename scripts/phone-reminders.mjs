@@ -46,7 +46,13 @@ const EN = { later: "Later", button: "Done", body: "Due now.", laterBody: "Back,
 const AR = { later: "لاحقًا", button: "تم", body: "حان موعدها الآن.", laterBody: "عاد التذكير كما طلبت.", laterMorning: "من ليلة أمس." };
 const give = (id, title, text = EN) => js(`const now=Date.now();await window.Capacitor.Plugins.LifeWidget.schedule({items:[{id:'${id}',at:now+4000,title:'${title}',kind:'habit',habitId:'${id}',day:'2026-12-26',laterMin:1,laterBy:now+36e6,laterNext:now+6e7,...${JSON.stringify(text)}}],open:['${id}']});return 1`);
 const shade = (title) => sh("dumpsys notification --noredact").split("NotificationRecord(").filter((x) => x.includes(`pkg=${APP}`) && x.includes(`(${title})`)).length;
-const alarms = () => (sh("dumpsys alarm").match(/REMINDER_BACK/g) ?? []).length;
+// Only alarms still ahead: the same dump also lists the history of ones that rang or were taken off.
+const alarms = () => {
+  const all = sh("dumpsys alarm");
+  const ahead = (all.match(/#\d+: Alarm\{[^}]*app\.lifehabits\}\s*\n\s*tag=\S*REMINDER_BACK/g) ?? []).length;
+  console.log(`       alarms ahead ${ahead}, mentions in the whole dump ${(all.match(/REMINDER_BACK/g) ?? []).length}`);
+  return ahead;
+};
 const open = async () => { sh("cmd statusbar expand-notifications"); await sleep(2500); };
 const press = async (label) => {
   await open();
@@ -96,6 +102,7 @@ await check("Arabic", async () => {
 });
 await check("ticked in Life meanwhile: never comes back", async () => {
   await give("t-tick", "Ticked walk"); await arrives("Ticked walk"); await press("Later"); await gone("Ticked walk");
+  expect(alarms() === 1, "no alarm was set");
   await js(`await window.Capacitor.Plugins.LifeWidget.schedule({items:[],open:[]});return 1`);
   expect(alarms() === 0, "its alarm is still there");
   await sleep(100000); expect(shade("Ticked walk") === 0, "it came back");
