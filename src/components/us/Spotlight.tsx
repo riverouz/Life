@@ -1,19 +1,16 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { addWater, logWaist, logWeight, setMood, setSleep } from "@/lib/actions";
+import { applyQuickActions } from "@/lib/applyQuickActions";
 import { fold } from "@/lib/duo/chat";
 import { jobName } from "@/lib/duo/jobs";
 import { openGame, show } from "@/lib/duo/overlay";
 import type { GameKind } from "@/lib/duo/types";
-import { putEntry } from "@/lib/entries";
 import { useEntries, useHabits, useMachines } from "@/lib/hooks";
 import { displayName } from "@/lib/i18n";
 import { openLog } from "@/lib/log";
 import { parseQuickLog, type ParsedAction } from "@/lib/quickParse";
-import { NAP_KIND } from "@/lib/routines";
 import { STAT_IDS } from "@/lib/stats";
-import { putTask } from "@/lib/tasks";
 import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
 import { setSegment } from "../Segments";
@@ -45,20 +42,9 @@ export function Spotlight({ us, close }: { us: Us; close: () => void }) {
   const quickActions = useMemo(() => parseQuickLog(q), [q]);
 
   const runQuick = async (actions: ParsedAction[]) => {
-    for (const a of actions) {
-      if (a.kind === "water") await addWater(today, a.glasses);
-      if (a.kind === "tea") for (let i = 0; i < a.count; i++) await putEntry({ kind: "drink", day: today, data: { type: "tea" } });
-      if (a.kind === "coffee") for (let i = 0; i < a.count; i++) await putEntry({ kind: "drink", day: today, data: { type: "coffee" } });
-      if (a.kind === "nap") await putEntry({ id: `nap-${today}`, kind: NAP_KIND, day: today, data: { minutes: a.minutes } });
-      if (a.kind === "task") await putTask({ title: a.title, day: today, emoji: "☑️", time: null });
-      if (a.kind === "weight") await logWeight(today, a.kg);
-      if (a.kind === "sleep") await setSleep(today, a.hours);
-      if (a.kind === "waist") await logWaist(today, a.cm);
-      if (a.kind === "mood") await setMood(today, a.level);
-      if (a.kind === "energy") await putEntry({ id: `energy-${today}`, kind: "energy", day: today, data: { level: a.level } });
-    }
+    const n = await applyQuickActions(actions, { day: today, hour: null, role: us.myRole, emit: true });
     vibrate("done");
-    toast("✨", ar ? `تم تسجيل ${actions.length}` : `Logged ${actions.length}`);
+    toast("✨", ar ? `تم تسجيل ${n}` : `Logged ${n}`);
     close();
   };
 
@@ -117,7 +103,7 @@ export function Spotlight({ us, close }: { us: Us; close: () => void }) {
           autoFocus
           value={q}
           dir="auto"
-          placeholder={ar ? "ابحث أو سجّل: 2 ماي، شاي، نوم 7..." : "Search or log: 2 water, tea, slept 7h..."}
+          placeholder={ar ? "ابحث أو سجّل: 2 ماي، هدوء 5، غداء برياني..." : "Search or log: 2 water, calm 5, ate kebab..."}
           onChange={(e) => setQ(e.target.value)}
         />
         {quickActions.length > 0 && (

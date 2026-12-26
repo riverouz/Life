@@ -5,6 +5,8 @@ export type ParsedAction =
   | { kind: "tea"; count: number; label: { en: string; ar: string } }
   | { kind: "coffee"; count: number; label: { en: string; ar: string } }
   | { kind: "nap"; minutes: number; label: { en: string; ar: string } }
+  | { kind: "calm"; minutes: number; label: { en: string; ar: string } }
+  | { kind: "meal"; slot?: "breakfast" | "lunch" | "dinner" | "snack"; dish: string; label: { en: string; ar: string } }
   | { kind: "task"; title: string; label: { en: string; ar: string } }
   | { kind: "weight"; kg: number; label: { en: string; ar: string } }
   | { kind: "sleep"; hours: number; label: { en: string; ar: string } }
@@ -80,6 +82,39 @@ export function parseQuickLog(raw: string): ParsedAction[] {
     out.push({ kind: "nap", minutes, label: { en: `${minutes}m nap`, ar: `قيلولة ${minutes}د` } });
   } else if (/(?:^|\s)(?:nap|قيلولة|قيلوله|غفوة|غفوه)(?:\s|$)/.test(s)) {
     out.push({ kind: "nap", minutes: 20, label: { en: "20m nap", ar: "قيلولة 20د" } });
+  }
+
+  // Calm / Breathing / Meditation
+  const clm = s.match(/(?:calm|breathe|breathing|meditat(?:e|ion)|تنفس|هدوء|تأمل)\s*(\d{1,3})?/)
+    ?? s.match(/(\d{1,3})\s*(?:m|min|mins|د|دقيقة)\s*(?:calm|breathe|تنفس|هدوء)/);
+  const clmPre = s.match(/(\d{1,3})\s*(?:m|min|mins|د|دقيقة)\s*(?:calm|breathe|تنفس|هدوء)/);
+  if (clmPre) {
+    const minutes = Math.min(120, Math.max(1, Math.round(Number(clmPre[1]))));
+    out.push({ kind: "calm", minutes, label: { en: `${minutes}m calm`, ar: `هدوء ${minutes}د` } });
+  } else if (clm && /(?:^|\s|,|،)(?:calm|breathe|breathing|meditat(?:e|ion)|تنفس|هدوء|تأمل)(?:\s|\d|,|،|$)/.test(s)) {
+    const minutes = clm[1] ? Math.min(120, Math.max(1, Math.round(Number(clm[1])))) : 5;
+    out.push({ kind: "calm", minutes, label: { en: `${minutes}m calm`, ar: `هدوء ${minutes}د` } });
+  }
+
+  // Meal (explicit slot or generic ate/meal)
+  const slotMatch = trimmed.match(/(?:^|[،,]\s*)(?:(breakfast|فطور|ريوك|ريوق)|(lunch|غداء|غدا)|(dinner|عشاء|عشا)|(snack|سناك|تصبيرة))\s*[:\-]?\s+([^،,\d][^،,]{1,48})/i);
+  const genericMatch = !slotMatch
+    ? trimmed.match(/(?:^|[،,]\s*)(?:ate|meal|(تفطرت)|(تغديت)|(تعشيت)|أكلت|اكلت)\s+([^،,\d][^،,]{1,48})/i)
+    : null;
+  if (slotMatch || genericMatch) {
+    const slot: "breakfast" | "lunch" | "dinner" | "snack" | undefined = slotMatch
+      ? slotMatch[1] ? "breakfast" : slotMatch[2] ? "lunch" : slotMatch[3] ? "dinner" : "snack"
+      : genericMatch![1] ? "breakfast" : genericMatch![2] ? "lunch" : genericMatch![3] ? "dinner" : undefined;
+    const rawDish = slotMatch ? slotMatch[5] : genericMatch![4];
+    const stopRe = /\s+(?:(?:water|tea|chai|coffee|espresso|latte|sleep|slept|mood|energy|weight|waist|nap|calm|breathe|breathing)\b|ماي|ماء|شاي|چاي|قهوة|قهوه|كهوة|نوم|نمت|مزاج|طاقة|وزن|خصر|قيلولة|تنفس|هدوء)(?:\s|$)/i;
+    const dish = rawDish
+      .split(stopRe)[0]
+      .replace(/[.,،;:!؟?\s]+$/, "")
+      .trim()
+      .slice(0, 50);
+    if (dish.length >= 2) {
+      out.push({ kind: "meal", slot, dish, label: { en: `Meal: ${dish}`, ar: `وجبة: ${dish}` } });
+    }
   }
 
   // Weight

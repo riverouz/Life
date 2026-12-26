@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { addWater, deleteWaist, deleteWeight, getSettings, logWaist, logWeight, setMood, setSleep } from "@/lib/actions";
+import { addWater, deleteWeight, getSettings, logWeight, setMood, setSleep } from "@/lib/actions";
+import { applyQuickActions } from "@/lib/applyQuickActions";
 import { nowMinIn, pastCutoff } from "@/lib/care";
 import { burst } from "@/lib/burst";
 import { kgMilestone } from "@/lib/celebrate";
@@ -24,7 +25,6 @@ import { clock, openLog, step } from "@/lib/log";
 import { setMealName, setSnackMeta } from "@/lib/meals";
 import { parseQuickLog, type ParsedAction } from "@/lib/quickParse";
 import { NAP_KIND } from "@/lib/routines";
-import { putTask } from "@/lib/tasks";
 import { toast } from "@/lib/toast";
 import { offerUndo, runUndo, useUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
@@ -215,88 +215,9 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
   };
 
   const applyQuick = async (actions: ParsedAction[]) => {
-    const prevWater = (await db.water.get(today))?.count ?? 0;
-    const prevWeight = (await db.weights.get(today))?.weightKg ?? null;
-    const prevWaist = (await db.waists.get(today))?.cm ?? null;
-    const prevSleep = slept;
-    const prevMood = checkin?.mood ?? null;
-    const prevEnergy = energies?.find((e) => e.day === today);
-    const prevNap = await db.entries.get(`nap-${today}`);
-    const createdIds: string[] = [];
-    const touched = new Set<ParsedAction["kind"]>();
-
-    for (const a of actions) {
-      touched.add(a.kind);
-      if (a.kind === "water") {
-        await addWater(today, a.glasses);
-        emitInput("water", { day: today, role: myRole });
-      }
-      if (a.kind === "tea") {
-        for (let i = 0; i < a.count; i++) {
-          const e = await putEntry({ kind: "drink", day: today, data: { type: "tea" } });
-          createdIds.push(e.id);
-        }
-        emitInput("drink", { day: today, role: myRole });
-      }
-      if (a.kind === "coffee") {
-        for (let i = 0; i < a.count; i++) {
-          const e = await putEntry({ kind: "drink", day: today, data: { type: "coffee" } });
-          createdIds.push(e.id);
-        }
-        emitInput("drink", { day: today, role: myRole });
-      }
-      if (a.kind === "nap") {
-        await putEntry({ id: `nap-${today}`, kind: NAP_KIND, day: today, data: { minutes: a.minutes } });
-        emitInput("nap", { day: today, role: myRole });
-      }
-      if (a.kind === "task") {
-        const e = await putTask({ title: a.title, day: today, emoji: "☑️", time: null });
-        createdIds.push(e.id);
-        emitInput("habit", { day: today, role: myRole });
-      }
-      if (a.kind === "weight") {
-        await logWeight(today, a.kg);
-        emitInput("weight", { day: today, role: myRole });
-      }
-      if (a.kind === "sleep") {
-        await setSleep(today, a.hours);
-        emitInput("sleep", { day: today, role: myRole });
-      }
-      if (a.kind === "waist") {
-        await logWaist(today, a.cm);
-        emitInput("weight", { day: today, role: myRole });
-      }
-      if (a.kind === "mood") {
-        await setMood(today, a.level);
-        emitInput("mood", { day: today, role: myRole, face: MOOD_FACES[a.level - 1] });
-      }
-      if (a.kind === "energy") {
-        await putEntry({ id: `energy-${today}`, kind: "energy", day: today, data: { level: a.level } });
-        emitInput("energy", { day: today, role: myRole });
-      }
-    }
-
-    offerUndo("", async () => {
-      if (touched.has("water")) {
-        const now = (await db.water.get(today))?.count ?? 0;
-        await addWater(today, prevWater - now);
-      }
-      if (touched.has("weight")) await (prevWeight == null ? deleteWeight(today) : logWeight(today, prevWeight));
-      if (touched.has("waist")) await (prevWaist == null ? deleteWaist(today) : logWaist(today, prevWaist));
-      if (touched.has("sleep")) await setSleep(today, prevSleep);
-      if (touched.has("mood")) await setMood(today, prevMood);
-      if (touched.has("energy")) {
-        if (prevEnergy) await putEntry({ id: prevEnergy.id, kind: "energy", day: today, data: prevEnergy.data });
-        else await removeEntry(`energy-${today}`);
-      }
-      if (touched.has("nap")) {
-        if (prevNap && !prevNap.deleted) await putEntry({ id: prevNap.id, kind: NAP_KIND, day: today, data: prevNap.data });
-        else await removeEntry(`nap-${today}`);
-      }
-      for (const id of createdIds) await removeEntry(id);
-    });
+    const n = await applyQuickActions(actions, { day: today, hour, role: myRole, emit: true });
     vibrate("done");
-    toast("✨", ar ? `تم تسجيل ${actions.length}` : `Logged ${actions.length}`);
+    toast("✨", ar ? `تم تسجيل ${n}` : `Logged ${n}`);
   };
 
   const hNow = hour ?? 12;
