@@ -55,3 +55,28 @@ export function nextSpinAngle(prevDeg: number, idx: number, total: number, turns
   const base = Math.ceil(prevDeg / 360) * 360;
   return base + turns * 360 + (360 - (safeIdx * slice + slice / 2));
 }
+
+/** Builds a clean Love Jar note clamped to 240 characters from chat or manual input. */
+export function buildJarNote(
+  body: string,
+  by: string,
+  nowIso: string = new Date().toISOString(),
+  id: string = crypto.randomUUID(),
+): JarNote {
+  return {
+    id,
+    body: body.replace(/\s+/g, " ").trim().slice(0, 240),
+    by: by.trim().slice(0, 40),
+    at: nowIso,
+  };
+}
+
+/** Resolves weekly stake priority: synced duo_things -> local fallback -> default prize. */
+export function resolveWeeklyStake(
+  things: readonly Thing[],
+  week: string,
+  localFallback: string,
+  defaultPrize: string,
+): string {
+  return stakeFromThings(things, week, localFallback.trim()) || defaultPrize;
+}

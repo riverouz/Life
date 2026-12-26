@@ -18,3 +18,43 @@ export function filterArcadeGames(
   if (filter === "coop") return kinds.filter((k) => COOP_KINDS.has(k));
   return kinds.filter((k) => !COOP_KINDS.has(k));
 }
+
+export type GameShareOutcome = "won" | "lost" | "draw" | "coop-win" | "coop-done";
+
+/** Formats a concise, celebratory bilingual chat message for a finished arcade match. */
+export function formatGameShareLine(opts: {
+  gameName: string;
+  lang: "en" | "ar";
+  outcome: GameShareOutcome;
+  mine?: number;
+  theirs?: number;
+  stake?: string | null;
+}): string {
+  const { gameName, lang, outcome, mine, theirs, stake } = opts;
+  const score = typeof mine === "number" && typeof theirs === "number" ? ` (${mine}–${theirs})` : "";
+  const stakePart = stake && stake.trim() ? ` · ${stake.trim()}` : "";
+  if (lang === "ar") {
+    const base =
+      outcome === "won"
+        ? `🏆 فزت في ${gameName}!`
+        : outcome === "lost"
+          ? `👏 أحسنت في ${gameName}!`
+          : outcome === "draw"
+            ? `🤝 تعادل في ${gameName}!`
+            : outcome === "coop-win"
+              ? `✨ فزنا سوا في ${gameName}!`
+              : `🎲 خلصنا ${gameName}!`;
+    return `${base}${score}${stakePart}`;
+  }
+  const base =
+    outcome === "won"
+      ? `🏆 Won ${gameName}!`
+      : outcome === "lost"
+        ? `👏 Good game in ${gameName}!`
+        : outcome === "draw"
+          ? `🤝 Tied in ${gameName}!`
+          : outcome === "coop-win"
+            ? `✨ We won ${gameName} together!`
+            : `🎲 Finished ${gameName}!`;
+  return `${base}${score}${stakePart}`;
+}

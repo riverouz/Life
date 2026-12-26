@@ -1,8 +1,12 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
+import { formatGameShareLine, type GameShareOutcome } from "@/lib/duo/arcade";
 import { prizeOf, raceOf, weekOf } from "@/lib/duo/race";
+import { post } from "@/lib/duo/store";
+import { resolveWeeklyStake } from "@/lib/duo/worldSync";
 import { addDays } from "@/lib/dates";
 import type { Game, Role } from "@/lib/duo/types";
+import { toast } from "@/lib/toast";
 import { vibrate } from "../../ui";
 import { Duo, type Face } from "../Bean";
 import { Count } from "../parts";
@@ -31,12 +35,18 @@ export function End({ us, g, won, winner, both, title, sub, wall, asked, onAgain
   asked: boolean; onAgain: () => void; onBoard: () => void;
 }) {
   const { s, w, wt, dir, lang, name, today, myRole, theirRole } = us;
+  const ar = lang === "ar";
+  const [localStake] = useState(() => {
+    try { return localStorage.getItem("life.arcade.stake") ?? ""; } catch { return ""; }
+  });
+  const [shared, setShared] = useState(false);
   // The race of this week, over every game with a winner, and what it is about. A new week opens with who took the last one.
   const week = weekOf(today), race = raceOf(s.games, week, s.me, g.id), was = raceOf(s.games, addDays(week, -7), s.me);
   const before = (me: boolean) => (me ? race.mine : race.theirs);
-  const prize = (day: string) => prizeOf(s.couple?.id ?? "", day)[lang === "ar" ? 1 : 0];
+  const prize = (day: string) => prizeOf(s.couple?.id ?? "", day)[ar ? 1 : 0];
+  const currentStake = resolveWeeklyStake(s.things, week, localStake, prize(week));
   const opens = race.mine + race.theirs === 0 && was.mine !== was.theirs;
-  const stake = both !== null ? null : opens ? (was.mine > was.theirs ? w : wt)(was.mine > was.theirs ? "week.won" : "week.lost", { p: prize(addDays(week, -7)) }) : w("week.prize", { p: prize(week) });
+  const stake = both !== null ? null : opens ? (was.mine > was.theirs ? w : wt)(was.mine > was.theirs ? "week.won" : "week.lost", { p: prize(addDays(week, -7)) }) : w("week.prize", { p: currentStake });
   const now = (me: boolean) => before(me) + Number(winner !== null && (winner === s.me) === me);
   // The new point is counted in front of them.
   const [up, setUp] = useState(false);
@@ -46,6 +56,22 @@ export function End({ us, g, won, winner, both, title, sub, wall, asked, onAgain
   }, []);
   const [left, right] = dir === "rtl" ? [myRole, theirRole] : [theirRole, myRole];
   const face = (r: Role): Face => (won ? (r === won ? "laugh" : "grumpy") : both === false ? "sad" : "happy");
+  const shareOutcome: GameShareOutcome = both !== null ? (both ? "coop-win" : "coop-done") : winner === null ? "draw" : winner === s.me ? "won" : "lost";
+  const shareToChat = () => {
+    if (shared) return;
+    setShared(true);
+    const body = formatGameShareLine({
+      gameName: w(`game.${g.kind}`),
+      lang,
+      outcome: shareOutcome,
+      mine: both === null ? now(true) : undefined,
+      theirs: both === null ? now(false) : undefined,
+      stake: both === null ? currentStake : null,
+    });
+    void post({ kind: "text", body });
+    vibrate("done");
+    toast("💬", ar ? "انرسلت للشات" : "Shared to chat");
+  };
   return (
     <div className="f-end">
       <h2 className="u-big u-pop u-live">{title}</h2>
@@ -63,6 +89,9 @@ export function End({ us, g, won, winner, both, title, sub, wall, asked, onAgain
       </div>
       <div className="f-foot">
         {asked && <p className="u-pop u-live">{wt("play.join")}</p>}
+        <button type="button" className="st-paper st-end-share" data-paper disabled={shared} onClick={shareToChat}>
+          {shared ? (ar ? "تم الإرسال ✓" : "Shared ✓") : (ar ? "أرسل للشات 💬" : "Share to chat 💬")}
+        </button>
         <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={onAgain}>{w("play.again")}</button>
         <button className="u-round" aria-label={w("play.board")} onClick={onBoard}><GameArt kind={g.kind} size={40} /></button>
       </div>
