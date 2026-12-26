@@ -171,12 +171,48 @@ export function stopSound(now = false) {
 }
 
 export type MixerLevels = { rain: number; warmth: number; wind: number };
+export type MixerPreset = {
+  id: string;
+  emoji: string;
+  en: string;
+  ar: string;
+  levels: MixerLevels;
+};
+export const MIXER_PRESETS: readonly MixerPreset[] = [
+  { id: "baghdad-rain", emoji: "🌧️", en: "Baghdad Rain", ar: "مطر بغداد", levels: { rain: 0.75, warmth: 0.3, wind: 0.15 } },
+  { id: "cozy-night", emoji: "🔥", en: "Cozy Night", ar: "ليل دافي", levels: { rain: 0.15, warmth: 0.85, wind: 0.1 } },
+  { id: "soft-breeze", emoji: "🍃", en: "Soft Breeze", ar: "نسيم هادي", levels: { rain: 0.1, warmth: 0.25, wind: 0.7 } },
+  { id: "deep-sleep", emoji: "🌙", en: "Deep Sleep", ar: "نوم عميق", levels: { rain: 0.45, warmth: 0.75, wind: 0.35 } },
+];
+export type MixerState = { levels: MixerLevels; endsAt: number | null; active: boolean };
+
+const ZERO_LEVELS: MixerLevels = { rain: 0, warmth: 0, wind: 0 };
 let mixGains: { rain: GainNode; warmth: GainNode; wind: GainNode } | null = null;
 let mixTimer: number | undefined;
 let mixEndsAt: number | null = null;
+let mixLevels: MixerLevels = ZERO_LEVELS;
+let mixSnap: MixerState = { levels: ZERO_LEVELS, endsAt: null, active: false };
+const mixListeners = new Set<() => void>();
 
 function clamp01(n: number): number {
   return Math.max(0, Math.min(1, Number.isFinite(n) ? n : 0));
+}
+
+function emitMixer() {
+  const active = mixLevels.rain > 0 || mixLevels.warmth > 0 || mixLevels.wind > 0;
+  mixSnap = { levels: { ...mixLevels }, endsAt: active ? mixEndsAt : null, active };
+  mixListeners.forEach((fn) => fn());
+}
+
+export function mixerState(): MixerState {
+  return mixSnap;
+}
+
+export function onMixer(fn: () => void): () => void {
+  mixListeners.add(fn);
+  return () => {
+    mixListeners.delete(fn);
+  };
 }
 
 export function mixerEndsAt(): number | null {
@@ -246,6 +282,7 @@ export async function setMixer(levels: MixerLevels, fadeMin?: number): Promise<b
   mixGains.rain.gain.setTargetAtTime(rain * 0.65, now, 0.08);
   mixGains.warmth.gain.setTargetAtTime(warmth * 0.85, now, 0.08);
   mixGains.wind.gain.setTargetAtTime(wind * 0.45, now, 0.08);
+  mixLevels = { rain, warmth, wind };
 
   if (fadeMin && fadeMin > 0 && master) {
     window.clearTimeout(mixTimer);
@@ -257,19 +294,24 @@ export async function setMixer(levels: MixerLevels, fadeMin?: number): Promise<b
     master.gain.linearRampToValueAtTime(0, now + secs);
     mixTimer = window.setTimeout(() => stopMixer(true), secs * 1000 + 500);
   }
+  emitMixer();
   return true;
 }
 
 export function stopMixer(now = false) {
   window.clearTimeout(mixTimer);
   mixEndsAt = null;
+  mixLevels = ZERO_LEVELS;
   mixGains = null;
-  if (ctx && master && !now) {
+  if (typeof window !== "undefined" && ctx && master && !now) {
     const m = master;
     m.gain.cancelScheduledValues(ctx.currentTime);
     m.gain.setValueAtTime(m.gain.value, ctx.currentTime);
     m.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.5);
     window.setTimeout(teardown, 600);
-  } else teardown();
+  } else {
+    teardown();
+  }
+  emitMixer();
 }
 

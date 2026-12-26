@@ -1,22 +1,70 @@
 "use client";
-import { nextRate, pauseVoice, playVoice, stopVoice, useVoice, useVoiceTime } from "@/lib/duo/voice";
-import { clockOf } from "@/lib/duo/voice";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { show } from "@/lib/duo/overlay";
+import { peekDuo } from "@/lib/duo/store";
+import { clockOf, nextRate, pauseVoice, playVoice, readMeta, stopVoice, useVoice, useVoiceTime } from "@/lib/duo/voice";
 import { vibrate } from "@/lib/haptics";
+import { clock, mixerState, onMixer, stopMixer, type MixerState } from "@/lib/sounds";
+import { useI18n } from "@/lib/useI18n";
 import { Icon } from "../Icon";
 
-/** Slim floating now-playing bar so a voice note keeps playing while scrolling or switching tabs. */
+const SERVER_MIXER_SNAP: MixerState = { levels: { rain: 0, warmth: 0, wind: 0 }, endsAt: null, active: false };
+
+/** Slim floating now-playing bar for voice notes AND active Sleep Mixer sessions across tabs. */
 export function VoiceBar() {
+  const { lang } = useI18n();
+  const ar = lang === "ar";
   const v = useVoice();
   const time = useVoiceTime(v.id ?? "");
-  if (!v.id) return null;
-  return (
-    <div className="up-vbar" role="region" aria-label="Voice note player">
-      <button aria-label={v.on ? "Pause" : "Play"} onClick={() => { vibrate("tick"); if (v.on) pauseVoice(); else void playVoice(v.id!, v.path); }}>
-        <Icon name={v.on ? "minus" : "spark"} className="size-4" />
-      </button>
-      <span className="up-vbar-time u-num" dir="ltr">{clockOf(time)}</span>
-      <button aria-label="Speed" className="u-num" dir="ltr" onClick={() => { vibrate("tick"); nextRate(); }}>{v.rate}×</button>
-      <button aria-label="Close" onClick={() => { vibrate("off"); stopVoice(); }}><Icon name="close" className="size-4" /></button>
-    </div>
-  );
+  const mixer = useSyncExternalStore(onMixer, mixerState, () => SERVER_MIXER_SNAP);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (v.id || !mixer.active || !mixer.endsAt) return;
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [v.id, mixer.active, mixer.endsAt]);
+
+  if (v.id) {
+    const post = peekDuo().posts.find((p) => p.id === v.id);
+    const total = Math.max(1, post ? readMeta(post.meta).secs : time || 1);
+    return (
+      <div className="up-vbar st-vbar" role="region" aria-label={ar ? "مشغل الرسالة الصوتية" : "Voice note player"}>
+        <button
+          type="button"
+          aria-label={v.on ? (ar ? "إيقاف مؤقت" : "Pause") : (ar ? "تشغيل" : "Play")}
+          onClick={() => { vibrate("tick"); if (v.on) pauseVoice(); else void playVoice(v.id!, v.path); }}
+        >
+          {v.on ? (
+            <svg viewBox="0 0 16 16" width={15} height={15} aria-hidden><rect x={3} y={2.5} width={3.5} height={11} rx={1} fill="currentColor" /><rect x={9.5} y={2.5} width={3.5} height={11} rx={1} fill="currentColor" /></svg>
+          ) : (
+            <svg viewBox="0 0 16 16" width={15} height={15} aria-hidden><path d="M4 2.6l9.2 5.4L4 13.4Z" fill="currentColor" /></svg>
+          )}
+        </button>
+        <progress className="st-vbar-prog" value={Math.min(time, total)} max={total} aria-label={ar ? "تقدم الصوت" : "Voice playback progress"} />
+        <span className="up-vbar-time u-num" dir="ltr">{clockOf(time)}</span>
+        <button type="button" aria-label={ar ? "السرعة" : "Speed"} className="u-num" dir="ltr" onClick={() => { vibrate("tick"); nextRate(); }}>{v.rate}×</button>
+        <button type="button" aria-label={ar ? "إغلاق" : "Close"} onClick={() => { vibrate("off"); stopVoice(); }}><Icon name="close" className="size-4" /></button>
+      </div>
+    );
+  }
+
+  if (mixer.active) {
+    const remaining = mixer.endsAt ? Math.max(0, mixer.endsAt - now) : null;
+    return (
+      <div className="st-mixer-pill st-paper" data-paper role="region" aria-label={ar ? "أصوات النوم قيد التشغيل" : "Sleep Sound Mixer playing"}>
+        <button type="button" className="u-grow" style={{ display: "flex", alignItems: "center", gap: "0.45rem", textAlign: "start" }} onClick={() => { vibrate("tap"); show({ k: "calm" }); }}>
+          <span aria-hidden>🌙</span>
+          <b>{ar ? "أصوات النوم" : "Sleep Mixer"}</b>
+          {remaining !== null && <span className="u-num" dir="ltr" style={{ opacity: 0.75 }}>{clock(remaining)}</span>}
+        </button>
+        <button type="button" className="st-chip-btn" style={{ minHeight: "1.95rem", paddingInline: "0.65rem" }} aria-label={ar ? "إيقاف الأصوات" : "Stop Sleep Mixer"} onClick={() => { vibrate("off"); stopMixer(); }}>
+          {ar ? "إيقاف" : "Stop"}
+        </button>
+      </div>
+    );
+  }
+
+  return null;
 }
