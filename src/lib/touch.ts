@@ -1,5 +1,6 @@
 import { EASE_OUT, feels, holdStill, spring } from "./feel";
 import { feltSince, vibrate, type Haptic } from "./haptics";
+import { SPRING_SNAPPY } from "./springs";
 
 /**
  * The press, once for the whole app. Whatever can be tapped sinks under the finger and springs back, by about
@@ -7,6 +8,7 @@ import { feltSince, vibrate, type Haptic } from "./haptics";
  * seen whole, a finger that starts to scroll sinks nothing, and a button that says nothing itself still ticks.
  *
  * It drives `scale` by itself, so an element's own transform, transition or animation is never in its way.
+ * `[data-paper]` elements depress physically into their bottom lip (`translateY(2px) scale(0.985)`).
  * `data-firm` on an element, or around it, keeps it as it is (the characters, a board, things that are dragged).
  */
 const TAPS = "button, a[href], summary, [role='button'], label:has(input)";
@@ -27,7 +29,7 @@ export function kindOf(el: Element): Haptic {
   return "tap";
 }
 
-type Press = { el: HTMLElement; id: number; x: number; y: number; at: number; shown: number; timer?: ReturnType<typeof setTimeout>; run?: Animation };
+type Press = { el: HTMLElement; id: number; x: number; y: number; at: number; shown: number; paper?: boolean; timer?: ReturnType<typeof setTimeout>; run?: Animation };
 let now: Press | null = null;
 
 const target = (e: Event): HTMLElement | null => {
@@ -40,6 +42,13 @@ function sink(p: Press): void {
   clearTimeout(p.timer);
   if (p.shown || holdStill()) return;
   p.shown = performance.now();
+  const isPaper = p.el.hasAttribute("data-paper");
+  if (isPaper) {
+    p.paper = true;
+    if (getComputedStyle(p.el).transform !== "none") return;
+    p.run = p.el.animate({ transform: ["translateY(0) scale(1)", "translateY(2px) scale(0.985)"] }, { duration: DOWN, easing: EASE_OUT, fill: "forwards" });
+    return;
+  }
   const { offsetWidth: w, offsetHeight: h } = p.el;
   if (getComputedStyle(p.el).scale !== "none") return;
   p.run = p.el.animate({ scale: ["1", String(depth(w, h))] }, { duration: DOWN, easing: EASE_OUT, fill: "forwards" });
@@ -49,6 +58,12 @@ function rise(p: Press): void {
   const down = p.run;
   if (!down) return;
   p.run = undefined;
+  if (p.paper) {
+    const from = getComputedStyle(p.el).transform;
+    p.el.animate({ transform: [from === "none" ? "translateY(0) scale(1)" : from, "translateY(0) scale(1)"] }, { duration: 320, easing: SPRING_SNAPPY() });
+    down.cancel();
+    return;
+  }
   const from = getComputedStyle(p.el).scale;
   p.el.animate({ scale: [from === "none" ? "1" : from, "1"] }, { duration: UP, easing: spring() });
   down.cancel();
