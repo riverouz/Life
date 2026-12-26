@@ -3,11 +3,13 @@ name: Android app
 # Builds the Life Android app (a thin shell around the live site).
 # On main: publishes a signed APK as a GitHub release, once per number in
 # app-version.json. The site reads the same number and tells older apps to update.
-# Elsewhere (or without the signing secrets): just checks that it still builds.
+# Pushes to other branches don't build, to save GitHub minutes: start it by hand there
+# (Actions > Android app > Run workflow) to check that a native change still compiles.
 # Only native changes need a new APK; site changes reach the app through Vercel.
 
 on:
   push:
+    branches: [main]
     paths:
       - "android/**"
       - "native/**"

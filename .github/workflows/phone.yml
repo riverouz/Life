@@ -1,11 +1,8 @@
 name: On a phone
 
 # Runs Life in its real Android shell on an emulator: back, notifications, no signal, updates.
-# Only when something in e2e/ changes, or by hand.
+# Only by hand (Actions > On a phone > Run workflow): it was half of the GitHub minutes.
 on:
-  push:
-    paths: ["e2e/**", ".github/workflows/phone.yml"]
-    branches-ignore: [main]
   workflow_dispatch:
 
 permissions:

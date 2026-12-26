@@ -195,3 +195,16 @@ end;
 $$;
 
 grant execute on function public.duo_checklist_toggle(uuid, integer) to authenticated;
+
+-- 9. Signed-in people only, like every other duo_ function (new functions are open to anon by default here).
+do $$
+declare f record;
+begin
+  for f in select p.oid::regprocedure sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'public' and p.proname in ('duo_active_moves','duo_game_tallies','duo_posts_around','duo_game_forfeit','duo_pin','duo_checklist_toggle') loop
+    execute format('revoke all on function %s from public, anon, authenticated', f.sig);
+    execute format('grant execute on function %s to service_role, authenticated', f.sig);
+  end loop;
+end $$;
+
+notify pgrst, 'reload schema';

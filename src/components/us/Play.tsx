@@ -192,11 +192,8 @@ function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know
     if (!g || over) return;
     vibrate("warn");
     void tryIt(async () => {
-      try {
-        await rpc("duo_game_forfeit", { p_game: g.id });
-      } catch {
-        await rpc("game_over", { p_game: g.id, p_winner: us.them?.user_id ?? null });
-      }
+      // Not duo_game_forfeit: only game_over also tells the other one, in the chat and with a push.
+      await rpc("game_over", { p_game: g.id, p_winner: us.them?.user_id ?? null });
       refresh(["games", "posts"], 0);
     });
   };

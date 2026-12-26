@@ -90,7 +90,7 @@
 - Pushes: `useAskOnce` brings Android's question by itself; a refusal leads the button to Android's settings (build 16). `us/News.tsx` shows a message that arrives while another screen is open. `duo-push` names the landing spot (`?go=`), `DuoSync` opens it after closing what was open.
 - The shell's `LifeWidget.shareFile` takes a PDF in base64 pieces. The microphone is allowed for Life's own site; Android asks at the first recording.
 - Plugins reached through `Capacitor.Plugins` return a handle, not a promise, from `addListener` until Capacitor's library loads: use `listen` (`lib/shell.ts`).
-- `e2e/` plays the real shell on an Android emulator in GitHub Actions ("On a phone", runs on a branch when `e2e/` changes). It uses one kept pair of test accounts, because the server allows 12 new phones a day.
+- `e2e/` plays the real shell on an Android emulator in GitHub Actions ("On a phone", started by hand only since Dec 26, to save minutes; so is "Reminders on a phone", and "Android app" builds by itself only on main). It uses one kept pair of test accounts, because the server allows 12 new phones a day.
 
 ## The big moments (Dec 23)
 Styles in `src/app/moments.css` (prefixes: h- hill, t- plates, e- envelopes and the pile, f- game end).

@@ -1,11 +1,8 @@
 name: Reminders on a phone
 
 # "Later" on a reminder in the real Android shell, on an emulator. Needs no account.
-# Runs when its script changes, or by hand.
+# Only by hand (Actions > Reminders on a phone > Run workflow), to save GitHub minutes.
 on:
-  push:
-    paths: ["scripts/phone-reminders.mjs", ".github/workflows/reminders.yml"]
-    branches-ignore: [main]
   workflow_dispatch:
 
 permissions:
