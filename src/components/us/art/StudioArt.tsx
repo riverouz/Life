@@ -176,3 +176,62 @@ export function FlowBadgeArt({ size = 20 }: { size?: number }) {
     </svg>
   );
 }
+
+export function CatPetArt({ size = 44, happy = false }: { size?: number; happy?: boolean }) {
+  return (
+    <svg viewBox="0 0 56 56" width={size} height={size} aria-hidden>
+      <path d="M40 42c7 0 11-5 9-12" fill="none" stroke="#e99a4c" strokeWidth={5} strokeLinecap="round" />
+      <path d="M40 42c7 0 11-5 9-12" fill="none" stroke={INK} strokeWidth={1.8} strokeLinecap="round" opacity={0.4} />
+      <ellipse cx={28} cy={38} rx={14} ry={11} fill="#f4b166" stroke={INK} strokeWidth={2.8} />
+      <path d="M18 24l-2-10 9 6h6l9-6-2 10a12 12 0 1 1-20 0Z" fill="#f4b166" stroke={INK} strokeWidth={2.8} strokeLinejoin="round" />
+      <path d="M19 20l-1-4 4 3M37 20l1-4-4 3" fill="#ffcfbf" />
+      <circle cx={23} cy={28} r={happy ? 2.2 : 1.9} fill={INK} />
+      <circle cx={33} cy={28} r={happy ? 2.2 : 1.9} fill={INK} />
+      <path d="M26 31h4l-2 2.4Z" fill="#d8685c" />
+      <path d="M24 34.5q4 3 8 0" fill="none" stroke={INK} strokeWidth={1.8} strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function BirdPetArt({ size = 44, happy = false }: { size?: number; happy?: boolean }) {
+  return (
+    <svg viewBox="0 0 56 56" width={size} height={size} aria-hidden>
+      <path d="M24 44v6M32 44v6" stroke={INK} strokeWidth={2.6} strokeLinecap="round" />
+      <path d="M14 28c-6-2-8-6-5-9 3 1 5 3 6 5" fill="#5da6f5" stroke={INK} strokeWidth={2.4} strokeLinejoin="round" />
+      <ellipse cx={29} cy={30} rx={15} ry={13} fill="#72b6ff" stroke={INK} strokeWidth={2.8} />
+      <ellipse cx={30} cy={34} rx={8} ry={6.5} fill="#e8f4ff" />
+      <path d={happy ? "M18 28q5-9 12-1q-6 4-12 1Z" : "M18 30q6-5 12 1q-6 4-12-1Z"} fill="#4287db" stroke={INK} strokeWidth={2.2} strokeLinejoin="round" />
+      <circle cx={35} cy={25} r={2.1} fill={INK} />
+      <path d="M43 26l7 2.5-7 3Z" fill="#ffc531" stroke={INK} strokeWidth={2} strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function BunnyPetArt({ size = 44, happy = false }: { size?: number; happy?: boolean }) {
+  return (
+    <svg viewBox="0 0 56 56" width={size} height={size} aria-hidden>
+      <ellipse cx={22} cy={14} rx={4.5} ry={11} transform="rotate(-10 22 14)" fill="#fff8ee" stroke={INK} strokeWidth={2.6} />
+      <ellipse cx={22} cy={14} rx={2.2} ry={6.8} transform="rotate(-10 22 14)" fill="#f8b6bf" />
+      <ellipse cx={34} cy={14} rx={4.5} ry={11} transform="rotate(10 34 14)" fill="#fff8ee" stroke={INK} strokeWidth={2.6} />
+      <ellipse cx={34} cy={14} rx={2.2} ry={6.8} transform="rotate(10 34 14)" fill="#f8b6bf" />
+      <ellipse cx={28} cy={40} rx={13} ry={10} fill="#fff8ee" stroke={INK} strokeWidth={2.8} />
+      <circle cx={28} cy={29} r={11.5} fill="#fff8ee" stroke={INK} strokeWidth={2.8} />
+      <circle cx={23.5} cy={28} r={happy ? 2.1 : 1.8} fill={INK} />
+      <circle cx={32.5} cy={28} r={happy ? 2.1 : 1.8} fill={INK} />
+      <circle cx={28} cy={31.5} r={2} fill="#f28b9c" />
+      <circle cx={19.5} cy={31.5} r={2.2} fill="#f8c8cf" opacity={0.75} />
+      <circle cx={36.5} cy={31.5} r={2.2} fill="#f8c8cf" opacity={0.75} />
+    </svg>
+  );
+}
+
+export function TicketArt({ size = 56 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 72 48" width={size} height={Math.round((size * 48) / 72)} aria-hidden>
+      <path d="M8 10h56a4 4 0 0 1 4 4v5a5 5 0 0 0 0 10v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-5a5 5 0 0 0 0-10v-5a4 4 0 0 1 4-4Z" fill="#ffd97d" stroke={INK} strokeWidth={2.8} strokeLinejoin="round" />
+      <line x1={22} y1={12} x2={22} y2={36} stroke={INK} strokeWidth={2} strokeDasharray="3 3" opacity={0.55} />
+      <path d="M36 18l12 6-12 6Z" fill="#e85342" stroke={INK} strokeWidth={2.2} strokeLinejoin="round" />
+      <circle cx={14} cy={24} r={3} fill="#e85342" />
+    </svg>
+  );
+}
