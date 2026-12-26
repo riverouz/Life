@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { show } from "@/lib/duo/overlay";
 import { amount } from "@/lib/duo/rules";
@@ -131,10 +132,10 @@ export function TogetherShowcase({
           <CouchArt size={40} />
           <div><b>{ar ? "سهرة فلم" : "Watch Together"}</b><small>{ar ? "مؤقت مشترك" : "Synced timer"}</small></div>
         </button>
-        <button type="button" className="st-paper st-world-card" data-paper onClick={() => { vibrate("tap"); show({ k: "room" }); }}>
+        <Link href="/chat" className="st-paper st-world-card" data-paper onClick={() => vibrate("tap")}>
           <PulseArt size={40} />
           <div><b>{ar ? "نبض" : "Heartbeat"}</b><small>{s.here.on ? (ar ? "موجود الآن" : "Here now") : (ar ? "سوا دائماً" : "Always close")}</small></div>
-        </button>
+        </Link>
       </div>
 
       <Shelf us={us} />

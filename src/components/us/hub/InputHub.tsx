@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { addWater, deleteWeight, getSettings, logWeight, setMood, setSleep, toggleHabit } from "@/lib/actions";
+import { addWater, deleteWeight, getSettings, logWaist, logWeight, setMood, setSleep } from "@/lib/actions";
 import { nowMinIn, pastCutoff } from "@/lib/care";
 import { burst } from "@/lib/burst";
 import { kgMilestone } from "@/lib/celebrate";
@@ -204,7 +204,10 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
         await setSleep(today, a.hours);
         emitInput("sleep", { day: today, role: myRole });
       }
-      if (a.kind === "waist") await putEntry({ kind: "waist", day: today, data: { cm: a.cm } });
+      if (a.kind === "waist") {
+        await logWaist(today, a.cm);
+        emitInput("weight", { day: today, role: myRole });
+      }
       if (a.kind === "mood") {
         await setMood(today, a.level);
         emitInput("mood", { day: today, role: myRole, face: MOOD_FACES[a.level - 1] });
@@ -282,7 +285,6 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
           setDragX={setDragX}
           dragStart={dragStart}
           deckRef={deckRef}
-          allDay={allDay!}
         />
       )}
 
@@ -482,7 +484,6 @@ function HabitStudioCard({
   setDragX,
   dragStart,
   deckRef,
-  allDay,
 }: {
   us: Us;
   day: NonNullable<ReturnType<typeof useMyDay>>;
@@ -496,11 +497,11 @@ function HabitStudioCard({
   setDragX: (x: number) => void;
   dragStart: React.MutableRefObject<number | null>;
   deckRef: React.RefObject<HTMLButtonElement | null>;
-  allDay: NonNullable<ReturnType<typeof useMyDay>>;
 }) {
   const { w, lang, myRole, today } = us;
   const ar = lang === "ar";
   const one = useTick(us, day);
+  const swiped = useRef(false);
   const name = (h: Habit) => boxes.get(h.id)?.map((x) => displayName(x.name, lang)).join(ar ? "، " : ", ") ?? displayName(h.name, lang);
   const run = (h: Habit) => statsOf(h, day.days(h), today, day.settings).current;
   const open = day.pile.filter((h) => !day.isDone(h));
@@ -521,6 +522,7 @@ function HabitStudioCard({
   };
 
   const onDown = (e: PointerEvent<HTMLButtonElement>) => {
+    swiped.current = false;
     if (holdStill() || !top || day.isDone(top)) return;
     dragStart.current = e.clientX;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -528,6 +530,7 @@ function HabitStudioCard({
   const onMove = (e: PointerEvent<HTMLButtonElement>) => {
     if (dragStart.current == null) return;
     const dx = e.clientX - dragStart.current;
+    if (Math.abs(dx) > 12) swiped.current = true;
     const clamped = Math.max(-24, Math.min(130, us.dir === "rtl" ? -dx : dx));
     setDragX(clamped);
   };
@@ -565,6 +568,7 @@ function HabitStudioCard({
                 ref={deckRef}
                 type="button"
                 className="st-deck-card"
+                data-firm
                 role="checkbox"
                 aria-checked={day.isDone(top)}
                 data-done={day.isDone(top) || undefined}
@@ -573,7 +577,13 @@ function HabitStudioCard({
                 onPointerMove={onMove}
                 onPointerUp={onUp}
                 onPointerCancel={onUp}
-                onClick={() => tickHabit(top, deckRef.current?.querySelector(".st-deck-check") ?? null)}
+                onClick={() => {
+                  if (swiped.current) {
+                    swiped.current = false;
+                    return;
+                  }
+                  tickHabit(top, deckRef.current?.querySelector(".st-deck-check") ?? null);
+                }}
               >
                 <i aria-hidden>{top.emoji}</i>
                 <span className="u-grow">
