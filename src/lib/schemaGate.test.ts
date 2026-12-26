@@ -38,6 +38,21 @@ describe("Schema & policy gate", () => {
       "src/components/us/hub/InputHub.tsx",
       "src/components/us/hub/TogetherShowcase.tsx",
       "src/components/us/QuickRadial.tsx",
+      "src/lib/duo/worldSync.ts",
+      "src/lib/duo/arcade.ts",
+      "src/components/us/Spotlight.tsx",
+      "src/components/us/onward/PeaHome.tsx",
+      "src/components/us/onward/LoveJar.tsx",
+      "src/components/us/onward/OurDates.tsx",
+      "src/components/us/onward/Spinner.tsx",
+      "src/components/us/onward/Couch.tsx",
+      "src/components/us/games/Wave.tsx",
+      "src/components/us/games/Corpse.tsx",
+      "src/components/us/games/WordLock.tsx",
+      "src/components/us/games/Hearts.tsx",
+      "src/components/us/games/Snap.tsx",
+      "src/components/us/games/Flip.tsx",
+      "src/components/us/chat/Plus.tsx",
     ]) {
       const text = readFileSync(join(ROOT, rel), "utf8");
       expect(bad.test(text), `Disallowed digit or Persian letter in ${rel}`).toBe(false);
