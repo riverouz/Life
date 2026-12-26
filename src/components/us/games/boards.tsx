@@ -59,9 +59,18 @@ export function FourBoard({ us, g, setup, moves, myTurn, play, slot, over }: Boa
     if (c !== aim) { vibrate("tick"); setAim(c); }
   };
   const S = 50;
+  const [popMode, setPopMode] = useState(false);
   const can = aim !== null && myTurn && dropRow(v.cells, aim) >= 0;
+  const mySide: Side = setup.first === us.s.me ? 0 : 1;
+  const canPop = v.popOut && myTurn && aim !== null && v.cells[(ROWS - 1) * COLS + aim] === mySide;
   return (
     <>
+      {!moves.length && myTurn && (
+        <div className="up-qchips" style={{ justifyContent: "center", marginBottom: 6 }}>
+          <button type="button" style={!popMode ? { background: "var(--u-ink)", color: "var(--u-bg)" } : undefined} onClick={() => setPopMode(false)}>{us.lang === "ar" ? "عادي" : "Classic"}</button>
+          <button type="button" style={popMode ? { background: "var(--u-ink)", color: "var(--u-bg)" } : undefined} onClick={() => setPopMode(true)}>{us.lang === "ar" ? "سحب من جوه" : "Pop-Out"}</button>
+        </div>
+      )}
       <svg viewBox="-12 -56 374 368" className="g-four" role="group" aria-label={us.w("game.four")} direction="ltr"
         onPointerDown={(e) => { from.current = { x: e.clientX, y: e.clientY, on: false }; }} onPointerMove={slide} onPointerUp={() => { from.current = null; }} onPointerCancel={() => { from.current = null; }}>
         {watch !== null && <g className="u-aim u-live" style={{ transform: `translateX(${S * (watch + 0.5)}px)` }}><g className="u-bob u-live"><Piece x={0} y={-28} r={21} role={us.theirRole} /></g></g>}
@@ -78,9 +87,13 @@ export function FourBoard({ us, g, setup, moves, myTurn, play, slot, over }: Boa
           );
         })}
         {can && <circle cx={S * (aim + 0.5)} cy={S * (dropRow(v.cells, aim) + 0.5)} r={18} fill="none" stroke={FILL[us.myRole]} strokeWidth={5} strokeDasharray="7 6" />}
-        {myTurn && [...Array(COLS)].map((_, c) => <rect key={c} x={S * c} y={-56} width={S} height={S * ROWS + 56} fill="transparent" role="button" tabIndex={0} aria-label={String(c + 1)} style={{ cursor: "pointer", outline: "none" }} onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) setAim(c); }} onClick={() => { if (aim === c && can) { play({ c }); return setAim(null); } vibrate("tick"); setAim(c); }} onKeyDown={(e) => { if (e.key === "Enter" && dropRow(v.cells, c) >= 0) { play({ c }); setAim(null); } }} />)}
+        {myTurn && [...Array(COLS)].map((_, c) => <rect key={c} x={S * c} y={-56} width={S} height={S * ROWS + 56} fill="transparent" role="button" tabIndex={0} aria-label={String(c + 1)} style={{ cursor: "pointer", outline: "none" }} onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) setAim(c); }} onClick={() => { if (aim === c && can) { play({ c, ...(popMode && !moves.length ? { pop: 1 } : {}) }); return setAim(null); } vibrate("tick"); setAim(c); }} onKeyDown={(e) => { if (e.key === "Enter" && dropRow(v.cells, c) >= 0) { play({ c, ...(popMode && !moves.length ? { pop: 1 } : {}) }); setAim(null); } }} />)}
       </svg>
-      {slot && myTurn && createPortal(<button className={`u-btn ${us.myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={!can} onClick={() => { if (aim !== null) play({ c: aim }); setAim(null); }}>{us.w("play.drop")}</button>, slot)}
+      {slot && myTurn && createPortal(
+        <div style={{ display: "flex", gap: 8, width: "100%" }}>
+          <button className={`u-btn u-grow ${us.myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={!can} onClick={() => { if (aim !== null) play({ c: aim, ...(popMode && !moves.length ? { pop: 1 } : {}) }); setAim(null); }}>{us.w("play.drop")}</button>
+          {canPop && <button className="u-btn u-btn-soft" onClick={() => { if (aim !== null) play({ popCol: aim }); setAim(null); }}>{us.lang === "ar" ? "اسحب" : "Pop"}</button>}
+        </div>, slot)}
     </>
   );
 }
@@ -90,9 +103,7 @@ const HOLD = 1800;
 export function DotsBoard({ us, g, setup, moves, myTurn, play, slot, over }: BoardProps) {
   const v = playDots(setup, moves);
   // Whoever starts picks the board, and it stays picked for the next time.
-  const [liked, like] = useDraft("dots-size"), fresh = !moves.length && myTurn, size: Size = fresh && liked === "4" ? 4 : v.size;
-  // A finger is wider than the gap between two lines. So a line waits a moment before it counts: another tap moves it,
-  // the button takes it back. One that closes a box is no slip and goes at once.
+  const [liked, like] = useDraft("dots-size"), fresh = !moves.length && myTurn, size: Size = fresh && liked === "3" ? 3 : fresh && liked === "4" ? 4 : v.size;
   const [held, setHeld] = useState<number | null>(null);
   const [aim, tell] = useTheir("aim", g.id, moves.length);
   const theirs = !myTurn && !over && aim !== null && v.lines[Number(aim)] === null ? Number(aim) : null;
@@ -100,7 +111,6 @@ export function DotsBoard({ us, g, setup, moves, myTurn, play, slot, over }: Boa
   useEffect(() => { go.current = play; });
   const drop = useCallback(() => { const w = waits.current; if (w) clearTimeout(w.id); waits.current = null; setHeld(null); return w; }, []);
   const settle = useCallback(() => { const w = drop(); if (w) go.current(w.move); }, [drop]);
-  // Left or put away in that moment, the line still counts.
   useEffect(() => {
     const away = () => { if (document.visibilityState === "hidden") settle(); };
     document.addEventListener("visibilitychange", away);
@@ -112,7 +122,7 @@ export function DotsBoard({ us, g, setup, moves, myTurn, play, slot, over }: Boa
     drop();
     const closes = [...Array(BOX * BOX)].some((_, b) => { const four = linesOf(b); return four.includes(l) && four.every((x) => x === l || v.lines[x] !== null); });
     if (closes) return play({ l });
-    waits.current = { l, move: { l, ...(fresh && size === 4 && { q: 1 }) }, id: setTimeout(settle, HOLD) };
+    waits.current = { l, move: { l, ...(fresh && size === 4 && { q: 1 }), ...(fresh && size === 3 && { q: 2 }) }, id: setTimeout(settle, HOLD) };
     setHeld(l);
     tell(String(l));
   };
@@ -128,7 +138,7 @@ export function DotsBoard({ us, g, setup, moves, myTurn, play, slot, over }: Boa
         {v.boxes.map((b, i) => b !== null && (
           <g key={i} className="u-pop u-live" style={{ transformBox: "fill-box", transformOrigin: "center" }}>
             <rect x={(i % BOX) * S + 5} y={Math.floor(i / BOX) * S + 5} width={S - 10} height={S - 10} rx={14} fill={FILL[roleOf(us, setup, b)]} />
-            <Piece x={((i % BOX) + 0.5) * S} y={(Math.floor(i / BOX) + 0.5) * S} r={size === 4 ? 22 : 18} role={roleOf(us, setup, b)} />
+            <Piece x={((i % BOX) + 0.5) * S} y={(Math.floor(i / BOX) + 0.5) * S} r={size === 3 ? 26 : size === 4 ? 22 : 18} role={roleOf(us, setup, b)} />
           </g>
         ))}
         {[...Array(LINES)].map((_, l) => {
@@ -147,7 +157,7 @@ export function DotsBoard({ us, g, setup, moves, myTurn, play, slot, over }: Boa
         })}
         {[...Array((size + 1) ** 2)].map((_, i) => <circle key={i} cx={(i % (size + 1)) * S} cy={Math.floor(i / (size + 1)) * S} r={7.5} fill="var(--u-ink)" />)}
       </svg>
-      {slot && fresh && held === null && createPortal(<div className="x-size" role="group" dir="ltr">{([4, 5] as const).map((n) => <button key={n} aria-pressed={size === n} onClick={() => { vibrate("tick"); like(String(n)); }}>{n}×{n}</button>)}</div>, slot)}
+      {slot && fresh && held === null && createPortal(<div className="x-size" role="group" dir="ltr">{([3, 4, 5] as const).map((n) => <button key={n} aria-pressed={size === n} onClick={() => { vibrate("tick"); like(String(n)); }}>{n}×{n}</button>)}</div>, slot)}
       {slot && held !== null && createPortal(<button className="u-round x-undo u-pop u-live" aria-label={us.w("draw.undo")} onClick={() => { vibrate("tick"); tell(null); drop(); }}><Icon name="undo" className="size-7" /></button>, slot)}
     </div>
   );
@@ -244,10 +254,26 @@ export function MeldBoard({ us, g, setup, moves, bean }: BoardProps) {
 
 /** Every pair of words on the way, down to the one they met on. */
 export function Road({ us, g, rounds }: { us: Us; g: Game; rounds: number }) {
-  const { s, myRole, theirRole } = us;
+  const { s, myRole, theirRole, lang } = us;
   const word = (round: number, me: boolean) => s.seals.find((x) => x.game_id === g.id && x.round === round && (x.user_id === s.me) === me)?.body;
   const from = Math.max(0, rounds - 5);
-  return <div className="g-past x-road">{[...Array(rounds - from)].map((_, i) => <span key={i} data-met={from + i === rounds - 1 || undefined}><bdi data-role={theirRole}>{word(from + i, false)}</bdi><bdi data-role={myRole}>{word(from + i, true)}</bdi></span>)}</div>;
+  const rows = [...Array(rounds - from)].map((_, i) => ({ r: from + i, theirs: word(from + i, false) ?? "", mine: word(from + i, true) ?? "" }));
+  const sendRoad = () => {
+    const chain = rows.map((x) => `${x.theirs} / ${x.mine}`).join(" → ");
+    if (!chain) return;
+    void import("@/lib/duo/store").then(({ post }) => post({ kind: "text", body: `🔗 ${chain}` }));
+    vibrate("done");
+  };
+  return (
+    <div className="g-past x-road">
+      {rows.map((x) => <span key={x.r} data-met={x.r === rounds - 1 || undefined}><bdi data-role={theirRole}>{x.theirs}</bdi><bdi data-role={myRole}>{x.mine}</bdi></span>)}
+      {rows.length > 0 && (
+        <button type="button" className="u-btn u-btn-soft" style={{ marginTop: "0.5rem", fontSize: "0.85rem", padding: "0.45rem 0.9rem" }} onClick={sendRoad}>
+          {lang === "ar" ? "أرسل الطريق للمحادثة" : "Send road to chat"}
+        </button>
+      )}
+    </div>
+  );
 }
 
 // Cropped to the pair, so they stand as large as the phone is wide.
@@ -265,20 +291,27 @@ export function TugBoard({ us, setup, moves, play }: BoardProps) {
   const here = s.here.place === "tug";
   const mineIn = v.taps[me] !== null;
   const running = useRef(false);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const round = v.round, heaves = heavesOf(setup.seed, round);
   const [heave, setHeave] = useState(false);
+
+  const clearCountdown = () => { timers.current.forEach(clearTimeout); timers.current = []; };
+  useEffect(() => () => { clearCountdown(); running.current = false; }, []);
 
   const start = useMemo(() => () => {
     if (running.current) return;
     running.current = true;
+    clearCountdown();
     count.current = extra.current = 0;
     setTaps(0);
     setTheirs(0);
     setPhase(3);
     vibrate("tick");
-    setTimeout(() => { setPhase(2); vibrate("tick"); }, 700);
-    setTimeout(() => { setPhase(1); vibrate("tick"); }, 1400);
-    setTimeout(() => { setPhase("run"); vibrate("done"); }, 2100);
+    timers.current.push(
+      setTimeout(() => { setPhase(2); vibrate("tick"); }, 700),
+      setTimeout(() => { setPhase(1); vibrate("tick"); }, 1400),
+      setTimeout(() => { setPhase("run"); vibrate("done"); }, 2100),
+    );
   }, []);
   useEffect(() => onLive("tug-go", (p) => { if (p.round === round && !mineIn) start(); }), [round, mineIn, start]);
   useEffect(() => onLive("tug-n", (p) => p.round === round && setTheirs(Number(p.n) || 0)), [round]);
@@ -328,7 +361,7 @@ export function TugBoard({ us, setup, moves, play }: BoardProps) {
         </div>
         <div className="g-turf">
           {v.over ? null : phase === "run" ? (
-            <button className="u-tap u-live" data-role={myRole} data-heave={heave || undefined} onPointerDown={() => { count.current++; if (heaving(heaves, (performance.now() - began.current) / 1000)) extra.current++; setTaps(count.current + extra.current); if (count.current % 4 === 0) vibrate("tick"); }}>
+            <button className="u-tap u-live" data-role={myRole} data-heave={heave || undefined} onPointerDown={(e) => { if (e.isPrimary === false) return; count.current++; if (heaving(heaves, (performance.now() - began.current) / 1000)) extra.current++; setTaps(count.current + extra.current); if (count.current % 4 === 0) vibrate("tick"); }}>
               <span><b className="u-big u-num">{left}</b><span>{w(heave ? "tug.heave" : "tug.tap")}</span></span>
             </button>
           ) : phase !== "idle" ? (

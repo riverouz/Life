@@ -29,8 +29,9 @@ export function Lines({ us, close }: { us: Us; close: () => void }) {
     return () => setPlace(null);
   }, []);
   const fresh = at ? undefined : unread(s.strips, sawOpen);
-  if (fresh) setAt({ id: fresh.id, told: false });
-  const open = s.strips.find((x) => !x.done_at), shown = at && s.strips.find((x) => x.id === at.id);
+  const open = s.strips.find((x) => !x.done_at);
+  const shown = at ? s.strips.find((x) => x.id === at.id) : fresh;
+  const told = at ? at.told : false;
   const begin = async () => {
     setBusy(true);
     await tryIt(async () => {
@@ -44,7 +45,7 @@ export function Lines({ us, close }: { us: Us; close: () => void }) {
   };
   const past = <Past us={us} not={shown?.id} read={(id) => { vibrate("tap"); setAt({ id, told: true }); }} />;
   let body: ReactNode;
-  if (shown) body = shown.done_at && !at.told ? <Show key={shown.id} us={us} x={shown} done={() => { markOpen(shown.id); setAt({ id: shown.id, told: true }); }} /> : (
+  if (shown) body = shown.done_at && !told ? <Show key={shown.id} us={us} x={shown} done={() => { markOpen(shown.id); setAt({ id: shown.id, told: true }); }} /> : (
     <Read key={shown.id} us={us} x={shown}>
       <button className="u-round u-mist" aria-label={w("lines.again")} onClick={() => setAt({ id: shown.id, told: false })}><Icon name="undo" className="size-6" /></button>
       {open ? <button className="u-btn" onClick={() => setAt(null)}>{w(open.mine ? "back" : "play.yours")}</button> : <button className="u-btn" disabled={busy} onClick={() => void begin()}>{w("lines.new")}</button>}

@@ -17,7 +17,7 @@ const FILL = { bride: "#ffc531", groom: "#3f7bf6" } as const;
 export function Preview({ us, kind, g }: { us: Us; kind: GameKind; g?: Game }) {
   const { s, lang } = us;
   const rest = <span className="y-pre"><GameArt kind={kind} size={132} /></span>;
-  if (!g || kind === "know" || kind === "lines") return rest;
+  if (!g || kind === "know" || kind === "lines" || kind === "wave" || kind === "corpse" || kind === "wordlock" || kind === "hearts" || kind === "snap" || kind === "flip") return rest;
   const setup = setupOf(s, g), moves = movesOf(s, g);
   const fill = (x: Side) => FILL[roleOf(us, setup, x)];
   if (kind === "four") {

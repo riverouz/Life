@@ -18,7 +18,7 @@ export type Dots = {
   last: number | null;
   size: Size;
 };
-export type Size = 4 | 5;
+export type Size = 3 | 4 | 5;
 /** Whether a line is on a board of that size. */
 export const lineOn = (l: number, size: Size): boolean => (l < FLAT ? l % BOX < size && Math.floor(l / BOX) <= size : (l - FLAT) % (BOX + 1) <= size && Math.floor((l - FLAT) / (BOX + 1)) < size);
 
@@ -36,6 +36,7 @@ export function playDots(setup: Setup, moves: MoveRow[]): Dots {
     if (s.over || side !== s.turn) continue;
     if (typeof l !== "number" || !Number.isInteger(l) || l < 0 || l >= LINES || s.lines[l] !== null) continue;
     if (s.last === null && m.move.q === 1) s.size = 4;
+    if (s.last === null && m.move.q === 2) s.size = 3;
     if (!lineOn(l, s.size)) s.size = BOX;
     s.lines[l] = side;
     s.last = l;

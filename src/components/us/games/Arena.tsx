@@ -1,25 +1,39 @@
 "use client";
-import { useRef, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { addDays } from "@/lib/dates";
 import { prizeOf, raceOf, weekOf } from "@/lib/duo/race";
 import { openGame } from "@/lib/duo/overlay";
+import { readGameTallies } from "@/lib/duo/store";
 import type { Game, GameKind } from "@/lib/duo/types";
 import { holdStill } from "@/lib/feel";
 import { Icon } from "../../Icon";
 import { vibrate } from "../../ui";
 import { Bean, type Face } from "../Bean";
-import { Roll } from "../parts";
+import { Pan, Roll } from "../parts";
 import type { Us } from "../useUs";
 import { GameArt } from "./art";
 import { Preview } from "./Preview";
 
-/** The week's race over every game with a winner: each stands on as many wins as they have, so who leads needs no reading. */
+const COOP_KINDS = new Set<GameKind>(["draw", "meld", "wave", "corpse", "snap"]);
+
+/** The week's race over every game with a winner, plus editable stakes, co-op sync meter, and all-time rivalry modal. */
 export function Race({ us }: { us: Us }) {
   const { s, w, wt, lang, today, myRole, theirRole, name } = us;
+  const ar = lang === "ar";
   const week = weekOf(today), now = raceOf(s.games, week, s.me), was = raceOf(s.games, addDays(week, -7), s.me);
-  const prize = (from: string) => prizeOf(s.couple?.id ?? "", from)[lang === "ar" ? 1 : 0];
+  const [customStake, setCustomStake] = useState<string>(() => {
+    try { return localStorage.getItem("life.stake") ?? ""; } catch { return ""; }
+  });
+  const [editStake, setEditStake] = useState(false);
+  const [draftStake, setDraftStake] = useState("");
+  const [tallies, setTallies] = useState<{ kind: string; mine: number; theirs: number; draws: number; total: number; best_meld: number | null }[] | null>(null);
+
+  const prize = (from: string) => customStake.trim() || prizeOf(s.couple?.id ?? "", from)[ar ? 1 : 0];
   const top = Math.max(now.mine, now.theirs), opens = !top && was.mine !== was.theirs;
   const line = opens ? (was.mine > was.theirs ? w : wt)(was.mine > was.theirs ? "week.won" : "week.lost", { p: prize(addDays(week, -7)) }) : w("week.prize", { p: prize(week) });
+  const coopWins = s.games.filter((g) => g.over_at && COOP_KINDS.has(g.kind)).length;
+  const coopTarget = Math.max(5, Math.ceil((coopWins + 1) / 5) * 5);
+
   const step = (mine: boolean) => {
     const n = mine ? now.mine : now.theirs, ahead = n - (mine ? now.theirs : now.mine);
     const face: Face = !top ? "happy" : ahead > 0 ? "laugh" : ahead < 0 ? "grumpy" : "wink";
@@ -34,12 +48,42 @@ export function Race({ us }: { us: Us }) {
     <header className="pl-top" aria-label={`${name} ${now.theirs}, ${w("you")} ${now.mine}`}>
       <div className="pl-steps">{step(false)}{step(true)}</div>
       <p className="pl-prize">{line}</p>
+      <div className="up-qchips" style={{ justifyContent: "center", marginTop: 6 }}>
+        <button type="button" onClick={() => { setDraftStake(customStake); setEditStake(true); }}>{w("play.stakes")}</button>
+        <button type="button" onClick={() => { vibrate("tap"); void readGameTallies().then(setTallies); }}>{w("play.rivalry")}</button>
+      </div>
+      {coopWins > 0 && (
+        <div style={{ width: "100%", maxWidth: 260, marginTop: 8 }}>
+          <small className="u-quiet" style={{ display: "block", textAlign: "center", marginBottom: 4 }}>{ar ? `تعاونكم سوا: ${coopWins}/${coopTarget}` : `Co-op sync: ${coopWins}/${coopTarget}`}</small>
+          <div className="up-coop-bar"><span style={{ width: `${Math.min(100, (coopWins / coopTarget) * 100)}%` }} /></div>
+        </div>
+      )}
+      {editStake && (
+        <Pan title={w("play.stakes")} onClose={() => setEditStake(false)}>
+          <form className="u-stack" onSubmit={(e) => { e.preventDefault(); const v = draftStake.trim(); setCustomStake(v); try { if (v) localStorage.setItem("life.stake", v); else localStorage.removeItem("life.stake"); } catch {} setEditStake(false); }}>
+            <input className="u-field" maxLength={60} dir="auto" value={draftStake} placeholder={ar ? "مثلاً: عشا على الخاسر" : "e.g. Loser makes tea"} onChange={(e) => setDraftStake(e.target.value)} />
+            <button className="u-btn">{w("save")}</button>
+          </form>
+        </Pan>
+      )}
+      {tallies && (
+        <Pan title={w("play.rivalry")} onClose={() => setTallies(null)}>
+          <div className="u-stack" style={{ gap: 8 }}>
+            {tallies.length === 0 ? <p className="u-quiet">{ar ? "العبوا أول لعبة!" : "Play a game first!"}</p> : tallies.map((t) => (
+              <div key={t.kind} className="u-row">
+                <span className="u-grow" style={{ fontWeight: 700 }}>{w(`game.${t.kind as GameKind}`)}</span>
+                <b className="u-num">{t.mine} – {t.theirs}</b>
+                {t.draws > 0 && <small className="u-quiet u-num">({t.draws})</small>}
+              </div>
+            ))}
+          </div>
+        </Pan>
+      )}
     </header>
   );
 }
 
-export type Seat = { k: GameKind; g?: Game; /** They sit at it right now. */ join: boolean; /** It waits for me. */ mine: boolean };
-/** The games that are on, one card each: the board as it stands, in the colour of whoever's turn it is, with that one at its edge. */
+export type Seat = { k: GameKind; g?: Game; join: boolean; mine: boolean };
 export function Deck({ us, seats }: { us: Us; seats: Seat[] }) {
   const { w, wt, myRole, theirRole } = us;
   return (
@@ -59,11 +103,9 @@ export function Deck({ us, seats }: { us: Us; seats: Seat[] }) {
   );
 }
 
-/** Every other game, each with how it stands between the two. */
 export function Shelf({ us, kinds, tone, fresh }: { us: Us; kinds: GameKind[]; tone: (k: GameKind) => string; fresh: (k: GameKind) => boolean }) {
   const { s, w, myRole, theirRole } = us, box = useRef<HTMLDivElement>(null), busy = useRef(false);
   const wins = (k: GameKind, me: boolean) => s.games.filter((g) => g.kind === k && g.winner && (g.winner === s.me) === me).length;
-  // The light runs over the games, slower and slower, and stops at one.
   const pick = async () => {
     if (busy.current || !kinds.length) return;
     vibrate("confirm");
@@ -92,7 +134,7 @@ export function Shelf({ us, kinds, tone, fresh }: { us: Us; kinds: GameKind[]; t
           </button>
         );
       })}
-      <button className="pl-any" style={{ gridColumn: `span ${3 - (kinds.length % 3)}` }} onClick={() => void pick()}><Icon name="dice" className="size-12" /><b>{w("play.any")}</b></button>
+      <button className="pl-any" style={{ gridColumn: `span ${Math.max(1, 3 - (kinds.length % 3))}` }} onClick={() => void pick()}><Icon name="dice" className="size-12" /><b>{w("play.any")}</b></button>
     </div>
   );
 }

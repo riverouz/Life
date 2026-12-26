@@ -43,6 +43,9 @@ export const KINDS: Record<ThingList, readonly Kind[]> = {
     { id: "rings", art: "💍", name: ["The ceremony", "المراسم"], ideas: [["Guests arrive", "وصول الضيوف", "18:00"], ["Zaffa", "الزفّة", "19:00"], ["The rings", "تبادل الخواتم", "19:30"], ["The signing", "عقد القران", "12:00"]] },
     { id: "party", art: "🎉", name: ["The party", "الحفلة"], ideas: [["First dance", "الرقصة الأولى", "20:00"], ["Dinner", "العشاء", "21:00"], ["The cake", "الكعكة", "22:30"], ["Last song", "آخر أغنية", "23:30"], ["Home", "العودة إلى البيت", "00:30"]] },
   ],
+  dates: [],
+  jar: [],
+  stakes: [],
 };
 export const kindOf = (list: ThingList, id: string | null): Kind => KINDS[list].find((k) => k.id === id) ?? KINDS[list][KINDS[list].length - 1];
 export const sayIt = (x: Say, lang: Lang): string => x[lang === "ar" ? 1 : 0];
