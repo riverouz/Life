@@ -570,7 +570,7 @@ export async function leave(): Promise<void> {
 }
 
 // ------------------------------------------------------------------ chat, kept until it's sent
-export type NewPost = { kind: PostKind; body?: string; photo?: Blob; meta?: Record<string, unknown>; reply?: string | null };
+export type NewPost = { id?: string; kind: PostKind; body?: string; photo?: Blob; meta?: Record<string, unknown>; reply?: string | null };
 export const outboxInfo = async (): Promise<{ total: number; failed: number }> => {
   const rows = await disk().outbox.toArray().catch(() => []);
   return { total: rows.length, failed: rows.filter((r) => !!r.failed).length };
@@ -582,7 +582,7 @@ export async function postBatch(items: NewPost[]): Promise<string[]> {
   const outgoing: Outgoing[] = [];
   const optimistic: Post[] = [];
   for (let i = 0; i < items.length; i++) {
-    const p = items[i], id = crypto.randomUUID(), at = base + i;
+    const p = items[i], id = p.id ?? crypto.randomUUID(), at = base + i;
     const args = { p_id: id, p_kind: p.kind, p_body: p.body ?? null, p_meta: p.meta ?? {}, p_reply: p.reply ?? null };
     outgoing.push({ id, at, args, photo: p.photo });
     if (p.photo) localPhotos.set(id, URL.createObjectURL(p.photo));
@@ -592,7 +592,7 @@ export async function postBatch(items: NewPost[]): Promise<string[]> {
     });
   }
   await disk().outbox.bulkPut(outgoing);
-  set({ posts: [...state.posts, ...optimistic] });
+  set({ posts: [...state.posts.filter((x) => !optimistic.some((o) => o.id === x.id)), ...optimistic] });
   for (const op of optimistic) {
     const soon = postLive({ id: op.id, kind: op.kind, body: op.body, meta: op.meta, reply_to: op.reply_to });
     if (soon) sendLive("msg", soon);

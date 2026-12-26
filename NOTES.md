@@ -357,3 +357,6 @@ Styles in `fresh.css`: `pl-` Play, `mm-` the month, `c-` the chat, `w-` the firs
 - **Harmonization & Gates (`Dock.tsx`, `QuickRadial.tsx`, `Me.tsx`, `lab.js`, `studio.test.ts`, SW `v113`)**: Dock 2.0 with adaptive labels + true 5-petal hold-drag-release arc gesture (`pickArcPetal`), Insights Studio quick pills on `/me`, `&density=` / `&studio=expand` sample phone flags in `public/lab.js`, unit & policy gates in `studio.test.ts` + `schemaGate.test.ts`, and SW bumped to `v113`.
 
 
+
+## Reply from a notification (Dec 26, Android build 20)
+- `duo-push` puts a week-long reply pass (`token.ts`, signed with the service key) in chat pushes; `QuickReplyReceiver` posts it to `duo-reply`, which calls `duo_reply_as` (service role only). With no signal the reply waits in QuickStore under the same id and a notification says so. Migration `20261226000010` first, then both functions, then main.

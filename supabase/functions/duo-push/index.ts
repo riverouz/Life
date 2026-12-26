@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
+import { makeToken } from "./token.ts";
 import { place, words } from "./words.ts";
 
 // Sends one ping from the database to the partner's phones. Only the database calls it,
@@ -30,10 +31,13 @@ Deno.serve(async (req: Request) => {
     photo = signed.data?.signedUrl;
   }
   const { title, body } = words(ping);
+  const tag = ["text", "photo", "sticker", "voice", "todo", "workout"].includes(ping.kind) ? "duo-chat" : ping.kind === "nudge" ? "duo-nudge" : `duo-${ping.kind}-${ping.ref ?? ""}`;
+  // What lets the Reply button under a chat notification send without opening Life.
+  const reply = tag === "duo-chat" && ping.to ? await makeToken(ping.to, key) : undefined;
   const message = JSON.stringify({
     title, body, photo, kind: ping.kind, ref: ping.ref, at: ping.at,
     role: ping.role, face: ping.info?.face, text: ping.body ?? undefined, lang: ping.lang,
-    tag: ["text", "photo", "sticker", "voice", "todo", "workout"].includes(ping.kind) ? "duo-chat" : ping.kind === "nudge" ? "duo-nudge" : `duo-${ping.kind}-${ping.ref ?? ""}`,
+    tag, reply, replyUrl: reply ? `${url}/functions/v1/duo-reply` : undefined,
     url: place(ping.kind, ping.ref, ping.info?.game, ping.info),
   });
   webpush.setVapidDetails(url, keys.vapid_public, keys.vapid_private);
