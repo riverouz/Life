@@ -7,7 +7,7 @@ import { useEntries, useSettings, useToday, useWaists, useWeights } from "@/lib/
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, Skeleton } from "../ui";
 import type { Key } from "@/lib/i18n";
-import { lostAsThing, plateau, withAverage } from "@/lib/weightTrend";
+import { lostAsThing, plateau, projectWeight, withAverage } from "@/lib/weightTrend";
 import { Tabs } from "../us/me/Page";
 import { Falcon } from "../mascot/Falcon";
 import { WaistChart, WeightChart } from "./WeightChart";
@@ -25,7 +25,8 @@ const RANGES = [
 
 /** Weight, waist, tape and photos, all looking back. You log the scale on Today. */
 export function BodyPanel() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const ar = lang === "ar";
   const today = useToday();
   const settings = useSettings();
   const weights = useWeights();
@@ -54,6 +55,7 @@ export function BodyPanel() {
   const bmi = latest ? latest.kg / (settings.heightCm / 100) ** 2 : null;
   const thing = lostAsThing(-change);
   const flat = plateau(all, today, settings.goalWeightKg ?? null);
+  const proj = projectWeight(all, today, settings.weddingDate, settings.goalWeightKg ?? 0);
   // A feast yesterday or the day before explains a jump on the scale.
   const feastAgo = [1, 2].find((n) => feasts?.some((e) => e.day === addDays(today, -n)));
   // The weight logged closest before (or on) a day, to label photos.
@@ -84,6 +86,16 @@ export function BodyPanel() {
                   )}
                   {bmi != null && <Stat value={bmi.toFixed(1)} label={t("wt.bmiLabel")} />}
                 </dl>
+                {proj && (
+                  <div className="st-paper st-pace-strip" data-paper>
+                    <b className="u-num" dir="ltr">{proj.perWeek.toFixed(1)} {t("unit.kg")}/{ar ? "أسبوع" : "wk"}</b>
+                    <span>
+                      {proj.reachesFloorOn
+                        ? `${ar ? "تصل للهدف تقريباً" : "Est. goal"} · ${formatDay(proj.reachesFloorOn, { day: "numeric", month: "short" })}`
+                        : `${ar ? "المتوقع" : "Projected"}: ${proj.projected.toFixed(1)} ${t("unit.kg")}`}
+                    </span>
+                  </div>
+                )}
                 <div className="lk-trend"><Tabs value={range} onChange={setRange} items={RANGES.map((r) => ({ id: r.id, label: t(r.label) }))} />
               {shown.length > 0 ? (
                 <WeightChart points={all} from={from} goalKg={settings.goalWeightKg} wedding={settings.weddingDate} toWedding={range === "wed"} />
@@ -176,7 +188,7 @@ export function BodyPanel() {
 
 function Stat({ value, label, good }: { value: string; label: string; good?: boolean }) {
   return (
-    <div className="stat-tile">
+    <div className="stat-tile st-paper" data-paper>
       <p className={`figure text-[1.45rem] leading-none font-bold ${good ? "text-accent" : ""}`}>
         <bdi>{value}</bdi>
       </p>

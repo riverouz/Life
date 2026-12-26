@@ -56,6 +56,8 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
   const goal = settings && settings.workoutGoalDays >= 1 && settings.workoutGoalDays <= 7 ? settings.workoutGoalDays : 3;
   const plan = weekGym(today, days, settings?.gymDays ?? "", goal);
   const todaySets = sets.filter((s) => s.day === today);
+  const weekSetIds = new Set(plan.days);
+  const weekVolume = Math.round(volumeKg(sets.filter((s) => weekSetIds.has(s.day))));
   const previous = lastSessionBefore(sets, today);
   const liveIds = new Set(active.map((m) => m.id));
   const previousSets = previous?.sets.filter((s) => liveIds.has(s.machineId)) ?? [];
@@ -79,16 +81,23 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
 
       {!logging && settings && <PhaseCard left={daysBetween(today, settings.weddingDate)} ramadan={prefs.ramadan} />}
       {!logging && (
-        <Button onClick={() => openLog("workout")} className="w-full min-h-12">
+        <Button data-paper onClick={() => openLog("workout")} className="w-full min-h-12">
           {lang === "ar" ? "🏋️ سجّل تمرين اليوم" : "🏋️ Log today's workout"}
         </Button>
       )}
 
       {!logging && <Card>
-        <CardTitle icon="🔥" tone="move">{t("work.week")}</CardTitle>
+        <CardTitle
+          icon="🔥"
+          tone="move"
+          right={weekVolume > 0 ? <span className="st-sets-pill u-num" dir="ltr">{weekVolume.toLocaleString("en-US")} {t("unit.kg")}</span> : undefined}
+        >
+          {t("work.week")}
+        </CardTitle>
         <p className="text-[0.9375rem] text-ink-2">
           {plan.done === 0 ? t("work.zero") : plan.done >= plan.goal ? t("work.met") : t("work.left", { n: plan.goal - plan.done })}
         </p>
+        <progress className="st-work-prog" value={Math.min(plan.done, plan.goal)} max={Math.max(1, plan.goal)} aria-label={t("work.week")} />
         <div className="mt-4 flex items-center justify-between gap-1">
           {plan.days.map((d, i) => {
             const did = days.has(d);
@@ -178,10 +187,10 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
       {active.length > 0 && (
         <Card>
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => setActiveRoutine(null)} className={`press rounded-full px-3 py-1.5 text-sm font-bold ${!activeRoutine ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2"}`}>{lang === "ar" ? "الكل" : "All"}</button>
+            <button type="button" data-paper onClick={() => setActiveRoutine(null)} className={`press rounded-full px-3 py-1.5 text-sm font-bold ${!activeRoutine ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2"}`}>{lang === "ar" ? "الكل" : "All"}</button>
             {routines.map((r) => (
               <span key={r.id} className="inline-flex items-center gap-1 rounded-full bg-sunken">
-                <button type="button" onClick={() => setActiveRoutine(r.id)} className={`press rounded-full px-3 py-1.5 text-sm font-bold ${activeRoutine === r.id ? "bg-accent text-accent-ink" : "text-ink-2"}`}>{r.name}</button>
+                <button type="button" data-paper onClick={() => setActiveRoutine(r.id)} className={`press rounded-full px-3 py-1.5 text-sm font-bold ${activeRoutine === r.id ? "bg-accent text-accent-ink" : "text-ink-2"}`}>{r.name}</button>
                 {!logging && <button type="button" aria-label={lang === "ar" ? "حذف الروتين" : "Delete routine"} onClick={() => { if (activeRoutine === r.id) setActiveRoutine(null); void deleteRoutine(r.id); }} className="pe-2 text-xs text-ink-3">×</button>}
               </span>
             ))}

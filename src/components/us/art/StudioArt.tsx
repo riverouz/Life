@@ -235,3 +235,50 @@ export function TicketArt({ size = 56 }: { size?: number }) {
     </svg>
   );
 }
+
+const PLATE_LOOK: Record<number, { color: string; h: number; w: number; text: string }> = {
+  25: { color: "#e04f43", h: 52, w: 14, text: "#fff" },
+  20: { color: "#2f6ef2", h: 50, w: 13, text: "#fff" },
+  15: { color: "#f4b829", h: 44, w: 12, text: INK },
+  10: { color: "#29a366", h: 38, w: 11, text: "#fff" },
+  5: { color: "#eef2f8", h: 30, w: 10, text: INK },
+  2.5: { color: "#ff8a6b", h: 24, w: 9, text: INK },
+  1.25: { color: "#9aa5b8", h: 20, w: 8, text: "#fff" },
+};
+
+export function BarbellArt({ plates, size = 180 }: { plates: readonly number[]; size?: number }) {
+  let x = 44;
+  return (
+    <svg viewBox="0 0 190 68" width={size} height={Math.round((size * 68) / 190)} aria-hidden>
+      {/* Bar shaft & Olympic sleeve */}
+      <rect x={4} y={29} width={34} height={10} rx={3} fill="#7d8799" stroke={INK} strokeWidth={2} />
+      <rect x={36} y={21} width={8} height={26} rx={3} fill="#aeb6c4" stroke={INK} strokeWidth={2} />
+      <rect x={44} y={27} width={136} height={14} rx={4} fill="#8c95a6" stroke={INK} strokeWidth={2} />
+      {plates.length === 0 ? (
+        <text x={112} y={38} textAnchor="middle" fill="#fff" fontSize={9} fontWeight={800}>20 kg</text>
+      ) : (
+        plates.slice(0, 9).map((p, i) => {
+          const look = PLATE_LOOK[p] ?? { color: "#9aa5b8", h: 28, w: 10, text: "#fff" };
+          const curX = x;
+          x += look.w + 2;
+          const y = 34 - look.h / 2;
+          return (
+            <g key={`${p}-${i}`}>
+              <rect x={curX} y={y} width={look.w} height={look.h} rx={3} fill={look.color} stroke={INK} strokeWidth={2} />
+              <text
+                x={curX + look.w / 2}
+                y={37}
+                textAnchor="middle"
+                fill={look.text}
+                fontSize={p >= 10 ? 7 : 6}
+                fontWeight={900}
+              >
+                {p}
+              </text>
+            </g>
+          );
+        })
+      )}
+    </svg>
+  );
+}

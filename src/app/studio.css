@@ -1496,6 +1496,68 @@ html[data-theme="amoled"] .st-why-strip button {
   color: var(--u-ink);
 }
 
+/* ---------- Wave 4 Phase 23: Workout & Body Studio ---------- */
+.st-barbell-box {
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
+  padding: 0.75rem 0.65rem;
+  background: var(--st-gym-bg);
+  border-color: var(--st-gym-lip);
+  box-shadow: 0 2px 0 var(--st-gym-lip);
+}
+.st-rpe-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  border: 1px solid var(--st-edge);
+}
+.st-rpe-badge[data-rpe="easy"] { background: #e5f6eb; color: #18633d; border-color: #9ad8b0; }
+.st-rpe-badge[data-rpe="solid"] { background: #e8f1ff; color: #1d47a8; border-color: #9cc0fa; }
+.st-rpe-badge[data-rpe="max"] { background: #ffe8e5; color: #a8281c; border-color: #f4a49c; }
+.st-work-prog {
+  --progress-bar-radius: 999px;
+  appearance: none;
+  border: 0 solid;
+  overflow: clip;
+  display: block;
+  inline-size: 100%;
+  block-size: 0.5rem;
+  margin-top: 0.65rem;
+  border-radius: var(--progress-bar-radius);
+  background: var(--st-paper-3);
+}
+.st-work-prog::-webkit-progress-bar { background: transparent; }
+.st-work-prog::-webkit-progress-value {
+  background: var(--st-gym-ink);
+  border-radius: var(--progress-bar-radius);
+  transition: inline-size 0.3s ease-out;
+}
+.st-work-prog::-moz-progress-bar {
+  background: var(--st-gym-ink);
+  border-radius: var(--progress-bar-radius);
+  transition: inline-size 0.3s ease-out;
+}
+.st-pace-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.7rem;
+  padding: 0.55rem 0.85rem;
+  background: var(--st-body-bg);
+  border-color: var(--st-body-lip);
+  box-shadow: 0 2px 0 var(--st-body-lip);
+  font-size: calc(0.84rem * var(--zt));
+  color: var(--st-body-ink);
+}
+.st-pace-strip b { font-weight: 900; }
+.st-pace-strip span { font-weight: 700; opacity: 0.9; }
+
 /* ---------- Strict motion guards ---------- */
 html:not([data-moves]) :is(.st-sticky-bar, .st-flow-pill, .st-arc-petal, .st-water-vessel .st-liquid, .st-paper, .st-hab-prog > span, .st-pet-hop, .st-steam, .st-jar-shake, .st-flip-pop) {
   animation: none !important;
