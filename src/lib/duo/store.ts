@@ -1,5 +1,6 @@
 import Dexie, { type Table } from "dexie";
 import type { RealtimeChannel } from "@supabase/supabase-js";
+import { localDay } from "../dates";
 import { clearDrafts } from "../drafts";
 import { DuoError, duoClient, phoneAccount, rpc, signedInBefore } from "./client";
 import { quizGames } from "./know";
@@ -23,7 +24,7 @@ export type State = Tables & {
 };
 
 /** Something for the server that waits here until there is a signal. `fn` is "send" (a chat post) when left out. */
-type Outgoing = { id: string; at: number; args: Record<string, unknown>; photo?: Blob; fn?: string; then?: Key[] };
+type Outgoing = { id: string; at: number; args: Record<string, unknown>; photo?: Blob; fn?: string; then?: Key[]; tries?: number; failed?: string };
 class Cache extends Dexie {
   kv!: Table<{ key: string; value: unknown }, string>;
   outbox!: Table<Outgoing, string>;
@@ -58,13 +59,54 @@ function set(patch: Partial<State>) {
 
 /**
  * What was read, made of the rows already here wherever they say the same. Most reads bring nothing new,
- * and then nothing on the screen has to be worked out again.
+ * and then nothing on the screen has to be worked out again. Uses fast shallow comparison before JSON fallback.
  */
+function sameRow(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  const x = a as Record<string, unknown>, y = b as Record<string, unknown>;
+  const kx = Object.keys(x), ky = Object.keys(y);
+  if (kx.length !== ky.length) return false;
+  for (const k of kx) {
+    const vx = x[k], vy = y[k];
+    if (vx === vy) continue;
+    if (vx && vy && typeof vx === "object" && typeof vy === "object") {
+      if (JSON.stringify(vx) !== JSON.stringify(vy)) return false;
+    } else return false;
+  }
+  return true;
+}
+function rowId(r: unknown): string | null {
+  if (!r || typeof r !== "object") return null;
+  const o = r as Record<string, unknown>;
+  if (typeof o.id === "string") return o.id;
+  if (typeof o.game_id === "string" && typeof o.n === "number") return `${o.game_id}:${o.n}`;
+  if (typeof o.post_id === "string" && typeof o.user_id === "string") return `${o.post_id}:${o.user_id}`;
+  if (typeof o.user_id === "string" && typeof o.day === "string") return `${o.user_id}:${o.day}`;
+  return null;
+}
 export function asBefore<T>(was: T, now: T): T {
-  if (was === now || JSON.stringify(was) === JSON.stringify(now)) return was;
-  if (!Array.isArray(was) || !Array.isArray(now) || !was.length) return now;
-  const rows = new Map(was.map((r) => [JSON.stringify(r), r]));
-  return now.map((r) => rows.get(JSON.stringify(r)) ?? r) as T;
+  if (was === now) return was;
+  if (Array.isArray(was) && Array.isArray(now)) {
+    if (was.length === 0 && now.length === 0) return was;
+    if (was.length === now.length && was.every((r, i) => sameRow(r, now[i]))) return was;
+    if (!was.length) return now;
+    const byKey = new Map<string, unknown>();
+    let allKeyed = true;
+    for (const r of was) {
+      const k = rowId(r);
+      if (!k) { allKeyed = false; break; }
+      byKey.set(k, r);
+    }
+    if (allKeyed) {
+      return now.map((r) => {
+        const k = rowId(r), prev = k ? byKey.get(k) : undefined;
+        return prev && sameRow(prev, r) ? prev : r;
+      }) as T;
+    }
+  }
+  if (JSON.stringify(was) === JSON.stringify(now)) return was;
+  return now;
 }
 
 /** Shows a small change at once. The server's own answer replaces it a moment later. */
@@ -122,13 +164,19 @@ async function read(key: Key): Promise<Partial<Tables>> {
     case "duelDays": return { duelDays: await get(sb.from("duo_duel_days").select("duel_id,user_id,day,value").order("day", { ascending: false }).limit(420)) };
     case "goals": return { goals: await get(sb.from("duo_goals").select("*").is("gone_at", null).order("created_at", { ascending: false }).limit(300)) };
     case "adds": return { adds: await get(sb.from("duo_goal_adds").select("id,goal_id,user_id,amount,at").order("at", { ascending: false }).limit(1000)) };
-    case "days": return { days: await get(sb.from("duo_days").select("user_id,day,data,updated_at").gte("day", since(35).slice(0, 10))) };
+    case "days": return { days: await get(sb.from("duo_days").select("user_id,day,data,updated_at").gte("day", localDay(since(35)))) };
     case "blooms": return { blooms: await get(sb.rpc("duo_garden")) };
     case "marks": return { marks: await get(sb.from("duo_marks").select("day,seat,line,heart").order("day", { ascending: false }).limit(1000)) };
     case "chatYes": return { chatYes: (await get<{ chat: number[] }[]>(sb.from("duo_album").select("chat")))[0]?.chat ?? [] };
     case "albumOut": return { albumOut: (await get<{ post_id: string }[]>(sb.from("duo_album_out").select("post_id").limit(1000))).map((x) => x.post_id) };
     case "games": return { games: await get(sb.from("duo_games").select("*").order("created_at", { ascending: false }).limit(120)) };
-    case "moves": return { moves: movesWithLive(await get(sb.from("duo_moves").select("game_id,n,user_id,move,at").gte("at", since(14)).order("at", { ascending: false }).limit(900)), state.moves, Date.now()) };
+    case "moves": {
+      const rows = await get<Tables["moves"]>(sb.rpc("duo_active_moves")).catch((e) => {
+        if (missing(e)) return get<Tables["moves"]>(sb.from("duo_moves").select("game_id,n,user_id,move,at").gte("at", since(14)).order("at", { ascending: false }).limit(900));
+        throw e;
+      });
+      return { moves: movesWithLive(rows, state.moves, Date.now()) };
+    }
     case "jobs": return { jobs: await get(sb.from("duo_jobs").select("id,title,who,day,done_at,done_by,gone_at").limit(300)) };
     case "seals": return { seals: await get(sb.from("duo_seals").select("game_id,round,user_id,body,opened_at").limit(500)) };
     case "nights": return { nights: await get<Tables["nights"]>(sb.from("duo_nights").select("night,seat,bed_at,up_at,note_at,post_id").order("night", { ascending: false }).limit(20)).catch(none) };
@@ -185,7 +233,14 @@ async function pull(): Promise<void> {
       const { data } = await (await duoClient()).auth.getSession();
       if (!data.session) throw new DuoError("offline");
       if (state.me !== data.session.user.id) set({ me: data.session.user.id });
-      const parts = await Promise.all(keys.map(read));
+      const settled = await Promise.allSettled(keys.map(read));
+      const parts: Partial<Tables>[] = [];
+      let failed = 0;
+      settled.forEach((res, i) => {
+        if (res.status === "fulfilled") parts.push(res.value);
+        else { failed++; wanted.add(keys[i]); }
+      });
+      if (!parts.length && failed > 0) throw new DuoError("offline");
       const next = Object.assign({}, ...parts) as Partial<Tables>;
       if (next.posts) void forget(state.posts, next.posts);
       const members = next.members ?? state.members;
@@ -236,6 +291,48 @@ export async function loadOlder(): Promise<boolean> {
   return true;
 }
 
+/** Reads a centered window of messages around `id` without pinning `olderThan` to 1,000-row refetches. */
+export async function loadAround(id: string, at?: string): Promise<void> {
+  if (state.posts.some((p) => p.id === id)) return;
+  try {
+    const sb = await duoClient();
+    const { data, error } = await sb.rpc("duo_posts_around", { p_id: id, p_half: 40 });
+    if (error) {
+      if (missing(error) && at) return loadBackTo(at);
+      return;
+    }
+    const around = (data as Post[]) ?? [];
+    if (!around.length) return;
+    const merged = new Map<string, Post>();
+    for (const p of state.posts) merged.set(p.id, p);
+    for (const p of around) if (!merged.has(p.id)) merged.set(p.id, p);
+    set({ posts: [...merged.values()].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)) });
+  } catch {
+    if (at) await loadBackTo(at).catch(() => {});
+  }
+}
+
+/** Lifetime game tallies across all games (falls back to computing from cached state.games). */
+export async function readGameTallies(): Promise<{ kind: string; mine: number; theirs: number; draws: number; total: number; best_meld: number | null }[]> {
+  try {
+    const sb = await duoClient();
+    const { data, error } = await sb.rpc("duo_game_tallies");
+    if (!error && Array.isArray(data)) return data;
+  } catch {}
+  const map = new Map<string, { kind: string; mine: number; theirs: number; draws: number; total: number; best_meld: number | null }>();
+  for (const g of state.games) {
+    if (!g.over_at) continue;
+    const cur = map.get(g.kind) ?? { kind: g.kind, mine: 0, theirs: 0, draws: 0, total: 0, best_meld: null };
+    cur.total++;
+    if (!g.winner) cur.draws++;
+    else if (g.winner === state.me) cur.mine++;
+    else cur.theirs++;
+    if (g.kind === "meld" && g.moves > 0) cur.best_meld = cur.best_meld == null ? g.moves : Math.min(cur.best_meld, g.moves);
+    map.set(g.kind, cur);
+  }
+  return [...map.values()];
+}
+
 /** Reads back as far as the message sent at `at`, so it can be shown where it was said. */
 export async function loadBackTo(at: string): Promise<void> {
   const first = state.posts.find((p) => !p.waiting);
@@ -275,6 +372,34 @@ export function tellRead(at: string): void {
 const change = (id: string, f: (p: Post) => Post) => ({ posts: state.posts.map((p) => (p.id === id ? f(p) : p)) });
 export const editPost = (id: string, body: string): Promise<void> => later("edit", { p_id: id, p_body: body }, ["posts"], change(id, (p) => ({ ...p, body, meta: { ...p.meta, edited: true } })));
 export const keepPost = (id: string, on: boolean): Promise<void> => later("keep", { p_id: id, p_on: on }, ["posts"], change(id, (p) => ({ ...p, meta: { ...p.meta, kept: on || undefined } })));
+export async function pinPost(id: string, on: boolean): Promise<void> {
+  set(change(id, (p) => ({ ...p, meta: { ...p.meta, pinned: on || undefined } })));
+  try {
+    const sb = await duoClient();
+    const { error } = await sb.rpc("duo_pin", { p_id: id, p_on: on });
+    if (error && missing(error)) {
+      await keepPost(id, on);
+      return;
+    }
+    refresh(["posts"], 0);
+  } catch {
+    await keepPost(id, on).catch(() => {});
+  }
+}
+export async function toggleChecklistItem(id: string, index: number): Promise<void> {
+  set(change(id, (p) => {
+    const raw = Array.isArray(p.meta.items) ? p.meta.items : [];
+    const items = raw.map((it, i) => (i === index && it && typeof it === "object" ? { ...(it as Record<string, unknown>), done: !(it as { done?: boolean }).done } : it));
+    return { ...p, meta: { ...p.meta, items } };
+  }));
+  try {
+    const sb = await duoClient();
+    const { error } = await sb.rpc("duo_checklist_toggle", { p_id: id, p_index: index });
+    if (!error) refresh(["posts"], 0);
+  } catch {
+    // Graceful local-only fallback if migration isn't applied yet.
+  }
+}
 export const unsendPost = (id: string): Promise<void> => later("unsend", { p_id: id }, ["posts"], change(id, (p) => ({ ...p, gone_at: new Date().toISOString() })));
 export function reactTo(id: string, face: string): void {
   const now = state.reacts.find((r) => r.post_id === id && r.user_id === state.me)?.face;
@@ -307,6 +432,7 @@ export function sendLive(event: string, payload: Record<string, unknown> = {}): 
 }
 let place: string | null = null;
 export function setPlace(p: string | null): void {
+  if (place === "chat" && p !== "chat") olderThan = null;
   place = p;
   if (channel?.state === "joined" && document.visibilityState === "visible") void channel.track({ user: state.me, place, t: Date.now() });
 }
@@ -445,22 +571,53 @@ export async function leave(): Promise<void> {
 
 // ------------------------------------------------------------------ chat, kept until it's sent
 export type NewPost = { kind: PostKind; body?: string; photo?: Blob; meta?: Record<string, unknown>; reply?: string | null };
-export async function post(p: NewPost): Promise<string> {
-  const id = crypto.randomUUID();
-  const at = Date.now();
-  const args = { p_id: id, p_kind: p.kind, p_body: p.body ?? null, p_meta: p.meta ?? {}, p_reply: p.reply ?? null };
-  await disk().outbox.put({ id, at, args, photo: p.photo });
-  if (p.photo) localPhotos.set(id, URL.createObjectURL(p.photo));
-  set({
-    posts: [...state.posts, {
+export const outboxInfo = async (): Promise<{ total: number; failed: number }> => {
+  const rows = await disk().outbox.toArray().catch(() => []);
+  return { total: rows.length, failed: rows.filter((r) => !!r.failed).length };
+};
+
+export async function postBatch(items: NewPost[]): Promise<string[]> {
+  if (!items.length) return [];
+  const base = Date.now();
+  const outgoing: Outgoing[] = [];
+  const optimistic: Post[] = [];
+  for (let i = 0; i < items.length; i++) {
+    const p = items[i], id = crypto.randomUUID(), at = base + i;
+    const args = { p_id: id, p_kind: p.kind, p_body: p.body ?? null, p_meta: p.meta ?? {}, p_reply: p.reply ?? null };
+    outgoing.push({ id, at, args, photo: p.photo });
+    if (p.photo) localPhotos.set(id, URL.createObjectURL(p.photo));
+    optimistic.push({
       id, author: state.me, kind: p.kind, body: p.body ?? null, photo: p.photo ? `local:${id}` : null, meta: p.meta ?? {},
       reply_to: p.reply ?? null, created_at: new Date(at).toISOString(), gone_at: null, waiting: true,
-    }],
-  });
-  const soon = postLive({ id, kind: p.kind, body: p.body ?? null, meta: p.meta ?? {}, reply_to: p.reply ?? null });
-  if (soon) sendLive("msg", soon);
+    });
+  }
+  await disk().outbox.bulkPut(outgoing);
+  set({ posts: [...state.posts, ...optimistic] });
+  for (const op of optimistic) {
+    const soon = postLive({ id: op.id, kind: op.kind, body: op.body, meta: op.meta, reply_to: op.reply_to });
+    if (soon) sendLive("msg", soon);
+  }
   void flush();
-  return id;
+  return optimistic.map((o) => o.id);
+}
+
+export async function retryPost(id: string): Promise<void> {
+  const row = await disk().outbox.get(id).catch(() => undefined);
+  if (!row) return;
+  await disk().outbox.put({ ...row, tries: 0, failed: undefined });
+  set({ posts: state.posts.map((p) => (p.id === id ? { ...p, waiting: true, failed: false } : p)) });
+  void flush();
+}
+
+export async function dropFailedPost(id: string): Promise<void> {
+  await disk().outbox.delete(id).catch(() => {});
+  const u = localPhotos.get(id);
+  if (u) { URL.revokeObjectURL(u); localPhotos.delete(id); }
+  set({ posts: state.posts.filter((p) => p.id !== id) });
+}
+
+export async function post(p: NewPost): Promise<string> {
+  return (await postBatch([p]))[0];
 }
 
 /**
@@ -475,6 +632,11 @@ export async function later(fn: string, args: Record<string, unknown>, then: Key
   void flush();
 }
 
+const MAX_TRIES = 5;
+const isPermanentError = (e: unknown): boolean => {
+  const code = (e as { code?: string } | null)?.code ?? "";
+  return /^2[23]/.test(code) || code === "refused";
+};
 let flushing = false;
 export async function flush(): Promise<void> {
   if (flushing || !state.couple) return;
@@ -484,7 +646,7 @@ export async function flush(): Promise<void> {
   try {
     // Round again for what was added meanwhile, until it's empty or the signal goes.
     for (let clear = true; clear; ) {
-      const rows = await disk().outbox.orderBy("at").toArray();
+      const rows = (await disk().outbox.orderBy("at").toArray()).filter((r) => !r.failed);
       if (!rows.length) break;
       for (const out of rows) {
         try {
@@ -494,17 +656,29 @@ export async function flush(): Promise<void> {
           const photo = out.photo ? await upload(out.photo, out.id).finally(() => clearInterval(beat)) : null;
           await rpc(out.fn ?? "send", out.fn ? out.args : { ...out.args, p_photo: photo });
         } catch (e) {
-          // No signal: stop and keep the order. Refused for good: drop it so it can't block the rest.
-          if (e instanceof DuoError && e.code === "offline") {
+          const offline = e instanceof DuoError && e.code === "offline";
+          if (offline) {
             set({ online: false });
             clear = false;
             break;
           }
+          const tries = (out.tries ?? 0) + 1;
+          const permanent = isPermanentError(e);
+          if (permanent || tries >= MAX_TRIES) {
+            const msg = e instanceof Error ? e.message : "send failed";
+            await disk().outbox.put({ ...out, tries, failed: msg }).catch(() => {});
+            set({ posts: state.posts.map((p) => (p.id === out.id ? { ...p, waiting: false, failed: true } : p)) });
+            continue;
+          }
+          // Transient error (5xx / 401 refresh / 429): keep in outbox for retry instead of silently dropping!
+          await disk().outbox.put({ ...out, tries }).catch(() => {});
+          clear = false;
+          break;
         }
         await disk().outbox.delete(out.id);
         sent = true;
         done.push(...(out.then ?? []));
-        set({ posts: state.posts.map((p) => (p.id === out.id ? { ...p, waiting: false } : p)) });
+        set({ posts: state.posts.map((p) => (p.id === out.id ? { ...p, waiting: false, failed: false } : p)) });
       }
     }
     if (sent) refresh([...new Set<Key>(["posts", ...done])]);
@@ -519,6 +693,18 @@ export const PHOTOS = "duo-photos";
 export const smallKey = (path: string) => `/duo/small/${path}`;
 const localPhotos = new Map<string, string>();
 const urls = new Map<string, Promise<string | null>>();
+const MAX_BLOB_URLS = 60;
+function putBlobUrl(path: string, job: Promise<string | null>): void {
+  if (urls.has(path)) urls.delete(path);
+  urls.set(path, job);
+  while (urls.size > MAX_BLOB_URLS) {
+    const oldest = urls.keys().next().value;
+    if (!oldest) break;
+    const evicted = urls.get(oldest);
+    urls.delete(oldest);
+    void evicted?.then((u) => { if (u?.startsWith("blob:")) URL.revokeObjectURL(u); }).catch(() => {});
+  }
+}
 /** Voice messages travel the same way as photos, in the same private box. */
 const ENDS: Record<string, string> = { "audio/webm": "webm", "audio/mp4": "m4a", "audio/ogg": "ogg" };
 
@@ -529,7 +715,9 @@ async function forget(was: Post[], now: Post[]): Promise<void> {
   if (!paths.length || !("caches" in window)) return;
   const box = await caches.open(PHOTOS).catch(() => null);
   for (const path of paths) {
+    const prev = urls.get(path);
     urls.delete(path);
+    void prev?.then((u) => { if (u?.startsWith("blob:")) URL.revokeObjectURL(u); }).catch(() => {});
     await box?.delete(`/duo/${path}`).catch(() => {});
     await box?.delete(smallKey(path)).catch(() => {});
   }
@@ -564,7 +752,12 @@ export async function photoData(path: string): Promise<string | null> {
 export function photoUrl(path: string): Promise<string | null> {
   if (path.startsWith("local:")) return Promise.resolve(localPhotos.get(path.slice(6)) ?? null);
   const known = urls.get(path);
-  if (known) return known;
+  if (known) {
+    // Refresh LRU order.
+    urls.delete(path);
+    urls.set(path, known);
+    return known;
+  }
   const job = (async () => {
     const box = "caches" in window ? await caches.open(PHOTOS).catch(() => null) : null;
     const hit = await box?.match(`/duo/${path}`);
@@ -580,7 +773,7 @@ export function photoUrl(path: string): Promise<string | null> {
     await box?.put(`/duo/${path}`, new Response(data)).catch(() => {});
     return URL.createObjectURL(data);
   })();
-  urls.set(path, job);
+  putBlobUrl(path, job);
   return job;
 }
 

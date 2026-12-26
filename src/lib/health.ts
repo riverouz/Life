@@ -242,6 +242,14 @@ export interface Night {
   bedMin: number;
   /** Minutes of deep sleep, when the watch tells stages apart. */
   deep: number | null;
+  /** Minutes of REM sleep, when staged. */
+  rem?: number | null;
+  /** Minutes of light sleep, when staged. */
+  light?: number | null;
+  /** Minutes awake during the sleep session, when staged. */
+  awakeMin?: number | null;
+  /** Sleep efficiency percent (asleep / total session). */
+  efficiency?: number | null;
 }
 
 const hhmm = (x: number) => {
@@ -266,12 +274,20 @@ export function nights(sessions: HcSleep[], tz: string): Night[] {
     const last = list.reduce((a, b) => (Date.parse(b.endDate) > Date.parse(a.endDate) ? b : a));
     const startH = hourOf(first.startDate, tz);
     const startDay = dayOf(first.startDate, tz);
-    // Fell asleep before noon: that's after midnight of the evening before.
-    const bedDay = startH < 12 ? addDays(startDay, -1) : startDay;
-    const bedMin = Math.round((startH < 12 ? startH + 24 : startH) * 60);
+    // Daytime shift / Ramadan sleep starting 12:00–17:59 ending same evening belongs to wakeDay.
+    const sameDayRest = startDay === wakeDay && startH >= 12 && startH < 18;
+    const bedDay = sameDayRest ? startDay : startH < 12 ? addDays(startDay, -1) : startDay;
+    const bedMin = Math.round((!sameDayRest && startH < 12 ? startH + 24 : startH) * 60);
     const staged = list.some((s) => s.stages?.length);
-    const deep = staged ? list.flatMap((s) => s.stages ?? []).filter((x) => x.stage === "deep").reduce((a, x) => a + x.durationMinutes, 0) : null;
-    out.push({ wakeDay, wake: hhmm(hourOf(last.endDate, tz)), bedDay, bedMin, deep });
+    const allStages = list.flatMap((s) => s.stages ?? []);
+    const sumStage = (names: string[]) => allStages.filter((x) => names.includes(x.stage)).reduce((a, x) => a + x.durationMinutes, 0);
+    const deep = staged ? sumStage(["deep"]) : null;
+    const rem = staged ? sumStage(["rem"]) : null;
+    const light = staged ? sumStage(["light"]) : null;
+    const awakeMin = staged ? sumStage(["awake", "inBed"]) : null;
+    const totalMin = list.reduce((a, s) => a + s.value, 0);
+    const efficiency = staged && totalMin > 0 ? Math.max(0, Math.min(100, Math.round(((totalMin - (awakeMin ?? 0)) / totalMin) * 100))) : null;
+    out.push({ wakeDay, wake: hhmm(hourOf(last.endDate, tz)), bedDay, bedMin, deep, rem, light, awakeMin, efficiency });
   }
   return out.sort((a, b) => (a.wakeDay < b.wakeDay ? -1 : 1));
 }
@@ -356,6 +372,11 @@ export interface Imported {
   bed?: number;
   /** Deep sleep minutes for the night that ended this morning. */
   deep?: number;
+  /** REM / light / awake minutes and sleep efficiency % (when staged). */
+  rem?: number;
+  light?: number;
+  awakeMin?: number;
+  efficiency?: number;
   /** The weekly challenge was ticked from the watch (so an untick stays). */
   chal?: boolean;
   /** Distance walked, km. */

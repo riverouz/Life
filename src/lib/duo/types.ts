@@ -22,6 +22,8 @@ export type Post = {
   gone_at: string | null;
   /** Only on this phone: not on the server yet. */
   waiting?: boolean;
+  /** Outbox permanently failed after retries; user can retry or discard. */
+  failed?: boolean;
   /** Came straight from their phone at this time, ahead of the server. */
   live?: number;
 };
@@ -41,7 +43,7 @@ export type Bloom = { day: string; kind?: string };
 /** What one of them put under a day in the album. */
 export type Mark = { day: string; seat: 0 | 1; line: string | null; heart: boolean };
 export type DayRow = { user_id: string; day: string; data: DayData; updated_at: string };
-export type GameKind = "four" | "dots" | "pairs" | "draw" | "meld" | "tug" | "know" | "lines";
+export type GameKind = "four" | "dots" | "pairs" | "draw" | "meld" | "tug" | "know" | "lines" | "wave" | "corpse" | "wordlock" | "hearts" | "snap" | "flip";
 export type Game = { id: string; kind: GameKind; seed: number; first: string; moves: number; over_at: string | null; winner: string | null; created_at: string; moved_at: string; waits_n?: number | null };
 export type Move = { game_id: string; n: number; user_id: string | null; move: Record<string, unknown>; at: string; /** Came straight from their phone, ahead of the server. */ live?: number };
 export type Seal = { game_id: string; round: number; user_id: string; body: string; opened_at: string | null };
@@ -63,8 +65,8 @@ export type Strip = { id: string; n: number; by: 0 | 1; created_at: string; mine
 export type Vote = { id: string; seat: 0 | 1; title: string; options: { t?: string; p?: string }[]; mine: number | null; theirs: number | null; theirs_in: boolean; created_at: string; done_at: string | null };
 /** A message written now that arrives later. Only ever my own. `at` null: on the wedding morning. */
 export type LaterNote = { id: string; body: string; at: string | null; created_at: string };
-/** One line of a list the two share: for the home, the suitcase, a booking of the trip, or a step of the wedding day. */
-export type ThingList = "home" | "pack" | "trip" | "day";
+/** One line of a list the two share: home, suitcase, trip, wedding day, dates, love jar, or weekly game stakes. */
+export type ThingList = "home" | "pack" | "trip" | "day" | "dates" | "jar" | "stakes";
 export type Thing = { id: string; list: ThingList; title: string; note: string | null; kind: string | null; who: "0" | "1" | "both" | null; day: string | null; done_at: string | null; done_by: 0 | 1 | null; at: string; /** "HH:MM", for a step of the day. */ clock?: string | null };
 
 /** A habit the two keep together (see habits.ts). It lives on each phone as an ordinary habit under the same id. */

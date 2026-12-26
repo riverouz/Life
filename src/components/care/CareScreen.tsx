@@ -89,7 +89,7 @@ export function PlanScreen() {
   const shared = useJobs()?.shared;
   const [tab, setTab] = useSegment<Tab | "hub">("plan", "hub", ["hub", ...PLAN_TABS]);
   // One area at a time: back leads to the five of them, then out.
-  useEffect(() => (tab === "hub" ? undefined : addLayer({ within: null }, () => setTab("hub"))));
+  useEffect(() => (tab === "hub" ? undefined : addLayer({ within: null }, () => setTab("hub"))), [tab, setTab]);
   if (!today || !settings) {
     return (
       <div className="space-y-4 pt-6" aria-busy>

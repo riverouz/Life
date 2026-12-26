@@ -10,7 +10,7 @@ export const PAUSE = 10 * 60_000;
 
 /** Two messages that belong together: the same person, one right after the other. */
 export const together = (a: Post | undefined, b: Post | undefined): boolean =>
-  !!a && !!b && a.author === b.author && !EVENTS.has(a.kind) && !EVENTS.has(b.kind) && at(b) - at(a) < PAUSE && new Date(a.created_at).getDate() === new Date(b.created_at).getDate();
+  !!a && !!b && a.author === b.author && !EVENTS.has(a.kind) && !EVENTS.has(b.kind) && at(b) - at(a) < PAUSE && localDay(a.created_at) === localDay(b.created_at);
 
 /** Photos sent in one go stand together: this close to each other, and only the first may say something. */
 const GO = 2 * 60_000;
@@ -122,8 +122,8 @@ export type Magic = "love" | "party" | "night";
 export function magicOf(text: string | null): Magic | null {
   if (!text || text.length > 160) return null;
   const s = fold(text).text;
-  if (/\b(?:i )?love (?:you|u|ya)\b|\bmiss (?:you|u)\b|\bily\b|[❤😍🥰😘💕💖💘💋]/u.test(s) || /(?:^|\s)(?:و?[اب]?احبك|بحبك|احبج|اعشقك|اعشقج|مشتاق(?:ه)?|اشتقت(?:ل?ك| لك| لج)?)/.test(s)) return "love";
-  if (/\bcongrat|\bhooray\b|\byay\b|[🎉🥳🎊]/u.test(s) || /مبروك|تهانينا/.test(s)) return "party";
-  if (/\bgood ?night\b|\bsweet dreams\b/.test(s) || /تصبح(?:ين|ون)? علي? ?خير|احلام سعيده/.test(s)) return "night";
+  if (/\b(?:i )?love (?:you|u|ya)\b|\bmiss (?:you|u)\b|\bily\b|[❤😍🥰😘💕💖💘💋]/u.test(s) || /(?:^|\s)(?:و?[اب]?احبك|بحبك|احبج|اعشقك|اعشقج|يا عمري|يا روحي|يا قلبي|فدوه|مشتاق(?:ه)?|اشتقت(?:ل?ك| لك| لج)?)/.test(s)) return "love";
+  if (/\bcongrat|\bhooray\b|\byay\b|\banniversary\b|\beid\b|\bramadan\b|[🎉🥳🎊🌙]/u.test(s) || /مبروك|تهانينا|عيد مبارك|رمضان كريم|كل عام وانت|كل سنه وانت/.test(s)) return "party";
+  if (/\bgood ?night\b|\bsweet dreams\b|\bgn\b/u.test(s) || /تصبح(?:ين|ون)? علي? ?خير|احلام سعيده|نوم العوافي/.test(s)) return "night";
   return null;
 }

@@ -201,40 +201,30 @@ async function run(tz: string) {
     const startOfFrom = zonedTime(from, "00:00", tz).toISOString();
 
     // Each kind is read on its own: one you said no to doesn't stop the rest.
+    // Run independent Health Connect reads concurrently so foreground wake sync finishes much faster.
     const soft = async <T>(p: Promise<T>, empty: T): Promise<T> => p.catch(() => empty);
     let sleep: HcSleep[] = [];
     let sleepError: string | null = null;
-    try {
-      sleep = (await h.readSamples({ dataType: "sleep", startDate: start, endDate: end, limit: 1000, ascending: true })).samples as HcSleep[];
-    } catch (e) {
-      sleepError = message(e);
-    }
+    const sleepTask = h.readSamples({ dataType: "sleep", startDate: start, endDate: end, limit: 1000, ascending: true })
+      .then((r) => (sleep = r.samples as HcSleep[]))
+      .catch((e) => { sleepError = message(e); });
+    const [workouts, dailySteps, hourlySteps, resting, weights, distance, oxygen, bodyFat] = await Promise.all([
+      soft(readWorkouts(h, startOfFrom, end), []),
+      soft(aggregated(h, "day", startOfFrom, end), []),
+      soft(aggregated(h, "hour", startOfFrom, end), []),
+      soft(h.readSamples({ dataType: "restingHeartRate", startDate: startOfFrom, endDate: end, limit: 1000 }).then((r) => r.samples as HcValue[]), []),
+      soft(h.readSamples({ dataType: "weight", startDate: startOfFrom, endDate: end, limit: 1000 }).then((r) => r.samples as HcValue[]), []),
+      hasNewKinds() ? soft(aggregated(h, "day", startOfFrom, end, "distance"), []) : Promise.resolve(undefined),
+      hasNewKinds() ? soft(h.readSamples({ dataType: "oxygenSaturation", startDate: start, endDate: end, limit: 2000 }).then((r) => r.samples as HcValue[]), []) : Promise.resolve(undefined),
+      hasNewKinds() ? soft(h.readSamples({ dataType: "bodyFat", startDate: startOfFrom, endDate: end, limit: 1000 }).then((r) => r.samples as HcValue[]), []) : Promise.resolve(undefined),
+      sleepTask,
+    ]);
     const latestEnd = sleep.reduce<string | null>((a, s) => (!a || Date.parse(s.endDate) > Date.parse(a) ? s.endDate : a), null);
-    const batch: HealthBatch = {
-      sleep,
-      workouts: await soft(readWorkouts(h, startOfFrom, end), []),
-      dailySteps: await soft(aggregated(h, "day", startOfFrom, end), []),
-      hourlySteps: await soft(aggregated(h, "hour", startOfFrom, end), []),
-      resting: await soft(
-        h.readSamples({ dataType: "restingHeartRate", startDate: startOfFrom, endDate: end, limit: 1000 }).then((r) => r.samples as HcValue[]),
-        [],
-      ),
-      weights: await soft(
-        h.readSamples({ dataType: "weight", startDate: startOfFrom, endDate: end, limit: 1000 }).then((r) => r.samples as HcValue[]),
-        [],
-      ),
-    };
+    const batch: HealthBatch = { sleep, workouts, dailySteps, hourlySteps, resting, weights };
     if (hasNewKinds()) {
-      batch.distance = await soft(aggregated(h, "day", startOfFrom, end, "distance"), []);
-      // Overnight readings: start from the evening before, like sleep.
-      batch.oxygen = await soft(
-        h.readSamples({ dataType: "oxygenSaturation", startDate: start, endDate: end, limit: 2000 }).then((r) => r.samples as HcValue[]),
-        [],
-      );
-      batch.bodyFat = await soft(
-        h.readSamples({ dataType: "bodyFat", startDate: startOfFrom, endDate: end, limit: 1000 }).then((r) => r.samples as HcValue[]),
-        [],
-      );
+      batch.distance = distance;
+      batch.oxygen = oxygen;
+      batch.bodyFat = bodyFat;
     }
 
     const last = await applyHealth(batch, { tz, today });

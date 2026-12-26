@@ -165,3 +165,44 @@ export function mealsGoalFor(perDay: number, ramadan: boolean): number {
   const goal = perDay >= 1 && perDay <= 3 ? perDay : 1;
   return ramadan ? Math.min(goal, 2) : goal;
 }
+
+// Snack metadata and meal balance tags ----------------------------------------
+// Kept in `entries` so Supabase meal_logs slot/quality CHECK constraints stay valid.
+export type MealTag = "protein" | "veggies" | "light";
+export const SNACK_META_KIND = "snackMeta";
+export const snackMetaId = (day: Day) => `snack-meta|${day}`;
+export const MEAL_TAG_KIND = "mealTags";
+export const mealTagsId = (day: Day, slot: string) => `meal-tags|${day}|${slot}`;
+
+export async function getSnackMeta(day: Day): Promise<{ name: string | null; quality: MealQuality | null; skipped: boolean }> {
+  const e = await db.entries.get(snackMetaId(day));
+  if (!e || e.deleted) return { name: null, quality: null, skipped: false };
+  const q = e.data.quality;
+  return {
+    name: typeof e.data.name === "string" ? e.data.name : null,
+    quality: q === "healthy" || q === "ok" || q === "bad" ? q : null,
+    skipped: Boolean(e.data.skipped),
+  };
+}
+
+export async function setSnackMeta(day: Day, patch: Partial<{ name: string | null; quality: MealQuality | null; skipped: boolean }>) {
+  const cur = await getSnackMeta(day);
+  const next = {
+    name: patch.name !== undefined ? (patch.name ? cleanName(patch.name) : null) : cur.name,
+    quality: patch.quality !== undefined ? patch.quality : patch.skipped ? null : cur.quality,
+    skipped: patch.skipped !== undefined ? patch.skipped : cur.skipped,
+  };
+  if (!next.name && !next.quality && !next.skipped) return removeEntry(snackMetaId(day));
+  await putEntry({ id: snackMetaId(day), kind: SNACK_META_KIND, day, data: next });
+}
+
+export async function getMealTags(day: Day, slot: string): Promise<MealTag[]> {
+  const e = await db.entries.get(mealTagsId(day, slot));
+  const raw = e && !e.deleted ? e.data.tags : null;
+  return Array.isArray(raw) ? raw.filter((t): t is MealTag => t === "protein" || t === "veggies" || t === "light") : [];
+}
+
+export async function setMealTags(day: Day, slot: string, tags: MealTag[]) {
+  if (!tags.length) return removeEntry(mealTagsId(day, slot));
+  await putEntry({ id: mealTagsId(day, slot), kind: MEAL_TAG_KIND, day, data: { slot, tags } });
+}

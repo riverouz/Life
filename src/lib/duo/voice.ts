@@ -37,15 +37,22 @@ export async function record(onLevel: (level: number) => void): Promise<Recordin
     return "no";
   }
   stopVoice();
-  const type = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"].find((t) => MediaRecorder.isTypeSupported(t));
+  const type = ["audio/mp4", "audio/webm;codecs=opus", "audio/ogg;codecs=opus"].find((t) => MediaRecorder.isTypeSupported(t));
   const rec = new MediaRecorder(mic, { ...(type ? { mimeType: type } : null), audioBitsPerSecond: 32_000 });
   const parts: Blob[] = [];
   rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
-  const ear = new AudioContext(), hear = ear.createAnalyser();
-  hear.fftSize = 1024;
-  ear.createMediaStreamSource(mic).connect(hear);
-  const wave = new Float32Array(hear.fftSize), levels: number[] = [];
+  const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  const ear = AudioCtx ? new AudioCtx() : null;
+  if (ear?.state === "suspended") void ear.resume().catch(() => {});
+  const hear = ear ? ear.createAnalyser() : null;
+  if (ear && hear) {
+    hear.fftSize = 1024;
+    ear.createMediaStreamSource(mic).connect(hear);
+  }
+  const wave = hear ? new Float32Array(hear.fftSize) : null;
+  const levels: number[] = [];
   const watch = setInterval(() => {
+    if (!hear || !wave) { levels.push(0.1); onLevel(0.1); return; }
     hear.getFloatTimeDomainData(wave);
     const level = Math.sqrt(wave.reduce((a, x) => a + x * x, 0) / wave.length);
     levels.push(level);
@@ -57,7 +64,7 @@ export async function record(onLevel: (level: number) => void): Promise<Recordin
   const end = () => {
     clearInterval(watch);
     mic.getTracks().forEach((t) => t.stop());
-    void ear.close().catch(() => {});
+    void ear?.close().catch(() => {});
   };
   return {
     stop: () => new Promise((done) => {
@@ -80,16 +87,26 @@ export async function record(onLevel: (level: number) => void): Promise<Recordin
 
 // ------------------------------------------------------------------ playing
 /** `at` is in seconds. `id` is the post being played or paused halfway. */
-export type Playing = { id: string | null; on: boolean; at: number };
-const REST: Playing = { id: null, on: false, at: 0 };
+export type Playing = { id: string | null; on: boolean; at: number; path?: string | null };
+export type VoiceState = { id: string | null; on: boolean; rate: number; path: string | null };
+const REST: Playing = { id: null, on: false, at: 0, path: null };
 let now = REST;
 let audio: HTMLAudioElement | null = null;
 let tick: ReturnType<typeof setInterval> | undefined;
 let onEnd: ((id: string) => void) | null = null;
 const subs = new Set<() => void>();
-function tell(next: Playing) {
+const timeSubs = new Map<string, Set<() => void>>();
+let stateSnap: VoiceState = { id: null, on: false, rate: 1, path: null };
+function tell(next: Playing, forceState = false) {
+  const prev = now;
   now = next;
-  subs.forEach((f) => f());
+  const r = voiceRate();
+  if (forceState || prev.id !== next.id || prev.on !== next.on || prev.path !== next.path || stateSnap.rate !== r) {
+    stateSnap = { id: next.id, on: next.on, rate: r, path: next.path ?? null };
+    subs.forEach((f) => f());
+  }
+  if (prev.id && prev.id !== next.id) timeSubs.get(prev.id)?.forEach((f) => f());
+  if (next.id) timeSubs.get(next.id)?.forEach((f) => f());
 }
 /** Called when one plays to its end: the chat plays the next one if it follows directly. */
 export function whenEnded(f: ((id: string) => void) | null): void {
@@ -107,7 +124,7 @@ export function nextRate(): void {
   rate = RATES[(RATES.findIndex((r) => r === voiceRate()) + 1) % RATES.length];
   try { localStorage.setItem(RATE, String(rate)); } catch {}
   if (audio) audio.defaultPlaybackRate = audio.playbackRate = rate;
-  tell({ ...now });
+  tell({ ...now }, true);
 }
 function player(): HTMLAudioElement {
   if (audio) return audio;
@@ -126,26 +143,41 @@ function player(): HTMLAudioElement {
   };
   return audio;
 }
+/** Seek safely once metadata is available so mobile Safari/WebView never resets currentTime to 0. */
+function seekWhenReady(a: HTMLAudioElement, from: number): void {
+  if (!(from > 0.05)) return;
+  if (a.readyState >= 1) {
+    if (Math.abs(a.currentTime - from) > 0.05) a.currentTime = from;
+    return;
+  }
+  const onMeta = () => {
+    a.removeEventListener("loadedmetadata", onMeta);
+    try { a.currentTime = from; } catch {}
+  };
+  a.addEventListener("loadedmetadata", onMeta, { once: true });
+}
 /** Plays from `at`, or where it was left. False when the file can't be opened. */
 export async function playVoice(id: string, path: string | null, at?: number): Promise<boolean> {
   const a = player(), same = now.id === id;
   const from = at ?? (same ? now.at : 0);
   if (!same) {
     a.pause();
-    tell({ id, on: true, at: from });
+    tell({ id, on: true, at: from, path });
     const url = path ? await photoUrl(path) : null;
     if (now.id !== id) return true; // another one was tapped meanwhile
     if (!url) return tell(REST), false;
     a.src = url;
+    seekWhenReady(a, from);
+  } else if (Math.abs(a.currentTime - from) > 0.05) {
+    seekWhenReady(a, from);
   }
   try {
-    if (Math.abs(a.currentTime - from) > 0.05) a.currentTime = from;
     await a.play();
   } catch (e) {
     if ((e as Error).name === "AbortError") return true;
     return tell(REST), false;
   }
-  tell({ id, on: true, at: from });
+  tell({ id, on: true, at: from, path });
   clearInterval(tick);
   tick = setInterval(() => now.on && tell({ ...now, at: a.currentTime }), 100);
   return true;
@@ -155,7 +187,22 @@ export function pauseVoice(): void {
   audio?.pause();
 }
 export function stopVoice(): void {
+  clearInterval(tick);
   audio?.pause();
   tell(REST);
 }
-export const useVoice = (): Playing => useSyncExternalStore((f) => (subs.add(f), () => void subs.delete(f)), () => now, () => REST);
+export const peekVoice = (): Playing => now;
+const SERVER_STATE: VoiceState = { id: null, on: false, rate: 1, path: null };
+/** Subscribes only to active id, play/pause state, and speed (does NOT tick at 10Hz). */
+export const useVoice = (): VoiceState => useSyncExternalStore((f) => (subs.add(f), () => void subs.delete(f)), () => stateSnap, () => SERVER_STATE);
+/** Subscribes to playback progress (seconds) ONLY for the matching voice note id. */
+export const useVoiceTime = (id: string): number => useSyncExternalStore(
+  (f) => {
+    const set = timeSubs.get(id) ?? new Set();
+    set.add(f);
+    timeSubs.set(id, set);
+    return () => { set.delete(f); if (!set.size) timeSubs.delete(id); };
+  },
+  () => (now.id === id ? now.at : 0),
+  () => 0,
+);

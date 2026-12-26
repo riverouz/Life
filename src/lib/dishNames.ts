@@ -3,6 +3,9 @@ import type { Lang } from "./i18n";
 import { cleanName, mealPicks, type MealPick, type NamedMeal } from "./meals";
 
 /** What's on an Iraqi table at each meal, the most usual first. They fill the row of names until there are enough of one's own. */
+export const SNACK_DISHES: readonly (readonly [en: string, ar: string])[] = [
+  ["Fruit", "فواكه"], ["Dates", "تمر"], ["Nuts", "مكسرات"], ["Yogurt", "لبن"], ["Cheese", "جبن"], ["Tea & biscuit", "شاي وبسكت"], ["Hummus", "حمص"], ["Dark chocolate", "كاكاو داكن"],
+];
 export const DISH_NAMES: Record<MealSlot, readonly (readonly [en: string, ar: string])[]> = {
   breakfast: [["Eggs with tomato", "بيض وطماطة"], ["Kahi and geymar", "كاهي وقيمر"], ["Makhlama", "مخلمة"], ["Bagilla bil dihin", "باقلاء بالدهن"], ["Cheese and samoon", "جبن وصمون"], ["Lentil soup", "شوربة عدس"], ["Falafel", "فلافل"], ["Bamya", "بامية"]],
   lunch: [["Rice and stew", "تمن ومرق"], ["Dolma", "دولمة"], ["Biryani", "برياني"], ["Tashreeb", "تشريب"], ["Quzi", "قوزي"], ["Bamya", "بامية"], ["Kubba", "كبة"], ["Tepsi", "تبسي"], ["Masgouf", "مسكوف"], ["Maqluba", "مقلوبة"], ["Grilled chicken", "دجاج مشوي"]],

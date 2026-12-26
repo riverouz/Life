@@ -383,10 +383,15 @@ async function pullTies<T extends Local>(sb: SupabaseClient, spec: Spec<T>, ts: 
   }
 }
 
+const tieKey = (t: string) => `tie:${t}`;
+
 async function pull<T extends Local>(sb: SupabaseClient, spec: Spec<T>) {
   let cursor = (await db.meta.get(cursorKey(spec.remote)))?.value ?? "1970-01-01T00:00:00Z";
-  // An older sync may have stopped on a timestamp that more than one row shares.
-  await pullTies(sb, spec, cursor);
+  // Only check shared timestamps if a previous pull actually ended on a full page (or an unknown legacy cursor exists without tie marker cleared).
+  if (cursor !== "1970-01-01T00:00:00Z" && (await db.meta.get(tieKey(spec.remote)))?.value !== "0") {
+    await pullTies(sb, spec, cursor);
+    await db.meta.put({ key: tieKey(spec.remote), value: "0" });
+  }
   for (;;) {
     const { data, error } = await sb
       .from(spec.remote)
@@ -406,10 +411,25 @@ async function pull<T extends Local>(sb: SupabaseClient, spec: Spec<T>) {
     await applyRemote(spec, data);
     cursor = data[data.length - 1].server_updated_at as string;
     // The page was full, so more rows may share this last timestamp.
-    if (data.length === PAGE) await pullTies(sb, spec, cursor);
+    if (data.length === PAGE) {
+      await db.meta.put({ key: tieKey(spec.remote), value: "1" });
+      await pullTies(sb, spec, cursor);
+      await db.meta.put({ key: tieKey(spec.remote), value: "0" });
+    }
     await db.meta.put({ key: cursorKey(spec.remote), value: cursor });
     if (data.length < PAGE) return;
   }
+}
+
+async function runPool<T>(items: readonly T[], limit: number, fn: (item: T) => Promise<void>): Promise<void> {
+  let i = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (i < items.length) {
+      const idx = i++;
+      await fn(items[idx]);
+    }
+  });
+  await Promise.all(workers);
 }
 
 async function push<T extends Local>(sb: SupabaseClient, spec: Spec<T>) {
@@ -468,21 +488,28 @@ async function joinBook(sb: SupabaseClient) {
   });
 }
 
-/** One full sync. Returns the server tables still missing and the rows it refused, so Settings can say what isn't backed up. */
+const PARENT_REMOTES = new Set(["settings", "habits", "machines"]);
+/** One full sync. Pulls in parallel (capped at 4), pushes parents then children in parallel. */
 export async function syncOnce(sb: SupabaseClient): Promise<{ missing: string[]; refused: number }> {
   missingNow = new Set();
   if (!(await db.meta.get(cursorKey("settings"))) && !(await db.meta.get("joined"))) {
     await joinBook(sb);
     await db.meta.put({ key: "joined", value: "1" });
   }
-  for (const spec of SPECS) await pull(sb, spec);
-  for (const spec of SPECS) await push(sb, spec);
+  await runPool(SPECS, 4, (spec) => pull(sb, spec));
+  const parents = SPECS.filter((s) => PARENT_REMOTES.has(s.remote));
+  const children = SPECS.filter((s) => !PARENT_REMOTES.has(s.remote));
+  await runPool(parents, 3, (spec) => push(sb, spec));
+  await runPool(children, 4, (spec) => push(sb, spec));
   return { missing: [...missingNow], refused: refused.size };
 }
 
 /** Forget pull cursors (e.g. a different account signed in) so the next sync pulls everything. */
 export async function resetCursors() {
-  await db.meta.where("key").startsWith("cursor:").delete();
+  await Promise.all([
+    db.meta.where("key").startsWith("cursor:").delete(),
+    db.meta.where("key").startsWith("tie:").delete(),
+  ]);
 }
 
 export async function pendingCount(): Promise<number> {
