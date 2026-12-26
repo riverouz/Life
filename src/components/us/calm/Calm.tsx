@@ -15,7 +15,7 @@ export function Calm({ us, go, close }: { us: Us; go?: number; close: () => void
   const { w, today, lang } = us, ar = lang === "ar", series = useSeries(today), [done, setDone] = useState(false);
   const mixer = useSyncExternalStore(onMixer, mixerState, () => SERVER_MIXER_SNAP);
   const [timer, setTimer] = useState<number>(30);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)), had = days.map((d) => series?.calm.get(d) ?? 0);
 
   useEffect(() => {
@@ -40,7 +40,7 @@ export function Calm({ us, go, close }: { us: Us; go?: number; close: () => void
     { k: "warmth", label: ar ? "دفء" : "Warmth", emoji: "🔥" },
     { k: "wind", label: ar ? "ريح" : "Wind", emoji: "🍃" },
   ];
-  const remaining = mixer.endsAt ? Math.max(0, mixer.endsAt - now) : 0;
+  const remaining = mixer.endsAt && now > 0 ? Math.max(0, mixer.endsAt - now) : 0;
 
   return (
     <Over title={w("st.calm")} tone="dd-calm" onClose={close}>

@@ -17,7 +17,7 @@ export function VoiceBar() {
   const v = useVoice();
   const time = useVoiceTime(v.id ?? "");
   const mixer = useSyncExternalStore(onMixer, mixerState, () => SERVER_MIXER_SNAP);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
 
   useEffect(() => {
     if (v.id || !mixer.active || !mixer.endsAt) return;
@@ -51,7 +51,7 @@ export function VoiceBar() {
   }
 
   if (mixer.active) {
-    const remaining = mixer.endsAt ? Math.max(0, mixer.endsAt - now) : null;
+    const remaining = mixer.endsAt && now > 0 ? Math.max(0, mixer.endsAt - now) : null;
     return (
       <div className="st-mixer-pill st-paper" data-paper role="region" aria-label={ar ? "أصوات النوم قيد التشغيل" : "Sleep Sound Mixer playing"}>
         <button type="button" className="u-grow" style={{ display: "flex", alignItems: "center", gap: "0.45rem", textAlign: "start" }} onClick={() => { vibrate("tap"); show({ k: "calm" }); }}>
