@@ -1,59 +1,61 @@
 "use client";
 import Link from "next/link";
-import { useRef, type MouseEvent, type ReactNode } from "react";
-import { daysBetween, localDay } from "@/lib/dates";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { addDays, daysBetween, localDay } from "@/lib/dates";
+import { pickCoachTip } from "@/lib/coach";
 import { countForm } from "@/lib/duo/copy";
 import { show } from "@/lib/duo/overlay";
 import { homeOrder, partOf24 } from "@/lib/duo/now";
 import { flowerAt, gardenOf } from "@/lib/duo/garden";
 import { questionFor } from "@/lib/duo/questions";
-import { amount, duelScore, goalSum, mealNow, revealState } from "@/lib/duo/rules";
+import { duelScore, mealNow, revealState } from "@/lib/duo/rules";
 import type { Post } from "@/lib/duo/types";
 import { clockOf, readMeta } from "@/lib/duo/voice";
 import { growFrom } from "@/lib/grow";
 import { occasionOf } from "@/lib/hijri";
 import { useAskOnce, usePush } from "@/lib/duo/usePush";
-import { numberShows, unitFor } from "@/lib/i18n";
-import { useDayCheckin, useSettings } from "@/lib/hooks";
-import { toast } from "@/lib/toast";
+import { numberShows } from "@/lib/i18n";
+import { useDayCheckin, useImported, usePrefs, useSettings, useSets, useWater } from "@/lib/hooks";
 import { Icon } from "../Icon";
 import { vibrate } from "../ui";
 import { AppUpdateCard } from "../today/AppUpdateCard";
-import { AlbumTile } from "./Album";
 import { Bean, Duo, isFace, type Face } from "./Bean";
-import { Both } from "./Both";
-import { DuelCard, useOffer } from "./DuelCard";
-import { GoalCard, useFill } from "./GoalCard";
+import { useOffer } from "./DuelCard";
+import { useFill } from "./GoalCard";
 import { ArchArt, Blooms, gridPoint, unpack, useGarden } from "./Garden";
-import { goalText } from "./goals";
-import { HabitCall } from "./habits/Two";
-import { StoryDoor } from "./story/Story";
-import { HomeDay } from "./health/HomeDay";
-import { NextJob } from "./Jobs";
 import { unread } from "./news";
-import { GameArt } from "./games/art";
 import { StampCall } from "./Stamp";
-import { GameTile, PlateLead, PlateTile, QuestionLead, QuestionTile, SleepLead } from "./Now";
-import { NightLead, NightTile } from "./night/Card";
 import { Count, Photo, useBelow } from "./parts";
 import { Meet } from "./pea/meet";
 import { sendPoke } from "./pea/moments";
 import { HereButtons, useMeetShow, WaitsBubble } from "./Meet";
-import { HillHouse, MarkCard, MissionCard, Shelf, TripCard, VoteCall } from "./onward/HomeCards";
+import { useSeries } from "./health/data";
+import { HillHouse, MarkCard, VoteCall } from "./onward/HomeCards";
 import { HangerArt } from "./onward/art";
 import { DayCard } from "./onward/DayCard";
-import { ThenCard } from "./onward/ThenCard";
 import { daysToTrip, tripState } from "./onward/Things";
+import { CompactHero } from "./hub/CompactHero";
+import { InputHub } from "./hub/InputHub";
+import { TogetherShowcase } from "./hub/TogetherShowcase";
 import { useHour, useNight, useUs, type Us } from "./useUs";
 import { Furniture, Guests, Lights, Poles, useBuilt } from "./Wedding";
 
 export function Home() {
   const us = useUs();
-  const { s, w, today, theirRole, myRole } = us;
+  const { s, today } = us;
   const hour = useHour();
   const push = usePush();
   useAskOnce(push);
   const below = useBelow();
+  const [expanded, setExpanded] = useState(false);
+  const [hideCoach, setHideCoach] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (new URLSearchParams(window.location.search).get("studio") === "expand") setExpanded(true);
+    } catch {}
+  }, []);
+
   const duel = s.duels.find((d) => !d.closed_at);
   const on = duel?.accepted_at ? duel : undefined;
   const score = on && duelScore(on, s.duelDays, s.me, today);
@@ -61,113 +63,96 @@ export function Home() {
   const plate = s.reveals.find((r) => r.kind === "meal" && r.day === meal.day && r.slot === slot);
   const ask = s.reveals.find((r) => r.kind === "question" && r.day === today);
   const q = s.couple ? questionFor(s.couple.id, today) : null;
-  // What comes first follows the hour, and what's already done makes room for the next thing.
   const checkin = useDayCheckin(today);
-  const keepsSleep = useSettings()?.showSleep;
+  const settings = useSettings();
+  const prefs = usePrefs();
+  const watchToday = useImported(today);
+  const waterToday = useWater(today);
+  const sets = useSets();
+  const series = useSeries(today);
+  const keepsSleep = settings?.showSleep;
   const night = useNight(us);
   const h = hour ?? 12;
   const [lead, ...rest] = homeOrder({
     night: !night || !us.them || !(night.late || night.mine) ? null : !night.mine && (h >= 23 || h < 11 || night.theirs || night.waits) ? "lead" : "tile",
-    part: partOf24(hour ?? 12),
+    part: partOf24(h),
     slept: keepsSleep && checkin ? checkin.sleep != null : null,
     plate: revealState(plate, s.me),
     question: q ? revealState(ask, s.me) : null,
   });
   const goals = s.goals.filter((g) => !g.done_at).slice(0, 3);
   const fill = useFill(goals, us);
-  // What Life offers further up isn't offered again at the foot.
   const offer = useOffer(us), free = !duel && !offer;
+
+  const rhrVals = series ? [...series.heart.entries()].filter(([d]) => d < today && d >= addDays(today, -14)).map(([, v]) => v) : [];
+  const rhrBase = rhrVals.length >= 3 ? rhrVals.reduce((a, b) => a + b, 0) / rhrVals.length : null;
+  const coachTip = !hideCoach
+    ? pickCoachTip({
+        month: Number(today.slice(5, 7)),
+        hour: h,
+        ramadan: prefs.ramadan || occasionOf(today) === "ramadan",
+        workedOutToday: !!sets?.some((x) => x.day === today),
+        stepsToday: watchToday?.steps ?? 0,
+        recentSleep: series ? [today, addDays(today, -1), addDays(today, -2)].map((d) => series.sleep.get(d) ?? null) : [],
+        sleepGoal: prefs.goals.sleep ?? 7.5,
+        waterCount: waterToday?.count ?? 0,
+        waterGoal: settings?.waterGoal ?? 8,
+        rhrToday: series?.heart.get(today) ?? watchToday?.resting ?? null,
+        rhrBase,
+        longestOpenStreak: 0,
+      })
+    : null;
 
   return (
     <div className="u">
-      <Scene us={us} pull={score?.pull ?? null} hour={hour} />
-      <div className="u-sheet">
+      <CompactHero
+        us={us}
+        hour={hour}
+        expanded={expanded}
+        onToggleExpand={() => setExpanded((v) => !v)}
+        fullScene={<Scene us={us} pull={score?.pull ?? null} hour={hour} />}
+      />
+      <div className="st-sheet">
         <div className="up-priority">
           <AppUpdateCard />
           <DayCard us={us} />
           <StampCall us={us} />
           <MarkCard us={us} />
           <VoteCall us={us} />
-        </div>
-        <HomeDay us={us} />
-        <StoryDoor us={us} />
-        <HabitCall us={us} />
-        {on && score ? (
-          <button className="u-tugrow" onClick={() => show({ k: "duel" })}>
-            <Count className="u-big u-num" n={score.theirs} show={(n) => amount(on.metric, n)} />
-            <span className="u-quiet" style={{ fontWeight: 600 }}>{w(`m.${on.metric}`)}</span>
-            <Count className="u-big u-num" n={score.mine} show={(n) => amount(on.metric, n)} />
-          </button>
-        ) : <DuelCard us={us} />}
-
-        {lead === "night" && night ? <NightLead us={us} n={night} /> : lead === "sleep" ? <SleepLead us={us} /> : lead === "question" && q ? <QuestionLead us={us} q={q} r={ask} /> : <PlateLead us={us} day={meal.day} slot={slot} r={plate} />}
-        {below && <>
-        <Deck label={w("mission")}>
-          {rest.map((c) => c === "plate" ? <PlateTile key={c} us={us} day={meal.day} slot={slot} r={plate} /> : c === "question" && q ? <QuestionTile key={c} us={us} q={q} r={ask} /> : c === "game" ? <GameTile key={c} us={us} /> : c === "night" && night ? <NightTile key={c} us={us} n={night} /> : null)}
-          <MissionCard us={us} />
-          <AlbumTile us={us} />
-        </Deck>
-
-        <Both us={us} />
-
-        <DayCard us={us} far />
-        <NextJob us={us} />
-        <TripCard us={us} />
-        <Shelf us={us} />
-        <ThenCard us={us} />
-        {push.can && !push.on && (
-          <button className="u-btn u-btn-soft" style={{ marginTop: 20 }} onClick={() => void push.ask().then((r) => r !== "settings" && toast("", w(r === "on" ? "me.pushOn" : "me.pushNo")))}><Icon name="bell" className="size-6" />{w("me.push")}</button>
-        )}
-
-        {goals.length > 0 && (
-        <section className="u-section">
-          <div style={{ display: "flex", alignItems: "center", marginBottom: 14 }}>
-            <h2 className="u-h2 u-grow">{w("goals")}</h2>
-            <button className="u-btn u-btn-soft u-btn-sm" onClick={() => show({ k: "goal" })}>{w("goal.new")}</button>
-          </div>
-          <div className="u-stack">
-            {goals.map((g) => <GoalCard key={g.id} us={us} g={g} fill={fill(g)} />)}
-          </div>
-        </section>
-        )}
-        <div className="up-world" aria-label={us.lang === "ar" ? "عالمنا" : "Our world"}>
-          <button className="up-world-tile u-sun" onClick={() => { vibrate("tap"); show({ k: "room" }); }}>
-            <i aria-hidden>🏠</i>
-            <b>{us.lang === "ar" ? "بيتنا" : "Our Home"}</b>
-            <small>{us.lang === "ar" ? "زيّنوا غرفتكم سوا" : "Decorate together"}</small>
-          </button>
-          <button className="up-world-tile u-coral" onClick={() => { vibrate("tap"); show({ k: "jar" }); }}>
-            <i aria-hidden>🫙</i>
-            <b>{us.lang === "ar" ? "جرة الحب" : "Love Jar"}</b>
-            <small>{us.lang === "ar" ? "رسايل دافية مخبّاة" : "Hidden sweet notes"}</small>
-          </button>
-          <button className="up-world-tile u-skybg" onClick={() => { vibrate("tap"); show({ k: "spinner" }); }}>
-            <i aria-hidden>🎡</i>
-            <b>{us.lang === "ar" ? "العجلة" : "Spin for It"}</b>
-            <small>{us.lang === "ar" ? "نحسمها بلفة" : "Pick together"}</small>
-          </button>
-          <button className="up-world-tile u-mist" onClick={() => { vibrate("tap"); show({ k: "dates" }); }}>
-            <i aria-hidden>📅</i>
-            <b>{us.lang === "ar" ? "مناسباتنا" : "Our Dates"}</b>
-            <small>{us.lang === "ar" ? "أيامنا الحلوة" : "Milestones & trips"}</small>
-          </button>
+          {coachTip && (
+            <div className="up-coach" role="status" style={{ margin: 0 }}>
+              <i aria-hidden>{coachTip.emoji}</i>
+              <div className="u-grow"><b>{coachTip.title[us.lang]}</b><small>{coachTip.body[us.lang]}</small></div>
+              <button type="button" className="u-round" aria-label={us.lang === "ar" ? "إخفاء" : "Dismiss"} onClick={() => { vibrate("tick"); setHideCoach(true); }}>
+                <Icon name="close" className="size-4" />
+              </button>
+            </div>
+          )}
         </div>
 
-        {(goals.length === 0 || free) && (
-          <div className="lk-starts">
-            {goals.length === 0 && <button className="u-tile u-blue" onClick={() => show({ k: "goal" })}><svg viewBox="0 0 72 48" aria-hidden><path d="M2 46Q34 10 70 46Z" fill="var(--u-grass)" /><path d="M38 28V5" stroke="var(--u-ink)" strokeWidth={3.5} strokeLinecap="round" /><path d="M38 5h21l-6 6 6 6H38Z" fill="#ff8a6b" /></svg><b>{w("goal.new")}</b></button>}
-            {free && <button className="u-tile u-sun" onClick={() => show({ k: "duel" })}><GameArt kind="tug" size={56} /><b>{w("duel.new")}</b></button>}
-          </div>
+        <InputHub us={us} hour={hour} />
+
+        {below && (
+          <TogetherShowcase
+            us={us}
+            lead={lead}
+            rest={rest}
+            night={night}
+            q={q}
+            ask={ask}
+            meal={meal}
+            plate={plate}
+            on={on}
+            score={score}
+            goals={goals}
+            fill={fill}
+            free={free}
+            push={push}
+          />
         )}
-        </>}
       </div>
     </div>
   );
-}
-
-/** What takes both of them today, side by side to push through with a thumb. The next one always shows its edge. */
-function Deck({ label, children }: { label: string; children: ReactNode }) {
-  return <section className="lk-deal"><h2 className="u-h2">{label}</h2><div className="lk-deck no-scrollbar">{children}</div></section>;
 }
 
 /** Where the two stand in the picture, and the part of it they move in. */

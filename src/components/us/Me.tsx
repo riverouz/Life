@@ -145,16 +145,30 @@ export function Me() {
       {series && <TogetherCard us={us} series={series} />}
 
       <div className="p-doors">
-        <Link href="/journey" className="u-tile u-mist" onClick={() => setSegment("journey", "week")}>
+        <Link href="/journey" className="u-tile u-mist st-paper" data-paper onClick={() => setSegment("journey", "week")}>
           <Fill v={(share ?? 0) / 100} />
           <h2 className="u-h2">{w("me.progress")}</h2>
           <small>{share !== null ? <><b className="u-num" dir="ltr">{share}%</b> {w("me.now")}</> : null}</small>
         </Link>
-        <Link href="/plan" className="u-tile u-mist" onClick={() => setSegment("plan", "hub")}>
+        <Link href="/plan" className="u-tile u-mist st-paper" data-paper onClick={() => setSegment("plan", "hub")}>
           <Ring v={jobs ? ready / Math.max(1, jobs.all.length) : 0} />
           <h2 className="u-h2">{w("me.plan")}</h2>
           <small>{jobs ? <><b className="u-num" dir="ltr">{ready} / {jobs.all.length}</b> {w("me.jobs")}</> : null}</small>
         </Link>
+      </div>
+      <div className="st-me-actions">
+        <button type="button" className="st-chip-btn" onClick={() => { vibrate("tap"); show({ k: "search" }); }}>
+          <Icon name="search" className="size-4" />
+          <span>{ar ? "بحث شامل" : "Spotlight"}</span>
+        </button>
+        <button type="button" className="st-chip-btn" onClick={() => { vibrate("tap"); show({ k: "calm" }); }}>
+          <span>🌙</span>
+          <span>{ar ? "مزج أصوات النوم" : "Sleep Mixer"}</span>
+        </button>
+        <button type="button" className="st-chip-btn" onClick={() => { vibrate("tap"); void exportHealthReport(today, us.lang, 30).then((res) => toast(res === "failed" ? "⚠️" : "📄", res === "failed" ? (ar ? "تعذر التصدير" : "Export failed") : (ar ? "تم حفظ التقرير" : "Health PDF ready"))); }}>
+          <Icon name="chart" className="size-4" />
+          <span>{ar ? "تقرير PDF" : "PDF Report"}</span>
+        </button>
       </div>
 
       {next && (

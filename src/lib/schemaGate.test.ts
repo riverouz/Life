@@ -26,9 +26,29 @@ describe("Schema & policy gate", () => {
 
   it("contains zero Arabic-Indic digits or Persian letters in upgraded copy modules", () => {
     const bad = /[\u0660-\u0669\u06F0-\u06F9\u06CC\u06A9]/;
-    for (const rel of ["src/lib/duo/copy.ts", "src/lib/coach.ts", "src/lib/quickParse.ts", "src/lib/duo/games/wave.ts", "src/lib/duo/games/snap.ts", "src/lib/duo/games/wordlock.ts"]) {
+    for (const rel of [
+      "src/lib/duo/copy.ts",
+      "src/lib/coach.ts",
+      "src/lib/quickParse.ts",
+      "src/lib/duo/games/wave.ts",
+      "src/lib/duo/games/snap.ts",
+      "src/lib/duo/games/wordlock.ts",
+      "src/components/us/art/StudioArt.tsx",
+      "src/components/us/hub/CompactHero.tsx",
+      "src/components/us/hub/InputHub.tsx",
+      "src/components/us/hub/TogetherShowcase.tsx",
+      "src/components/us/QuickRadial.tsx",
+    ]) {
       const text = readFileSync(join(ROOT, rel), "utf8");
       expect(bad.test(text), `Disallowed digit or Persian letter in ${rel}`).toBe(false);
+    }
+  });
+
+  it("keeps studio.css keyframes compositor-only", () => {
+    const css = readFileSync(join(ROOT, "src/app/studio.css"), "utf8");
+    const blocks = [...css.matchAll(/@keyframes\s+[\w-]+\s*\{([\s\S]*?\})\s*\}/g)].map((m) => m[1]);
+    for (const body of blocks) {
+      expect(body).not.toMatch(/\b(width|height|margin|top|left|right|bottom|box-shadow)\s*:/);
     }
   });
 
