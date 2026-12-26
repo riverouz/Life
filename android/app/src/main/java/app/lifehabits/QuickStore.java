@@ -47,7 +47,7 @@ final class QuickStore {
         add(context, log);
     }
 
-    static synchronized void addReply(Context context, String text) {
+    static synchronized void addReply(Context context, String id, String text) {
         if (text == null) return;
         String clean = text.trim();
         if (clean.isEmpty()) return;
@@ -55,6 +55,7 @@ final class QuickStore {
         JSONObject log = new JSONObject();
         try {
             log.put("kind", "reply");
+            log.put("id", id); // the same one a direct send used, so it can never arrive twice
             log.put("day", today());
             log.put("text", clean);
         } catch (JSONException e) {

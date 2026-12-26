@@ -8,7 +8,7 @@ import type { Day } from "./dates";
 export type QuickLog =
   | { kind: "water"; day: Day; n: number }
   | { kind: "habit"; day: Day; habitId: string }
-  | { kind: "reply"; day: Day; text: string };
+  | { kind: "reply"; day: Day; text: string; id?: string };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** Only well-formed logs get through, whatever the queue holds. */
@@ -26,7 +26,8 @@ export function cleanQuick(raw: unknown): QuickLog[] {
       out.push({ kind: "habit", day: o.day, habitId: o.habitId });
     } else if (o.kind === "reply" && typeof o.text === "string") {
       const text = o.text.trim();
-      if (text.length >= 1 && text.length <= 2000) out.push({ kind: "reply", day: o.day, text });
+      const id = typeof o.id === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(o.id) ? o.id : undefined;
+      if (text.length >= 1 && text.length <= 2000) out.push({ kind: "reply", day: o.day, text, ...(id && { id }) });
     }
   }
   return out;

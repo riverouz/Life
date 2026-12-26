@@ -47,7 +47,7 @@ export async function applyQuick(logs: readonly QuickLog[]): Promise<{ water: nu
     } else if (l.kind === "reply") {
       try {
         const { post } = await import("@/lib/duo/store");
-        await post({ kind: "text", body: l.text });
+        await post({ kind: "text", body: l.text, id: l.id });
         replies += 1;
       } catch {}
     } else if (await tickOnce(l.habitId)) habits += 1;
