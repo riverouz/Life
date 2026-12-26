@@ -8,7 +8,7 @@ import { kgMilestone } from "@/lib/celebrate";
 import { playWaterChime } from "@/lib/clicks";
 import { addDays, DEFAULT_TZ, weekday } from "@/lib/dates";
 import { db, type Habit, type MealSlot as CoreMealSlot } from "@/lib/db";
-import { DISH_NAMES, SNACK_DISHES } from "@/lib/dishNames";
+import { DISH_NAMES, dishArt, dishPicks, SNACK_DISHES } from "@/lib/dishNames";
 import type { MealSlot } from "@/lib/duo/types";
 import { show } from "@/lib/duo/overlay";
 import { sharedNow } from "@/lib/duo/habits";
@@ -18,11 +18,11 @@ import { EVENING_KIND, eveningOf } from "@/lib/evening";
 import { feels, holdStill } from "@/lib/feel";
 import { vibrate } from "@/lib/haptics";
 import { occasionOf } from "@/lib/hijri";
-import { useDayCheckin, useEntries, useImported, useMealsLogged, usePrefs, useSettings, useWater, useWeights } from "@/lib/hooks";
+import { useDayCheckin, useEntries, useImported, useMealsLogged, usePrefs, useSets, useSettings, useWater, useWeights } from "@/lib/hooks";
 import { displayName } from "@/lib/i18n";
 import { emitInput, getFlowCount, onInput } from "@/lib/inputReaction";
 import { clock, openLog, step } from "@/lib/log";
-import { setMealName, setSnackMeta } from "@/lib/meals";
+import { mealFavs, mealHistory, setMealName, setSnackMeta, type NamedMeal } from "@/lib/meals";
 import { parseQuickLog, type ParsedAction } from "@/lib/quickParse";
 import { NAP_KIND } from "@/lib/routines";
 import { toast } from "@/lib/toast";
@@ -30,6 +30,7 @@ import { offerUndo, runUndo, useUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
 import { withViewTransition } from "@/lib/viewTransition";
 import { waterBehind } from "@/lib/waterGoal";
+import { toggleWhy, whyId, whyOrder, whysOf, WHYS, WHY_KIND } from "@/lib/why";
 import { updateWidget } from "@/lib/widget";
 import { Icon } from "../../Icon";
 import { Bean } from "../Bean";
@@ -58,6 +59,9 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
   const weights = useWeights();
   const drinks = useEntries("drink");
   const energies = useEntries("energy");
+  const naps = useEntries(NAP_KIND);
+  const whyRows = useEntries(WHY_KIND);
+  const sets = useSets();
   const meals = useMealsLogged(today);
   const undo = useUndo();
   const allDay = useMyDay(today);
@@ -86,6 +90,22 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
     return onInput((ev) => setFlow(ev.combo));
   }, [today]);
 
+  const [mealHist, setMealHist] = useState<NamedMeal[] | null>(null);
+  const [mealFavList, setMealFavList] = useState<string[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void Promise.all([mealHistory(today, 60), mealFavs()])
+      .then(([hist, favs]) => {
+        if (!alive) return;
+        setMealHist(hist);
+        setMealFavList(favs);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [today, meals.size]);
+
   const [poured, setPoured] = useState(0);
   const [mealTray, setMealTray] = useState(false);
   const [habMode, setHabMode] = useState<"deck" | "grid">("deck");
@@ -100,6 +120,10 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
   const waterGoal = settings?.waterGoal || 8;
   const slept = checkin?.sleep ?? null;
   const sleepHours = slept ?? 7.5;
+  const todayNap = Number(naps?.find((e) => !e.deleted && (e.id === `nap-${today}` || e.day === today))?.data.minutes) || 0;
+  const todaySets = sets?.filter((s) => s.day === today) ?? [];
+  const activeWhys = whysOf(whyRows?.find((e) => e.id === whyId(today)));
+  const topWhys = whyOrder(whyRows ?? []).slice(0, 4);
   const kgToday = weights?.find((x) => x.day === today);
   const kg = kgToday?.weightKg ?? weights?.filter((x) => x.day < today).at(-1)?.weightKg ?? settings?.startWeightKg ?? 75;
   const energyToday = Number(energies?.find((e) => e.day === today)?.data.level) || 0;
@@ -112,9 +136,11 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
   const weightGoalPct = settings?.goalWeightKg && settings.startWeightKg !== settings.goalWeightKg
     ? (settings.startWeightKg - kg) / (settings.startWeightKg - settings.goalWeightKg)
     : 0.5;
-  const quickDishes: string[] = (nowMeal === "snack" ? SNACK_DISHES : DISH_NAMES[nowMeal as CoreMealSlot])
-    .slice(0, 4)
-    .map(([en, arDish]) => (ar ? arDish : en));
+  const quickDishes: string[] = nowMeal === "snack"
+    ? SNACK_DISHES.slice(0, 4).map(([en, arDish]) => (ar ? arDish : en))
+    : mealHist
+      ? dishPicks(mealHist, mealFavList, nowMeal as CoreMealSlot, lang, 4).map((p) => p.name)
+      : DISH_NAMES[nowMeal as CoreMealSlot].slice(0, 4).map(([en, arDish]) => (ar ? arDish : en));
 
   const logWaterBy = (by: number) => {
     if (by < 0 && glasses <= 0) return;
@@ -331,7 +357,9 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
           {mealTray && (
             <div className="st-dish-tray">
               {quickDishes.map((d) => (
-                <button key={d} type="button" onClick={() => void logQuickDish(d)}>{d}</button>
+                <button key={d} type="button" onClick={() => void logQuickDish(d)}>
+                  <span aria-hidden>{dishArt(d)}</span> {d}
+                </button>
               ))}
               <button type="button" data-more onClick={() => { setMealTray(false); vibrate("tap"); openLog("food"); }}>
                 {ar ? "المزيد…" : "More…"}
@@ -343,11 +371,23 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
         {/* Sleep & Naps */}
         <article className="st-paper st-tile" data-tone="sleep" data-paper>
           <div className="st-tile-top">
-            <div>
-              <b>{ar ? "النوم" : "Sleep"}</b>
-              <div className="st-figure" style={{ fontSize: "clamp(1.35rem, 6.2cqi, 1.8rem)", marginTop: "0.2rem" }}>
-                <Roll value={clock(sleepHours)} />
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.3rem", flexWrap: "wrap" }}>
+                <b>{ar ? "النوم" : "Sleep"}</b>
+                {todayNap > 0 && <span className="st-nap-pill u-num">💤 {todayNap}{ar ? "د" : "m"}</span>}
               </div>
+              <button
+                type="button"
+                className="st-figure st-sleep-fig"
+                data-carried={slept == null || undefined}
+                aria-label={slept == null ? (ar ? `تأكيد ${clock(sleepHours)} نوم` : `Confirm ${clock(sleepHours)} sleep`) : (ar ? "تعديل النوم" : "Edit sleep")}
+                onClick={() => {
+                  if (slept == null) putSleep(sleepHours);
+                  else { vibrate("tap"); openLog("sleep"); }
+                }}
+              >
+                <Roll value={clock(sleepHours)} />
+              </button>
             </div>
             <SleepMoon asleep={slept != null} size={42} />
           </div>
@@ -366,7 +406,7 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
           </div>
         </article>
 
-        {/* Mood & Energy (Direct 5-Pea picker!) */}
+        {/* Mood & Energy (Direct 5-Pea picker + inline Why strip!) */}
         <article className="st-paper st-tile" data-tone="mood" data-paper>
           <div className="st-tile-top">
             <b>{ar ? "المزاج والطاقة" : "Mood & Energy"}</b>
@@ -384,13 +424,39 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
               <button key={lv} type="button" aria-pressed={energyToday === lv} onClick={() => pickEnergy(lv)}>{lv}</button>
             ))}
           </div>
+          {checkin?.mood != null && (
+            <div className="st-why-strip no-scrollbar" role="group" aria-label={w("why")}>
+              {topWhys.map((id) => {
+                const on = activeWhys.includes(id);
+                const art = WHYS.find((x) => x.id === id)?.art ?? "";
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => { vibrate(on ? "off" : "on"); void toggleWhy(today, activeWhys, id); }}
+                  >
+                    <span aria-hidden>{art}</span>
+                    <span>{w(`why.${id}`)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </article>
 
         {/* Body & Workout */}
         <article className="st-paper st-tile" data-tone={isGymDay ? "gym" : "body"} data-paper>
           <div className="st-tile-top">
-            <div>
-              <b>{isGymDay ? (ar ? "يوم تمرين" : "Gym Day") : (ar ? "الوزن والجسم" : "Body")}</b>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.3rem", flexWrap: "wrap" }}>
+                <b>{isGymDay ? (ar ? "يوم تمرين" : "Gym Day") : (ar ? "الوزن والجسم" : "Body")}</b>
+                {todaySets.length > 0 && (
+                  <span className="st-sets-pill u-num">
+                    🏋️ {todaySets.length} {ar ? "جولات" : todaySets.length === 1 ? "set" : "sets"}
+                  </span>
+                )}
+              </div>
               <button type="button" style={{ display: "flex", alignItems: "baseline", gap: "0.2rem", marginTop: "0.15rem" }} onClick={() => { vibrate("tap"); openLog("weight"); }}>
                 <Roll value={kg.toFixed(1)} className="st-figure" />
                 <span className="st-micro">{ar ? "كجم" : "kg"}</span>
@@ -437,10 +503,17 @@ function QuickBarStudio({
   routine: { label: string; run: () => void } | null;
 }) {
   const [text, setText] = useState("");
+  const [focused, setFocused] = useState(false);
   const [canVoice, setCanVoice] = useState(false);
   const [listening, setListening] = useState(false);
+  const blurTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const ar = lang === "ar";
   const parsed = parseQuickLog(text);
+  const hints: readonly [string, string][] = ar
+    ? [["2 ماي", "+2 ماي"], ["شاي", "شاي"], ["هدوء 5", "هدوء 5د"]]
+    : [["2 water", "+2 water"], ["tea", "Tea"], ["calm 5", "5m calm"]];
+
+  useEffect(() => () => clearTimeout(blurTimer.current), []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -485,7 +558,9 @@ function QuickBarStudio({
         <input
           value={text}
           dir="auto"
-          placeholder={ar ? "سريع: كاسين ماي، شاي، قيلولة 20، مهمة..." : "Quick: 2 water, tea, nap 20, todo ..."}
+          placeholder={ar ? "سريع: كاسين ماي، هدوء 5، غداء برياني، مهمة..." : "Quick: 2 water, calm 5, ate kebab, todo..."}
+          onFocus={() => { clearTimeout(blurTimer.current); setFocused(true); }}
+          onBlur={() => { clearTimeout(blurTimer.current); blurTimer.current = setTimeout(() => setFocused(false), 120); }}
           onChange={(e) => setText(e.target.value)}
         />
         {canVoice && (
@@ -503,6 +578,23 @@ function QuickBarStudio({
         <div className="up-qchips" style={{ margin: 0 }}>
           {parsed.map((a, i) => (
             <button key={i} type="button" onClick={() => { void onApply([a]); setText(""); }}>{a.label[lang]}</button>
+          ))}
+        </div>
+      ) : focused && !text.trim() ? (
+        <div className="st-qhints">
+          {hints.map(([sample, label]) => (
+            <button
+              key={sample}
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                const actions = parseQuickLog(sample);
+                if (actions.length) void onApply(actions);
+                setFocused(false);
+              }}
+            >
+              {label}
+            </button>
           ))}
         </div>
       ) : routine && !text.trim() ? (

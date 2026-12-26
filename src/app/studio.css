@@ -1254,6 +1254,81 @@ details.st-more:not([open])::details-content { block-size: 0; }
   outline-offset: 2px;
 }
 
+/* ---------- Wave 4 Phase 21: Input Hub 3.0 ---------- */
+.st-nap-pill, .st-sets-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  font-size: calc(0.68rem * var(--zt));
+  font-weight: 800;
+  background: var(--st-paper-1);
+  color: var(--u-ink);
+  border: 1px solid var(--st-edge);
+  white-space: nowrap;
+}
+.st-nap-pill { border-color: var(--st-sleep-lip); color: var(--st-sleep-ink); }
+.st-sets-pill { border-color: var(--st-gym-lip); color: var(--st-gym-ink); }
+.st-sleep-fig {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.2rem;
+  margin-top: 0.2rem;
+  font-size: clamp(1.35rem, 6.2cqi, 1.8rem);
+  padding: 0;
+  text-align: start;
+}
+.st-sleep-fig[data-carried] {
+  opacity: 0.6;
+  text-decoration: underline dashed;
+  text-underline-offset: 4px;
+}
+.st-why-strip {
+  display: flex;
+  gap: 0.3rem;
+  overflow-x: auto;
+  padding-top: 0.15rem;
+}
+.st-why-strip button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.5);
+  border: 1px solid var(--st-mood-lip);
+  font-size: calc(0.72rem * var(--zt));
+  font-weight: 700;
+  color: var(--u-ink);
+  white-space: nowrap;
+}
+html[data-theme="dark"] .st-why-strip button,
+html[data-theme="amoled"] .st-why-strip button {
+  background: rgb(255 255 255 / 0.09);
+}
+.st-why-strip button[aria-pressed="true"] {
+  background: var(--st-mood-ink);
+  color: var(--st-paper-1);
+  border-color: var(--st-mood-ink);
+}
+.st-qhints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.st-qhints button {
+  padding: 0.26rem 0.65rem;
+  border-radius: 999px;
+  background: var(--st-paper-2);
+  border: 1.5px solid var(--st-edge);
+  box-shadow: 0 1.5px 0 var(--st-lip);
+  font-size: calc(0.78rem * var(--zt));
+  font-weight: 800;
+  color: var(--u-ink);
+}
+
 /* ---------- Strict motion guards ---------- */
 html:not([data-moves]) :is(.st-sticky-bar, .st-flow-pill, .st-arc-petal, .st-water-vessel .st-liquid, .st-paper, .st-hab-prog > span, .st-pet-hop, .st-steam, .st-jar-shake, .st-flip-pop) {
   animation: none !important;
