@@ -290,7 +290,7 @@ html[lang="ar"] .st-micro { letter-spacing: 0; }
 }
 .st-pill[data-level="push"] { background: var(--st-habit-bg); border-color: var(--st-habit-lip); color: var(--st-habit-ink); }
 .st-pill[data-level="steady"] { background: var(--st-mood-bg); border-color: var(--st-mood-lip); color: var(--st-mood-ink); }
-.st-pill[data-level="rest"] { background: var(--st-meal-bg); border-color: var(--st-meal-lip); color: var(--st-meal-ink); }
+.st-pill[data-level="recover"] { background: var(--st-meal-bg); border-color: var(--st-meal-lip); color: var(--st-meal-ink); }
 .st-pill-btn {
   display: grid;
   place-items: center;
