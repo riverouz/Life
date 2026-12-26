@@ -1,10 +1,13 @@
 "use client";
 import { useRef, useState, type CSSProperties } from "react";
 import { addDays } from "@/lib/dates";
+import { isCoopGame } from "@/lib/duo/arcade";
 import { prizeOf, raceOf, weekOf } from "@/lib/duo/race";
 import { openGame } from "@/lib/duo/overlay";
 import { readGameTallies } from "@/lib/duo/store";
+import { putThing } from "@/lib/duo/things";
 import type { Game, GameKind } from "@/lib/duo/types";
+import { stakeFromThings } from "@/lib/duo/worldSync";
 import { holdStill } from "@/lib/feel";
 import { Icon } from "../../Icon";
 import { vibrate } from "../../ui";
@@ -14,24 +17,24 @@ import type { Us } from "../useUs";
 import { GameArt } from "./art";
 import { Preview } from "./Preview";
 
-const COOP_KINDS = new Set<GameKind>(["draw", "meld", "wave", "corpse", "snap"]);
-
-/** The week's race over every game with a winner, plus editable stakes, co-op sync meter, and all-time rivalry modal. */
+/** The week's race over every game with a winner, plus synced editable stakes, co-op sync meter, and all-time rivalry modal. */
 export function Race({ us }: { us: Us }) {
   const { s, w, wt, lang, today, myRole, theirRole, name } = us;
   const ar = lang === "ar";
+  const paired = s.phase === "paired";
   const week = weekOf(today), now = raceOf(s.games, week, s.me), was = raceOf(s.games, addDays(week, -7), s.me);
-  const [customStake, setCustomStake] = useState<string>(() => {
+  const [localStake, setLocalStake] = useState<string>(() => {
     try { return localStorage.getItem("life.stake") ?? ""; } catch { return ""; }
   });
   const [editStake, setEditStake] = useState(false);
   const [draftStake, setDraftStake] = useState("");
   const [tallies, setTallies] = useState<{ kind: string; mine: number; theirs: number; draws: number; total: number; best_meld: number | null }[] | null>(null);
 
-  const prize = (from: string) => customStake.trim() || prizeOf(s.couple?.id ?? "", from)[ar ? 1 : 0];
+  const activeStake = paired ? stakeFromThings(s.things, week, localStake) : localStake;
+  const prize = (from: string) => activeStake.trim() || prizeOf(s.couple?.id ?? "", from)[ar ? 1 : 0];
   const top = Math.max(now.mine, now.theirs), opens = !top && was.mine !== was.theirs;
   const line = opens ? (was.mine > was.theirs ? w : wt)(was.mine > was.theirs ? "week.won" : "week.lost", { p: prize(addDays(week, -7)) }) : w("week.prize", { p: prize(week) });
-  const coopWins = s.games.filter((g) => g.over_at && COOP_KINDS.has(g.kind)).length;
+  const coopWins = s.games.filter((g) => g.over_at && isCoopGame(g.kind)).length;
   const coopTarget = Math.max(5, Math.ceil((coopWins + 1) / 5) * 5);
 
   const step = (mine: boolean) => {
@@ -45,11 +48,11 @@ export function Race({ us }: { us: Us }) {
     );
   };
   return (
-    <header className="pl-top" aria-label={`${name} ${now.theirs}, ${w("you")} ${now.mine}`}>
+    <header className="pl-top st-paper" data-paper aria-label={`${name} ${now.theirs}, ${w("you")} ${now.mine}`}>
       <div className="pl-steps">{step(false)}{step(true)}</div>
       <p className="pl-prize">{line}</p>
       <div className="up-qchips" style={{ justifyContent: "center", marginTop: 6 }}>
-        <button type="button" onClick={() => { setDraftStake(customStake); setEditStake(true); }}>{w("play.stakes")}</button>
+        <button type="button" onClick={() => { setDraftStake(activeStake); setEditStake(true); }}>{w("play.stakes")}</button>
         <button type="button" onClick={() => { vibrate("tap"); void readGameTallies().then(setTallies); }}>{w("play.rivalry")}</button>
       </div>
       {coopWins > 0 && (
@@ -60,7 +63,14 @@ export function Race({ us }: { us: Us }) {
       )}
       {editStake && (
         <Pan title={w("play.stakes")} onClose={() => setEditStake(false)}>
-          <form className="u-stack" onSubmit={(e) => { e.preventDefault(); const v = draftStake.trim(); setCustomStake(v); try { if (v) localStorage.setItem("life.stake", v); else localStorage.removeItem("life.stake"); } catch {} setEditStake(false); }}>
+          <form className="u-stack" onSubmit={(e) => {
+            e.preventDefault();
+            const v = draftStake.trim();
+            setLocalStake(v);
+            try { if (v) localStorage.setItem("life.stake", v); else localStorage.removeItem("life.stake"); } catch {}
+            if (paired) void putThing({ id: `stake-${week}`, list: "stakes", title: v }, { title: v, kind: week, gone: !v });
+            setEditStake(false);
+          }}>
             <input className="u-field" maxLength={60} dir="auto" value={draftStake} placeholder={ar ? "مثلاً: عشا على الخاسر" : "e.g. Loser makes tea"} onChange={(e) => setDraftStake(e.target.value)} />
             <button className="u-btn">{w("save")}</button>
           </form>
@@ -85,14 +95,16 @@ export function Race({ us }: { us: Us }) {
 
 export type Seat = { k: GameKind; g?: Game; join: boolean; mine: boolean };
 export function Deck({ us, seats }: { us: Us; seats: Seat[] }) {
-  const { w, wt, myRole, theirRole } = us;
+  const { w, wt, myRole, theirRole, lang } = us;
+  const ar = lang === "ar";
   return (
     <div className="pl-deck" data-n={Math.min(2, seats.length)}>
       {seats.map(({ k, g, join, mine }) => {
         const role = !g || mine ? myRole : theirRole;
         const says = join ? w("chat.join") : g ? (mine ? w(g.over_at ? "lines.read" : "play.yours") : wt("play.theirs")) : w("play.start");
         return (
-          <button key={k} className="pl-card" data-role={role} data-mine={(mine || !g) || undefined} onClick={() => openGame(k)}>
+          <button key={k} className="pl-card st-paper" data-paper data-role={role} data-mine={(mine || !g) || undefined} onClick={() => openGame(k)}>
+            <span className="st-mode-tag" data-coop={isCoopGame(k) || undefined}>{isCoopGame(k) ? (ar ? "تعاوني" : "Co-op") : "1v1"}</span>
             <Preview us={us} kind={k} g={g} />
             <span className="pl-who u-live" key={role}><Bean role={join ? theirRole : role} face={join ? "happy" : mine || !g ? "wink" : "look"} size={56} bust act={{ key: g?.moved_at ?? "", do: mine ? "nod" : "think" }} /></span>
             <span className="pl-foot"><b className="u-h2">{w(`game.${k}`)}</b><span className="pl-go">{says}</span></span>
@@ -104,7 +116,7 @@ export function Deck({ us, seats }: { us: Us; seats: Seat[] }) {
 }
 
 export function Shelf({ us, kinds, tone, fresh }: { us: Us; kinds: GameKind[]; tone: (k: GameKind) => string; fresh: (k: GameKind) => boolean }) {
-  const { s, w, myRole, theirRole } = us, box = useRef<HTMLDivElement>(null), busy = useRef(false);
+  const { s, w, myRole, theirRole, lang } = us, ar = lang === "ar", box = useRef<HTMLDivElement>(null), busy = useRef(false);
   const wins = (k: GameKind, me: boolean) => s.games.filter((g) => g.kind === k && g.winner && (g.winner === s.me) === me).length;
   const pick = async () => {
     if (busy.current || !kinds.length) return;
@@ -128,13 +140,14 @@ export function Shelf({ us, kinds, tone, fresh }: { us: Us; kinds: GameKind[]; t
       {kinds.map((k) => {
         const [a, b] = [wins(k, false), wins(k, true)];
         return (
-          <button key={k} data-kind={k} className={tone(k)} onClick={() => openGame(k)}>
+          <button key={k} data-kind={k} data-paper className={`${tone(k)} st-shelf-tile`} onClick={() => openGame(k)}>
+            <span className="st-mode-tag" data-coop={isCoopGame(k) || undefined}>{isCoopGame(k) ? (ar ? "تعاوني" : "Co-op") : "1v1"}</span>
             <GameArt kind={k} size={56} /><b>{w(`game.${k}`)}</b>
             {fresh(k) ? <small data-role={myRole}>{w("chat.new")}</small> : a + b > 0 && <span className="pl-tally" aria-label={`${us.name} ${a}, ${w("you")} ${b}`}><i className="u-num" data-role={theirRole}>{a}</i><i className="u-num" data-role={myRole}>{b}</i></span>}
           </button>
         );
       })}
-      <button className="pl-any" style={{ gridColumn: `span ${Math.max(1, 3 - (kinds.length % 3))}` }} onClick={() => void pick()}><Icon name="dice" className="size-12" /><b>{w("play.any")}</b></button>
+      <button className="pl-any" data-paper style={{ gridColumn: `span ${Math.max(1, 3 - (kinds.length % 3))}` }} onClick={() => void pick()}><Icon name="dice" className="size-12" /><b>{w("play.any")}</b></button>
     </div>
   );
 }

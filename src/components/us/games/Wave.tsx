@@ -17,31 +17,58 @@ export function WaveBoard({ us, setup, moves, myTurn, play, over }: { us: Us; se
 
   const angle = (v: number) => -90 + (v / 100) * 180;
   const showTarget = over || iGive || r.guess !== null;
+  const arcPt = (pct: number, radius: number): [number, number] => {
+    const rad = ((pct / 100) * 180 - 180) * (Math.PI / 180);
+    return [130 + radius * Math.cos(rad), 130 + radius * Math.sin(rad)];
+  };
+  const wedge = (from: number, to: number, color: string) => {
+    const f = Math.max(0, from), t = Math.min(100, to);
+    if (t <= f) return null;
+    const [x0, y0] = arcPt(f, 108);
+    const [x1, y1] = arcPt(t, 108);
+    return <path d={`M${x0.toFixed(1)} ${y0.toFixed(1)}A108 108 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`} fill="none" stroke={color} strokeWidth={22} strokeLinecap="butt" opacity={0.85} />;
+  };
 
   return (
     <div className="u-stack" style={{ gap: 14, width: "100%", alignItems: "center" }}>
-      <p className="u-quiet" style={{ fontWeight: 700 }}>
+      <p className="u-quiet u-num" style={{ fontWeight: 700 }}>
         {ar ? `الجولة ${st.current + 1} / ${WAVE_ROUNDS} · النقاط ${st.total} / ${WAVE_WIN}` : `Round ${st.current + 1} / ${WAVE_ROUNDS} · Score ${st.total} / ${WAVE_WIN}`}
       </p>
-      <div style={{ display: "flex", justifyContent: "space-between", width: "100%", fontWeight: 800 }}>
-        <span>{r.pair[lang][0]}</span>
-        <span>{r.pair[lang][1]}</span>
-      </div>
-      <svg viewBox="0 0 260 145" style={{ width: "100%", maxWidth: 300 }} aria-label="Spectrum dial">
-        <path d="M20 130A110 110 0 0 1 240 130" fill="none" stroke="var(--g-hole, #dce4f5)" strokeWidth={24} strokeLinecap="round" />
-        {showTarget && (
-          <g transform={`rotate(${angle(r.target)} 130 130)`}>
-            <line x1={130} y1={130} x2={130} y2={22} stroke="#35b679" strokeWidth={16} strokeLinecap="round" opacity={0.35} />
-            <line x1={130} y1={130} x2={130} y2={22} stroke="#ffc531" strokeWidth={7} strokeLinecap="round" />
+      <div className="st-paper" style={{ width: "100%", padding: "0.95rem 0.9rem", display: "grid", gap: 8, justifyItems: "center" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", width: "100%", fontWeight: 800, fontSize: "0.95rem" }}>
+          <span>{r.pair[lang][0]}</span>
+          <span>{r.pair[lang][1]}</span>
+        </div>
+        <svg viewBox="0 0 260 148" style={{ width: "100%", maxWidth: 300 }} aria-label="Spectrum dial">
+          <path d="M22 130A108 108 0 0 1 238 130" fill="none" stroke="var(--st-edge)" strokeWidth={28} strokeLinecap="round" />
+          <path d="M22 130A108 108 0 0 1 238 130" fill="none" stroke="var(--st-paper-3)" strokeWidth={22} strokeLinecap="round" />
+          {showTarget && (
+            <>
+              {wedge(r.target - 18, r.target + 18, "#72b6ff")}
+              {wedge(r.target - 10, r.target + 10, "#35b679")}
+              {wedge(r.target - 4, r.target + 4, "#ffc531")}
+            </>
+          )}
+          {[0, 25, 50, 75, 100].map((t) => {
+            const [x0, y0] = arcPt(t, 90);
+            const [x1, y1] = arcPt(t, 96);
+            return <line key={t} x1={x0} y1={y0} x2={x1} y2={y1} stroke="var(--u-ink)" strokeWidth={2} strokeLinecap="round" opacity={0.45} />;
+          })}
+          <g transform={`rotate(${angle(r.guess ?? dial)} 130 130)`}>
+            <line x1={130} y1={130} x2={130} y2={24} stroke="#e85342" strokeWidth={5.5} strokeLinecap="round" />
           </g>
+          <circle cx={130} cy={130} r={11} fill="var(--u-ink)" stroke="#fff" strokeWidth={3} />
+        </svg>
+        {showTarget && (
+          <div style={{ display: "flex", gap: 10, fontSize: "0.75rem", fontWeight: 800 }}>
+            <span style={{ color: "#875c00" }}>● 4pt</span>
+            <span style={{ color: "#18633d" }}>● 3pt</span>
+            <span style={{ color: "#11588f" }}>● 2pt</span>
+          </div>
         )}
-        <g transform={`rotate(${angle(r.guess ?? dial)} 130 130)`}>
-          <line x1={130} y1={130} x2={130} y2={24} stroke="#ff5d4d" strokeWidth={5} strokeLinecap="round" />
-        </g>
-        <circle cx={130} cy={130} r={10} fill="var(--u-ink)" />
-      </svg>
+      </div>
 
-      {r.clue && <div className="u-chip u-sun" style={{ fontSize: "1.1rem", padding: "8px 16px" }} dir="auto">{r.clue}</div>}
+      {r.clue && <div className="u-chip u-sun st-paper" style={{ fontSize: "1.1rem", padding: "8px 18px" }} dir="auto">{r.clue}</div>}
 
       {!over && myTurn && iGive && r.clue === null && (
         <form className="u-stack" style={{ width: "100%" }} onSubmit={(e) => { e.preventDefault(); if (clue.trim()) { vibrate("done"); play({ clue: clue.trim() }); setClue(""); } }}>
@@ -51,8 +78,12 @@ export function WaveBoard({ us, setup, moves, myTurn, play, over }: { us: Us; se
         </form>
       )}
       {!over && myTurn && !iGive && r.clue !== null && (
-        <div className="u-stack" style={{ width: "100%" }}>
-          <input type="range" min={0} max={100} value={dial} onChange={(e) => setDial(Number(e.target.value))} aria-label={ar ? "المؤشر" : "Dial"} />
+        <div className="u-stack" style={{ width: "100%", gap: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <button type="button" className="st-chip-btn" onClick={() => { vibrate("tick"); setDial((d) => Math.max(0, d - 5)); }}>-5</button>
+            <input type="range" className="st-wave-range u-grow" min={0} max={100} value={dial} onChange={(e) => setDial(Number(e.target.value))} aria-label={ar ? "المؤشر" : "Dial"} />
+            <button type="button" className="st-chip-btn" onClick={() => { vibrate("tick"); setDial((d) => Math.min(100, d + 5)); }}>+5</button>
+          </div>
           <button className="u-btn" onClick={() => { vibrate("done"); play({ guess: dial }); }}>{ar ? `تثبيت (${dial}%)` : `Lock in (${dial}%)`}</button>
         </div>
       )}

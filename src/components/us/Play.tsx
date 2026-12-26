@@ -1,6 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
+import { filterArcadeGames, type ArcadeFilter } from "@/lib/duo/arcade";
 import { rpc } from "@/lib/duo/client";
 import { openGame, useGame } from "@/lib/duo/overlay";
 import { userOf } from "@/lib/duo/games/types";
@@ -12,6 +13,7 @@ import { DRAW_ROUNDS, playDraw, playMeld } from "@/lib/duo/games/words";
 import { peekDuo, readMoves, refresh, sendLive, setPlace, showAtOnce } from "@/lib/duo/store";
 import type { Game, GameKind, Move } from "@/lib/duo/types";
 import { toast } from "@/lib/toast";
+import { withViewTransition } from "@/lib/viewTransition";
 import { vibrate } from "../ui";
 import { Icon } from "../Icon";
 import type { BeanProps, Face } from "./Bean";
@@ -48,8 +50,10 @@ const NEW_KINDS = new Set<GameKind>(["lines", "wave", "corpse", "wordlock", "hea
 
 export function Play() {
   const us = useUs();
-  const { s, w } = us;
+  const { s, w, lang } = us;
+  const ar = lang === "ar";
   const open = useGame();
+  const [filter, setFilter] = useState<ArcadeFilter>("all");
   useEffect(() => {
     const g = new URLSearchParams(window.location.search).get("g");
     if (isKind(g)) openGame(g);
@@ -60,16 +64,37 @@ export function Play() {
   const rank = (k: GameKind) => { if (k === at) return 3; const g = live(k); return g ? (g.over_at || gameView(s, g).mine ? 2 : 1) : 0; };
   const isNew = (k: GameKind) => NEW_KINDS.has(k) && !s.games.some((x) => x.kind === k);
   const last = (k: GameKind) => live(k)?.moved_at ?? s.games.find((x) => x.kind === k)?.moved_at ?? "";
-  const [lead, ...rest] = KINDS.map((x) => x.k).sort((a, b) => rank(b) - rank(a) || Number(isNew(b)) - Number(isNew(a)) || last(b).localeCompare(last(a)));
+  const sorted = KINDS.map((x) => x.k).sort((a, b) => rank(b) - rank(a) || Number(isNew(b)) - Number(isNew(a)) || last(b).localeCompare(last(a)));
+  const [lead] = sorted;
   const on = KINDS.map((x) => x.k).filter((k) => rank(k) > 0).sort((a, b) => rank(b) - rank(a) || last(b).localeCompare(last(a)));
+  const activeTurnKinds = new Set<GameKind>(KINDS.map((x) => x.k).filter((k) => rank(k) >= 2));
   const seats: Seat[] = (on.length ? on : [lead]).map((k) => ({ k, g: live(k), join: k === at, mine: k === at || rank(k) === 2 }));
+  const shelfPool = filter === "all" ? sorted.filter((k) => !seats.some((x) => x.k === k)) : sorted;
+  const filteredShelf = filterArcadeGames(shelfPool, filter, activeTurnKinds);
   const screen = open && s.phase === "paired" && (open === "know" ? <Know us={us} close={() => openGame(null)} /> : open === "lines" ? <Lines us={us} close={() => openGame(null)} /> : <GameScreen key={open} us={us} kind={open} close={() => openGame(null)} />);
+  const tabs: [ArcadeFilter, string][] = [
+    ["all", ar ? "الكل" : "All"],
+    ["turn", ar ? `دورك (${activeTurnKinds.size})` : `Your turn (${activeTurnKinds.size})`],
+    ["versus", ar ? "تحدي" : "Versus"],
+    ["coop", ar ? "تعاوني" : "Co-op"],
+  ];
   return (
     <div className="u u-pad u-top pl" style={{ paddingBottom: "var(--u-dock-clear)" }}>
       <h1 className="sr-only">{w("tab.play")}</h1>
       <Race us={us} />
-      <Deck us={us} seats={seats} />
-      <Shelf us={us} kinds={[lead, ...rest].filter((k) => !seats.some((x) => x.k === k))} tone={(k) => KINDS.find((x) => x.k === k)!.tone} fresh={isNew} />
+      <div className="st-arcade-tabs no-scrollbar" role="group" aria-label={ar ? "تصفية الألعاب" : "Filter games"}>
+        {tabs.map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={filter === id} onClick={() => { vibrate("tick"); withViewTransition(() => setFilter(id)); }}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {filter === "all" && <Deck us={us} seats={seats} />}
+      {filteredShelf.length > 0 ? (
+        <Shelf us={us} kinds={filteredShelf} tone={(k) => KINDS.find((x) => x.k === k)!.tone} fresh={isNew} />
+      ) : (
+        <p className="u-quiet" style={{ textAlign: "center", paddingBlock: 28 }}>{ar ? "لا توجد ألعاب هنا حالياً" : "No games waiting here right now"}</p>
+      )}
       {screen}
     </div>
   );
