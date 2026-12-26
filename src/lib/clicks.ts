@@ -39,3 +39,25 @@ export function click(kind: Haptic): void {
     // Sound can be blocked; the press still shows and is still felt.
   }
 }
+
+const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+/** Gentle rising pentatonic droplet chime played when logging water. */
+export function playWaterChime(step: number): void {
+  if (typeof window === "undefined" || typeof window.AudioContext === "undefined") return;
+  try {
+    ctx ??= new AudioContext({ latencyHint: "interactive" });
+    if (ctx.state === "suspended") void ctx.resume();
+    const freq = PENTATONIC[Math.max(0, Math.floor(step)) % PENTATONIC.length];
+    const t = ctx.currentTime + 0.002;
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.03, t + 0.14);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.05, t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.24);
+  } catch {}
+}

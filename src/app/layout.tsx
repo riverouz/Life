@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import { AppLock } from "@/components/AppLock";
 import { Boot } from "@/components/Boot";
 import { Reminders } from "@/components/Reminders";
+import { VoiceBar } from "@/components/us/VoiceBar";
 import { Dock } from "@/components/us/Dock";
 import { Hello } from "@/components/us/Hello";
 import { LogHost } from "@/components/us/log/Log";
@@ -43,6 +45,7 @@ import "./fresh.css";
 import "./learn.css";
 import "./daily.css";
 import "./stamps.css";
+import "./upgrades.css";
 import "./feel.css";
 
 const FIRST_PAINT_CSS = 'html{background:#ffffff;color:#1b2445}html[data-theme="dark"]{background:#141b36;color:#f2f5ff}';
@@ -86,6 +89,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: HELLO_SCRIPT }} />
       </head>
       <body className="min-h-full">
+        <Safe name="AppLock">
+          <AppLock />
+        </Safe>
         <Safe name="Hello">
           <Hello />
         </Safe>
@@ -119,6 +125,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </Safe>
         <Safe name="Dock">
           <Dock />
+        </Safe>
+        <Safe name="VoiceBar">
+          <VoiceBar />
         </Safe>
         <Safe name="Alive">
           <Alive />

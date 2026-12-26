@@ -1,4 +1,5 @@
 "use client";
+import { clearPin, enablePin, isPinEnabled } from "@/lib/appLock";
 import { useState, useSyncExternalStore } from "react";
 import { updateSettings } from "@/lib/actions";
 import { formatDay } from "@/lib/dates";
@@ -59,12 +60,12 @@ export function You() {
 
       <h2 className="u-h2">{t("set.look")}</h2>
       <div className="s-looks" role="radiogroup" aria-label={t("set.look")}>
-        {([["system", "set.auto"], ["light", "set.light"], ["dark", "set.dark"]] as const).map(([v, k]) => (
+        {([["system", t("set.auto")], ["light", t("set.light")], ["dark", t("set.dark")], ["amoled", lang === "ar" ? "ليلي داكن" : "AMOLED"]] as const).map(([v, label]) => (
           <button key={v} role="radio" aria-checked={theme === v} onClick={() => { vibrate("tick"); setPicked(v); setThemePref(v); }}>
             <svg viewBox="0 0 96 64" aria-hidden>
               <Sky id={v} />
             </svg>
-            <b>{t(k)}</b>
+            <b>{label}</b>
           </button>
         ))}
       </div>
@@ -101,20 +102,45 @@ export function You() {
         ] as [IconName, Key, boolean, (v: boolean) => void][]).map(([icon, k, on, set]) => (
           <button key={k} role="switch" aria-checked={on} onClick={() => set(!on)}><Icon name={icon} className="size-7" /><b>{t(k)}</b><i aria-hidden /></button>
         ))}
+        <PinToggle />
       </div>
     </div>
   );
 }
 
-/** The home sky by day, by night, or half of each. */
+function PinToggle() {
+  const { lang } = useI18n();
+  const ar = lang === "ar";
+  const [on, setOn] = useState(() => (typeof window !== "undefined" ? isPinEnabled() : false));
+  const toggle = async () => {
+    if (on) {
+      clearPin();
+      setOn(false);
+    } else {
+      const pin = prompt(ar ? "اختر رمز قفل من 4 أرقام:" : "Choose a 4-digit PIN:");
+      if (!pin || !/^\d{4}$/.test(pin)) return;
+      await enablePin(pin, "app");
+      setOn(true);
+    }
+  };
+  return (
+    <button role="switch" aria-checked={on} onClick={() => void toggle()}>
+      <Icon name="lock" className="size-7" />
+      <b>{ar ? "قفل التطبيق برمز" : "App PIN lock"}</b>
+      <i aria-hidden />
+    </button>
+  );
+}
+
+/** The home sky by day, by night, AMOLED, or half of each. */
 function Sky({ id }: { id: ThemePref }) {
-  const half = (night: boolean, x: number, w: number) => (
+  const half = (night: boolean, x: number, w: number, amoled = false) => (
     <svg x={x} width={w} height={64} viewBox={`${x} 0 ${w} 64`}>
-      <rect width={96} height={64} fill={night ? "#25316a" : "#d8ecfb"} />
+      <rect width={96} height={64} fill={amoled ? "#000000" : night ? "#25316a" : "#d8ecfb"} />
       <circle cx={night ? 72 : 24} cy={19} r={9} fill={night ? "#fff1c2" : "#ffd873"} />
       {night && [[54, 12], [86, 30], [60, 28]].map(([a, b]) => <circle key={a} cx={a} cy={b} r={1.5} fill="#fff1c2" />)}
-      <path d="M0 48Q30 36 56 44T96 40V64H0Z" fill={night ? "#3f8a6c" : "#8fd0a0"} />
+      <path d="M0 48Q30 36 56 44T96 40V64H0Z" fill={amoled ? "#16241f" : night ? "#3f8a6c" : "#8fd0a0"} />
     </svg>
   );
-  return id === "system" ? <>{half(false, 0, 48)}{half(true, 48, 48)}</> : half(id === "dark", 0, 96);
+  return id === "system" ? <>{half(false, 0, 48)}{half(true, 48, 48)}</> : half(id === "dark" || id === "amoled", 0, 96, id === "amoled");
 }

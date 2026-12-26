@@ -169,3 +169,107 @@ export function stopSound(now = false) {
   } else teardown();
   emit({ sound: null, endsAt: null });
 }
+
+export type MixerLevels = { rain: number; warmth: number; wind: number };
+let mixGains: { rain: GainNode; warmth: GainNode; wind: GainNode } | null = null;
+let mixTimer: number | undefined;
+let mixEndsAt: number | null = null;
+
+function clamp01(n: number): number {
+  return Math.max(0, Math.min(1, Number.isFinite(n) ? n : 0));
+}
+
+export function mixerEndsAt(): number | null {
+  return mixEndsAt;
+}
+
+/** Three-layer offline Web Audio sleep mixer (Rain, Warmth, Wind) with optional fade-out timer. */
+export async function setMixer(levels: MixerLevels, fadeMin?: number): Promise<boolean> {
+  const rain = clamp01(levels.rain);
+  const warmth = clamp01(levels.warmth);
+  const wind = clamp01(levels.wind);
+  if (rain === 0 && warmth === 0 && wind === 0) {
+    stopMixer();
+    return true;
+  }
+  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AC) return false;
+  ctx ??= new AC();
+  if (ctx.state === "suspended") await ctx.resume();
+  const c = ctx;
+
+  if (!mixGains) {
+    stopSound(true);
+    teardown();
+    master = c.createGain();
+    master.gain.setValueAtTime(0.65, c.currentTime);
+    master.connect(c.destination);
+    nodes.push(master);
+
+    const rainSrc = noiseSource(c, fillPink);
+    const rainHp = c.createBiquadFilter();
+    rainHp.type = "highpass";
+    rainHp.frequency.value = 380;
+    const rainLp = c.createBiquadFilter();
+    rainLp.type = "lowpass";
+    rainLp.frequency.value = 6500;
+    const rainGain = c.createGain();
+    rainGain.gain.value = 0;
+    rainSrc.connect(rainHp).connect(rainLp).connect(rainGain).connect(master);
+
+    const warmthSrc = noiseSource(c, fillBrown);
+    const warmthLp = c.createBiquadFilter();
+    warmthLp.type = "lowpass";
+    warmthLp.frequency.value = 420;
+    const warmthGain = c.createGain();
+    warmthGain.gain.value = 0;
+    warmthSrc.connect(warmthLp).connect(warmthGain).connect(master);
+
+    const windSrc = noiseSource(c, fillWhite);
+    const windBp = c.createBiquadFilter();
+    windBp.type = "bandpass";
+    windBp.frequency.value = 520;
+    windBp.Q.value = 1.4;
+    const windGain = c.createGain();
+    windGain.gain.value = 0;
+    windSrc.connect(windBp).connect(windGain).connect(master);
+
+    rainSrc.start();
+    warmthSrc.start();
+    windSrc.start();
+    sources.push(rainSrc, warmthSrc, windSrc);
+    nodes.push(rainHp, rainLp, rainGain, warmthLp, warmthGain, windBp, windGain);
+    mixGains = { rain: rainGain, warmth: warmthGain, wind: windGain };
+  }
+
+  const now = c.currentTime;
+  mixGains.rain.gain.setTargetAtTime(rain * 0.65, now, 0.08);
+  mixGains.warmth.gain.setTargetAtTime(warmth * 0.85, now, 0.08);
+  mixGains.wind.gain.setTargetAtTime(wind * 0.45, now, 0.08);
+
+  if (fadeMin && fadeMin > 0 && master) {
+    window.clearTimeout(mixTimer);
+    mixEndsAt = Date.now() + fadeMin * 60_000;
+    const secs = fadeMin * 60;
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(0.65, now);
+    master.gain.setValueAtTime(0.65, now + Math.max(2, secs - 30));
+    master.gain.linearRampToValueAtTime(0, now + secs);
+    mixTimer = window.setTimeout(() => stopMixer(true), secs * 1000 + 500);
+  }
+  return true;
+}
+
+export function stopMixer(now = false) {
+  window.clearTimeout(mixTimer);
+  mixEndsAt = null;
+  mixGains = null;
+  if (ctx && master && !now) {
+    const m = master;
+    m.gain.cancelScheduledValues(ctx.currentTime);
+    m.gain.setValueAtTime(m.gain.value, ctx.currentTime);
+    m.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.5);
+    window.setTimeout(teardown, 600);
+  } else teardown();
+}
+

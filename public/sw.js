@@ -5,7 +5,7 @@
 // Hashed build assets and icons: cache first (they never change in place).
 // Supabase and other cross-origin requests are never touched.
 
-const VERSION = "v111";
+const VERSION = "v112";
 const CACHE = `life-${VERSION}`;
 const PAGES = ["/", "/chat", "/play", "/me", "/journey", "/plan", "/settings", "/care", "/history", "/workout", "/weight"];
 const NETWORK_TIMEOUT_MS = 3500;
@@ -137,7 +137,7 @@ self.addEventListener("push", (event) => {
 
 /** Only the app's own short addresses are ever opened from a notification. */
 function isPlace(url) {
-  return typeof url === "string" && /^\/\?go=[a-z]{2,10}(&[a-z]=[A-Za-z0-9-]{1,40})?$/.test(url);
+  return typeof url === "string" && /^\/\?go=[a-z_]{2,16}(&[a-z_]{1,12}=[A-Za-z0-9_-]{1,48}){0,3}$/.test(url);
 }
 
 // Buttons on a reminder log without opening Life: the log waits in a small queue that the

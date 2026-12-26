@@ -70,6 +70,23 @@
             android:name=".ReminderReceiver"
             android:exported="false" />
 
+        <!-- Build 19: Inline notification quick reply receiver. -->
+        <receiver
+            android:name=".QuickReplyReceiver"
+            android:exported="false" />
+
+        <!-- Build 19: Android Quick Settings tile (+1 glass of water). -->
+        <service
+            android:name=".LifeQuickTileService"
+            android:icon="@drawable/ic_stat_life"
+            android:label="+1 water"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- Sets the reminders again after a restart or an app update. -->
         <receiver
             android:name=".BootReceiver"

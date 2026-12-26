@@ -1,0 +1,39 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const ROOT = process.cwd();
+
+describe("Schema & policy gate", () => {
+  it("declares all new Duo RPCs in supabase/migrations", () => {
+    const dir = join(ROOT, "supabase/migrations");
+    const sql = readdirSync(dir)
+      .filter((f) => f.endsWith(".sql"))
+      .map((f) => readFileSync(join(dir, f), "utf8"))
+      .join("\n");
+    for (const fn of ["duo_active_moves", "duo_game_tallies", "duo_posts_around", "duo_game_forfeit", "duo_pin", "duo_checklist_toggle"]) {
+      expect(sql, `Missing SQL function ${fn}`).toContain(fn);
+    }
+  });
+
+  it("contains zero backdrop-filter rules in src/app/*.css", () => {
+    const cssDir = join(ROOT, "src/app");
+    for (const f of readdirSync(cssDir).filter((n) => n.endsWith(".css"))) {
+      const content = readFileSync(join(cssDir, f), "utf8");
+      expect(content, `Found backdrop-filter in ${f}`).not.toMatch(/backdrop-filter\s*:(?!\s*none\b)/i);
+    }
+  });
+
+  it("contains zero Arabic-Indic digits or Persian letters in upgraded copy modules", () => {
+    const bad = /[\u0660-\u0669\u06F0-\u06F9\u06CC\u06A9]/;
+    for (const rel of ["src/lib/duo/copy.ts", "src/lib/coach.ts", "src/lib/quickParse.ts", "src/lib/duo/games/wave.ts", "src/lib/duo/games/snap.ts", "src/lib/duo/games/wordlock.ts"]) {
+      const text = readFileSync(join(ROOT, rel), "utf8");
+      expect(bad.test(text), `Disallowed digit or Persian letter in ${rel}`).toBe(false);
+    }
+  });
+
+  it("has valid app-version.json with positive integer android build", () => {
+    const v = JSON.parse(readFileSync(join(ROOT, "app-version.json"), "utf8")) as { android: unknown };
+    expect(Number.isInteger(v.android) && (v.android as number) >= 18).toBe(true);
+  });
+});

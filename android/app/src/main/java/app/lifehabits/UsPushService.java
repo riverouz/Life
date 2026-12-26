@@ -131,6 +131,13 @@ public class UsPushService extends PushService {
             b.setStyle(style);
             b.setNumber(all.length());
             if ("sticker".equals(kind)) b.setLargeIcon(head(bride, face));
+            androidx.core.app.RemoteInput remote = new androidx.core.app.RemoteInput.Builder(QuickReplyReceiver.KEY_REPLY)
+                .setLabel("Reply")
+                .build();
+            android.content.Intent ri = new android.content.Intent(context, QuickReplyReceiver.class);
+            int flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_MUTABLE;
+            android.app.PendingIntent pi = android.app.PendingIntent.getBroadcast(context, 9001, ri, flags);
+            b.addAction(new NotificationCompat.Action.Builder(0, "Reply", pi).addRemoteInput(remote).build());
         } else {
             b.setLargeIcon(head(bride, face.isEmpty() ? "happy" : face));
             b.setStyle(new NotificationCompat.BigTextStyle().bigText(body));

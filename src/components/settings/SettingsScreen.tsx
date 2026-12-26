@@ -12,6 +12,7 @@ import { Icon } from "../Icon";
 import { Card, CardTitle, Skeleton } from "../ui";
 import { AccountSection } from "./AccountSection";
 import { BackupSection } from "./BackupSection";
+import { Diagnostics } from "./Diagnostics";
 import { WatchSection } from "./WatchSection";
 import { Alerts } from "./Alerts";
 import { You } from "./You";
@@ -50,6 +51,8 @@ export function SettingsScreen() {
           <WatchSection tz={settings.timezone || DEFAULT_TZ} />
 
           <BackupSection />
+
+          <Diagnostics />
 
           <AccountSection />
           </>
