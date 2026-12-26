@@ -11,7 +11,7 @@ import { usePrefs, useSettings } from "@/lib/hooks";
 import { applyLocale, setFem, type Key } from "@/lib/i18n";
 import { onPeasMove, peasMove, setPeasMove } from "@/lib/peas";
 import type { Prefs } from "@/lib/prefs";
-import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
+import { getDensityPref, getThemePref, setDensityPref, setThemePref, type DensityPref, type ThemePref } from "@/lib/theme";
 import { useI18n } from "@/lib/useI18n";
 import { Icon, type IconName } from "../Icon";
 import { Bean } from "../us/Bean";
@@ -28,6 +28,8 @@ export function You() {
   const prefs = usePrefs();
   const theme0 = useSyncExternalStore(noop, getThemePref, () => "system" as ThemePref);
   const [picked, setPicked] = useState<ThemePref | null>(null);
+  const density0 = useSyncExternalStore(noop, getDensityPref, () => "cozy" as DensityPref);
+  const [pickedDensity, setPickedDensity] = useState<DensityPref | null>(null);
   const moving = useSyncExternalStore(onPeasMove, peasMove, () => true);
   const moves = useSyncExternalStore(onFeel, () => feels("moves"), () => true);
   const buzz = useSyncExternalStore(onFeel, () => feels("buzz"), () => true);
@@ -35,6 +37,7 @@ export function You() {
   const [told, setTold] = useState<Mode | null>(null);
   if (!settings) return null;
   const theme = picked ?? theme0;
+  const density = pickedDensity ?? density0;
   const kg = t("unit.kg");
   return (
     <div className="u s-you">
@@ -71,6 +74,15 @@ export function You() {
       </div>
       <div className="s-two" role="radiogroup" aria-label={t("set.lang")}>
         {(["ar", "en"] as const).map((code) => <button key={code} role="radio" aria-checked={lang === code} lang={code} onClick={() => { vibrate("tick"); applyLocale(code); void updateSettings({ language: code }); }}>{code === "en" ? "English" : "العربية"}</button>)}
+      </div>
+      <div className="st-density-row" role="radiogroup" aria-label={lang === "ar" ? "كثافة العرض" : "Display density"}>
+        {([
+          ["compact", lang === "ar" ? "مضغوط" : "Compact"],
+          ["cozy", lang === "ar" ? "مريح" : "Cozy"],
+          ["large", lang === "ar" ? "كبير" : "Large"],
+        ] as const).map(([v, label]) => (
+          <button key={v} type="button" role="radio" aria-checked={density === v} onClick={() => { vibrate("tick"); setPickedDensity(v); setDensityPref(v); }}>{label}</button>
+        ))}
       </div>
 
       <h2 className="u-h2">{t("mode.title")}</h2>
