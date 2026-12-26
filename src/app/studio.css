@@ -1197,6 +1197,63 @@ html[data-theme="amoled"] {
   box-shadow: 0 2px 0 var(--st-lip);
 }
 
+/* ---------- Wave 3 Phase 18: Cross-App Studio Polish & Modern Disclosure ---------- */
+.st-rhythm-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-block: 0.7rem 0.25rem;
+  padding: 0.7rem 0.55rem;
+  text-align: center;
+  text-decoration: none;
+}
+.st-rhythm-strip > div { display: grid; gap: 0.1rem; }
+.st-rhythm-strip b {
+  font-size: calc(1.08rem * var(--zh));
+  font-weight: 800;
+  color: var(--u-ink);
+}
+.st-rhythm-strip small {
+  font-size: calc(0.72rem * var(--zt));
+  font-weight: 700;
+  color: var(--u-ink-2);
+}
+.p-hub .st-paper {
+  border: 1.5px solid var(--st-edge);
+  box-shadow: 0 3px 0 var(--st-lip);
+}
+
+details.st-more::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+details.st-more:not([open])::details-content { block-size: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-moves] details.st-more::details-content {
+    transition: block-size 0.28s var(--st-spring-gentle), content-visibility 0.28s allow-discrete;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes st-card-rise {
+      from { opacity: 0.72; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: none; }
+    }
+    html[data-moves] .pl-shelf > button {
+      animation: st-card-rise auto linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 30%;
+    }
+  }
+}
+
+:is(.st-paper, .st-chip-btn, .st-arcade-tabs button, .st-qbar-btn, .st-pill, .st-pill-btn, .st-routine-chip):focus-visible {
+  outline: 2px solid var(--u-ink);
+  outline-offset: 2px;
+}
+
 /* ---------- Strict motion guards ---------- */
 html:not([data-moves]) :is(.st-sticky-bar, .st-flow-pill, .st-arc-petal, .st-water-vessel .st-liquid, .st-paper, .st-hab-prog > span, .st-pet-hop, .st-steam, .st-jar-shake, .st-flip-pop) {
   animation: none !important;

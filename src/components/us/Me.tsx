@@ -129,6 +129,23 @@ export function Me() {
         )}
       </header>
 
+      {day && (
+        <Link href="/journey" className="st-paper st-rhythm-strip" data-paper onClick={() => setSegment("journey", "week")}>
+          <div>
+            <b className="u-num">{day.due.length ? Math.round((day.did / day.due.length) * 100) : 0}%</b>
+            <small>{ar ? "اليوم" : "Today"}</small>
+          </div>
+          <div>
+            <b className="u-num">🔥 {Math.max(0, ...day.due.map((h) => statsOf(h, day.days(h), today, day.settings).current))}</b>
+            <small>{ar ? "أطول سلسلة" : "Best run"}</small>
+          </div>
+          <div>
+            <b className="u-num">{share !== null ? `${share}%` : "—"}</b>
+            <small>{ar ? "7 أيام" : "7 days"}</small>
+          </div>
+        </Link>
+      )}
+
       {coachTip && (
         <div className="up-coach" role="status">
           <i aria-hidden>{coachTip.emoji}</i>
@@ -160,15 +177,15 @@ export function Me() {
         </Link>
       </div>
       <div className="st-me-actions">
-        <button type="button" className="st-chip-btn" onClick={() => { vibrate("tap"); show({ k: "search" }); }}>
+        <button type="button" data-paper className="st-chip-btn" onClick={() => { vibrate("tap"); show({ k: "search" }); }}>
           <Icon name="search" className="size-4" />
           <span>{ar ? "بحث شامل" : "Spotlight"}</span>
         </button>
-        <button type="button" className="st-chip-btn" onClick={() => { vibrate("tap"); show({ k: "calm" }); }}>
+        <button type="button" data-paper className="st-chip-btn" onClick={() => { vibrate("tap"); show({ k: "calm" }); }}>
           <span>🌙</span>
           <span>{ar ? "مزج أصوات النوم" : "Sleep Mixer"}</span>
         </button>
-        <button type="button" className="st-chip-btn" onClick={() => { vibrate("tap"); void exportHealthReport(today, us.lang, 30).then((res) => toast(res === "failed" ? "⚠️" : "📄", res === "failed" ? (ar ? "تعذر التصدير" : "Export failed") : (ar ? "تم حفظ التقرير" : "Health PDF ready"))); }}>
+        <button type="button" data-paper className="st-chip-btn" onClick={() => { vibrate("tap"); void exportHealthReport(today, us.lang, 30).then((res) => toast(res === "failed" ? "⚠️" : "📄", res === "failed" ? (ar ? "تعذر التصدير" : "Export failed") : (ar ? "تم حفظ التقرير" : "Health PDF ready"))); }}>
           <Icon name="chart" className="size-4" />
           <span>{ar ? "تقرير PDF" : "PDF Report"}</span>
         </button>
@@ -202,11 +219,6 @@ export function Me() {
         <button className="u-row" style={{ color: "var(--u-coral)" }} onClick={() => setPan("leave")}><Icon name="close" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{w("me.leave")}</span></button>
       </section>}
 
-      <button className="u-row" style={{ width: "100%", marginTop: 12 }} onClick={() => { vibrate("tap"); void exportHealthReport(today, us.lang, 30).then((res) => toast(res === "failed" ? "⚠️" : "📄", res === "failed" ? (ar ? "تعذر التصدير" : "Export failed") : (ar ? "تم حفظ التقرير" : "Health PDF ready"))); }}>
-        <Icon name="chart" className="size-6" />
-        <span className="u-grow" style={{ fontWeight: 700 }}>{ar ? "تصدير تقرير الصحة (PDF)" : "Export Health Report (PDF)"}</span>
-        <Icon name="chevronRight" className="size-5" />
-      </button>
       <Backup us={us} />
       </>}
 
