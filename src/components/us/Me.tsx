@@ -23,7 +23,7 @@ import { Backup } from "./Backup";
 import { Board } from "./health/Board";
 import { Ease } from "./health/Ease";
 import { TogetherCard } from "./health/Together";
-import { LOOK, useMyDay, useSeries } from "./health/data";
+import { LOOK, statsOf, useMyDay, useSeries } from "./health/data";
 import { Peek } from "./health/Peek";
 import { LowTubs } from "./health/Shelf";
 import { Rings } from "./health/Rings";
@@ -79,6 +79,9 @@ export function Me() {
     mood: checkin?.mood ?? null,
     energy: energyToday,
   });
+  const longestOpenStreak = day
+    ? Math.max(0, ...day.due.filter((x) => !day.isDone(x)).map((x) => statsOf(x, day.days(x), today, day.settings).current))
+    : 0;
   const coachTip = pickCoachTip({
     month: Number(today.slice(5, 7)),
     hour: hour ?? 12,
@@ -91,7 +94,7 @@ export function Me() {
     waterGoal: settings?.waterGoal ?? 8,
     rhrToday,
     rhrBase,
-    longestOpenStreak: 0,
+    longestOpenStreak,
   });
   const ar = us.lang === "ar";
 

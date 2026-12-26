@@ -2,6 +2,10 @@ import { normalizeNum } from "./num";
 
 export type ParsedAction =
   | { kind: "water"; glasses: number; label: { en: string; ar: string } }
+  | { kind: "tea"; count: number; label: { en: string; ar: string } }
+  | { kind: "coffee"; count: number; label: { en: string; ar: string } }
+  | { kind: "nap"; minutes: number; label: { en: string; ar: string } }
+  | { kind: "task"; title: string; label: { en: string; ar: string } }
   | { kind: "weight"; kg: number; label: { en: string; ar: string } }
   | { kind: "sleep"; hours: number; label: { en: string; ar: string } }
   | { kind: "waist"; cm: number; label: { en: string; ar: string } }
@@ -13,20 +17,69 @@ export type ParsedAction =
  * Example: "2 water 81.5kg slept 7.5h mood 4" or "كاسين ماي وزن 81.5 نوم 7.5 مزاج 4".
  */
 export function parseQuickLog(raw: string): ParsedAction[] {
-  const s = normalizeNum(raw).toLowerCase().replace(/\s+/g, " ").trim();
-  if (!s) return [];
+  const trimmed = raw.replace(/\s+/g, " ").trim();
+  if (!trimmed) return [];
+
+  // Leading task/todo prefix isolates the whole line so e.g. "todo buy 2 water" doesn't log water.
+  const taskMatch = trimmed.match(/^(?:todo|task|remind|مهمة|مهمه|تذكير)\s*[:\-]?\s+(.{2,80})$/i);
+  if (taskMatch) {
+    const title = taskMatch[1].trim().slice(0, 80);
+    if (title.length >= 2) {
+      return [{ kind: "task", title, label: { en: `Task: ${title}`, ar: `مهمة: ${title}` } }];
+    }
+  }
+
+  const s = normalizeNum(trimmed).toLowerCase();
   const out: ParsedAction[] = [];
 
-  // Water: dual Arabic ("كاسين" / "كوبين") or numeric + word
-  if (/(كاسين|كوبين|كوبان|بطلين)/.test(s)) {
+  // Water: dual Arabic ("كاسين" / "كوبين") not followed by tea/coffee, or numeric + word
+  if (/(?:كاسين|كوبين|كوبان|بطلين)(?!\s*(?:شاي|چاي|قهوة|قهوه|كهوة))/.test(s) && !/(?:كاسين|كوبين|كوبان)\s*(?:شاي|چاي|قهوة|قهوه|كهوة)/.test(s)) {
     out.push({ kind: "water", glasses: 2, label: { en: "+2 water", ar: "+2 ماي" } });
   } else {
-    const wm = s.match(/(\d+(?:\.\d+)?)\s*(?:water|glass(?:es)?|cup(?:s)?|ماي|ماء|كوب|أكواب|اكواب|كاس|گلاص|كلاص)/)
+    const wm = s.match(/(\d+(?:\.\d+)?)\s*(?:water|glass(?:es)?|cup(?:s)?\s+of\s+water|ماي|ماء|كوب\s*ماي|أكواب\s*ماي|اكواب\s*ماي|كاس\s*ماي|گلاص|كلاص)/)
       ?? s.match(/(?:water|ماي|ماء)\s*(\d+(?:\.\d+)?)/);
     if (wm) {
       const n = Math.min(20, Math.max(1, Math.round(Number(wm[1]))));
       out.push({ kind: "water", glasses: n, label: { en: `+${n} water`, ar: `+${n} ماي` } });
     }
+  }
+
+  // Tea (EN & Iraqi AR)
+  if (/(?:كاسين|كوبين|استكانين)\s*(?:شاي|چاي)/.test(s)) {
+    out.push({ kind: "tea", count: 2, label: { en: "+2 tea", ar: "+2 شاي" } });
+  } else {
+    const tm = s.match(/(\d+)\s*(?:tea|chai|شاي|چاي|استكان)/)
+      ?? s.match(/(?:tea|chai|شاي|چاي|استكان)\s*(\d+)/);
+    if (tm) {
+      const count = Math.min(10, Math.max(1, Math.round(Number(tm[1]))));
+      out.push({ kind: "tea", count, label: { en: `+${count} tea`, ar: `+${count} شاي` } });
+    } else if (/\b(?:tea|chai)\b|شاي|چاي|استكان/.test(s)) {
+      out.push({ kind: "tea", count: 1, label: { en: "+1 tea", ar: "+1 شاي" } });
+    }
+  }
+
+  // Coffee (EN & Iraqi AR)
+  if (/(?:كوبين|فنجانين)\s*(?:قهوة|قهوه|كهوة)/.test(s)) {
+    out.push({ kind: "coffee", count: 2, label: { en: "+2 coffee", ar: "+2 قهوة" } });
+  } else {
+    const cm_ = s.match(/(\d+)\s*(?:coffee|espresso|latte|قهوة|قهوه|كهوة|كابتشينو)/)
+      ?? s.match(/(?:coffee|espresso|latte|قهوة|قهوه|كهوة|كابتشينو)\s*(\d+)/);
+    if (cm_) {
+      const count = Math.min(10, Math.max(1, Math.round(Number(cm_[1]))));
+      out.push({ kind: "coffee", count, label: { en: `+${count} coffee`, ar: `+${count} قهوة` } });
+    } else if (/\b(?:coffee|espresso|latte)\b|قهوة|قهوه|كهوة|كابتشينو/.test(s)) {
+      out.push({ kind: "coffee", count: 1, label: { en: "+1 coffee", ar: "+1 قهوة" } });
+    }
+  }
+
+  // Nap
+  const nm = s.match(/(?:nap|قيلولة|قيلوله|غفوة|غفوه)\s*(\d{1,3})/)
+    ?? s.match(/(\d{1,3})\s*(?:m|min|mins|د|دقيقة)\s*(?:nap|قيلولة|قيلوله|غفوة|غفوه)/);
+  if (nm) {
+    const minutes = Math.min(180, Math.max(5, Math.round(Number(nm[1]))));
+    out.push({ kind: "nap", minutes, label: { en: `${minutes}m nap`, ar: `قيلولة ${minutes}د` } });
+  } else if (/(?:^|\s)(?:nap|قيلولة|قيلوله|غفوة|غفوه)(?:\s|$)/.test(s)) {
+    out.push({ kind: "nap", minutes: 20, label: { en: "20m nap", ar: "قيلولة 20د" } });
   }
 
   // Weight

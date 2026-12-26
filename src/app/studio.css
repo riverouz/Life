@@ -880,13 +880,111 @@ html[data-theme="amoled"] .st-energy-row button {
   margin-top: 0.65rem;
 }
 
+/* ---------- Wave 3 Phase 14: Input Hub 2.0 & Spotlight ---------- */
+.st-vessel-btn {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 1rem;
+  flex-shrink: 0;
+  transition: transform 0.24s var(--st-spring-snappy);
+}
+.st-vessel-btn:active { transform: scale(0.94); }
+.st-pace-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.48rem;
+  border-radius: 999px;
+  font-size: calc(0.68rem * var(--zt));
+  font-weight: 800;
+  background: var(--st-meal-bg);
+  color: var(--st-meal-ink);
+  border: 1px solid var(--st-meal-lip);
+}
+.st-routine-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.72rem;
+  border-radius: 999px;
+  font-size: calc(0.8rem * var(--zt));
+  font-weight: 800;
+  background: var(--st-mood-bg);
+  color: var(--st-mood-ink);
+  border: 1.5px solid var(--st-mood-lip);
+  box-shadow: 0 2px 0 var(--st-mood-lip);
+}
+.st-hab-prog {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--st-paper-3);
+  overflow: hidden;
+  margin-bottom: 0.1rem;
+}
+.st-hab-prog > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--st-habit-ink);
+  transform-origin: left center;
+  transition: transform 0.32s var(--st-spring-gentle);
+}
+[dir="rtl"] .st-hab-prog > span { transform-origin: right center; }
+.st-deck-card[data-swipe="done"] {
+  background: var(--st-habit-bg);
+  border-color: var(--st-habit-ink);
+}
+.st-deck-card[data-swipe="next"] {
+  background: var(--st-mood-bg);
+  border-color: var(--st-mood-lip);
+}
+.st-dish-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.25rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed var(--st-edge);
+}
+.st-dish-tray button {
+  padding: 0.28rem 0.56rem;
+  border-radius: 999px;
+  font-size: calc(0.76rem * var(--zt));
+  font-weight: 700;
+  background: var(--st-paper-1);
+  color: var(--u-ink);
+  border: 1px solid var(--st-meal-lip);
+  box-shadow: 0 1.5px 0 var(--st-meal-lip);
+}
+.st-dish-tray button[data-more] {
+  background: var(--st-meal-ink);
+  color: #fff;
+  border-color: var(--st-meal-ink);
+}
+.st-spot-quick {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  margin-top: 0.7rem;
+  padding: 0.75rem 0.9rem;
+  background: var(--st-habit-bg);
+  border-color: var(--st-habit-lip);
+  box-shadow: 0 3px 0 var(--st-habit-lip);
+  color: var(--st-habit-ink);
+  text-align: start;
+}
+.st-spot-quick b { display: block; font-size: calc(0.95rem * var(--zt)); font-weight: 800; }
+.st-spot-quick small { display: block; font-size: calc(0.78rem * var(--zt)); font-weight: 700; opacity: 0.9; }
+
 /* ---------- Strict motion guards ---------- */
-html:not([data-moves]) :is(.st-sticky-bar, .st-flow-pill, .st-arc-petal, .st-water-vessel .st-liquid, .st-paper) {
+html:not([data-moves]) :is(.st-sticky-bar, .st-flow-pill, .st-arc-petal, .st-water-vessel .st-liquid, .st-paper, .st-hab-prog > span) {
   animation: none !important;
   transition: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  .st-sticky-bar, .st-flow-pill, .st-arc-petal, .st-water-vessel .st-liquid {
+  .st-sticky-bar, .st-flow-pill, .st-arc-petal, .st-water-vessel .st-liquid, .st-hab-prog > span {
     animation: none !important;
     transition: none !important;
   }
