@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { findIn, likeOf } from "@/lib/duo/chat";
+import { isLinkPost } from "@/lib/duo/chatExtras";
 import { pickPosts } from "@/lib/duo/store";
 import type { Post } from "@/lib/duo/types";
 import { Icon } from "../../Icon";
@@ -13,35 +14,46 @@ import { Numbers } from "../onward/Numbers";
 import { gist, when } from "./Line";
 import { Viewer } from "./Viewer";
 
-/** What `find` gave last, and what to show until the first answer: what is on this phone. */
+type Tab = "kept" | "photos" | "voice" | "links";
+
 function usePicked(key: string, here: () => Post[], find: () => Promise<Post[]>, wait = 0): { posts: Post[]; busy: boolean } {
   const [got, setGot] = useState<{ key: string; posts: Post[] } | null>(null);
   useEffect(() => {
     let on = true;
     const id = setTimeout(() => void find().then((posts) => on && setGot({ key, posts })).catch(() => on && setGot({ key, posts: here() })), wait);
     return () => { on = false; clearTimeout(id); };
-    // The key says everything there is to say about both functions.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   return got?.key === key ? { posts: got.posts, busy: false } : { posts: here(), busy: true };
 }
 
-/** Everything the two ever said, to look through: by words, by photo, and what they kept. */
+/** Room 2.0: search, Kept, Photos with pagination, Voice, Links, and Jump to Date. */
 export function Room({ us, onClose, onJump }: { us: Us; onClose: () => void; onJump: (p: Post) => void }) {
-  const { s, w, name } = us;
+  const { s, w, name, lang } = us;
+  const ar = lang === "ar";
   const [q, setQ] = useState("");
+  const [tab, setTab] = useState<Tab>("kept");
+  const [photoLimit, setPhotoLimit] = useState(90);
   const [zoom, setZoom] = useState<Post | null>(null);
   const [nums, setNums] = useState(false);
   const want = q.trim();
   const mine = (f: (p: Post) => boolean) => () => s.posts.filter((p) => !p.gone_at && f(p)).reverse();
   const moved = s.posts.filter((p) => p.meta.kept).length;
   const kept = usePicked(`kept ${moved}`, mine((p) => !!p.meta.kept), () => pickPosts("kept"));
-  const photos = usePicked("photo", mine((p) => p.kind === "photo"), () => pickPosts("photo", 90));
+  const photos = usePicked(`photo ${photoLimit}`, mine((p) => p.kind === "photo"), () => pickPosts("photo", photoLimit));
+  const voices = s.posts.filter((p) => !p.gone_at && p.kind === "voice").reverse();
+  const links = s.posts.filter(isLinkPost).reverse();
   const fits = (p: Post) => !!p.body && !!findIn(p.body, want);
   const found = usePicked(`find ${want}`, want.length > 1 ? mine(fits) : () => [], async () => (want.length > 1 ? (await pickPosts({ like: likeOf(want) }, 120)).filter(fits) : []), 260);
+
+  const jumpToDate = (day: string) => {
+    const hit = s.posts.find((p) => !p.gone_at && p.created_at.slice(0, 10) >= day);
+    if (hit) onJump(hit);
+    else if (s.posts.length) onJump(s.posts[0]);
+  };
+
   const row = (p: Post, part?: [number, number] | null) => {
     const who = s.members.find((m) => m.user_id === p.author), text = gist(us, p);
-    // A long message is shown from just before the word that was looked for.
     const from = part && part[0] > 40 ? part[0] - 24 : 0;
     return (
       <button key={p.id} className="c-row" onClick={() => onJump(p)}>
@@ -54,6 +66,7 @@ export function Room({ us, onClose, onJump }: { us: Us; onClose: () => void; onJ
       </button>
     );
   };
+
   return (
     <Over title={name} onClose={onClose}>
       <div className="c-room">
@@ -67,15 +80,31 @@ export function Room({ us, onClose, onJump }: { us: Us; onClose: () => void; onJ
         ) : (
           <>
             <button className="nm-door u-coral" onClick={() => { vibrate("tap"); setNums(true); }}><NumsArt size={44} /><b className="u-grow">{w("nums")}</b><Icon name="chevronRight" className="size-6" /></button>
-            <section>
-              <h2 className="u-h2">{w("chat.kept")}</h2>
-              {kept.posts.length ? kept.posts.map((p) => row(p)) : <p className="u-quiet c-hint"><Icon name="star" className="size-6" />{w("chat.keptnone")}</p>}
-            </section>
-            {photos.posts.length > 0 && (
+            <label className="c-find" style={{ marginTop: 6 }}>
+              <Icon name="calendar" className="size-5" />
+              <input type="date" aria-label={ar ? "اذهب إلى تاريخ" : "Jump to date"} onChange={(e) => e.target.value && jumpToDate(e.target.value)} />
+            </label>
+            <div className="up-qchips" role="tablist" style={{ marginBlock: 8 }}>
+              {([["kept", w("chat.kept")], ["photos", w("chat.photos")], ["voice", w("voice")], ["links", ar ? "روابط" : "Links"]] as const).map(([k, lbl]) => (
+                <button key={k} type="button" role="tab" aria-selected={tab === k} style={tab === k ? { background: "var(--u-ink)", color: "var(--u-bg)" } : undefined} onClick={() => { vibrate("tick"); setTab(k); }}>{lbl}</button>
+              ))}
+            </div>
+            {tab === "kept" && (
+              <section>{kept.posts.length ? kept.posts.map((p) => row(p)) : <p className="u-quiet c-hint"><Icon name="star" className="size-6" />{w("chat.keptnone")}</p>}</section>
+            )}
+            {tab === "photos" && (
               <section>
-                <h2 className="u-h2">{w("chat.photos")}</h2>
                 <div className="c-grid">{photos.posts.map((p) => <button key={p.id} aria-label={`${w("chat.photo")}, ${when(us, p.created_at)}`} onClick={() => setZoom(p)}><Photo path={p.photo} /></button>)}</div>
+                {photos.posts.length >= photoLimit && (
+                  <button className="u-btn u-btn-soft u-btn-sm" style={{ marginTop: 12, width: "100%" }} onClick={() => setPhotoLimit((n) => n + 90)}>{ar ? "تحميل المزيد" : "Load more"}</button>
+                )}
               </section>
+            )}
+            {tab === "voice" && (
+              <section>{voices.length ? voices.map((p) => row(p)) : <p className="u-quiet c-hint">{ar ? "ماكو بصمات بعد" : "No voice notes yet"}</p>}</section>
+            )}
+            {tab === "links" && (
+              <section>{links.length ? links.map((p) => row(p)) : <p className="u-quiet c-hint">{ar ? "ماكو روابط بعد" : "No links yet"}</p>}</section>
             )}
           </>
         )}

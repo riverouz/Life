@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
-import { clockOf, MAX_SECS, nextRate, pauseVoice, playVoice, readMeta, record, useVoice, voiceRate, type Recording, type Take } from "@/lib/duo/voice";
+import { clockOf, MAX_SECS, nextRate, pauseVoice, playVoice, readMeta, record, useVoice, useVoiceTime, voiceRate, type Recording, type Take } from "@/lib/duo/voice";
 import type { Post } from "@/lib/duo/types";
 import { toast } from "@/lib/toast";
 import { vibrate } from "@/lib/haptics";
@@ -134,13 +134,14 @@ export function useRecorder(us: Us, onTake: (t: Take) => void) {
       else if (phase === "open" || phase === "ready") void send();
     },
   };
-  return { phase, busy: phase !== "off" && phase !== "asking", levels, secs, slide, drop, button };
+  const sendTake = useCallback(() => void send(), [send]);
+  return { phase, busy: phase !== "off" && phase !== "asking", levels, secs, slide, drop, hold, send: sendTake, button };
 }
 export type Rec = ReturnType<typeof useRecorder>;
 
 /** In place of the text field while something is being said. */
 export function RecordBar({ us, rec }: { us: Us; rec: Rec }) {
-  const { w, myRole } = us;
+  const { w, myRole, lang } = us;
   const near = Math.min(1, rec.slide / SLIDE);
   return (
     <div className={`v-bar ${myRole === "bride" ? "u-sun" : "u-blue"}`} role="status" aria-label={w("voice")}>
@@ -148,21 +149,34 @@ export function RecordBar({ us, rec }: { us: Us; rec: Rec }) {
       {rec.phase === "held" && <Icon name="chevronLeft" className="size-5 v-way" />}
       <span className="v-live" aria-hidden>{Array.from({ length: 24 }, (_, i) => rec.levels[rec.levels.length - 24 + i] ?? 0).map((l, i) => <i key={i} style={{ transform: `scaleY(${Math.min(1, 0.1 + Math.sqrt(l) * 1.7)})` }} />)}</span>
       <b className="u-num" dir="ltr">{clockOf(rec.secs)}</b>
+      {rec.phase === "open" && (
+        <button type="button" className="u-round" aria-label={lang === "ar" ? "إيقاف مؤقت" : "Pause preview"} onClick={() => { vibrate("tick"); void rec.hold(); }}><Icon name="clock" className="size-5" /></button>
+      )}
+      {rec.phase === "ready" && (
+        <button type="button" className="u-round u-go" aria-label={w("send")} onClick={rec.send}><Icon name="send" className="size-5" /></button>
+      )}
       <Bean role={myRole} face="calm" size={46} bust talking={rec.phase !== "ready" && (rec.levels.at(-1) ?? 0) > 0.03} />
     </div>
   );
 }
 
-/** A voice message in the chat. The button plays it, the wave jumps to a place in it. */
+/** A voice message in the chat. The button plays it, pointer dragging scrubs the waveform. */
 export function VoiceBody({ us, p, held }: { us: Us; p: Post; /** The finger stayed down and opened the menu, so this tap is spent. */ held: () => boolean }) {
   const { w, dir } = us;
   const v = useVoice();
+  const time = useVoiceTime(p.id);
   const { secs, bars } = readMeta(p.meta);
-  const here = v.id === p.id, at = here ? v.at : 0;
+  const here = v.id === p.id, at = here ? time : 0;
+  const scrubbing = useRef(false);
   const go = async (from?: number) => {
     if (held()) return;
     vibrate("tap");
     if (!(await playVoice(p.id, p.photo, from))) toast("", w("voice.lost"));
+  };
+  const scrubAt = (e: PointerEvent<HTMLSpanElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const f = (e.clientX - r.left) / Math.max(1, r.width);
+    void go(Math.max(0, Math.min(0.98, dir === "rtl" ? 1 - f : f)) * secs);
   };
   return (
     <span className="v-body">
@@ -170,12 +184,15 @@ export function VoiceBody({ us, p, held }: { us: Us; p: Post; /** The finger sta
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>{here && v.on ? <path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z" /> : <path d="M8 5.200v13.600a1 1 0 0 0 1.500.850l11-6.800a1 1 0 0 0 0-1.700l-11-6.800A1 1 0 0 0 8 5.200Z" />}</svg>
       </button>
       <span className="v-side">
-        <span className="v-wave" aria-hidden onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect(), f = (e.clientX - r.left) / r.width;
-          void go(Math.max(0, Math.min(0.98, dir === "rtl" ? 1 - f : f)) * secs);
-        }}>{bars.map((b, i) => <i key={i} data-on={!here || i / bars.length <= at / Math.max(0.1, secs)} style={{ height: `${b}%` }} />)}</span>
+        <span className="v-wave" aria-hidden style={{ touchAction: "none" }}
+          onPointerDown={(e) => { e.stopPropagation(); scrubbing.current = true; e.currentTarget.setPointerCapture?.(e.pointerId); scrubAt(e); }}
+          onPointerMove={(e) => { if (scrubbing.current) scrubAt(e); }}
+          onPointerUp={() => { scrubbing.current = false; }}
+          onPointerCancel={() => { scrubbing.current = false; }}>
+          {bars.map((b, i) => <i key={i} data-on={!here || i / bars.length <= at / Math.max(0.1, secs)} style={{ height: `${b}%` }} />)}
+        </span>
         <span className="v-foot"><small className="u-num" dir="ltr">{clockOf(here ? at : secs)}</small>
-          {here && <button className="v-rate u-num" dir="ltr" aria-label={w("voice.speed")} onPointerDown={(e) => e.stopPropagation()} onClick={() => { vibrate("tick"); nextRate(); }}>{voiceRate()}×</button>}</span>
+          {here && <button className="v-rate u-num" dir="ltr" aria-label={w("voice.speed")} onPointerDown={(e) => e.stopPropagation()} onClick={() => { vibrate("tick"); nextRate(); }}>{v.rate}×</button>}</span>
       </span>
     </span>
   );

@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { byDay, firstNew, lastRead, rowsOf, type Row } from "@/lib/duo/chat";
 import { openGame, takeJump } from "@/lib/duo/overlay";
-import { editPost, loadBackTo, loadOlder, peekDuo, post, sendLive, setPlace, tellRead } from "@/lib/duo/store";
+import { isPinned } from "@/lib/duo/chatExtras";
+import { editPost, loadAround, loadOlder, peekDuo, pinPost, post, postBatch, sendLive, setPlace, tellRead } from "@/lib/duo/store";
 import type { Post } from "@/lib/duo/types";
 import { playVoice, stopVoice, useVoice, whenEnded } from "@/lib/duo/voice";
 import { holdStill } from "@/lib/feel";
@@ -26,6 +27,7 @@ import { markRead, readAt } from "./news";
 import { Pan, PickPhoto } from "./parts";
 import { useUs } from "./useUs";
 import { RecordBar, useRecorder } from "./Voice";
+import { PulsePad } from "./Pulse";
 
 const QUICK: Face[] = ["love", "laugh", "kiss", "wink", "shock"];
 /** The writing line is the last thing on the page, however tall it is, so the end of the page is the newest message right above it. */
@@ -46,6 +48,7 @@ export function Chat() {
   const setReply = (p: Post | null) => setReplyTo(p?.id ?? "");
   // What was being written waits untouched while a sent message is put right.
   const [edit, setEdit] = useState<{ p: Post; text: string } | null>(null);
+  const [whisper, setWhisper] = useState(false);
   const [pics, setPics] = useState<Pic[]>([]);
   const [menu, setMenu] = useState<Post | null>(null);
   const [open, setOpen] = useState<"stickers" | "emoji" | "plus" | "room" | null>(null);
@@ -179,9 +182,9 @@ export function Chat() {
   /** Goes to where something was said, and points at it. */
   const jump = useCallback(async (p: { id: string; created_at?: string }) => {
     const find = () => document.getElementById(`m-${p.id}`);
-    if (!find() && p.created_at) {
-      await loadBackTo(p.created_at).catch(() => {});
-      await new Promise((r) => setTimeout(r, 60));
+    if (!find()) {
+      await loadAround(p.id, p.created_at).catch(() => {});
+      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
     }
     const el = find();
     if (!el) return toast("", w("chat.far"));
@@ -213,13 +216,15 @@ export function Chat() {
       return;
     }
     near.current = true;
-    // The line goes under the first photo; the rest follow on their own.
-    if (pics.length) void (async () => { for (const [i, x] of pics.entries()) await post({ kind: "photo", photo: x.blob, body: i ? undefined : body || undefined, meta: { w: x.w, h: x.h }, reply: i ? null : reply?.id }); })();
-    else void post({ kind: "text", body, reply: reply?.id });
+    // Queue all photos atomically into IndexedDB before flushing so closing the tab never drops later shots.
+    if (pics.length) {
+      void postBatch(pics.map((x, i) => ({ kind: "photo", photo: x.blob, body: i ? undefined : body || undefined, meta: { w: x.w, h: x.h }, reply: i ? null : reply?.id })));
+    } else void post({ kind: "text", body, ...(whisper ? { meta: { whisper: true } } : {}), reply: reply?.id });
     pics.forEach((x) => URL.revokeObjectURL(x.url));
     setPics([]);
     setText("");
     setReply(null);
+    setWhisper(false);
   };
   const addPic = async (blob: Blob) => {
     const size = await createImageBitmap(blob).catch(() => null);
@@ -246,9 +251,16 @@ export function Chat() {
     return () => { whenEnded(null); stopVoice(); };
   }, []);
   // The faces I send most stand ready under my thumb; the usual ones fill up the rest.
-  const sent = s.posts.filter((p) => p.kind === "sticker" && p.author === s.me && isFace(p.meta.face)).map((p) => p.meta.face as Face);
-  const often = [...new Set(sent)].sort((a, b) => sent.filter((f) => f === b).length - sent.filter((f) => f === a).length);
-  const quick = [...new Set([...often.slice(0, 3), ...QUICK])].slice(0, 4);
+  const quick = useMemo(() => {
+    const counts = new Map<Face, number>();
+    for (const p of s.posts) {
+      if (p.kind === "sticker" && p.author === s.me && isFace(p.meta.face)) {
+        counts.set(p.meta.face as Face, (counts.get(p.meta.face as Face) ?? 0) + 1);
+      }
+    }
+    const often = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([f]) => f);
+    return [...new Set([...often.slice(0, 3), ...QUICK])].slice(0, 4);
+  }, [s.posts, s.me]);
   // Telling them that something is being said, for as long as it is.
   const saying = rec.phase === "held" || rec.phase === "open";
   useEffect(() => {
@@ -276,9 +288,23 @@ export function Chat() {
       <header className={`u-chat-head ${theirRole === "bride" ? "u-sun" : "u-blue"}`}>
         <Bean role={theirRole} face={s.here.typing ? "look" : s.here.on ? "happy" : "calm"} size={64} bust touch talking={s.here.typing || speaks} act={heard ? { key: heard, do: heardFrom === s.me ? "nod" : "hop" } : undefined} />
         <button className="c-who" onClick={() => setOpen("room")}><h1 className="u-h" data-long={name.length > 5 || undefined}>{name}</h1><p data-here={s.here.on || undefined}>{status}</p></button>
-        {inGame ? <button key="game" className="u-round c-look c-join u-pop" aria-label={w("chat.join")} onClick={() => { vibrate("tap"); openGame(inGame); router.push("/play"); }}><GameArt kind={inGame} size={30} /></button> : <HereButtons us={us} hugOnly />}
+        {inGame ? <button key="game" className="u-round c-look c-join u-pop" aria-label={w("chat.join")} onClick={() => { vibrate("tap"); openGame(inGame); router.push("/play"); }}><GameArt kind={inGame} size={30} /></button> : <>{s.here.on && <PulsePad us={us} />}<HereButtons us={us} hugOnly /></>}
         <button className="u-round c-look" aria-label={w("chat.search")} onClick={() => setOpen("room")}><Icon name="search" className="size-6" /></button>
       </header>
+      {(() => {
+        const pinned = s.posts.filter(isPinned).slice(-3).reverse();
+        if (!pinned.length) return null;
+        return (
+          <div className="up-pin-bar" role="region" aria-label={us.lang === "ar" ? "الرسايل المثبتة" : "Pinned messages"}>
+            {pinned.map((p) => (
+              <div key={p.id} className="up-pin-item">
+                <button type="button" className="u-grow" onClick={() => void jump(p)}>📌 <span dir="auto">{gist(us, p)}</span></button>
+                <button type="button" aria-label={w("chat.remove")} onClick={() => { vibrate("off"); void pinPost(p.id, false); }}>×</button>
+              </div>
+            ))}
+          </div>
+        );
+      })()}
 
       <div className="u-feed" ref={feed} aria-live="polite">
         {long && <button ref={older} className="u-btn u-btn-soft u-btn-sm" style={{ alignSelf: "center" }} onClick={back}>{w("chat.older")}</button>}
@@ -314,6 +340,9 @@ export function Chat() {
               <span key={x.id} className="u-pop"><img src={x.url} alt="" /><button aria-label={w("chat.remove")} onClick={() => dropPic(x)}><Icon name="close" className="size-4" /></button></span>
             ))}</div>
           )}
+          {whisper && !edit && (
+            <div className="u-note u-mist c-reply"><Icon name="eye" className="size-5" /><span className="u-grow c-one">{us.lang === "ar" ? "همسة (تنفتح بضغطة)" : "Whisper (tap to reveal)"}</span><button aria-label={w("cancel")} onClick={() => setWhisper(false)}><Icon name="close" className="size-5" /></button></div>
+          )}
           <div className="c-type">
             <textarea
               ref={box} className="u-field" rows={1} maxLength={2000} value={write} placeholder={w(pics.length && !edit ? "chat.caption" : "chat.write")} aria-label={w("chat.write")} dir={write ? "auto" : undefined}
@@ -336,7 +365,7 @@ export function Chat() {
         </div>
         )}
         {(ready || edit) && !rec.busy
-          ? <button key="send" className="u-round u-go c-send" disabled={!ready} aria-label={w(edit ? "save" : "send")} onClick={send}><Icon name={edit ? "check" : "send"} className="size-6" /></button>
+          ? <button key="send" className="u-round u-go c-send" disabled={!ready} aria-label={w(edit ? "save" : "send")} onClick={send} onContextMenu={(e) => { e.preventDefault(); setOpen("plus"); }}><Icon name={edit ? "check" : "send"} className="size-6" /></button>
           : <button key="mic" data-firm className="u-round u-go v-mic" data-on={rec.phase} aria-label={w(rec.phase === "open" || rec.phase === "ready" ? "send" : "voice.rec")} style={rec.slide ? { translate: `${rec.slide * (us.dir === "rtl" ? 1 : -1)}px 0` } : undefined} {...rec.button}><Icon name={rec.phase === "open" || rec.phase === "ready" ? "send" : "mic"} className="size-7" /></button>}
       </div>
 
@@ -352,7 +381,7 @@ export function Chat() {
           </div>}
         </Pan>
       )}
-      {open === "plus" && <Plus us={us} onClose={() => setOpen(null)} onPick={(b) => void addPic(b)} onFaces={() => setOpen("stickers")} />}
+      {open === "plus" && <Plus us={us} draft={text} whisper={whisper} onWhisper={() => setWhisper((v) => !v)} onClose={() => setOpen(null)} onPick={(b) => void addPic(b)} onFaces={() => setOpen("stickers")} />}
       {open === "room" && <Room us={us} onClose={() => setOpen(null)} onJump={(p) => { setOpen(null); setTimeout(() => void jump(p), 60); }} />}
       {menu && <Menu us={us} p={menu} quick={quick} onClose={() => setMenu(null)} onReply={() => { setEdit(null); setReply(menu); focus(); }} onEdit={() => { setEdit({ p: menu, text: menu.body ?? "" }); focus(); }} />}
       {zoom && <Viewer us={us} all={s.posts} at={zoom} onClose={() => setZoom(null)} />}

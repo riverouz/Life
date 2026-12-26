@@ -2,7 +2,8 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { burst } from "@/lib/burst";
 import { dateFormat, formatDay, localDay } from "@/lib/dates";
-import { reactTo } from "@/lib/duo/store";
+import { dropFailedPost, reactTo, retryPost, toggleChecklistItem } from "@/lib/duo/store";
+import { etaRemaining, isWhisper, parseChecklist, parseEta, type DoodleStroke } from "@/lib/duo/chatExtras";
 import { EVENTS, magicOf, onlyEmoji, pieces, timed, together } from "@/lib/duo/chat";
 import { holdStill } from "@/lib/feel";
 import { show } from "@/lib/duo/overlay";
@@ -62,7 +63,7 @@ const TWICE = 240;
  */
 const same = (a: Props, b: Props): boolean => {
   const x = a.us.s, y = b.us.s;
-  return a.p === b.p && a.more.length === b.more.length && a.more.every((m, i) => m === b.more[i]) && a.prev === b.prev && a.next === b.next && a.fresh === b.fresh && a.theyAreHere === b.theyAreHere
+  return a.p === b.p && a.p.failed === b.p.failed && a.p.waiting === b.p.waiting && a.more.length === b.more.length && a.more.every((m, i) => m === b.more[i]) && a.prev === b.prev && a.next === b.next && a.fresh === b.fresh && a.theyAreHere === b.theyAreHere
     && a.us.lang === b.us.lang && a.us.today === b.us.today && a.us.myRole === b.us.myRole && a.us.theirRole === b.us.theirRole && a.us.name === b.us.name
     && (x === y || (!EVENTS.has(a.p.kind) && x.me === y.me && x.members === y.members && x.reacts === y.reacts && x.online === y.online && (!a.p.reply_to || x.posts === y.posts)));
 };
@@ -86,6 +87,7 @@ export const Line = memo(function Line({ us, p, prev, next, fresh, theyAreHere, 
   const before = !fresh && !!prev && localDay(prev.created_at) === day && together(prev, p), after = !!next && localDay(next.created_at) === day && together(end, next);
   // Only what arrives while you watch makes an entrance; what was already there just stands there.
   const [born] = useState(() => Date.now() - Date.parse(p.created_at) < 5000);
+  const [revealed, setRevealed] = useState(false);
   const row = useRef<HTMLDivElement>(null);
   const magic = born && p.kind === "text" && !p.gone_at ? magicOf(p.body) : null;
   useEffect(() => {
@@ -160,6 +162,46 @@ export const Line = memo(function Line({ us, p, prev, next, fresh, theyAreHere, 
     }
     if (p.kind === "voice") return <div className={`u-bub u-bub-${role}`} {...press()}>{quote}<VoiceBody us={us} p={p} held={() => held.current} /></div>;
     if (p.kind === "sticker" && isFace(p.meta.face)) return <>{quote && <div className={`u-bub u-bub-${role} c-only`}>{quote}</div>}<button {...press()} onClick={tapped} aria-label={String(p.meta.face)}><Bean role={role} face={p.meta.face} size={112} bust className={born ? "" : "u-pop"} /></button></>;
+    const doodle = Array.isArray(p.meta.doodle) ? (p.meta.doodle as DoodleStroke[]) : null;
+    if (doodle?.length) {
+      return (
+        <div className={`u-bub u-bub-${role}`} {...tap(() => onMenu(p))}>
+          {quote}
+          <svg viewBox="0 0 300 240" className="up-doodle-svg" aria-label={p.body ?? "Doodle"}>
+            {doodle.map((st, i) => st.pts?.length >= 2 && <path key={i} d={st.pts.map(([x, y], j) => `${j ? "L" : "M"}${x} ${y}`).join("")} fill="none" stroke={st.c || "#1b2445"} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />)}
+          </svg>
+        </div>
+      );
+    }
+    const items = p.kind === "todo" ? parseChecklist(p.meta) : [];
+    if (items.length > 0) {
+      return (
+        <div className={`u-bub u-bub-${role} up-todo`} {...press()}>
+          {quote}
+          {p.body && <b className="up-todo-h">{p.body}</b>}
+          <ul>{items.map((it, i) => (
+            <li key={i}><button type="button" onClick={(e) => { e.stopPropagation(); vibrate(it.done ? "off" : "done"); void toggleChecklistItem(p.id, i); }} data-done={it.done || undefined}><span>{it.done ? "☑" : "☐"}</span><span dir="auto">{it.t}</span></button></li>
+          ))}</ul>
+        </div>
+      );
+    }
+    const eta = parseEta(p.meta);
+    if (eta) {
+      const r = etaRemaining(eta);
+      return (
+        <div className={`u-bub u-bub-${role} up-eta`} {...tap(() => onMenu(p))}>
+          <b>{us.lang === "ar" ? "🛵 بطريقي" : "🛵 On my way"}</b>
+          <span className="u-num">{r.arrived ? (us.lang === "ar" ? "وصلت!" : "Arrived!") : (us.lang === "ar" ? `${r.leftMin} د · ${timeOf(us, r.arrival.toISOString())}` : `${r.leftMin}m · ETA ${timeOf(us, r.arrival.toISOString())}`)}</span>
+        </div>
+      );
+    }
+    if (isWhisper(p) && !revealed) {
+      return (
+        <button className={`u-bub u-bub-${role} up-whisper`} {...press()} onClick={() => { if (!held.current) { vibrate("tap"); setRevealed(true); } }}>
+          <span>{us.lang === "ar" ? "همسة — اضغط لتشوفها" : "Whisper — tap to reveal"}</span>
+        </button>
+      );
+    }
     const big = p.kind === "text" && !quote && !p.meta.night && !p.meta.later ? onlyEmoji(p.body) : 0;
     if (big) return <button className="c-emoji" data-n={big} {...press()} onClick={tapped}>{p.body}</button>;
     return (
@@ -174,23 +216,29 @@ export const Line = memo(function Line({ us, p, prev, next, fresh, theyAreHere, 
   };
   const kept = all.some((x) => x.meta.kept), edited = !!p.meta.edited, told = timed(end, next) || (end.waiting && !s.online);
   const read = mine && !!them?.read_at && Date.parse(end.created_at) <= Date.parse(them.read_at);
-  const foot = !p.gone_at && (told || kept || edited || theyAreHere || react.length > 0);
+  const foot = !p.gone_at && (told || kept || edited || theyAreHere || end.failed || react.length > 0);
   return (
     <>
       {fresh && <p id="c-new" className="c-new">{w("chat.new")}</p>}
       {event ? <Event us={us} p={p} /> : (
-        <div ref={row} id={`m-${p.id}`} data-before={before || undefined} data-after={after || undefined} className={`u-msg ${p.kind === "sticker" ? "u-live" : ""} ${born ? "u-born" : ""} ${mine ? "u-msg-me" : ""} ${before ? "" : "u-turn"} ${end.waiting ? "u-wait" : ""}`}>
+        <div ref={row} id={`m-${p.id}`} data-before={before || undefined} data-after={after || undefined} className={`u-msg ${p.kind === "sticker" ? "u-live" : ""} ${born ? "u-born" : ""} ${mine ? "u-msg-me" : ""} ${before ? "" : "u-turn"} ${end.waiting ? "u-wait" : ""} ${end.failed ? "up-failed" : ""}`}>
           <span className="c-swipe" aria-hidden><Icon name="reply" className="size-5" /></span>
           {body()}
           {foot && (
             <span className="c-under">
               {react.map((r) => !isFace(r.face) ? (onlyEmoji(r.face) === 1 ? <span key={r.post_id + r.user_id + r.face} className="u-react c-emo u-pop" data-role={s.members.find((m) => m.user_id === r.user_id)?.role ?? role}>{r.face}</span> : null) : <span key={r.post_id + r.user_id + r.face} className="u-react u-pop u-live"><Bean role={s.members.find((m) => m.user_id === r.user_id)?.role ?? role} face={r.face} size={34} bust /></span>)}
+              {end.failed && (
+                <span className="up-fail-bar" role="alert">
+                  <button className="up-fail-btn" onClick={() => { vibrate("tap"); void retryPost(end.id); }}>{us.lang === "ar" ? "أعد الإرسال" : "Retry"}</button>
+                  <button className="up-fail-del" aria-label={w("chat.remove")} onClick={() => { vibrate("warn"); void dropFailedPost(end.id); }}><Icon name="close" className="size-4" /></button>
+                </span>
+              )}
               {(told || kept || edited || theyAreHere) && (
                 <small className="c-time">
                   {kept && <Icon name="star" className="c-star" />}
                   {edited && <span>{w("chat.edited")}</span>}
                   {end.waiting && !s.online ? <span>{w("chat.waiting")}</span> : told && <bdi className="u-num">{timeOf(us, end.created_at)}</bdi>}
-                  {told && mine && !read && !end.waiting && <Icon name="check" className="c-sent" />}
+                  {told && mine && !read && !end.waiting && !end.failed && <Icon name="check" className="c-sent" />}
                   {theyAreHere && <span key={p.id} className="c-eyes u-live" role="img" aria-label={w("chat.read")}><Bean role={us.theirRole} face="calm" size={24} bust /></span>}
                 </small>
               )}
