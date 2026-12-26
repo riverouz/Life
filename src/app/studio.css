@@ -880,13 +880,734 @@ html[data-theme="amoled"] .st-energy-row button {
   margin-top: 0.65rem;
 }
 
+/* ---------- Wave 3 Phase 14: Input Hub 2.0 & Spotlight ---------- */
+.st-vessel-btn {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 1rem;
+  flex-shrink: 0;
+  transition: transform 0.24s var(--st-spring-snappy);
+}
+.st-vessel-btn:active { transform: scale(0.94); }
+.st-pace-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.48rem;
+  border-radius: 999px;
+  font-size: calc(0.68rem * var(--zt));
+  font-weight: 800;
+  background: var(--st-meal-bg);
+  color: var(--st-meal-ink);
+  border: 1px solid var(--st-meal-lip);
+}
+.st-routine-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.72rem;
+  border-radius: 999px;
+  font-size: calc(0.8rem * var(--zt));
+  font-weight: 800;
+  background: var(--st-mood-bg);
+  color: var(--st-mood-ink);
+  border: 1.5px solid var(--st-mood-lip);
+  box-shadow: 0 2px 0 var(--st-mood-lip);
+}
+.st-hab-prog {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--st-paper-3);
+  overflow: hidden;
+  margin-bottom: 0.1rem;
+}
+.st-hab-prog > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--st-habit-ink);
+  transform-origin: left center;
+  transition: transform 0.32s var(--st-spring-gentle);
+}
+[dir="rtl"] .st-hab-prog > span { transform-origin: right center; }
+.st-deck-card[data-swipe="done"] {
+  background: var(--st-habit-bg);
+  border-color: var(--st-habit-ink);
+}
+.st-deck-card[data-swipe="next"] {
+  background: var(--st-mood-bg);
+  border-color: var(--st-mood-lip);
+}
+.st-dish-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.25rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed var(--st-edge);
+}
+.st-dish-tray button {
+  padding: 0.28rem 0.56rem;
+  border-radius: 999px;
+  font-size: calc(0.76rem * var(--zt));
+  font-weight: 700;
+  background: var(--st-paper-1);
+  color: var(--u-ink);
+  border: 1px solid var(--st-meal-lip);
+  box-shadow: 0 1.5px 0 var(--st-meal-lip);
+}
+.st-dish-tray button[data-more] {
+  background: var(--st-meal-ink);
+  color: #fff;
+  border-color: var(--st-meal-ink);
+}
+.st-spot-quick {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  margin-top: 0.7rem;
+  padding: 0.75rem 0.9rem;
+  background: var(--st-habit-bg);
+  border-color: var(--st-habit-lip);
+  box-shadow: 0 3px 0 var(--st-habit-lip);
+  color: var(--st-habit-ink);
+  text-align: start;
+}
+.st-spot-quick b { display: block; font-size: calc(0.95rem * var(--zt)); font-weight: 800; }
+.st-spot-quick small { display: block; font-size: calc(0.78rem * var(--zt)); font-weight: 700; opacity: 0.9; }
+
+/* ---------- Wave 3 Phase 15: Our World Studio ---------- */
+:root {
+  --st-room-wall: #fcefd6;
+  --st-room-floor: #d8b589;
+}
+html[data-theme="dark"] {
+  --st-room-wall: #252b4f;
+  --st-room-floor: #3c3448;
+}
+html[data-theme="amoled"] {
+  --st-room-wall: #111526;
+  --st-room-floor: #1f1b26;
+}
+.st-room-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  border: 2.5px solid var(--u-ink);
+  box-shadow: 0 4px 0 var(--st-lip);
+}
+.st-room-pet {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.st-pet-say {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: var(--st-paper-1);
+  color: var(--u-ink);
+  border: 1.5px solid var(--u-ink);
+  font-size: calc(0.76rem * var(--zt));
+  font-weight: 800;
+  pointer-events: none;
+}
+@keyframes st-pet-hop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-10px) scale(1.06); }
+}
+.st-pet-hop { animation: st-pet-hop 0.36s var(--st-spring-bouncy); }
+@keyframes st-steam-rise {
+  0% { opacity: 0; transform: translateY(4px); }
+  35% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(-14px); }
+}
+.st-steam { animation: st-steam-rise 1.2s ease-out forwards; }
+@keyframes st-jar-wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-9deg); }
+  55% { transform: rotate(8deg); }
+  80% { transform: rotate(-4deg); }
+}
+.st-jar-shake { animation: st-jar-wiggle 0.38s ease-out; }
+.st-ticket {
+  width: 100%;
+  max-width: 19rem;
+  padding: 1.35rem 1.25rem;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  background: var(--st-mood-bg);
+  border-color: var(--st-mood-lip);
+  box-shadow: 0 4px 0 var(--st-mood-lip);
+}
+.st-rx-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.2rem;
+  margin-top: 0.35rem;
+}
+.st-date-hero {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1rem 1.1rem;
+  background: var(--st-meal-bg);
+  border-color: var(--st-meal-lip);
+  box-shadow: 0 3px 0 var(--st-meal-lip);
+}
+.st-wheel-wrap {
+  position: relative;
+  width: 228px;
+  height: 228px;
+  border-radius: 999px;
+  padding: 6px;
+  display: grid;
+  place-items: center;
+}
+.st-wheel-ptr {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* ---------- Wave 3 Phase 16: Arcade Studio ---------- */
+.st-arcade-tabs {
+  display: flex;
+  gap: 0.45rem;
+  overflow-x: auto;
+  padding: 0.25rem 0 0.4rem;
+  margin-block: 0.45rem 0.6rem;
+}
+.st-arcade-tabs button {
+  flex: none;
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  background: var(--st-paper-1);
+  color: var(--u-ink-2);
+  border: 1.5px solid var(--st-edge);
+  box-shadow: 0 2px 0 var(--st-lip);
+  font-size: calc(0.82rem * var(--zt));
+  font-weight: 800;
+  white-space: nowrap;
+}
+.st-arcade-tabs button[aria-pressed="true"] {
+  background: var(--u-ink);
+  color: var(--u-bg);
+  border-color: var(--u-ink);
+  box-shadow: 0 2px 0 var(--st-shade);
+}
+.st-shelf-tile, .pl-card { position: relative; }
+.st-mode-tag {
+  position: absolute;
+  top: 0.42rem;
+  inset-inline-end: 0.42rem;
+  padding: 0.1rem 0.42rem;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  background: rgb(255 255 255 / 0.85);
+  color: #1b2445;
+  border: 1px solid rgb(27 36 69 / 0.2);
+  z-index: 2;
+  pointer-events: none;
+}
+.st-mode-tag[data-coop] { background: #e5f6eb; color: #18633d; border-color: #9ad8b0; }
+.st-wl-grid { display: grid; gap: 6px; }
+.st-wl-cell {
+  width: 2.55rem;
+  height: 2.55rem;
+  display: grid;
+  place-items: center;
+  border-radius: 0.72rem;
+  font-weight: 900;
+  font-size: 1.15rem;
+  background: var(--st-paper-1);
+  border: 2px solid var(--st-edge);
+  box-shadow: 0 2px 0 var(--st-lip);
+  color: var(--u-ink);
+}
+.st-wl-keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  max-width: 20rem;
+}
+.st-wl-keys span {
+  min-width: 1.85rem;
+  height: 1.85rem;
+  padding-inline: 0.35rem;
+  border-radius: 0.5rem;
+  display: grid;
+  place-items: center;
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+.st-wave-range {
+  accent-color: #e85342;
+  height: 2rem;
+}
+.st-grid-paper button {
+  border: 1.5px solid var(--st-edge);
+  box-shadow: 0 2px 0 var(--st-lip);
+}
+@keyframes st-flip-pop {
+  0% { transform: scale(0.76); opacity: 0.7; }
+  65% { transform: scale(1.09); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.st-flip-pop { animation: st-flip-pop 0.28s var(--st-spring-bouncy); }
+
+/* ---------- Wave 3 Phase 17: Chat Studio & Plus Tray ---------- */
+.u-chat-head {
+  border-bottom: 1.5px solid var(--st-edge);
+  box-shadow: 0 3px 0 var(--st-shade);
+}
+.u-compose .u-write {
+  border: 1.5px solid var(--st-edge);
+  box-shadow: 0 2px 0 var(--st-lip);
+}
+.c-quick button {
+  border: 1.5px solid var(--st-edge);
+  box-shadow: 0 2px 0 var(--st-lip);
+}
+.st-plus-sections { display: grid; gap: 1rem; }
+.st-plus-group { display: grid; gap: 0.45rem; }
+.st-plus-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+.st-plus-grid :is(button, label) {
+  border: 1.5px solid var(--st-edge);
+  box-shadow: 0 2px 0 var(--st-lip);
+}
+
+/* ---------- Wave 3 Phase 18: Cross-App Studio Polish & Modern Disclosure ---------- */
+.st-rhythm-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-block: 0.7rem 0.25rem;
+  padding: 0.7rem 0.55rem;
+  text-align: center;
+  text-decoration: none;
+}
+.st-rhythm-strip > div { display: grid; gap: 0.1rem; }
+.st-rhythm-strip b {
+  font-size: calc(1.08rem * var(--zh));
+  font-weight: 800;
+  color: var(--u-ink);
+}
+.st-rhythm-strip small {
+  font-size: calc(0.72rem * var(--zt));
+  font-weight: 700;
+  color: var(--u-ink-2);
+}
+.p-hub .st-paper {
+  border: 1.5px solid var(--st-edge);
+  box-shadow: 0 3px 0 var(--st-lip);
+}
+
+details.st-more::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+details.st-more:not([open])::details-content { block-size: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-moves] details.st-more::details-content {
+    transition: block-size 0.28s var(--st-spring-gentle), content-visibility 0.28s allow-discrete;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes st-card-rise {
+      from { opacity: 0.72; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: none; }
+    }
+    html[data-moves] .pl-shelf > button {
+      animation: st-card-rise auto linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 30%;
+    }
+  }
+}
+
+:is(.st-paper, .st-chip-btn, .st-arcade-tabs button, .st-qbar-btn, .st-pill, .st-pill-btn, .st-routine-chip):focus-visible {
+  outline: 2px solid var(--u-ink);
+  outline-offset: 2px;
+}
+
+/* ---------- Wave 4 Phase 21: Input Hub 3.0 ---------- */
+.st-nap-pill, .st-sets-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  font-size: calc(0.68rem * var(--zt));
+  font-weight: 800;
+  background: var(--st-paper-1);
+  color: var(--u-ink);
+  border: 1px solid var(--st-edge);
+  white-space: nowrap;
+}
+.st-nap-pill { border-color: var(--st-sleep-lip); color: var(--st-sleep-ink); }
+.st-sets-pill { border-color: var(--st-gym-lip); color: var(--st-gym-ink); }
+.st-sleep-fig {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.2rem;
+  margin-top: 0.2rem;
+  font-size: clamp(1.35rem, 6.2cqi, 1.8rem);
+  padding: 0;
+  text-align: start;
+}
+.st-sleep-fig[data-carried] {
+  opacity: 0.6;
+  text-decoration: underline dashed;
+  text-underline-offset: 4px;
+}
+.st-why-strip {
+  display: flex;
+  gap: 0.3rem;
+  overflow-x: auto;
+  padding-top: 0.15rem;
+}
+.st-why-strip button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.5);
+  border: 1px solid var(--st-mood-lip);
+  font-size: calc(0.72rem * var(--zt));
+  font-weight: 700;
+  color: var(--u-ink);
+  white-space: nowrap;
+}
+html[data-theme="dark"] .st-why-strip button,
+html[data-theme="amoled"] .st-why-strip button {
+  background: rgb(255 255 255 / 0.09);
+}
+.st-why-strip button[aria-pressed="true"] {
+  background: var(--st-mood-ink);
+  color: var(--st-paper-1);
+  border-color: var(--st-mood-ink);
+}
+.st-qhints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.st-qhints button {
+  padding: 0.26rem 0.65rem;
+  border-radius: 999px;
+  background: var(--st-paper-2);
+  border: 1.5px solid var(--st-edge);
+  box-shadow: 0 1.5px 0 var(--st-lip);
+  font-size: calc(0.78rem * var(--zt));
+  font-weight: 800;
+  color: var(--u-ink);
+}
+
+/* ---------- Wave 4 Phase 22: Calm Studio 2.0 & Audio Bar ---------- */
+.st-mixer {
+  margin-top: 1rem;
+  padding: var(--st-pad);
+  display: grid;
+  gap: 0.75rem;
+  background: var(--st-sleep-bg);
+  border-color: var(--st-sleep-lip);
+  box-shadow: 0 3px 0 var(--st-sleep-lip), 0 10px 24px -18px var(--st-shade);
+}
+.st-mixer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.st-mixer-head strong {
+  font-size: calc(1rem * var(--zh));
+  font-weight: 800;
+  color: var(--u-ink);
+}
+.st-mixer-timer {
+  padding: 0.16rem 0.58rem;
+  border-radius: 999px;
+  background: var(--st-paper-1);
+  border: 1.5px solid var(--st-sleep-lip);
+  font-size: calc(0.78rem * var(--zt));
+  font-weight: 800;
+  color: var(--st-sleep-ink);
+}
+.st-mixer-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+.st-mixer-presets button {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 1rem;
+  font-size: calc(0.82rem * var(--zt));
+  font-weight: 800;
+  color: var(--u-ink);
+  text-align: start;
+}
+.st-mixer-presets button[aria-pressed="true"] {
+  background: var(--st-sleep-ink);
+  border-color: var(--st-sleep-ink);
+  color: var(--st-paper-1);
+  box-shadow: 0 2px 0 var(--st-shade);
+}
+.st-mixer-row {
+  display: grid;
+  grid-template-columns: 5.4rem 1fr 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: calc(0.86rem * var(--zt));
+  font-weight: 700;
+  color: var(--u-ink);
+}
+.st-mixer-row > span:last-child { text-align: end; opacity: 0.78; }
+
+.st-mixer-range {
+  --slider-track-size: 0.5rem;
+  --slider-thumb-size: 1.35rem;
+  --slider-track-radius: 999px;
+  --slider-thumb-radius: 50%;
+  --slider-track-color: var(--st-paper-3);
+  --slider-fill-color: var(--st-sleep-ink);
+  --slider-thumb-color: var(--st-paper-1);
+  --slider-direction: to right;
+  --slider-progress: calc((var(--control-value, 0) - var(--attr-min, 0)) / (var(--attr-max, 100) - var(--attr-min, 0)) * 100%);
+  appearance: none;
+  inline-size: 100%;
+  block-size: 2.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.st-mixer-range:dir(rtl) { --slider-direction: to left; }
+.st-mixer-range::-webkit-slider-runnable-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: linear-gradient(var(--slider-direction), var(--slider-fill-color) var(--slider-progress), var(--slider-track-color) var(--slider-progress));
+}
+.st-mixer-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+  border: 2.5px solid var(--slider-fill-color);
+  border-radius: var(--slider-thumb-radius);
+  background: var(--slider-thumb-color);
+}
+.st-mixer-range::-moz-range-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-track-color);
+}
+.st-mixer-range::-moz-range-progress {
+  block-size: var(--slider-track-size);
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-fill-color);
+}
+.st-mixer-range::-moz-range-thumb {
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  border: 2.5px solid var(--slider-fill-color);
+  border-radius: var(--slider-thumb-radius);
+  background: var(--slider-thumb-color);
+}
+.st-mixer-range:focus-visible {
+  outline: 2px solid var(--slider-fill-color);
+  outline-offset: 4px;
+}
+
+.st-vbar {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.st-vbar-prog {
+  --progress-bar-radius: 999px;
+  appearance: none;
+  border: 0 solid;
+  overflow: clip;
+  flex: 1;
+  min-inline-size: 3.5rem;
+  block-size: 0.42rem;
+  border-radius: var(--progress-bar-radius);
+  background: var(--st-paper-3);
+}
+.st-vbar-prog::-webkit-progress-bar { background: transparent; }
+.st-vbar-prog::-webkit-progress-value {
+  background: var(--u-blue);
+  border-radius: var(--progress-bar-radius);
+  transition: inline-size 0.2s linear;
+}
+.st-vbar-prog::-moz-progress-bar {
+  background: var(--u-blue);
+  border-radius: var(--progress-bar-radius);
+  transition: inline-size 0.2s linear;
+}
+.st-mixer-pill {
+  position: fixed;
+  inset-inline: 1rem;
+  bottom: calc(var(--u-dock-clear, 5.2rem) - 0.1rem);
+  z-index: 44;
+  max-width: 24rem;
+  margin-inline: auto;
+  padding: 0.48rem 0.72rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--st-sleep-bg);
+  border-color: var(--st-sleep-lip);
+  box-shadow: 0 3px 0 var(--st-sleep-lip), 0 12px 28px -14px var(--st-shade);
+  font-size: calc(0.84rem * var(--zt));
+  color: var(--u-ink);
+}
+
+/* ---------- Wave 4 Phase 23: Workout & Body Studio ---------- */
+.st-barbell-box {
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
+  padding: 0.75rem 0.65rem;
+  background: var(--st-gym-bg);
+  border-color: var(--st-gym-lip);
+  box-shadow: 0 2px 0 var(--st-gym-lip);
+}
+.st-rpe-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  border: 1px solid var(--st-edge);
+}
+.st-rpe-badge[data-rpe="easy"] { background: #e5f6eb; color: #18633d; border-color: #9ad8b0; }
+.st-rpe-badge[data-rpe="solid"] { background: #e8f1ff; color: #1d47a8; border-color: #9cc0fa; }
+.st-rpe-badge[data-rpe="max"] { background: #ffe8e5; color: #a8281c; border-color: #f4a49c; }
+.st-work-prog {
+  --progress-bar-radius: 999px;
+  appearance: none;
+  border: 0 solid;
+  overflow: clip;
+  display: block;
+  inline-size: 100%;
+  block-size: 0.5rem;
+  margin-top: 0.65rem;
+  border-radius: var(--progress-bar-radius);
+  background: var(--st-paper-3);
+}
+.st-work-prog::-webkit-progress-bar { background: transparent; }
+.st-work-prog::-webkit-progress-value {
+  background: var(--st-gym-ink);
+  border-radius: var(--progress-bar-radius);
+  transition: inline-size 0.3s ease-out;
+}
+.st-work-prog::-moz-progress-bar {
+  background: var(--st-gym-ink);
+  border-radius: var(--progress-bar-radius);
+  transition: inline-size 0.3s ease-out;
+}
+.st-pace-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.7rem;
+  padding: 0.55rem 0.85rem;
+  background: var(--st-body-bg);
+  border-color: var(--st-body-lip);
+  box-shadow: 0 2px 0 var(--st-body-lip);
+  font-size: calc(0.84rem * var(--zt));
+  color: var(--st-body-ink);
+}
+.st-pace-strip b { font-weight: 900; }
+.st-pace-strip span { font-weight: 700; opacity: 0.9; }
+
+/* ---------- Wave 4 Phase 24: Room Filters, Tab Counts & End Share ---------- */
+.st-room-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.6rem;
+}
+.st-room-filter button {
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  background: var(--st-paper-1);
+  border: 1.5px solid var(--st-edge);
+  box-shadow: 0 1.5px 0 var(--st-lip);
+  font-size: calc(0.78rem * var(--zt));
+  font-weight: 800;
+  color: var(--u-ink-2);
+}
+.st-room-filter button[aria-pressed="true"] {
+  background: var(--u-ink);
+  color: var(--u-bg);
+  border-color: var(--u-ink);
+}
+.st-tab-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  margin-inline-start: 0.32rem;
+  padding-inline: 0.3rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.25);
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+.st-end-share {
+  padding: 0.55rem 0.95rem;
+  font-size: calc(0.84rem * var(--zt));
+  font-weight: 800;
+  background: var(--st-paper-1);
+  color: var(--u-ink);
+}
+.st-end-share:disabled { opacity: 0.65; }
+
 /* ---------- Strict motion guards ---------- */
-html:not([data-moves]) :is(.st-sticky-bar, .st-flow-pill, .st-arc-petal, .st-water-vessel .st-liquid, .st-paper) {
+html:not([data-moves]) :is(.st-sticky-bar, .st-flow-pill, .st-arc-petal, .st-water-vessel .st-liquid, .st-paper, .st-hab-prog > span, .st-pet-hop, .st-steam, .st-jar-shake, .st-flip-pop) {
   animation: none !important;
   transition: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  .st-sticky-bar, .st-flow-pill, .st-arc-petal, .st-water-vessel .st-liquid {
+  .st-sticky-bar, .st-flow-pill, .st-arc-petal, .st-water-vessel .st-liquid, .st-hab-prog > span, .st-pet-hop, .st-steam, .st-jar-shake, .st-flip-pop {
     animation: none !important;
     transition: none !important;
   }

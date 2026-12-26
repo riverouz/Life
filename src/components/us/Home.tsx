@@ -29,7 +29,7 @@ import { Count, Photo, useBelow } from "./parts";
 import { Meet } from "./pea/meet";
 import { sendPoke } from "./pea/moments";
 import { HereButtons, useMeetShow, WaitsBubble } from "./Meet";
-import { useSeries } from "./health/data";
+import { statsOf, useMyDay, useSeries } from "./health/data";
 import { HillHouse, MarkCard, VoteCall } from "./onward/HomeCards";
 import { HangerArt } from "./onward/art";
 import { DayCard } from "./onward/DayCard";
@@ -84,6 +84,10 @@ export function Home() {
   const fill = useFill(goals, us);
   const offer = useOffer(us), free = !duel && !offer;
 
+  const myDay = useMyDay(today);
+  const longestOpenStreak = myDay
+    ? Math.max(0, ...myDay.due.filter((x) => !myDay.isDone(x)).map((x) => statsOf(x, myDay.days(x), today, myDay.settings).current))
+    : 0;
   const rhrVals = series ? [...series.heart.entries()].filter(([d]) => d < today && d >= addDays(today, -14)).map(([, v]) => v) : [];
   const rhrBase = rhrVals.length >= 3 ? rhrVals.reduce((a, b) => a + b, 0) / rhrVals.length : null;
   const coachTip = !hideCoach
@@ -99,7 +103,7 @@ export function Home() {
         waterGoal: settings?.waterGoal ?? 8,
         rhrToday: series?.heart.get(today) ?? watchToday?.resting ?? null,
         rhrBase,
-        longestOpenStreak: 0,
+        longestOpenStreak,
       })
     : null;
 

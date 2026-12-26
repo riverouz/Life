@@ -1,53 +1,121 @@
 "use client";
 import { useState } from "react";
 import { daysBetween } from "@/lib/dates";
+import { newThing, putThing } from "@/lib/duo/things";
+import { datesFromThings, type OurDateItem } from "@/lib/duo/worldSync";
 import { vibrate } from "../../ui";
-import { Over } from "../parts";
+import { Over, Roll } from "../parts";
 import type { Us } from "../useUs";
 
-type DateItem = { id: string; title: string; day: string };
 const KEY = "life.our.dates";
+const ICONS = ["💍", "✈️", "🎂", "❤️", "🏡"] as const;
 
-/** Shared life milestones & trips countdown calendar (zero guest list, zero budget). */
+/** Shared life milestones & trips countdown calendar synced via duo_things with localStorage fallback. */
 export function OurDates({ us, close }: { us: Us; close: () => void }) {
-  const ar = us.lang === "ar";
-  const [items, setItems] = useState<DateItem[]>(() => {
+  const { s, lang, today } = us;
+  const ar = lang === "ar";
+  const paired = s.phase === "paired";
+
+  const [localItems, setLocalItems] = useState<OurDateItem[]>(() => {
     try { return JSON.parse(localStorage.getItem(KEY) ?? "[]"); } catch { return []; }
   });
   const [title, setTitle] = useState("");
-  const [day, setDay] = useState(us.today);
-  const save = (next: DateItem[]) => {
+  const [day, setDay] = useState(today);
+  const [icon, setIcon] = useState<string>(ICONS[0]);
+
+  const saveLocal = (next: OurDateItem[]) => {
     const sorted = [...next].sort((a, b) => a.day.localeCompare(b.day));
-    setItems(sorted);
+    setLocalItems(sorted);
     try { localStorage.setItem(KEY, JSON.stringify(sorted)); } catch {}
+  };
+
+  const items = paired ? datesFromThings(s.things, localItems) : localItems;
+  const upcoming = items.filter((it) => daysBetween(today, it.day) >= 0);
+  const past = items.filter((it) => daysBetween(today, it.day) < 0).reverse();
+  const nextUp = upcoming[0] ?? null;
+
+  const addDate = (t: string, d: string, ic: string) => {
+    const id = crypto.randomUUID();
+    saveLocal([...localItems, { id, title: t, day: d, icon: ic }]);
+    if (paired) void newThing("dates", t, { day: d, kind: ic }, id);
+  };
+
+  const removeDate = (id: string) => {
+    vibrate("off");
+    saveLocal(localItems.filter((x) => x.id !== id));
+    const synced = s.things.find((t) => t.id === id && t.list === "dates");
+    if (paired && synced) void putThing(synced, { gone: true });
+  };
+
+  const renderRow = (it: OurDateItem) => {
+    const left = daysBetween(today, it.day);
+    return (
+      <div key={it.id} className="u-row st-paper" data-paper style={{ padding: "0.7rem 0.9rem" }}>
+        <span aria-hidden style={{ fontSize: "1.4rem" }}>{it.icon || "❤️"}</span>
+        <div className="u-grow">
+          <b dir="auto">{it.title}</b>
+          <small className="u-quiet u-num" style={{ display: "block" }}>
+            {it.day} · {left === 0 ? (ar ? "اليوم!" : "Today!") : left > 0 ? (ar ? `بعد ${left} يوم` : `In ${left}d`) : (ar ? `قبل ${Math.abs(left)} يوم` : `${Math.abs(left)}d ago`)}
+          </small>
+        </div>
+        <button type="button" className="u-round" aria-label={us.w("delete")} onClick={() => removeDate(it.id)}>×</button>
+      </div>
+    );
   };
 
   return (
     <Over title={ar ? "مناسباتنا" : "Our Dates"} tone="u-mist" onClose={close}>
       <div className="u-pad u-stack" style={{ gap: 14 }}>
-        <form className="v-box u-stack" style={{ gap: 8 }} onSubmit={(e) => {
+        {nextUp && (
+          <div className="st-paper st-date-hero" data-paper>
+            <span aria-hidden style={{ fontSize: "2.2rem" }}>{nextUp.icon || "❤️"}</span>
+            <div className="u-grow">
+              <small className="st-micro">{ar ? "أقرب مناسبة" : "Next milestone"}</small>
+              <b dir="auto" style={{ display: "block", fontSize: "1.12rem", fontWeight: 800 }}>{nextUp.title}</b>
+              <small className="u-quiet u-num">{nextUp.day}</small>
+            </div>
+            <div style={{ textAlign: "center" }}>
+              <Roll value={String(daysBetween(today, nextUp.day))} className="st-figure" />
+              <small className="st-micro" style={{ display: "block" }}>{daysBetween(today, nextUp.day) === 0 ? (ar ? "اليوم" : "today") : (ar ? "يوم" : "days")}</small>
+            </div>
+          </div>
+        )}
+
+        <form className="st-paper u-stack" style={{ gap: 8, padding: "1rem" }} onSubmit={(e) => {
           e.preventDefault();
           if (!title.trim() || !day) return;
           vibrate("done");
-          save([...items, { id: crypto.randomUUID(), title: title.trim(), day }]);
+          addDate(title.trim(), day, icon);
           setTitle("");
         }}>
+          <div className="up-qchips" style={{ justifyContent: "center" }}>
+            {ICONS.map((ic) => (
+              <button key={ic} type="button" aria-pressed={icon === ic} style={icon === ic ? { background: "var(--u-ink)", color: "var(--u-bg)" } : undefined} onClick={() => { vibrate("tick"); setIcon(ic); }}>{ic}</button>
+            ))}
+          </div>
           <input className="u-field" maxLength={50} dir="auto" value={title} placeholder={ar ? "ذكرى، سفرة، مناسبة..." : "Anniversary, trip, milestone..."} onChange={(e) => setTitle(e.target.value)} />
           <input className="u-field" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
           <button className="u-btn" disabled={!title.trim()}>{ar ? "إضافة" : "Add date"}</button>
         </form>
-        {items.length === 0 ? <p className="u-quiet" style={{ textAlign: "center" }}>{ar ? "ضيفوا أول مناسبة حلوة" : "Add your first milestone"}</p> : items.map((it) => {
-          const left = daysBetween(us.today, it.day);
-          return (
-            <div key={it.id} className="u-row">
-              <div className="u-grow">
-                <b dir="auto">{it.title}</b>
-                <small className="u-quiet u-num" style={{ display: "block" }}>{it.day} · {left === 0 ? (ar ? "اليوم!" : "Today!") : left > 0 ? (ar ? `بعد ${left} يوم` : `In ${left}d`) : (ar ? `قبل ${Math.abs(left)} يوم` : `${Math.abs(left)}d ago`)}</small>
-              </div>
-              <button type="button" className="u-round" aria-label={us.w("delete")} onClick={() => { vibrate("off"); save(items.filter((x) => x.id !== it.id)); }}>×</button>
-            </div>
-          );
-        })}
+
+        {items.length === 0 ? (
+          <p className="u-quiet" style={{ textAlign: "center" }}>{ar ? "ضيفوا أول مناسبة حلوة" : "Add your first milestone"}</p>
+        ) : (
+          <>
+            {upcoming.length > 0 && (
+              <section className="u-stack" style={{ gap: 8 }}>
+                <h2 className="st-micro">{ar ? "القادمة" : "Upcoming"}</h2>
+                {upcoming.map(renderRow)}
+              </section>
+            )}
+            {past.length > 0 && (
+              <section className="u-stack" style={{ gap: 8 }}>
+                <h2 className="st-micro">{ar ? "ذكريات مرّت" : "Past"}</h2>
+                {past.map(renderRow)}
+              </section>
+            )}
+          </>
+        )}
       </div>
     </Over>
   );

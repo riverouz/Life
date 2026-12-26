@@ -1,11 +1,14 @@
 "use client";
 import { useState } from "react";
 import { burst } from "@/lib/burst";
-import { addDays } from "@/lib/dates";
+import { addDays, localDay } from "@/lib/dates";
 import { canEdit, canKeep } from "@/lib/duo/chat";
+import { parseJarNotes } from "@/lib/duo/jar";
 import { putJob } from "@/lib/duo/jobs";
 import { keepPost, photoUrl, pinPost, reactTo, unsendPost } from "@/lib/duo/store";
+import { newThing } from "@/lib/duo/things";
 import type { Post } from "@/lib/duo/types";
+import { buildJarNote } from "@/lib/duo/worldSync";
 import { canSaveFile, saveFile } from "@/lib/saveFile";
 import { toast } from "@/lib/toast";
 import { Icon, type IconName } from "../../Icon";
@@ -17,13 +20,15 @@ import { Pan } from "../parts";
 import type { Us } from "../useUs";
 import { timeOf } from "./Line";
 
+const JAR_KEY = "life.love.jar";
+
 /** Hands a photo from the chat to the phone's own gallery or to another app. */
 export async function savePhoto(us: Us, p: Post): Promise<void> {
   try {
     const url = p.photo ? await photoUrl(p.photo) : null;
     if (!url) throw 0;
     const blob = await (await fetch(url)).blob();
-    const did = await saveFile(new File([blob], "", { type: blob.type || "image/jpeg" }), `life-${p.created_at.slice(0, 10)}-${p.id.slice(0, 4)}.jpg`);
+    const did = await saveFile(new File([blob], "", { type: blob.type || "image/jpeg" }), `life-${localDay(p.created_at)}-${p.id.slice(0, 4)}.jpg`);
     if (did === "failed") throw 0;
     if (did === "saved") toast("", us.w("chat.saved"));
   } catch {
@@ -35,6 +40,7 @@ const HEARTS = ["❤️", "😂", "😮", "🥺", "👍", "🔥", "🙏"];
 /** Held or tapped: a face for it, and what else can be done with it. */
 export function Menu({ us, p, quick, onClose, onReply, onEdit }: { us: Us; p: Post; /** The faces I use most. */ quick: Face[]; onClose: () => void; onReply: () => void; onEdit: () => void }) {
   const { s, w, myRole, today, them } = us;
+  const ar = us.lang === "ar";
   const [all, setAll] = useState(false);
   const [pad, setPad] = useState(false);
   const [row] = useState(() => [...new Set([...recentEmoji().slice(0, 3), ...HEARTS])].slice(0, 6));
@@ -45,10 +51,24 @@ export function Menu({ us, p, quick, onClose, onReply, onEdit }: { us: Us; p: Po
   const face = s.reacts.find((r) => r.post_id === p.id && r.user_id === s.me)?.face;
   const read = mine && !!them?.read_at && Date.parse(p.created_at) <= Date.parse(them.read_at);
   const words = p.kind === "text" || p.kind === "todo" || p.kind === "photo" ? p.body : null;
+  const saveToJar = (text: string) => {
+    const by = mine ? (us.me?.name || (ar ? "أنا" : "Me")) : us.name;
+    const note = buildJarNote(text, by);
+    try {
+      const prev = parseJarNotes(localStorage.getItem(JAR_KEY));
+      if (!prev.some((n) => n.id === note.id || n.body === note.body)) {
+        localStorage.setItem(JAR_KEY, JSON.stringify([note, ...prev]));
+      }
+    } catch {}
+    if (s.phase === "paired") void newThing("jar", note.body, { note: note.by }, note.id);
+    vibrate("done");
+    toast("🫙", ar ? "انحفظت بجرة الحب" : "Saved to Love Jar");
+  };
   const does: { icon: IconName; label: string; go: () => void; bad?: boolean; on?: boolean }[] = [
     { icon: "reply", label: w("chat.reply"), go: onReply },
     ...(canKeep(p) ? [{ icon: "star" as const, label: w(kept ? "chat.unkeep" : "chat.keep"), on: kept, go: () => { vibrate(kept ? "off" : "on"); void keepPost(p.id, !kept); } }] : []),
-    ...(canKeep(p) ? [{ icon: "flag" as const, label: us.lang === "ar" ? (pinned ? "إلغاء التثبيت" : "تثبيت") : (pinned ? "Unpin" : "Pin"), on: pinned, go: () => { vibrate(pinned ? "off" : "on"); void pinPost(p.id, !pinned); } }] : []),
+    ...(canKeep(p) ? [{ icon: "flag" as const, label: ar ? (pinned ? "إلغاء التثبيت" : "تثبيت") : (pinned ? "Unpin" : "Pin"), on: pinned, go: () => { vibrate(pinned ? "off" : "on"); void pinPost(p.id, !pinned); } }] : []),
+    ...(p.kind === "text" && words && !p.meta.night ? [{ icon: "heart" as const, label: ar ? "حفظ في جرة الحب" : "Save to Love Jar", go: () => saveToJar(words) }] : []),
     ...(words ? [{ icon: "copy" as const, label: w("chat.copy"), go: () => { void navigator.clipboard?.writeText(words).then(() => toast("", w("chat.copied"))).catch(() => {}); } }] : []),
     ...(canEdit(p, s.me, now) ? [{ icon: "pen" as const, label: w("chat.edit"), go: onEdit }] : []),
     ...(p.kind === "text" && words && !p.meta.night ? [{ icon: "list" as const, label: w("chat.list"), go: () => {

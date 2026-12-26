@@ -1,6 +1,6 @@
 import type { Post } from "./types";
 
-export type DoodleStroke = { c: string; pts: [number, number][] };
+export type DoodleStroke = { c: string; w?: number; pts: [number, number][] };
 export type CheckItem = { t: string; done: boolean };
 export type EtaMeta = { mins: number; at: string };
 
@@ -26,10 +26,11 @@ export function simplifyPoints(pts: readonly [number, number][], eps = 2.5): [nu
 
 export function compactDoodle(strokes: readonly DoodleStroke[], maxBytes = 2800): DoodleStroke[] {
   let eps = 2;
-  let out = strokes.filter((s) => s.pts.length >= 2).map((s) => ({ c: s.c, pts: simplifyPoints(s.pts, eps) }));
+  const pack = (s: DoodleStroke): DoodleStroke => ({ c: s.c, ...(s.w && s.w !== 4 ? { w: s.w } : {}), pts: simplifyPoints(s.pts, eps) });
+  let out = strokes.filter((s) => s.pts.length >= 2).map(pack);
   while (JSON.stringify(out).length > maxBytes && eps < 20) {
     eps *= 1.6;
-    out = out.map((s) => ({ c: s.c, pts: simplifyPoints(s.pts, eps) })).filter((s) => s.pts.length >= 2);
+    out = out.map(pack).filter((s) => s.pts.length >= 2);
   }
   while (JSON.stringify(out).length > maxBytes && out.length > 1) {
     out = out.slice(0, -1);

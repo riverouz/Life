@@ -17,13 +17,13 @@ export function FlipBoard({ us, setup, moves, myTurn, play, over }: { us: Us; se
         <span style={{ color: roleColor(0) }}>● {st.score[0]}</span>
         <span style={{ color: roleColor(1) }}>● {st.score[1]}</span>
       </div>
-      <div className="up-grid6">
+      <div className="up-grid6 st-grid-paper">
         {st.cells.map((c, i) => {
           const can = myTurn && !over && st.legal.includes(i);
           return (
             <button key={i} type="button" disabled={!can} data-legal={can || undefined} data-last={st.last === i || undefined}
               onClick={() => { vibrate("tap"); play({ i }); }}>
-              {c !== null ? <span className="up-disc" style={{ background: roleColor(c) }} /> : can ? <span className="up-dot" /> : null}
+              {c !== null ? <span key={c} className="up-disc st-flip-pop" style={{ background: roleColor(c) }} /> : can ? <span className="up-dot" /> : null}
             </button>
           );
         })}

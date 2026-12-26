@@ -34,7 +34,7 @@ export function PlanHub({ today, open }: { today: Day; open: (a: Area) => void }
   const late = next ? daysBetween(next.day, today) > 0 : false;
   const role = prefs.role;
   const tile = (a: Area, pic: ReactNode, tone: string, big: string, small: string) => (
-    <button key={a} className={`u-tile ${tone}`} onClick={() => open(a)}>
+    <button key={a} className={`u-tile ${tone} st-paper`} data-paper onClick={() => open(a)}>
       <span className="lk-pic" aria-hidden>{pic}</span>
       <h2 className="u-h2">{t(`pTab.${a}` as Key)}</h2>
       <small><b className="u-num" dir="ltr">{big}</b> {small}</small>
@@ -42,7 +42,7 @@ export function PlanHub({ today, open }: { today: Day; open: (a: Area) => void }
   );
   return (
     <div className="u p-hub">
-      <button className="u-tile u-coral p-wed" onClick={() => open("wedding")}>
+      <button className="u-tile u-coral p-wed st-paper" data-paper onClick={() => open("wedding")}>
         <span className="p-title"><h2 className="u-h">{t("pTab.wedding")}</h2><b className="u-num" dir="ltr">{done} / {list.all.length}</b></span>
         <span className="p-line" aria-hidden><i style={{ width: `${(100 * done) / Math.max(1, list.all.length)}%` }} /></span>
         {next && <p data-late={late || undefined}><bdi>{jobName(next, lang)}</bdi></p>}
@@ -75,7 +75,7 @@ export function WeddingList({ open, children }: { /** Shared by the two, it has 
   const done = list.all.filter((j) => j.done).length, next = list.all.filter((j) => !j.done).slice(0, 3);
   return (
     <>
-      <button className="u lk-list u-coral" onClick={() => { vibrate("tap"); if (open) open(); else setOwn(true); }}>
+      <button className="u lk-list u-coral st-paper" data-paper onClick={() => { vibrate("tap"); if (open) open(); else setOwn(true); }}>
         <span className="p-title"><h2 className="u-h">{t("ck.title")}</h2><b className="u-num" dir="ltr">{done} / {list.all.length}</b></span>
         <span className="p-line" aria-hidden><i style={{ width: `${(100 * done) / Math.max(1, list.all.length)}%` }} /></span>
         {next.map((j) => <span key={j.id} className="lk-job"><i aria-hidden /><b className="u-grow"><bdi>{jobName(j, lang)}</bdi></b><small>{formatDay(j.day, { day: "numeric", month: "short" })}</small></span>)}

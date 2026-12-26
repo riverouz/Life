@@ -20,10 +20,10 @@ export function SnapBoard({ us, setup, moves, play, over }: { us: Us; setup: Set
     return (
       <div className="u-stack" style={{ width: "100%", gap: 10 }}>
         {st.rounds.map((r, i) => (
-          <div key={i} className="v-box">
-            <b>{r.prompt[lang]}</b>
-            <p className="u-quiet">{ar ? "أنت" : "You"}: {r.entries[mySide]?.emoji} {r.entries[mySide]?.note}</p>
-            <p className="u-quiet">{name}: {r.entries[foe]?.emoji} {r.entries[foe]?.note}</p>
+          <div key={i} className="st-paper" style={{ padding: "0.85rem 1rem", display: "grid", gap: 4 }}>
+            <b style={{ fontSize: "0.96rem" }}>{r.prompt[lang]}</b>
+            <p className="u-quiet">{ar ? "أنت" : "You"}: {r.entries[mySide]?.emoji} <span dir="auto">{r.entries[mySide]?.note}</span></p>
+            <p className="u-quiet">{name}: {r.entries[foe]?.emoji} <span dir="auto">{r.entries[foe]?.note}</span></p>
           </div>
         ))}
       </div>
@@ -35,12 +35,14 @@ export function SnapBoard({ us, setup, moves, play, over }: { us: Us; setup: Set
 
   return (
     <div className="u-stack" style={{ width: "100%", gap: 12, alignItems: "center" }}>
-      <p className="u-quiet" style={{ fontWeight: 700 }}>{ar ? `التحدي ${st.current + 1} / ${SNAP_ROUNDS}` : `Prompt ${st.current + 1} / ${SNAP_ROUNDS}`}</p>
-      <div className="u-chip u-sun" style={{ fontSize: "1.15rem", padding: "10px 18px" }}>{r.prompt[lang]}</div>
+      <p className="u-quiet u-num" style={{ fontWeight: 700 }}>{ar ? `التحدي ${st.current + 1} / ${SNAP_ROUNDS}` : `Prompt ${st.current + 1} / ${SNAP_ROUNDS}`}</p>
+      <div className="st-paper u-sun" style={{ fontSize: "1.12rem", fontWeight: 800, padding: "12px 20px", textAlign: "center", width: "100%" }}>{r.prompt[lang]}</div>
       {sent ? (
-        <p className="u-quiet">{ar ? "انرسلت إجابتك — ننتظر الطرف الثاني" : "Sent! Waiting for partner to reveal together."}</p>
+        <div className="st-paper" style={{ padding: "1rem 1.2rem", width: "100%", textAlign: "center" }}>
+          <p className="u-quiet" style={{ fontWeight: 700 }}>{ar ? "انرسلت إجابتك — ننتظر الطرف الثاني" : "Sent! Waiting for partner to reveal together."}</p>
+        </div>
       ) : (
-        <form className="u-stack" style={{ width: "100%" }} onSubmit={(e) => { e.preventDefault(); if (!note.trim()) return; vibrate("done"); play({ note: note.trim(), emoji }); setNote(""); }}>
+        <form className="st-paper u-stack" style={{ width: "100%", padding: "1rem" }} onSubmit={(e) => { e.preventDefault(); if (!note.trim()) return; vibrate("done"); play({ note: note.trim(), emoji }); setNote(""); }}>
           <div className="up-qchips" style={{ justifyContent: "center" }}>
             {EMOJIS.map((em) => <button key={em} type="button" style={emoji === em ? { background: "var(--u-ink)", color: "#fff" } : undefined} onClick={() => setEmoji(em)}>{em}</button>)}
           </div>

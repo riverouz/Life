@@ -6,18 +6,26 @@ import type { Machine, WorkoutSet } from "@/lib/db";
 import { formatDay, type Day } from "@/lib/dates";
 import { burst } from "@/lib/burst";
 import { startRest } from "@/lib/restTimer";
+import { useEntries } from "@/lib/hooks";
 import { estimate1RM, platesPerSide } from "@/lib/platesCalc";
-import { setSetRpe, type RpeLevel } from "@/lib/routines";
+import { RPE_KIND, setSetRpe, type RpeLevel } from "@/lib/routines";
 import { kg, prefill, sessionsFor, summarize, topWeight, weightLabel } from "@/lib/workouts";
 import { Icon } from "../Icon";
 import { countWords, displayName } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Sheet, vibrate } from "../ui";
+import { BarbellArt } from "../us/art/StudioArt";
 import { useUs } from "../us/useUs";
 import { Kit } from "./Kit";
 import { Rest } from "./Rest";
 import { step } from "@/lib/log";
 import { Num } from "../us/log/Stepper";
+
+const RPE_LABEL: Record<RpeLevel, { en: string; ar: string }> = {
+  easy: { en: "Easy", ar: "سهل" },
+  solid: { en: "Solid", ar: "مضبوط" },
+  max: { en: "Max", ar: "أقصى" },
+};
 
 export function SetSheet({
   machine,
@@ -44,6 +52,15 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
   const sessions = sessionsFor(sets, machine.id);
   const cardio = machine.kind === "cardio";
   const start = prefill(sessions, machine.kind, today);
+  const rpeRows = useEntries(RPE_KIND);
+  const rpeBySetId = new Map<string, RpeLevel>();
+  for (const e of rpeRows ?? []) {
+    if (e.deleted) continue;
+    const lv = e.data.level;
+    if (lv === "easy" || lv === "solid" || lv === "max") {
+      rpeBySetId.set(e.id.replace(/^rpe-/, ""), lv);
+    }
+  }
   const [weight, setWeight] = useState(start.weightKg);
   const [reps, setReps] = useState(start.reps);
   const [minutes, setMinutes] = useState(start.minutes);
@@ -88,6 +105,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
   const beginEdit = (s: WorkoutSet) => {
     setEditingId(s.id);
     setNewBest(null);
+    setRpe(rpeBySetId.get(s.id) ?? null);
     if (cardio) setMinutes(s.minutes ?? 0);
     else {
       setWeight(s.weightKg ?? 0);
@@ -142,17 +160,44 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
           <Stepper label={t("work.reps")} value={reps} step={1} min={1} max={500} onChange={setReps} />
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             {e1rm > 0 && <span className="rounded-xl bg-sunken px-3 py-1.5 font-semibold text-ink-2 tabular">{lang === "ar" ? `تقدير 1RM: ~${e1rm} كغم` : `Est. 1RM: ~${e1rm} kg`}</span>}
-            {plates && <button type="button" onClick={() => setShowPlates((v) => !v)} className="press rounded-xl bg-sunken px-3 py-1.5 font-semibold text-accent">{lang === "ar" ? "الأقراص لكل جهة" : "Plates / side"}</button>}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {weight >= 40 && (
+                <button
+                  type="button"
+                  data-paper
+                  onClick={() => { vibrate("tick"); setWeight(Math.max(20, Math.round((weight * 0.5) / 2.5) * 2.5)); }}
+                  className="press rounded-xl bg-sunken px-2.5 py-1.5 font-bold text-ink-2"
+                >
+                  {lang === "ar" ? "إحماء 50%" : "Warmup 50%"}
+                </button>
+              )}
+              <button
+                type="button"
+                data-paper
+                onClick={() => { vibrate("tick"); setWeight((w) => Math.min(500, Math.round((w + 2.5) * 10) / 10)); }}
+                className="press rounded-xl bg-sunken px-2.5 py-1.5 font-bold text-ink-2 tabular"
+              >
+                +2.5
+              </button>
+              {plates && (
+                <button type="button" data-paper onClick={() => setShowPlates((v) => !v)} className="press rounded-xl bg-sunken px-3 py-1.5 font-semibold text-accent">
+                  {lang === "ar" ? "الأقراص لكل جهة" : "Plates / side"}
+                </button>
+              )}
+            </div>
           </div>
           {showPlates && plates && (
-            <div className="rounded-2xl bg-sunken px-3 py-2 text-sm text-ink-2 tabular">
-              {plates.plates.length ? `${plates.plates.join(" + ")} kg` : (lang === "ar" ? "البار فقط (20 كغم)" : "Empty bar (20 kg)")}
-              {!plates.exact && <span className="ms-2 text-ink-3">({plates.actual} kg)</span>}
+            <div className="st-paper st-barbell-box" data-paper>
+              <BarbellArt plates={plates.plates} size={200} />
+              <p className="text-sm font-semibold text-ink-2 tabular">
+                {plates.plates.length ? `${plates.plates.join(" + ")} kg` : (lang === "ar" ? "البار فقط (20 كغم)" : "Empty bar (20 kg)")}
+                {!plates.exact && <span className="ms-2 text-ink-3">({plates.actual} kg)</span>}
+              </p>
             </div>
           )}
           <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={lang === "ar" ? "الجهد" : "Effort"}>
-            {([["easy", "Easy", "سهل"], ["solid", "Solid", "مضبوط"], ["max", "Max", "أقصى"]] as const).map(([k, en, ar]) => (
-              <button key={k} type="button" onClick={() => { vibrate("tick"); setRpe((x) => (x === k ? null : k)); }} className={`press min-h-10 rounded-xl text-sm font-bold ${rpe === k ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2"}`}>{lang === "ar" ? ar : en}</button>
+            {(["easy", "solid", "max"] as const).map((k) => (
+              <button key={k} type="button" data-paper onClick={() => { vibrate("tick"); setRpe((x) => (x === k ? null : k)); }} className={`press min-h-10 rounded-xl text-sm font-bold ${rpe === k ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2"}`}>{RPE_LABEL[k][lang]}</button>
             ))}
           </div>
         </>
@@ -178,26 +223,30 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
         <div>
           <p className="mb-1 text-sm font-semibold tracking-wide text-ink-2 uppercase">{t("hist.today")}</p>
           <ul className="i-sets divide-y divide-line">
-            {todays.map((s, i) => (
-              <li key={s.id} className="tabular flex min-h-12 items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => beginEdit(s)}
-                  aria-pressed={editingId === s.id}
-                  className="flex min-h-12 flex-1 items-center text-start"
-                >
-                  <span className="me-2 text-ink-3">{i + 1}.</span>
-                  {cardio ? countWords(`${kg(s.minutes ?? 0)} ${t("unit.min")}`, lang) : `${weightLabel(s.weightKg, lang)} × ${s.reps}`}
-                </button>
-                <button
-                  onClick={() => deleteSet(s.id)}
-                  aria-label={t("work.deleteSet", { n: i + 1 })}
-                  className="grid size-11 place-items-center rounded-full text-ink-3"
-                >
-                  <Icon name="trash" className="size-5" />
-                </button>
-              </li>
-            ))}
+            {todays.map((s, i) => {
+              const lv = rpeBySetId.get(s.id);
+              return (
+                <li key={s.id} className="tabular flex min-h-12 items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => beginEdit(s)}
+                    aria-pressed={editingId === s.id}
+                    className="flex min-h-12 flex-1 items-center gap-2 text-start"
+                  >
+                    <span className="text-ink-3">{i + 1}.</span>
+                    <span>{cardio ? countWords(`${kg(s.minutes ?? 0)} ${t("unit.min")}`, lang) : `${weightLabel(s.weightKg, lang)} × ${s.reps}`}</span>
+                    {lv && <span className="st-rpe-badge" data-rpe={lv}>{RPE_LABEL[lv][lang]}</span>}
+                  </button>
+                  <button
+                    onClick={() => deleteSet(s.id)}
+                    aria-label={t("work.deleteSet", { n: i + 1 })}
+                    className="grid size-11 place-items-center rounded-full text-ink-3"
+                  >
+                    <Icon name="trash" className="size-5" />
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}
