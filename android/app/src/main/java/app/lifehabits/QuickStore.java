@@ -47,6 +47,22 @@ final class QuickStore {
         add(context, log);
     }
 
+    static synchronized void addReply(Context context, String text) {
+        if (text == null) return;
+        String clean = text.trim();
+        if (clean.isEmpty()) return;
+        if (clean.length() > 2000) clean = clean.substring(0, 2000);
+        JSONObject log = new JSONObject();
+        try {
+            log.put("kind", "reply");
+            log.put("day", today());
+            log.put("text", clean);
+        } catch (JSONException e) {
+            return;
+        }
+        add(context, log);
+    }
+
     private static void add(Context context, JSONObject log) {
         SharedPreferences p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         JSONArray queue;

@@ -5,7 +5,10 @@ import type { Day } from "./dates";
  * They wait in a small queue (the phone's own storage, or a tiny IndexedDB the service
  * worker can write to) and the app applies them the next time it's open.
  */
-export type QuickLog = { kind: "water"; day: Day; n: number } | { kind: "habit"; day: Day; habitId: string };
+export type QuickLog =
+  | { kind: "water"; day: Day; n: number }
+  | { kind: "habit"; day: Day; habitId: string }
+  | { kind: "reply"; day: Day; text: string };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** Only well-formed logs get through, whatever the queue holds. */
@@ -21,20 +24,25 @@ export function cleanQuick(raw: unknown): QuickLog[] {
       if (n >= 1 && n <= 20) out.push({ kind: "water", day: o.day, n });
     } else if (o.kind === "habit" && typeof o.habitId === "string" && o.habitId.length > 0 && o.habitId.length <= 80) {
       out.push({ kind: "habit", day: o.day, habitId: o.habitId });
+    } else if (o.kind === "reply" && typeof o.text === "string") {
+      const text = o.text.trim();
+      if (text.length >= 1 && text.length <= 2000) out.push({ kind: "reply", day: o.day, text });
     }
   }
   return out;
 }
 
-/** Water taps on the same day add up; a habit marked twice counts once. */
+/** Water taps on the same day add up; a habit marked twice counts once; replies stay in order. */
 export function mergeQuick(logs: readonly QuickLog[]): QuickLog[] {
   const water = new Map<Day, number>();
   const habits = new Map<string, QuickLog>();
+  const replies: QuickLog[] = [];
   for (const l of logs) {
     if (l.kind === "water") water.set(l.day, (water.get(l.day) ?? 0) + l.n);
+    else if (l.kind === "reply") replies.push(l);
     else habits.set(`${l.habitId}|${l.day}`, l);
   }
-  return [...[...water].map(([day, n]) => ({ kind: "water" as const, day, n })), ...habits.values()];
+  return [...[...water].map(([day, n]) => ({ kind: "water" as const, day, n })), ...habits.values(), ...replies];
 }
 
 /** The queue the service worker writes to (reminder buttons in a browser). */

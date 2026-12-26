@@ -35,21 +35,28 @@ function plugin(): Plugin | null {
   return p?.takeLaunch && p.addListener ? (p as Plugin) : null;
 }
 
-/** Applies queued quick logs. A habit is only ever marked done here, never undone. Returns glasses added. */
-export async function applyQuick(logs: readonly QuickLog[]): Promise<{ water: number; habits: number }> {
+/** Applies queued quick logs. A habit is only ever marked done here, never undone. Returns counts applied. */
+export async function applyQuick(logs: readonly QuickLog[]): Promise<{ water: number; habits: number; replies: number }> {
   let water = 0;
   let habits = 0;
+  let replies = 0;
   for (const l of mergeQuick(logs)) {
     if (l.kind === "water") {
       await addWater(l.day, l.n);
       water += l.n;
+    } else if (l.kind === "reply") {
+      try {
+        const { post } = await import("@/lib/duo/store");
+        await post({ kind: "text", body: l.text });
+        replies += 1;
+      } catch {}
     } else if (await tickOnce(l.habitId)) habits += 1;
     else if (!(await db.habitLogs.get(logKey(l.habitId, l.day)))?.done && (await db.habits.get(l.habitId))) {
       await toggleHabit(l.habitId, l.day);
       habits += 1;
     }
   }
-  return { water, habits };
+  return { water, habits, replies };
 }
 
 /** "Done" on the reminder of something to do once. Says whether that is what it was. */
@@ -72,9 +79,10 @@ export function QuickLaunch() {
       // Taking them empties the queue, so what was taken is always applied, even when this effect has ended
       // meanwhile: it does that once at every start, when the language is known. Dropped here, the tap was lost.
       if (!fromApp.length && !fromSw.length) return;
-      const { water, habits } = await applyQuick([...fromApp, ...fromSw]);
+      const { water, habits, replies } = await applyQuick([...fromApp, ...fromSw]);
       if (water) toast("💧", t(water === 1 ? "quick.added1" : "quick.addedN", { n: water }));
       else if (habits) toast("✓", t("quick.done", { n: habits }));
+      else if (replies) toast("💬", "✓");
     };
 
     const open = (q: string | null | undefined) => {

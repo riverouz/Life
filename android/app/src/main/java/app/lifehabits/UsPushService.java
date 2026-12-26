@@ -135,7 +135,7 @@ public class UsPushService extends PushService {
                 .setLabel("Reply")
                 .build();
             android.content.Intent ri = new android.content.Intent(context, QuickReplyReceiver.class);
-            int flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_MUTABLE;
+            int flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT | (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S ? android.app.PendingIntent.FLAG_MUTABLE : 0);
             android.app.PendingIntent pi = android.app.PendingIntent.getBroadcast(context, 9001, ri, flags);
             b.addAction(new NotificationCompat.Action.Builder(0, "Reply", pi).addRemoteInput(remote).build());
         } else {
