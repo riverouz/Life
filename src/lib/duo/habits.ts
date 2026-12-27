@@ -1,5 +1,5 @@
 import { updateHabit } from "../actions";
-import { addDays, daysBetween, todayIn, type Day } from "../dates";
+import { addDays, daysBetween, localDay, todayIn, type Day } from "../dates";
 import { db, logKey, type Habit } from "../db";
 import { displayName } from "../i18n";
 import { walk } from "../run";
@@ -107,7 +107,7 @@ export async function keepShared(today: Day = todayIn()): Promise<void> {
         mine = await db.habits.get(h.id);
       }
       if (mine?.archived) { await endShared(h.id); continue; }
-      const agreed = (h.yes_at ?? h.at).slice(0, 10), from = daysBetween(agreed, today) > BACK ? addDays(today, -BACK) : agreed;
+      const agreed = localDay(h.yes_at ?? h.at), from = daysBetween(agreed, today) > BACK ? addDays(today, -BACK) : agreed;
       const logs = await db.habitLogs.where("habitId").equals(h.id).toArray();
       for (const x of toSend(logs, there, from < agreed ? agreed : from, today)) {
         const now = peekDuo().halves.filter((r) => !(r.habit_id === h.id && r.seat === seat && r.day === x.day));

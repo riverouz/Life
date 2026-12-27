@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { formatDay, localDay } from "@/lib/dates";
 import { parseJarNotes, pickRandomNote, type JarNote } from "@/lib/duo/jar";
 import { post } from "@/lib/duo/store";
 import { newThing, putThing } from "@/lib/duo/things";
@@ -87,7 +88,7 @@ export function LoveJar({ us, close }: { us: Us; close: () => void }) {
           <div className="st-paper u-pop" style={{ padding: "1rem", background: "var(--st-mood-bg)", borderColor: "var(--st-mood-lip)", boxShadow: "0 3px 0 var(--st-mood-lip)" }}>
             <p style={{ fontSize: "1.15rem", fontWeight: 700 }} dir="auto">{drawn.body}</p>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 10 }}>
-              <small className="u-quiet">{drawn.by} · {drawn.at.slice(0, 10)}</small>
+              <small className="u-quiet">{drawn.by} · {formatDay(localDay(drawn.at), { day: "numeric", month: "short" })}</small>
               <div style={{ display: "flex", gap: 6 }}>
                 {paired && (
                   <button

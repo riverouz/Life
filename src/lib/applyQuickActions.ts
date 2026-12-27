@@ -1,10 +1,11 @@
-import { addWater, deleteWaist, deleteWeight, logWaist, logWeight, setMood, setSleep } from "./actions";
+import { addStand, addWater, deleteWaist, deleteWeight, logWaist, logWeight, setMood, setSleep } from "./actions";
 import type { Day } from "./dates";
 import { db, type MealSlot as CoreMealSlot } from "./db";
 import { mealNow } from "./duo/rules";
 import type { Role } from "./duo/types";
 import { putEntry, removeEntry } from "./entries";
 import { emitInput } from "./inputReaction";
+import { JOURNAL_KIND, JOURNAL_MAX, journalId } from "./journal";
 import { getSnackMeta, mealNameId, setMealName, setSnackMeta } from "./meals";
 import type { ParsedAction } from "./quickParse";
 import { NAP_KIND } from "./routines";
@@ -28,7 +29,7 @@ export async function applyQuickActions(actions: readonly ParsedAction[], opts: 
   if (!actions.length) return 0;
   const { day, role, emit = false } = opts;
 
-  const [prevWaterRow, prevWeightRow, prevWaistRow, prevSleepRow, prevMoodRow, prevEnergy, prevNap, prevSnack] = await Promise.all([
+  const [prevWaterRow, prevWeightRow, prevWaistRow, prevSleepRow, prevMoodRow, prevEnergy, prevNap, prevSnack, prevStandRow, prevJournal] = await Promise.all([
     db.water.get(day),
     db.weights.get(day),
     db.waists.get(day),
@@ -37,12 +38,15 @@ export async function applyQuickActions(actions: readonly ParsedAction[], opts: 
     db.entries.get(`energy-${day}`),
     db.entries.get(`nap-${day}`),
     getSnackMeta(day),
+    db.stands.get(day),
+    db.entries.get(journalId(day)),
   ]);
   const prevWater = prevWaterRow?.count ?? 0;
   const prevWeight = prevWeightRow && !prevWeightRow.deleted ? prevWeightRow.weightKg : null;
   const prevWaist = prevWaistRow && !prevWaistRow.deleted ? prevWaistRow.cm : null;
   const prevSleep = prevSleepRow?.hours ?? null;
   const prevMood = prevMoodRow?.mood ?? null;
+  const prevStand = prevStandRow?.count ?? 0;
   const prevMeals = new Map<CoreMealSlot, string | null>();
   const createdIds: string[] = [];
   const touched = new Set<ParsedAction["kind"]>();
@@ -89,6 +93,15 @@ export async function applyQuickActions(actions: readonly ParsedAction[], opts: 
       const e = await putTask({ title: a.title, day, emoji: "☑️", time: null });
       createdIds.push(e.id);
       if (emit) emitInput("habit", { day, role });
+    } else if (a.kind === "journal") {
+      const existing = await db.entries.get(journalId(day));
+      const base = existing && !existing.deleted && typeof existing.data.text === "string" ? existing.data.text.trim() : "";
+      const nextText = (base ? `${base}\n${a.text}` : a.text).slice(0, JOURNAL_MAX);
+      await putEntry({ id: journalId(day), kind: JOURNAL_KIND, day, data: { ...(existing?.data ?? {}), text: nextText } });
+      if (emit) emitInput("mood", { day, role });
+    } else if (a.kind === "stand") {
+      await addStand(day, a.count);
+      if (emit) emitInput("habit", { day, role });
     } else if (a.kind === "weight") {
       await logWeight(day, a.kg);
       if (emit) emitInput("weight", { day, role });
@@ -111,6 +124,14 @@ export async function applyQuickActions(actions: readonly ParsedAction[], opts: 
     if (touched.has("water")) {
       const now = (await db.water.get(day))?.count ?? 0;
       await addWater(day, prevWater - now);
+    }
+    if (touched.has("stand")) {
+      const now = (await db.stands.get(day))?.count ?? 0;
+      await addStand(day, prevStand - now);
+    }
+    if (touched.has("journal")) {
+      if (prevJournal && !prevJournal.deleted) await putEntry({ id: prevJournal.id, kind: JOURNAL_KIND, day, data: prevJournal.data });
+      else await removeEntry(journalId(day));
     }
     if (touched.has("weight")) await (prevWeight == null ? deleteWeight(day) : logWeight(day, prevWeight));
     if (touched.has("waist")) await (prevWaist == null ? deleteWaist(day) : logWaist(day, prevWaist));

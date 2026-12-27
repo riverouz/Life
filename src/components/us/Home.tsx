@@ -2,7 +2,10 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { addDays, daysBetween, localDay } from "@/lib/dates";
-import { pickCoachTip } from "@/lib/coach";
+import { addWater } from "@/lib/actions";
+import { playWaterChime } from "@/lib/clicks";
+import { coachDismissKey, pickCoachTip } from "@/lib/coach";
+import { db } from "@/lib/db";
 import { countForm } from "@/lib/duo/copy";
 import { show } from "@/lib/duo/overlay";
 import { homeOrder, partOf24 } from "@/lib/duo/now";
@@ -11,11 +14,15 @@ import { questionFor } from "@/lib/duo/questions";
 import { duelScore, mealNow, revealState } from "@/lib/duo/rules";
 import type { Post } from "@/lib/duo/types";
 import { clockOf, readMeta } from "@/lib/duo/voice";
+import { feels } from "@/lib/feel";
 import { growFrom } from "@/lib/grow";
 import { occasionOf } from "@/lib/hijri";
 import { useAskOnce, usePush } from "@/lib/duo/usePush";
 import { numberShows } from "@/lib/i18n";
+import { emitInput } from "@/lib/inputReaction";
 import { useDayCheckin, useImported, usePrefs, useSettings, useSets, useWater } from "@/lib/hooks";
+import { toast } from "@/lib/toast";
+import { offerUndo } from "@/lib/undo";
 import { Icon } from "../Icon";
 import { vibrate } from "../ui";
 import { AppUpdateCard } from "../today/AppUpdateCard";
@@ -48,13 +55,32 @@ export function Home() {
   useAskOnce(push);
   const below = useBelow();
   const [expanded, setExpanded] = useState(false);
-  const [hideCoach, setHideCoach] = useState(false);
+  const [dismissedCoach, setDismissedCoach] = useState<string[]>([]);
 
   useEffect(() => {
     try {
       if (new URLSearchParams(window.location.search).get("studio") === "expand") setExpanded(true);
     } catch {}
   }, []);
+
+  useEffect(() => {
+    try {
+      const prefix = `life-coach:${today}:`;
+      const ids: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(prefix)) ids.push(k.slice(prefix.length));
+      }
+      setDismissedCoach(ids);
+    } catch {
+      setDismissedCoach([]);
+    }
+  }, [today]);
+
+  const dismissCoach = (id: string) => {
+    setDismissedCoach((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    try { localStorage.setItem(coachDismissKey(today, id), "1"); } catch {}
+  };
 
   const duel = s.duels.find((d) => !d.closed_at);
   const on = duel?.accepted_at ? duel : undefined;
@@ -90,22 +116,42 @@ export function Home() {
     : 0;
   const rhrVals = series ? [...series.heart.entries()].filter(([d]) => d < today && d >= addDays(today, -14)).map(([, v]) => v) : [];
   const rhrBase = rhrVals.length >= 3 ? rhrVals.reduce((a, b) => a + b, 0) / rhrVals.length : null;
-  const coachTip = !hideCoach
-    ? pickCoachTip({
-        month: Number(today.slice(5, 7)),
-        hour: h,
-        ramadan: prefs.ramadan || occasionOf(today) === "ramadan",
-        workedOutToday: !!sets?.some((x) => x.day === today),
-        stepsToday: watchToday?.steps ?? 0,
-        recentSleep: series ? [today, addDays(today, -1), addDays(today, -2)].map((d) => series.sleep.get(d) ?? null) : [],
-        sleepGoal: prefs.goals.sleep ?? 7.5,
-        waterCount: waterToday?.count ?? 0,
-        waterGoal: settings?.waterGoal ?? 8,
-        rhrToday: series?.heart.get(today) ?? watchToday?.resting ?? null,
-        rhrBase,
-        longestOpenStreak,
-      })
-    : null;
+  const rawCoachTip = pickCoachTip({
+    month: Number(today.slice(5, 7)),
+    hour: h,
+    ramadan: prefs.ramadan || occasionOf(today) === "ramadan",
+    workedOutToday: !!sets?.some((x) => x.day === today),
+    stepsToday: watchToday?.steps ?? 0,
+    recentSleep: series ? [today, addDays(today, -1), addDays(today, -2)].map((d) => series.sleep.get(d) ?? null) : [],
+    sleepGoal: prefs.goals.sleep ?? 7.5,
+    waterCount: waterToday?.count ?? 0,
+    waterGoal: settings?.waterGoal ?? 8,
+    rhrToday: series?.heart.get(today) ?? watchToday?.resting ?? null,
+    rhrBase,
+    longestOpenStreak,
+  });
+  const coachTip = rawCoachTip && !dismissedCoach.includes(rawCoachTip.id) ? rawCoachTip : null;
+
+  const runCoachAction = async () => {
+    if (!coachTip?.action) return;
+    if (coachTip.action.kind === "calm") {
+      vibrate("tap");
+      dismissCoach(coachTip.id);
+      show({ k: "calm" });
+      return;
+    }
+    const prev = (await db.water.get(today))?.count ?? 0;
+    vibrate("done");
+    if (feels("clicks")) playWaterChime(prev + 1);
+    await addWater(today, 1);
+    emitInput("water", { day: today, role: us.myRole });
+    offerUndo("", async () => {
+      const now = (await db.water.get(today))?.count ?? 0;
+      await addWater(today, prev - now);
+    });
+    toast("💧", us.lang === "ar" ? "+1 كوب ماي" : "+1 glass");
+    dismissCoach(coachTip.id);
+  };
 
   return (
     <div className="u">
@@ -124,12 +170,19 @@ export function Home() {
           <MarkCard us={us} />
           <VoteCall us={us} />
           {coachTip && (
-            <div className="up-coach" role="status" style={{ margin: 0 }}>
+            <div className="up-coach st-paper st-coach-card" role="status" style={{ margin: 0 }}>
               <i aria-hidden>{coachTip.emoji}</i>
               <div className="u-grow"><b>{coachTip.title[us.lang]}</b><small>{coachTip.body[us.lang]}</small></div>
-              <button type="button" className="u-round" aria-label={us.lang === "ar" ? "إخفاء" : "Dismiss"} onClick={() => { vibrate("tick"); setHideCoach(true); }}>
-                <Icon name="close" className="size-4" />
-              </button>
+              <div className="st-coach-actions">
+                {coachTip.action && (
+                  <button type="button" className="st-chip-btn" data-primary onClick={() => void runCoachAction()}>
+                    {coachTip.action.label[us.lang]}
+                  </button>
+                )}
+                <button type="button" className="u-round" aria-label={us.lang === "ar" ? "إخفاء" : "Dismiss"} onClick={() => { vibrate("tick"); dismissCoach(coachTip.id); }}>
+                  <Icon name="close" className="size-4" />
+                </button>
+              </div>
             </div>
           )}
         </div>

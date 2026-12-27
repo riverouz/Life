@@ -20,6 +20,7 @@ export class Thieves extends Duet {
   private turn = Math.random() < 0.5 ? 0 : 1;
   private tries = 0;
   private hungry = true;
+  private caughtRoles = new Set<Role>();
 
   skit(name?: string): void {
     if (!this.open) return super.skit(name ?? ["show", "bored", "hello"][Math.floor(Math.random() * 3)]);
@@ -30,8 +31,10 @@ export class Thieves extends Duet {
   steal(a = this.L): void {
     const b = this.other(a), k = a.size, home = this.mid - a.flip * this.apart, up = a.role !== this.down;
     const spot: P2 = [home + a.flip * 74 * k, this.ground + (up ? -12 : 12)];
-    // The first one always gets away with it.
-    const caught = !this.hungry && Math.random() < 0.35;
+    // The first one always gets away with it, and nobody is caught twice in a row.
+    const caught = !this.hungry && !this.caughtRoles.has(a.role) && Math.random() < 0.35;
+    if (caught) this.caughtRoles.add(a.role);
+    else this.caughtRoles.delete(a.role);
     const back = () => { a.base = {}; a.go(home, 170); };
     this.near = null; this.hungry = false; this.tries++;
     this.play([

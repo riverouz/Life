@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useDraft } from "@/lib/drafts";
-import { formatDay } from "@/lib/dates";
+import { formatDay, localDay } from "@/lib/dates";
 import { show } from "@/lib/duo/overlay";
 import { askVote, dropVote, letterOf, peasPick, pickVote, type Choice } from "@/lib/duo/vote";
 import { voteIdeas } from "@/lib/duo/voteIdeas";
@@ -149,7 +149,7 @@ export function VoteRow({ us, v }: { us: Us; v: Vote }) {
   return (
     <button className="v-row" data-call={(!v.done_at && v.mine === null) || undefined} onClick={() => show({ k: "vote", id: v.id })}>
       <span className="v-mini" aria-hidden>{v.options.slice(0, 2).map((o, i) => (o.p ? <Photo key={i} path={o.p} /> : <i key={i} className={TONES[i]}>{letterOf(i)}</i>))}</span>
-      <span className="u-grow"><b dir="auto">{v.title}</b><small dir="auto">{state}{v.done_at && ` · ${formatDay(v.done_at.slice(0, 10), { day: "numeric", month: "short" })}`}</small></span>
+      <span className="u-grow"><b dir="auto">{v.title}</b><small dir="auto">{state}{v.done_at && ` · ${formatDay(localDay(v.done_at), { day: "numeric", month: "short" })}`}</small></span>
       {v.done_at ? <><Bean role={theirRole} face={agree ? "love" : "calm"} size={38} bust /><Bean role={myRole} face={agree ? "love" : "calm"} size={38} bust /></> : <Bean role={v.mine === null ? myRole : theirRole} face="look" size={44} bust />}
     </button>
   );

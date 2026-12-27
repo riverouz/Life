@@ -8,6 +8,8 @@ export type ParsedAction =
   | { kind: "calm"; minutes: number; label: { en: string; ar: string } }
   | { kind: "meal"; slot?: "breakfast" | "lunch" | "dinner" | "snack"; dish: string; label: { en: string; ar: string } }
   | { kind: "task"; title: string; label: { en: string; ar: string } }
+  | { kind: "journal"; text: string; label: { en: string; ar: string } }
+  | { kind: "stand"; count: number; label: { en: string; ar: string } }
   | { kind: "weight"; kg: number; label: { en: string; ar: string } }
   | { kind: "sleep"; hours: number; label: { en: string; ar: string } }
   | { kind: "waist"; cm: number; label: { en: string; ar: string } }
@@ -28,6 +30,16 @@ export function parseQuickLog(raw: string): ParsedAction[] {
     const title = taskMatch[1].trim().slice(0, 80);
     if (title.length >= 2) {
       return [{ kind: "task", title, label: { en: `Task: ${title}`, ar: `مهمة: ${title}` } }];
+    }
+  }
+
+  // Leading note/journal prefix isolates the whole line so journal words never trigger stray water/tea logs.
+  const journalMatch = trimmed.match(/^(?:note|journal|diary|ملاحظة|ملاحظه|مذكرة|مذكره|يوميات)\s*[:\-]?\s+(.{2,240})$/i);
+  if (journalMatch) {
+    const text = journalMatch[1].trim().slice(0, 240);
+    if (text.length >= 2) {
+      const preview = text.length > 26 ? `${text.slice(0, 26)}…` : text;
+      return [{ kind: "journal", text, label: { en: `Note: ${preview}`, ar: `ملاحظة: ${preview}` } }];
     }
   }
 
@@ -106,7 +118,7 @@ export function parseQuickLog(raw: string): ParsedAction[] {
       ? slotMatch[1] ? "breakfast" : slotMatch[2] ? "lunch" : slotMatch[3] ? "dinner" : "snack"
       : genericMatch![1] ? "breakfast" : genericMatch![2] ? "lunch" : genericMatch![3] ? "dinner" : undefined;
     const rawDish = slotMatch ? slotMatch[5] : genericMatch![4];
-    const stopRe = /\s+(?:(?:water|tea|chai|coffee|espresso|latte|sleep|slept|mood|energy|weight|waist|nap|calm|breathe|breathing)\b|ماي|ماء|شاي|چاي|قهوة|قهوه|كهوة|نوم|نمت|مزاج|طاقة|وزن|خصر|قيلولة|تنفس|هدوء)(?:\s|$)/i;
+    const stopRe = /\s+(?:(?:water|tea|chai|coffee|espresso|latte|sleep|slept|mood|energy|weight|waist|nap|calm|breathe|breathing|stand|stood)\b|ماي|ماء|شاي|چاي|قهوة|قهوه|كهوة|نوم|نمت|مزاج|طاقة|وزن|خصر|قيلولة|تنفس|هدوء|وقوف|وقفات|وقفت)(?:\s|$)/i;
     const dish = rawDish
       .split(stopRe)[0]
       .replace(/[.,،;:!؟?\s]+$/, "")
@@ -139,6 +151,16 @@ export function parseQuickLog(raw: string): ParsedAction[] {
   if (cm && /(waist|خصر)/.test(s)) {
     const v = Math.round(Number(cm[1]) * 10) / 10;
     if (v >= 40 && v <= 200) out.push({ kind: "waist", cm: v, label: { en: `${v} cm waist`, ar: `خصر ${v} سم` } });
+  }
+
+  // Stand-ups
+  const stm = s.match(/(\d{1,2})\s*(?:stand(?:-?ups?)?|وقوف|وقفات)/)
+    ?? s.match(/(?:stand(?:-?ups?)?|وقوف)\s*(\d{1,2})/);
+  if (stm) {
+    const count = Math.min(24, Math.max(1, Math.round(Number(stm[1]))));
+    out.push({ kind: "stand", count, label: { en: `+${count} stand`, ar: `+${count} وقوف` } });
+  } else if (/(?:^|\s|,|،)(?:stood(?:\s+up)?|stand-?up|وقفت)(?:\s|,|،|$)/.test(s)) {
+    out.push({ kind: "stand", count: 1, label: { en: "+1 stand", ar: "+1 وقوف" } });
   }
 
   // Mood
