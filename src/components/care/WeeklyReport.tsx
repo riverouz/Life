@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { show } from "@/lib/duo/overlay";
+import { useDuo } from "@/lib/duo/useDuo";
 import { addDays, daysBetween, formatDay, type Day } from "@/lib/dates";
 import { useCheckins, useEntries, usePrefs, useSets, useSettings, useWeights } from "@/lib/hooks";
 import { drawReportCard, shareBlob } from "@/lib/shareCard";
@@ -75,12 +76,14 @@ export function useWeek(today: Day, now: Day = today) {
 
 /** Saturday to Friday at a glance, in Journey. Plays as a short story too. */
 export function WeeklyReport({ today }: { today: Day }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const duo = useDuo();
+  const [sentChat, setSentChat] = useState(false);
   const week = useWeek(today);
   if (!week) return null;
   const { rows, focus, share } = week;
   return (
-    <Card>
+    <Card className="st-paper">
       <CardTitle icon="📊" tone="accent">
         {t("report.title")}
       </CardTitle>
@@ -95,7 +98,22 @@ export function WeeklyReport({ today }: { today: Day }) {
       </div>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
         <p className="text-[0.8125rem] text-ink-3">{t(focus ? (`report.next.${focus}` as Key) : "report.note")}</p>
-        <div className="flex shrink-0 gap-1.5">
+        <div className="flex shrink-0 flex-wrap gap-1.5">
+          {duo.phase === "paired" && (
+            <button
+              type="button"
+              disabled={sentChat}
+              className="press min-h-10 rounded-full border border-line px-3 text-[0.8125rem] font-bold disabled:opacity-50"
+              onClick={() => {
+                const body = `📊 ${t("report.title")} (${week.span}): ${rows.slice(0, 4).map(([e, , v]) => `${e} ${v}`).join(" · ")}`;
+                void import("@/lib/duo/store").then(({ post }) => post({ kind: "text", body }));
+                setSentChat(true);
+                toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+              }}
+            >
+              {sentChat ? "💬 ✓" : (lang === "ar" ? "💬 للشات" : "💬 Chat")}
+            </button>
+          )}
           <button type="button" className="press min-h-10 rounded-full bg-accent px-3.5 text-[0.8125rem] font-bold on-fill" onClick={() => show({ k: "story", day: today })}>
             ▶ {t("story.play")}
           </button>

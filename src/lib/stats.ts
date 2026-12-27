@@ -140,3 +140,11 @@ export function scaleOf(id: StatId, values: readonly number[], goal?: number | n
   const air = Math.max((hi - lo) * 0.18, 0.4);
   return { lo: lo - air, hi: hi + air };
 }
+
+/** Returns min, max, and count of finite populated slots, or null when fewer than two exist. */
+export function slotRangeSpread(slots: readonly Slot[]): { min: number; max: number; count: number } | null {
+  const vals = slots.flatMap((s) => (s.value !== null && Number.isFinite(s.value) ? [s.value] : []));
+  if (vals.length < 2) return null;
+  return { min: Math.min(...vals), max: Math.max(...vals), count: vals.length };
+}
+

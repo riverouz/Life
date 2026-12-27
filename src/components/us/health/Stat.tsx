@@ -6,7 +6,7 @@ import { show } from "@/lib/duo/overlay";
 import { vibrate } from "@/lib/haptics";
 import { useDoneDays, useHabits, useWatchDays } from "@/lib/hooks";
 import { openLog } from "@/lib/log";
-import { byWeekday, GOOD, LINES, links, RANGES, scaleOf, STAT_IDS, summarize, type Range, type Slot, type StatId } from "@/lib/stats";
+import { byWeekday, GOOD, LINES, links, RANGES, scaleOf, slotRangeSpread, STAT_IDS, summarize, type Range, type Slot, type StatId } from "@/lib/stats";
 import { smooth } from "@/lib/weightTrend";
 import { Icon } from "../../Icon";
 import { Bean, type Face } from "../Bean";
@@ -55,10 +55,12 @@ export function Stat({ us, id, close }: { us: Us; id: StatId; close: () => void 
   const shown = pick?.value ?? (stands ? s.get(last)! : (sum.avg ?? s.get(today) ?? null));
   const found = links(id, s, factorsOf(series, goals, lists.habits, done), today);
   const week = byWeekday(id, s, today), wk = week.filter((x): x is number => x !== null), top = Math.max(...wk, 0), low = LINES.has(id) ? Math.min(...wk) * 0.98 : 0;
+  const spread = slotRangeSpread(sum.slots);
   const facts: { k: string; big: string; small: string }[] = [
     ...(last && !stands && !first ? [{ k: "last", big: told(id, s.get(last)!), small: last === today ? w("me.today") : formatDay(last, { day: "numeric", month: "short" }) }] : []),
     ...(stands && sum.avg !== null ? [{ k: "avg", big: told(id, sum.avg, true), small: w("st.avg") }] : []),
     ...(sum.best ? [{ k: "best", big: told(id, sum.best.value), small: w("st.best") }] : []),
+    ...(spread && spread.max > spread.min ? [{ k: "spread", big: `${told(id, spread.min)}–${told(id, spread.max)}`, small: us.lang === "ar" ? "المدى" : "Range" }] : []),
     ...(sum.hit !== null ? [{ k: "hit", big: `${sum.hit}/${sum.noted}`, small: w("st.hit") }] : [{ k: "noted", big: String(sum.noted), small: w("st.noted") }]),
   ];
   const sliceFrom = Math.min(range >= 90 ? 7 : 0, Math.max(0, sum.slots.findIndex((x) => x.value !== null)));
@@ -68,7 +70,7 @@ export function Stat({ us, id, close }: { us: Us; id: StatId; close: () => void 
         <div ref={tabs} className="v-ids no-scrollbar" role="tablist">
           {has.map((x) => <button key={x} role="tab" aria-selected={x === id} aria-label={w(`st.${x}`)} style={{ "--hue": LOOK[x].hue } as CSSProperties} onClick={() => { if (x === id) return; vibrate("tick"); setPick(null); setCmpId(null); show({ k: "stat", id: x }); }}><Icon name={LOOK[x].icon} className="size-6" /></button>)}
         </div>
-        <section className="v-hero">
+        <section className="v-hero st-paper" data-paper>
           <div className="v-say">
             <p className="v-big"><b className="u-num" dir="ltr">{shown === null ? "–" : told(id, shown, pick ? range >= 90 : !stands && !first)}</b>{unit && <span>{w(unit)}</span>}</p>
             <p className="v-when">{pick ? when(pick) : !sum.noted ? w("st.none") : first ? w("me.today") : stands ? (last === today ? w("me.today") : formatDay(last, { weekday: "long", day: "numeric", month: "long" })) : w("st.avg")}</p>
@@ -82,12 +84,12 @@ export function Stat({ us, id, close }: { us: Us; id: StatId; close: () => void 
             <div className="up-qchips" style={{ marginTop: 8, justifyContent: "center" }}>
               <span className="u-quiet" style={{ alignSelf: "center", fontSize: "0.78rem", fontWeight: 700 }}>{us.lang === "ar" ? "قارن:" : "Compare:"}</span>
               {has.filter((x) => x !== id).slice(0, 4).map((x) => (
-                <button key={x} type="button" style={cmpId === x ? { background: LOOK[x].hue, color: "#fff" } : undefined} onClick={() => { vibrate("tick"); setCmpId((cur) => (cur === x ? null : x)); }}>{w(`st.${x}`)}</button>
+                <button key={x} type="button" aria-pressed={cmpId === x} style={cmpId === x ? { background: LOOK[x].hue, color: "#fff" } : undefined} onClick={() => { vibrate("tick"); setCmpId((cur) => (cur === x ? null : x)); }}>{w(`st.${x}`)}{cmpId === x ? " ×" : ""}</button>
               ))}
             </div>
           )}
         </section>
-        {facts.length > 0 && <div className="hb-nums">{facts.map((f) => <span key={f.k}><b className="u-num" dir="ltr">{f.big}</b><small>{f.small}</small></span>)}</div>}
+        {facts.length > 0 && <div className="hb-nums st-paper" data-paper>{facts.map((f) => <span key={f.k}><b className="u-num" dir="ltr">{f.big}</b><small>{f.small}</small></span>)}</div>}
         {aims(id) && has.length > 0 && (goal || id === "weight") && <button className="hh-goal" onClick={() => { vibrate("tap"); setAim(true); }}><i><Icon name="flag" className="size-5" /></i><span className="u-grow">{w("aim")}</span>{goal ? <b className="u-num" dir="ltr">{told(id, goal)}</b> : null}<Icon name="pen" className="size-5" /></button>}
         {aim && aims(id) && <Aim us={us} id={id} series={s} onClose={() => setAim(false)} />}
         {id === "weight" && <Road us={us} />}
@@ -96,12 +98,12 @@ export function Stat({ us, id, close }: { us: Us; id: StatId; close: () => void 
         {id === "sleep" && <BedTimes us={us} />}
         {id === "mood" && <Whys us={us} moods={s} />}
         {found.length > 0 && (
-          <section className="v-box"><h2 className="u-h2">{w("st.links")}</h2>
+          <section className="v-box st-paper" data-paper><h2 className="u-h2">{w("st.links")}</h2>
             <ul>{found.map((f) => { const n = factorName(us, f.id, goals, lists.habits), gap = f.withAvg - f.without; return <li key={f.id}><i aria-hidden>{n.art}</i><b className="u-grow" dir="auto">{n.name}</b><em className="u-num" dir="ltr">{gap > 0 ? "+" : "−"}{told(id, Math.abs(gap), true)}</em></li>; })}</ul>
           </section>
         )}
         {wk.length > 3 && (!LINES.has(id) || id === "heart") && (
-          <section className="v-box v-days"><h2 className="u-h2">{w("st.weekdays")}</h2>
+          <section className="v-box v-days st-paper" data-paper><h2 className="u-h2">{w("st.weekdays")}</h2>
             <div>{WEEK.map(({ n, day }) => { const v = week[n]; return <span key={n} data-top={v !== null && v === top || undefined}><small className="u-num" dir="ltr">{v === null ? "" : id === "steps" ? `${(v / 1000).toFixed(1)}k` : told(id, v, true)}</small><span><i style={{ "--v": v === null ? 0 : Math.max(0.06, (v - low) / Math.max(top - low, 1e-6)) } as CSSProperties} /></span><b>{formatDay(day, { weekday: "narrow" })}</b></span>; })}</div>
           </section>
         )}

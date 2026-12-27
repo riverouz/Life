@@ -58,7 +58,7 @@ export function DrinksCard({ today }: { today: Day }) {
   const week = lastWeek(today);
   const weekMg = week.map((d) => caffeineMg((all ?? []).filter((e) => e.day === d).map((e) => e.data.type as Drink)));
   return (
-    <Card>
+    <Card className="st-paper">
       <CardTitle icon="☕" tone="warm" sub={t("drink.sub", { time: prefs.caffeineCutoff })}>
         {t("drink.title")}
       </CardTitle>
@@ -117,7 +117,7 @@ export function StretchCard({ today }: { today: Day }) {
   };
   const cur = step != null ? STRETCHES[step] : null;
   return (
-    <Card>
+    <Card className="st-paper">
       <CardTitle icon="🧘" tone="move">
         {t("stretch.title")}
       </CardTitle>
@@ -162,7 +162,7 @@ export function MindCard({ today }: { today: Day }) {
   const jar = (gratitude ?? []).filter((g) => String(g.data.text ?? "").trim());
   if (!weekEnergy.some((v) => v != null) && !jar.length) return null;
   return (
-    <Card>
+    <Card className="st-paper">
       <CardTitle icon="🧠" tone="mind">
         {t("mind.title")}
       </CardTitle>

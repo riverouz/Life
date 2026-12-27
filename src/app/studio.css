@@ -1797,6 +1797,67 @@ html[data-theme="amoled"] .st-why-strip button {
   place-items: center;
 }
 
+/* ---------- Wave 6 Studio utilities ---------- */
+.st-task-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.st-task-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.st-task-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+.st-spot-cats {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding: 0.55rem 0 0.25rem;
+}
+.st-spot-cats > button {
+  flex: none;
+}
+.up-spot-item[data-active],
+.st-spot-quick[data-active] {
+  outline: 2px solid var(--u-ink);
+  outline-offset: -2px;
+}
+.st-spot-kbd {
+  flex: none;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.1rem 0.42rem;
+  border-radius: 0.45rem;
+  background: var(--st-paper-3);
+  color: var(--u-ink-2);
+}
+.st-eve-note {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  max-width: 22rem;
+  margin: 0.35rem auto 0;
+}
+.st-eve-note .u-field {
+  flex: 1;
+  min-width: 0;
+}
+.st-eve-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+}
+
 /* ---------- Strict motion guards ---------- */
 html:not([data-moves]) :is(.st-sticky-bar, .st-flow-pill, .st-arc-petal, .st-water-vessel .st-liquid, .st-paper, .st-hab-prog > span, .st-pet-hop, .st-steam, .st-jar-shake, .st-flip-pop, .st-pulse-btn) {
   animation: none !important;
