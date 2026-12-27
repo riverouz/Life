@@ -336,19 +336,32 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
 /** Natural-language bilingual quick multi-log bar ("2 water 81.5kg slept 7.5h" / "كاسين ماي وزن 81.5"). */
 function QuickBar({ lang, onApply }: { lang: "en" | "ar"; onApply: (a: ParsedAction[]) => Promise<void> }) {
   const [text, setText] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
   const parsed = parseQuickLog(text);
   const ar = lang === "ar";
+  const quickTap = (cmd: string) => {
+    const actions = parseQuickLog(cmd);
+    if (actions.length) void onApply(actions);
+  };
   return (
     <>
       <form className="up-qbar" onSubmit={(e) => { e.preventDefault(); if (parsed.length) { void onApply(parsed); setText(""); } }}>
-        <input value={text} dir="auto" placeholder={ar ? "سريع: كاسين ماي، هدوء 5، غداء برياني، مهمة..." : "Quick: 2 water, calm 5, ate kebab, todo..."} onChange={(e) => setText(e.target.value)} />
+        <input ref={inputRef} value={text} dir="auto" placeholder={ar ? "سريع: كاسين ماي، هدوء 5، وقفة، ملاحظة: ..." : "Quick: 2 water, calm 5, 1 stand, note: ..."} onChange={(e) => setText(e.target.value)} />
         {parsed.length > 0 && <button type="submit" className="u-round u-go" aria-label={ar ? "سجّل" : "Log"}><Icon name="check" className="size-5" /></button>}
       </form>
-      {parsed.length > 0 && (
+      {parsed.length > 0 ? (
         <div className="up-qchips">
           {parsed.map((a, i) => <button key={i} type="button" onClick={() => { void onApply([a]); setText(""); }}>{a.label[lang]}</button>)}
         </div>
-      )}
+      ) : !text.trim() ? (
+        <div className="up-qchips">
+          <button type="button" onClick={() => quickTap("2 water")}>+2 💧</button>
+          <button type="button" onClick={() => quickTap("tea")}>🍵</button>
+          <button type="button" onClick={() => quickTap("calm 5")}>🧘 5m</button>
+          <button type="button" onClick={() => quickTap("1 stand")}>🧍 +1</button>
+          <button type="button" onClick={() => { setText(ar ? "ملاحظة: " : "note: "); inputRef.current?.focus(); }}>{ar ? "📓 ملاحظة" : "📓 Note"}</button>
+        </div>
+      ) : null}
     </>
   );
 }
