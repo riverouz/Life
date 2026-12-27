@@ -81,6 +81,20 @@ describe("Schema & policy gate", () => {
       "src/components/us/chat/Line.tsx",
       "src/components/us/Pulse.tsx",
       "src/components/us/health/useTick.ts",
+      "src/components/us/CoachBanner.tsx",
+      "src/components/us/Me.tsx",
+      "src/components/us/me/Tasks.tsx",
+      "src/lib/spotlight.ts",
+      "src/components/us/games/Draw.tsx",
+      "src/components/us/games/Know.tsx",
+      "src/components/us/games/Lines.tsx",
+      "src/components/settings/AccountSection.tsx",
+      "src/components/us/evening/Evening.tsx",
+      "src/components/us/Question.tsx",
+      "src/components/us/Duel.tsx",
+      "src/components/us/health/Stat.tsx",
+      "src/components/care/WeeklyReport.tsx",
+      "src/components/care/Cards.tsx",
     ]) {
       const text = readFileSync(join(ROOT, rel), "utf8");
       expect(bad.test(text), `Disallowed digit or Persian letter in ${rel}`).toBe(false);
@@ -95,7 +109,7 @@ describe("Schema & policy gate", () => {
     }
   });
 
-  it("avoids synchronous useState(() => Date.now()) in Client Components", () => {
+  it("avoids synchronous Date.now() / new Date() initializers and blocking confirm() in Client Components", () => {
     const walk = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
         const full = join(dir, entry.name);
@@ -104,6 +118,8 @@ describe("Schema & policy gate", () => {
     for (const file of walk(join(ROOT, "src/components"))) {
       const text = readFileSync(file, "utf8");
       expect(text, `Found useState(() => Date.now()) in ${file}`).not.toContain("useState(() => Date.now())");
+      expect(text, `Found synchronous new Date() inside useState in ${file}`).not.toMatch(/useState(?:<[^>]+>)?\(\s*\(\)\s*=>[\s\S]{0,120}?new Date\(\)/);
+      expect(text, `Found blocking confirm() in ${file}`).not.toMatch(/\b(?:window\.)?confirm\s*\(/);
     }
   });
 

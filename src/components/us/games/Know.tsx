@@ -163,7 +163,7 @@ function Answers({ us, q, again, busy }: { us: Us; q: Quiz; again: () => void; b
       <div className="kn-foot">
         {us.s.phase === "paired" && (
           <button type="button" className="st-chip-btn" data-paper disabled={shared} onClick={() => {
-            const body = formatGameShareLine({ title: w("game.know"), won: won === null ? "tie" : won === myRole ? "me" : "them", detail: `${points(a, b)}–${points(b, a)}`, lang });
+            const body = formatGameShareLine({ gameName: w("game.know"), lang, outcome: won === null ? "draw" : won === myRole ? "won" : "lost", mine: points(a, b), theirs: points(b, a) });
             void import("@/lib/duo/store").then(({ post }) => post({ kind: "text", body }));
             setShared(true);
             vibrate("done");
