@@ -88,6 +88,21 @@ export const Line = memo(function Line({ us, p, prev, next, fresh, theyAreHere, 
   // Only what arrives while you watch makes an entrance; what was already there just stands there.
   const [born] = useState(() => Date.now() - Date.parse(p.created_at) < 5000);
   const [revealed, setRevealed] = useState(false);
+  const etaObj = parseEta(p.meta);
+  const [etaNow, setEtaNow] = useState(0);
+  useEffect(() => {
+    if (!etaObj) return;
+    const now = Date.now();
+    setEtaNow(now);
+    if (etaRemaining(etaObj, now).arrived) return;
+    const id = window.setInterval(() => {
+      const t = Date.now();
+      setEtaNow(t);
+      if (etaRemaining(etaObj, t).arrived) window.clearInterval(id);
+    }, 30_000);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.id, etaObj?.at, etaObj?.mins]);
   const row = useRef<HTMLDivElement>(null);
   const magic = born && p.kind === "text" && !p.gone_at ? magicOf(p.body) : null;
   useEffect(() => {
@@ -175,23 +190,27 @@ export const Line = memo(function Line({ us, p, prev, next, fresh, theyAreHere, 
     }
     const items = p.kind === "todo" ? parseChecklist(p.meta) : [];
     if (items.length > 0) {
+      const doneCount = items.filter((it) => it.done).length;
       return (
         <div className={`u-bub u-bub-${role} up-todo`} {...press()}>
           {quote}
-          {p.body && <b className="up-todo-h">{p.body}</b>}
+          <div className="st-todo-head">
+            {p.body && <b className="up-todo-h">{p.body}</b>}
+            <small className="u-num">{doneCount}/{items.length}</small>
+          </div>
+          <progress className="st-todo-prog" max={items.length} value={doneCount} aria-label={`${doneCount} / ${items.length}`} />
           <ul>{items.map((it, i) => (
             <li key={i}><button type="button" onClick={(e) => { e.stopPropagation(); vibrate(it.done ? "off" : "done"); void toggleChecklistItem(p.id, i); }} data-done={it.done || undefined}><span>{it.done ? "☑" : "☐"}</span><span dir="auto">{it.t}</span></button></li>
           ))}</ul>
         </div>
       );
     }
-    const eta = parseEta(p.meta);
-    if (eta) {
-      const r = etaRemaining(eta);
+    if (etaObj) {
+      const r = etaRemaining(etaObj, etaNow || undefined);
       return (
         <div className={`u-bub u-bub-${role} up-eta`} {...tap(() => onMenu(p))}>
           <b>{us.lang === "ar" ? "🛵 بطريقي" : "🛵 On my way"}</b>
-          <span className="u-num">{r.arrived ? (us.lang === "ar" ? "وصلت!" : "Arrived!") : (us.lang === "ar" ? `${r.leftMin} د · ${timeOf(us, r.arrival.toISOString())}` : `${r.leftMin}m · ETA ${timeOf(us, r.arrival.toISOString())}`)}</span>
+          <span className="u-num">{etaNow === 0 ? "…" : r.arrived ? (us.lang === "ar" ? "وصلت!" : "Arrived!") : (us.lang === "ar" ? `${r.leftMin} د · ${timeOf(us, r.arrival.toISOString())}` : `${r.leftMin}m · ETA ${timeOf(us, r.arrival.toISOString())}`)}</span>
         </div>
       );
     }

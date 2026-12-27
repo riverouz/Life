@@ -198,8 +198,9 @@ export function Chat() {
   useEffect(() => { const to = takeJump(); if (to) setTimeout(() => void jump(to), 640); }, [jump]);
 
   // The one at the top answers what comes in while the chat is open.
-  const [opened] = useState(() => Date.now());
-  const heard = last && Date.parse(last.created_at) > opened - 1500 ? last.id : undefined;
+  const [opened, setOpened] = useState(0);
+  useEffect(() => { setOpened(Date.now()); }, []);
+  const heard = opened > 0 && last && Date.parse(last.created_at) > opened - 1500 ? last.id : undefined;
   const heardFrom = last?.author;
   useEffect(() => { if (heard && heardFrom !== s.me) vibrate("tick"); }, [heard, heardFrom, s.me]);
 

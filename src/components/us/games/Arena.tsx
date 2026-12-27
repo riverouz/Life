@@ -1,14 +1,15 @@
 "use client";
 import { useRef, useState, type CSSProperties } from "react";
 import { addDays } from "@/lib/dates";
-import { isCoopGame } from "@/lib/duo/arcade";
+import { isCoopGame, summarizeRivalry, type GameTallyRow } from "@/lib/duo/arcade";
 import { prizeOf, raceOf, weekOf } from "@/lib/duo/race";
 import { openGame } from "@/lib/duo/overlay";
-import { readGameTallies } from "@/lib/duo/store";
+import { post, readGameTallies } from "@/lib/duo/store";
 import { putThing } from "@/lib/duo/things";
 import type { Game, GameKind } from "@/lib/duo/types";
 import { stakeFromThings } from "@/lib/duo/worldSync";
 import { holdStill } from "@/lib/feel";
+import { toast } from "@/lib/toast";
 import { Icon } from "../../Icon";
 import { vibrate } from "../../ui";
 import { Bean, type Face } from "../Bean";
@@ -28,7 +29,7 @@ export function Race({ us }: { us: Us }) {
   });
   const [editStake, setEditStake] = useState(false);
   const [draftStake, setDraftStake] = useState("");
-  const [tallies, setTallies] = useState<{ kind: string; mine: number; theirs: number; draws: number; total: number; best_meld: number | null }[] | null>(null);
+  const [tallies, setTallies] = useState<GameTallyRow[] | null>(null);
 
   const activeStake = paired ? stakeFromThings(s.things, week, localStake) : localStake;
   const prize = (from: string) => activeStake.trim() || prizeOf(s.couple?.id ?? "", from)[ar ? 1 : 0];
@@ -36,6 +37,7 @@ export function Race({ us }: { us: Us }) {
   const line = opens ? (was.mine > was.theirs ? w : wt)(was.mine > was.theirs ? "week.won" : "week.lost", { p: prize(addDays(week, -7)) }) : w("week.prize", { p: prize(week) });
   const coopWins = s.games.filter((g) => g.over_at && isCoopGame(g.kind)).length;
   const coopTarget = Math.max(5, Math.ceil((coopWins + 1) / 5) * 5);
+  const rivalry = tallies ? summarizeRivalry(tallies) : null;
 
   const step = (mine: boolean) => {
     const n = mine ? now.mine : now.theirs, ahead = n - (mine ? now.theirs : now.mine);
@@ -76,16 +78,69 @@ export function Race({ us }: { us: Us }) {
           </form>
         </Pan>
       )}
-      {tallies && (
+      {tallies && rivalry && (
         <Pan title={w("play.rivalry")} onClose={() => setTallies(null)}>
-          <div className="u-stack" style={{ gap: 8 }}>
-            {tallies.length === 0 ? <p className="u-quiet">{ar ? "العبوا أول لعبة!" : "Play a game first!"}</p> : tallies.map((t) => (
-              <div key={t.kind} className="u-row">
-                <span className="u-grow" style={{ fontWeight: 700 }}>{w(`game.${t.kind as GameKind}`)}</span>
-                <b className="u-num">{t.mine} – {t.theirs}</b>
-                {t.draws > 0 && <small className="u-quiet u-num">({t.draws})</small>}
-              </div>
-            ))}
+          <div className="u-stack" style={{ gap: 10 }}>
+            {tallies.length === 0 ? (
+              <p className="u-quiet">{ar ? "العبوا أول لعبة!" : "Play a game first!"}</p>
+            ) : (
+              <>
+                <div className="st-paper st-rival-head">
+                  <div>
+                    <small className="st-micro">{ar ? "النتيجة الكلية" : "All-time series"}</small>
+                    <b className="u-big u-num" dir="ltr" style={{ display: "block" }}>{rivalry.mineTotal} – {rivalry.theirsTotal}</b>
+                  </div>
+                  <div style={{ textAlign: "end" }}>
+                    <small className="u-quiet u-num" style={{ display: "block" }}>{ar ? `${rivalry.totalGames} لعبة` : `${rivalry.totalGames} games`}</small>
+                    {rivalry.bestMeld !== null && (
+                      <span className="st-world-pill u-num" style={{ position: "static", marginTop: 4 }}>
+                        {ar ? `أقل محاولات: ${rivalry.bestMeld}` : `Best meld: ${rivalry.bestMeld}`}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                {tallies.map((t) => (
+                  <button
+                    key={t.kind}
+                    type="button"
+                    className="st-paper st-rival-row"
+                    data-paper
+                    onClick={() => { vibrate("tap"); setTallies(null); openGame(t.kind as GameKind); }}
+                  >
+                    <GameArt kind={t.kind as GameKind} size={30} />
+                    <div className="u-grow" style={{ textAlign: "start" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                        <b style={{ fontWeight: 800 }}>{w(`game.${t.kind as GameKind}`)}</b>
+                        <span className="u-num" dir="ltr" style={{ fontWeight: 900 }}>
+                          {t.mine} – {t.theirs}
+                          {t.draws > 0 && <small className="u-quiet"> ({t.draws})</small>}
+                        </span>
+                      </div>
+                      <div className="st-rival-bar" aria-hidden>
+                        <span style={{ width: `${rivalry.shareOf(t)}%` }} />
+                      </div>
+                    </div>
+                  </button>
+                ))}
+                {paired && (
+                  <button
+                    type="button"
+                    className="u-btn st-end-share"
+                    onClick={() => {
+                      vibrate("done");
+                      const msg = ar
+                        ? `🏆 سجل المنافسة الكلي: ${rivalry.mineTotal} – ${rivalry.theirsTotal} (${rivalry.totalGames} لعبة)`
+                        : `🏆 All-time scorecard: ${rivalry.mineTotal} – ${rivalry.theirsTotal} (${rivalry.totalGames} games)`;
+                      void post({ kind: "text", body: msg });
+                      toast("💌", ar ? "انرسلت للشات" : "Sent to chat");
+                      setTallies(null);
+                    }}
+                  >
+                    {ar ? "شارك النتيجة بالشات" : "Share scorecard to chat"}
+                  </button>
+                )}
+              </>
+            )}
           </div>
         </Pan>
       )}

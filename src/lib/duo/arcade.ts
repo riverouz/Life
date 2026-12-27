@@ -58,3 +58,50 @@ export function formatGameShareLine(opts: {
             : `🎲 Finished ${gameName}!`;
   return `${base}${score}${stakePart}`;
 }
+
+export type GameTallyRow = {
+  kind: string;
+  mine: number;
+  theirs: number;
+  draws: number;
+  total: number;
+  best_meld: number | null;
+};
+
+/** Aggregates all-time rivalry tallies across arcade games for the scorecard header and bars. */
+export function summarizeRivalry(rows: readonly GameTallyRow[]) {
+  let mineTotal = 0;
+  let theirsTotal = 0;
+  let drawsTotal = 0;
+  let totalGames = 0;
+  let bestMeld: number | null = null;
+  let topKind: string | null = null;
+  let topTotal = 0;
+
+  for (const r of rows) {
+    mineTotal += r.mine;
+    theirsTotal += r.theirs;
+    drawsTotal += r.draws;
+    totalGames += r.total;
+    if (r.best_meld !== null && (bestMeld === null || r.best_meld < bestMeld)) {
+      bestMeld = r.best_meld;
+    }
+    if (r.total > topTotal) {
+      topTotal = r.total;
+      topKind = r.kind;
+    }
+  }
+
+  return {
+    mineTotal,
+    theirsTotal,
+    drawsTotal,
+    totalGames,
+    bestMeld,
+    topKind,
+    shareOf: (r: GameTallyRow) => {
+      const dec = r.mine + r.theirs;
+      return dec > 0 ? Math.round((r.mine / dec) * 100) : 50;
+    },
+  };
+}

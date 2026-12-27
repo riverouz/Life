@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { burst } from "@/lib/burst";
 import { addDays, localDay } from "@/lib/dates";
 import { canEdit, canKeep } from "@/lib/duo/chat";
@@ -46,7 +46,8 @@ export function Menu({ us, p, quick, onClose, onReply, onEdit }: { us: Us; p: Po
   const [row] = useState(() => [...new Set([...recentEmoji().slice(0, 3), ...HEARTS])].slice(0, 6));
   /** Taking a message back can't be undone, so it takes two taps. */
   const [sure, setSure] = useState(false);
-  const [now] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
+  useEffect(() => { setNow(Date.now()); }, []);
   const mine = p.author === s.me, kept = !!p.meta.kept, pinned = !!p.meta.pinned;
   const face = s.reacts.find((r) => r.post_id === p.id && r.user_id === s.me)?.face;
   const read = mine && !!them?.read_at && Date.parse(p.created_at) <= Date.parse(them.read_at);
@@ -70,7 +71,7 @@ export function Menu({ us, p, quick, onClose, onReply, onEdit }: { us: Us; p: Po
     ...(canKeep(p) ? [{ icon: "flag" as const, label: ar ? (pinned ? "إلغاء التثبيت" : "تثبيت") : (pinned ? "Unpin" : "Pin"), on: pinned, go: () => { vibrate(pinned ? "off" : "on"); void pinPost(p.id, !pinned); } }] : []),
     ...(p.kind === "text" && words && !p.meta.night ? [{ icon: "heart" as const, label: ar ? "حفظ في جرة الحب" : "Save to Love Jar", go: () => saveToJar(words) }] : []),
     ...(words ? [{ icon: "copy" as const, label: w("chat.copy"), go: () => { void navigator.clipboard?.writeText(words).then(() => toast("", w("chat.copied"))).catch(() => {}); } }] : []),
-    ...(canEdit(p, s.me, now) ? [{ icon: "pen" as const, label: w("chat.edit"), go: onEdit }] : []),
+    ...(now > 0 && canEdit(p, s.me, now) ? [{ icon: "pen" as const, label: w("chat.edit"), go: onEdit }] : []),
     ...(p.kind === "text" && words && !p.meta.night ? [{ icon: "list" as const, label: w("chat.list"), go: () => {
       const title = words.replace(/\s+/g, " ").trim().slice(0, 80);
       void putJob({ id: `j-${crypto.randomUUID()}`, title }, { title, who: "both", day: addDays(today, 7) });

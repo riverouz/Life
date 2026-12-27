@@ -66,9 +66,9 @@ export function FourBoard({ us, g, setup, moves, myTurn, play, slot, over }: Boa
   return (
     <>
       {!moves.length && myTurn && (
-        <div className="up-qchips" style={{ justifyContent: "center", marginBottom: 6 }}>
-          <button type="button" style={!popMode ? { background: "var(--u-ink)", color: "var(--u-bg)" } : undefined} onClick={() => setPopMode(false)}>{us.lang === "ar" ? "عادي" : "Classic"}</button>
-          <button type="button" style={popMode ? { background: "var(--u-ink)", color: "var(--u-bg)" } : undefined} onClick={() => setPopMode(true)}>{us.lang === "ar" ? "سحب من جوه" : "Pop-Out"}</button>
+        <div className="st-seg" role="group" aria-label={us.lang === "ar" ? "نمط اللعبة" : "Board mode"} style={{ margin: "0 auto 8px" }}>
+          <button type="button" aria-pressed={!popMode} onClick={() => setPopMode(false)}>{us.lang === "ar" ? "عادي" : "Classic"}</button>
+          <button type="button" aria-pressed={popMode} onClick={() => setPopMode(true)}>{us.lang === "ar" ? "سحب من جوه" : "Pop-Out"}</button>
         </div>
       )}
       <svg viewBox="-12 -56 374 368" className="g-four" role="group" aria-label={us.w("game.four")} direction="ltr"
@@ -194,8 +194,17 @@ export function PairsBoard({ us, g, setup, moves, myTurn, play, over }: BoardPro
     play({ a: pick, b: i });
     setPick(null);
   };
+  const mySide: Side = setup.first === us.s.me ? 0 : 1;
+  const myPairs = Math.floor(v.taken.filter((x) => x === mySide).length / 2);
+  const theirPairs = Math.floor(v.taken.filter((x) => x !== null && x !== mySide).length / 2);
+  const leftPairs = Math.floor(v.taken.filter((x) => x === null).length / 2);
   return (
     <div className="u-board">
+      <div className="st-paper st-pairs-bar" aria-live="polite">
+        <span data-role={us.theirRole}><b className="u-num">{theirPairs}</b><small>{us.name}</small></span>
+        <span className="st-micro u-num">{leftPairs} {us.lang === "ar" ? "متبقية" : "left"}</span>
+        <span data-role={us.myRole}><b className="u-num">{myPairs}</b><small>{us.w("you")}</small></span>
+      </div>
       <div className="u-cards">
         {v.deck.map((art, i) => {
           const own = v.taken[i];
@@ -234,6 +243,11 @@ export function MeldBoard({ us, g, setup, moves, bean }: BoardProps) {
   return (
     <div className="g-meld">
       <h2 className="u-h u-pad" style={{ textAlign: "center" }}>{v.done ? w("meld.won", { n: v.round + 1 }) : inNow ? w("meld.in") : ready ? wt("meld.theirs") : used ? w("meld.used") : v.round ? w("meld.next") : w("meld.about", { t: themeOf(setup)[lang === "ar" ? 1 : 0] })}</h2>
+      {v.round > 0 && !v.done && (
+        <span className="st-paper st-meld-pill">
+          {themeOf(setup)[lang === "ar" ? 1 : 0]} · {lang === "ar" ? `جولة ${v.round + 1}` : `Round ${v.round + 1}`}
+        </span>
+      )}
       {rounds.length > 1 && (
         <div className="g-past">{rounds.slice(1, 4).map((r) => <span key={r}><bdi data-role={theirRole}>{word(r, false)}</bdi><bdi data-role={myRole}>{word(r, true)}</bdi></span>)}</div>
       )}
