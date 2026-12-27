@@ -20,6 +20,7 @@ import { Icon } from "../Icon";
 import { setSegment } from "../Segments";
 import { Bean } from "./Bean";
 import { Backup } from "./Backup";
+import { CoachBanner } from "./CoachBanner";
 import { Board } from "./health/Board";
 import { Ease } from "./health/Ease";
 import { TogetherCard } from "./health/Together";
@@ -146,12 +147,7 @@ export function Me() {
         </Link>
       )}
 
-      {coachTip && (
-        <div className="up-coach" role="status">
-          <i aria-hidden>{coachTip.emoji}</i>
-          <div><b>{coachTip.title[us.lang]}</b><small>{coachTip.body[us.lang]}</small></div>
-        </div>
-      )}
+      <CoachBanner us={us} tip={coachTip} />
 
       {day && !day.away && <Peek day={day} watch=".v-stage" />}
       <Moments us={us} />
@@ -194,7 +190,7 @@ export function Me() {
       {next && (
         <section className="u-section">
           <h2 className="u-h2">{w("me.next")}</h2>
-          <div className="u-coral" style={{ borderRadius: 30, padding: "1rem 1.125rem" }}>
+          <div className="u-coral st-paper" data-paper style={{ borderRadius: 30, padding: "1rem 1.125rem" }}>
             <p style={{ fontWeight: 800, fontSize: "calc(1.25rem * var(--zh))" }}>{jobName(next, us.lang)}</p>
             <p className="u-quiet" style={{ marginBottom: 14 }}>{formatDay(next.day, { weekday: "long", day: "numeric", month: "long" })}</p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
