@@ -7,8 +7,9 @@ import { putEntry, removeEntry, updatePrefs } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
 import { useEntries, usePrefs, useSettings } from "@/lib/hooks";
 import type { Key } from "@/lib/i18n";
+import { show } from "@/lib/duo/overlay";
 import { falconReact } from "@/lib/mascot";
-import { clock, onSound, playSound, SOUNDS, soundState, stopSound, TIMERS, type SoundId } from "@/lib/sounds";
+import { clock, MIXER_PRESETS, mixerState, onMixer, onSound, playSound, setMixer, SOUNDS, soundState, stopMixer, stopSound, TIMERS, type MixerState, type SoundId } from "@/lib/sounds";
 import { useI18n } from "@/lib/useI18n";
 import { Icon, type IconName } from "../Icon";
 import { ToolList } from "../ToolList";
@@ -40,30 +41,54 @@ export function CalmPage({ today, left }: { today: Day; left: number }) {
 
 const SOUND: Record<SoundId, IconName> = { rain: "rain", waves: "waves", brown: "hum", fan: "fan" };
 const SILENT = { sound: null, endsAt: null };
+const SERVER_MIXER_SNAP: MixerState = { levels: { rain: 0, warmth: 0, wind: 0 }, endsAt: null, active: false };
 /** Tonight as one night sky: when the phone goes away, when it's bed, and a sound to fall asleep to. */
 function Tonight({ left }: { left: number }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const ar = lang === "ar";
   const prefs = usePrefs(), tz = useSettings()?.timezone || DEFAULT_TZ;
   const st = useSyncExternalStore(onSound, soundState, () => SILENT);
-  const [now, setNow] = useState(() => nowMinIn(tz)), [ms, setMs] = useState(() => Date.now()), [minutes, setMinutes] = useState<number>(30), [failed, setFailed] = useState(false);
-  useEffect(() => { const id = window.setInterval(() => setNow(nowMinIn(tz)), 30_000); return () => window.clearInterval(id); }, [tz]);
+  const mixer = useSyncExternalStore(onMixer, mixerState, () => SERVER_MIXER_SNAP);
+  const [now, setNow] = useState(0), [ms, setMs] = useState(0), [minutes, setMinutes] = useState<number>(30), [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (!st.sound) return;
+    setNow(nowMinIn(tz));
+    const id = window.setInterval(() => setNow(nowMinIn(tz)), 30_000);
+    return () => window.clearInterval(id);
+  }, [tz]);
+  useEffect(() => {
+    if (!st.sound && !mixer.active) return;
+    setMs(Date.now());
     const id = window.setInterval(() => setMs(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, [st.sound]);
+  }, [st.sound, mixer.active]);
   const n = windDown(prefs, left, now);
   const soon = (m: number) => (m <= 0 ? (m > -60 ? t("wind.now") : "") : m < 60 ? t("wind.inMin", { n: m }) : m < 360 ? t("wind.inH", { h: Math.floor(m / 60), m: m % 60 }) : "");
   const step = (icon: IconName, name: string, at: string, m: number) => <li data-now={(m <= 0 && m > -60) || undefined}><i><Icon name={icon} className="size-6" /></i><span className="u-grow"><b>{name}</b>{soon(m) && <small>{soon(m)}</small>}</span><b className="u-num" dir="ltr">{at}</b></li>;
+  const mixLeft = mixer.active && mixer.endsAt && ms > 0 ? Math.max(0, mixer.endsAt - ms) : 0;
   return (
-    <section className="z-night">
+    <section className="z-night st-paper">
       <svg className="z-sky" viewBox="0 0 340 120" preserveAspectRatio="xMidYMin slice" aria-hidden><Stars at={[[30, 34], [84, 18], [128, 52], [176, 22], [214, 60], [326, 96]]} /><Moon x={286} y={46} r={24} /></svg>
       <h2 className="u-h">{t("wind.title")}</h2>
       <ol>{step("vibrate", t("wind.phone"), n.phoneAway, n.untilPhone)}{step("moon", t("wind.bed"), n.bedtime, n.untilBed)}</ol>
       <h3 className="u-h2">{t("snd.title")}</h3>
       <div className="z-sounds">{SOUNDS.map((s) => <button key={s.id} aria-pressed={st.sound === s.id} onClick={() => { vibrate("tap"); if (st.sound === s.id) stopSound(); else void playSound(s.id, minutes).then((ok) => setFailed(!ok)); }}><i><Icon name={SOUND[s.id]} className="size-7" /></i><b>{t(`snd.${s.id}` as Key)}</b></button>)}</div>
-      <div className="z-mins" role="radiogroup" aria-label={t("snd.timer")}>{TIMERS.map((m) => <button key={m} role="radio" aria-checked={minutes === m} onClick={() => { vibrate("tick"); setMinutes(m); if (st.sound) void playSound(st.sound, m); }}>{t("snd.min", { n: m })}</button>)}</div>
-      {(failed || (st.sound && st.endsAt)) && <p className="z-left u-num">{failed ? t("snd.fail") : t("snd.left", { t: clock(st.endsAt! - ms) })}</p>}
+      <div className="z-mins" role="radiogroup" aria-label={t("snd.timer")}>{TIMERS.map((m) => <button key={m} role="radio" aria-checked={minutes === m} onClick={() => { vibrate("tick"); setMinutes(m); if (st.sound) void playSound(st.sound, m); if (mixer.active) void setMixer(mixer.levels, m); }}>{t("snd.min", { n: m })}</button>)}</div>
+      {(failed || (st.sound && st.endsAt && ms > 0)) && <p className="z-left u-num">{failed ? t("snd.fail") : t("snd.left", { t: clock(st.endsAt! - ms) })}</p>}
+      <div className="st-calm-presets" role="group" aria-label={ar ? "مزجات جاهزة" : "Sound presets"}>
+        {MIXER_PRESETS.map((p) => {
+          const on = mixer.active && Math.abs(mixer.levels.rain - p.levels.rain) < 0.03 && Math.abs(mixer.levels.warmth - p.levels.warmth) < 0.03 && Math.abs(mixer.levels.wind - p.levels.wind) < 0.03;
+          return (
+            <button key={p.id} type="button" className="st-chip-btn" aria-pressed={on} data-primary={on || undefined} onClick={() => { vibrate("tap"); if (on) stopMixer(); else void setMixer(p.levels, minutes); }}>
+              <span aria-hidden>{p.emoji}</span>
+              <span>{ar ? p.ar : p.en}</span>
+            </button>
+          );
+        })}
+        <button type="button" className="st-chip-btn" onClick={() => { vibrate("tap"); show({ k: "calm" }); }}>
+          🎛️ {ar ? "مزج خاص…" : "Custom mix…"}
+        </button>
+      </div>
+      {mixer.active && mixer.endsAt && ms > 0 && <p className="z-left u-num">{t("snd.left", { t: clock(mixLeft) })}</p>}
       <button className="z-row" role="switch" aria-checked={prefs.nightTint} onClick={() => { vibrate("tick"); void updatePrefs((p) => ({ nightTint: !p.nightTint })); }}><i><Icon name="sunset" className="size-6" /></i><b className="u-grow">{t("tint.title")}</b><span className="q-switch" data-on={prefs.nightTint || undefined} aria-hidden /></button>
     </section>
   );

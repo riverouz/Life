@@ -80,13 +80,13 @@ export function Table({ us, close }: { us: Us; close: () => void }) {
   const go = (by: number) => { vibrate("tick"); setEnd(addDays(end, by * 7)); };
   const right = <button className="u-round u-go" aria-label={w("log")} onClick={() => { vibrate("tap"); openLog("food"); }}><Icon name="plus" className="size-7" /></button>;
   if (!sums || !shown) return <Over title={w("table")} onClose={close} right={right}><span /></Over>;
-  const at = new Map(shown.map((p) => [key(p), p])), n = eaten(shown).length, days = Array.from({ length: 7 }, (_, i) => addDays(from, i)), last = end >= today;
+  const at = new Map(shown.map((p) => [key(p), p])), eatenShown = eaten(shown), n = eatenShown.length, activeDays = new Set(eatenShown.map((p) => p.day)).size, days = Array.from({ length: 7 }, (_, i) => addDays(from, i)), last = end >= today;
   const label = (x: MealSlot) => w(x === "snack" ? "log.snack" : `slot.${x}`);
   return (
     <Over title={w("table")} onClose={close} right={right}>
       <div className="v-page dd-table" style={{ "--hue": "var(--v-food)" } as CSSProperties}>
-        <section className="v-hero dd-week">
-          <header><button className="u-round" aria-label={w("table.week")} disabled={end < addDays(today, -365)} onClick={() => go(-1)}><Icon name="chevronLeft" className="size-6" /></button><h2 className="u-h2">{formatDay(from, from.slice(0, 7) === end.slice(0, 7) ? { day: "numeric" } : { day: "numeric", month: "short" })} – {formatDay(end, { day: "numeric", month: "short" })}<small>{n ? w("table.meals", { n }) : w("st.none")}</small></h2><button className="u-round" aria-label={w("table.next")} disabled={last} onClick={() => go(1)}><Icon name="chevronRight" className="size-6" /></button></header>
+        <section className="v-hero dd-week st-paper">
+          <header><button className="u-round" aria-label={w("table.week")} disabled={end < addDays(today, -365)} onClick={() => go(-1)}><Icon name="chevronLeft" className="size-6" /></button><h2 className="u-h2">{formatDay(from, from.slice(0, 7) === end.slice(0, 7) ? { day: "numeric" } : { day: "numeric", month: "short" })} – {formatDay(end, { day: "numeric", month: "short" })}<small>{n ? `${w("table.meals", { n })} · ${activeDays}/7` : w("st.none")}</small></h2><button className="u-round" aria-label={w("table.next")} disabled={last} onClick={() => go(1)}><Icon name="chevronRight" className="size-6" /></button></header>
           <div className="dd-grid" key={end}>
             <span />{TABLE_SLOTS.map((x) => <small key={x}>{label(x)}</small>)}
             {days.map((d, i) => [
@@ -97,7 +97,7 @@ export function Table({ us, close }: { us: Us; close: () => void }) {
         </section>
 
         {ask?.photo && (
-          <section className="v-box dd-ask" key={key(ask)}>
+          <section className="v-box dd-ask st-paper" key={key(ask)}>
             <Dish photo={ask.photo} />
             <div><h2 className="u-h2">{w("table.name")}</h2><small>{formatDay(ask.day, { weekday: "long" })} · {label(ask.slot)}</small></div>
             <button className="u-round u-paper" aria-label={w(ask.name ? "done" : "table.skip")} onClick={() => { vibrate("tick"); setPassed((x) => new Set(x).add(key(ask))); setNaming(null); }}><Icon name={ask.name ? "check" : "close"} className="size-5" /></button>
@@ -106,7 +106,7 @@ export function Table({ us, close }: { us: Us; close: () => void }) {
         )}
 
         {sums.dishes.length > 1 && (
-          <section className="v-box"><h2 className="u-h2">{w("table.often")}</h2>
+          <section className="v-box st-paper"><h2 className="u-h2">{w("table.often")}</h2>
             <ol className="dd-top">{sums.dishes.slice(0, 5).map((d, i) => <li key={d.key}><Dish photo={d.photo} name={d.name} /><b className="u-grow" dir="auto">{dishShown(d.name, us.lang)}</b><span className="dd-rail"><s style={{ "--v": d.n / sums.dishes[0].n, "--i": i } as CSSProperties} /></span><em className="u-num" dir="ltr">{d.n}×</em></li>)}</ol>
           </section>
         )}
@@ -126,7 +126,7 @@ function Hours({ us, hours }: { us: Us; hours: Hour[] }) {
   const last = hours.length >= 2 ? Math.max(...hours.map((h) => h.usual)) : null;
   const span = first != null && last != null && last > first ? Math.round(((last - first) / 60) * 10) / 10 : null;
   return (
-    <section className="v-box dd-hours"><h2 className="u-h2">{w("table.when")}</h2>
+    <section className="v-box dd-hours st-paper"><h2 className="u-h2">{w("table.when")}</h2>
       {span != null && first != null && last != null && (
         <p className="u-quiet u-num" dir="ltr" style={{ marginBottom: 8, fontWeight: 700, fontSize: "0.875rem" }}>
           {hour(Math.round(first / 5) * 5)} → {hour(Math.round(last / 5) * 5)} · {span}h {lang === "ar" ? "فترة الأكل" : "eating window"}

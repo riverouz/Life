@@ -2,11 +2,16 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { fastingState, nowMinIn } from "@/lib/care";
 import { DEFAULT_TZ } from "@/lib/dates";
+import type { MealSlot as CoreMealSlot } from "@/lib/db";
+import { mealNow } from "@/lib/duo/rules";
 import { updatePrefs } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
-import { usePrefs, useSettings } from "@/lib/hooks";
+import { usePrefs, useSettings, useToday } from "@/lib/hooks";
 import type { Key } from "@/lib/i18n";
+import { setMealName, setSnackMeta } from "@/lib/meals";
 import { shiftTime, type Prefs } from "@/lib/prefs";
+import { toast } from "@/lib/toast";
+import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
 import { Icon } from "../Icon";
 import { Bean } from "../us/Bean";
@@ -40,7 +45,7 @@ function HandPlate() {
   const [on, setOn] = useState<string | null>(null);
   const fade = (k: string) => (on && on !== k ? 0.3 : 1), pick = (k: string) => { vibrate("tick"); setOn(on === k ? null : k); };
   return (
-    <section className="z-hand"><h2 className="u-h2">{t("portion.title")}</h2>
+    <section className="z-hand st-paper"><h2 className="u-h2">{t("portion.title")}</h2>
       <svg viewBox="0 0 220 220" aria-hidden>
         <circle cx={110} cy={110} r={108} fill="var(--u-paper)" /><circle cx={110} cy={110} r={92} fill="color-mix(in srgb, var(--u-ink) 7%, var(--u-paper))" />
         <g style={{ opacity: fade("veg") }} onClick={() => pick("veg")}><path d="M106 24A86 86 0 0 0 106 196Z" fill={PARTS[0].hue} /><text x={64} y={126} fontSize={46} textAnchor="middle">🥗</text></g>
@@ -70,7 +75,7 @@ function Window() {
   const set = (p: Partial<Prefs["fasting"]>) => { vibrate("tick"); void updatePrefs((x) => ({ fasting: { ...x.fasting, ...p } })); };
   const turn = (m: number) => (m / 1440) * 360;
   return (
-    <section className="z-fast" data-on={f.on || undefined}>
+    <section className="z-fast st-paper" data-on={f.on || undefined}>
       <button className="z-row" role="switch" aria-checked={f.on} onClick={() => set({ on: !f.on })}><i><Icon name="hourglass" className="size-6" /></i><h2 className="u-h2 u-grow">{t("fast.title")}</h2><span className="q-switch" data-on={f.on || undefined} aria-hidden /></button>
       {f.on && <>
         <div className="z-clock">
@@ -91,13 +96,43 @@ function Window() {
 
 const DISHES = { dolma: "🫑", tashreeb: "🍲", quzi: "🍛", kubba: "🧆", masgouf: "🐟", bamya: "🥘", tepsi: "🍆", kahi: "🥐", samoon: "🥖", kebab: "🍢", shawarma: "🌯", biryani: "🍚", pacha: "🥣" } as const;
 type DishId = keyof typeof DISHES;
-/** The dishes as a menu: one is open on top, the rest a tap away. */
+/** The dishes as a menu: one is open on top, the rest a tap away, with 1-tap logging. */
 function Dishes() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const ar = lang === "ar";
+  const today = useToday();
+  const tz = useSettings()?.timezone || DEFAULT_TZ;
   const [at, setAt] = useState<DishId>("dolma");
+  const [nowHour, setNowHour] = useState(12);
+  useEffect(() => {
+    setNowHour(Math.floor(nowMinIn(tz) / 60));
+  }, [tz]);
+  const logDish = async () => {
+    if (!today) return;
+    const dishName = t(`dish.${at}` as Key);
+    const slot = mealNow(today, nowHour).slot;
+    if (slot === "snack") {
+      await setSnackMeta(today, { name: dishName });
+      offerUndo("", () => setSnackMeta(today, { name: null }));
+    } else {
+      await setMealName(today, slot as CoreMealSlot, dishName);
+      offerUndo("", () => setMealName(today, slot as CoreMealSlot, null));
+    }
+    vibrate("done");
+    toast("🍽️", dishName);
+  };
   return (
     <section><h2 className="u-h2">{t("dish.title")}</h2>
-      <article className="z-dish" key={at} aria-live="polite"><i aria-hidden>{DISHES[at]}</i><div><h3 className="u-h2">{t(`dish.${at}` as Key)}</h3><b>{t(`dish.${at}.swap` as Key)}</b></div><p>{t(`dish.${at}.how` as Key)}</p></article>
+      <article className="z-dish st-paper" key={at} aria-live="polite">
+        <i aria-hidden>{DISHES[at]}</i>
+        <div><h3 className="u-h2">{t(`dish.${at}` as Key)}</h3><b>{t(`dish.${at}.swap` as Key)}</b></div>
+        <p>{t(`dish.${at}.how` as Key)}</p>
+        {today && (
+          <button type="button" className="st-chip-btn" data-primary style={{ gridColumn: "1 / -1", justifySelf: "start", marginTop: "0.35rem" }} onClick={() => void logDish()}>
+            {DISHES[at]} {ar ? "سجّلها وجبة اليوم" : "Log as today's meal"}
+          </button>
+        )}
+      </article>
       <div className="z-menu" role="radiogroup" aria-label={t("dish.title")}>{(Object.keys(DISHES) as DishId[]).map((d) => <button key={d} role="radio" aria-checked={d === at} onClick={() => { vibrate("tick"); setAt(d); }}><i aria-hidden>{DISHES[d]}</i><b>{t(`dish.${d}` as Key)}</b></button>)}</div>
     </section>
   );
