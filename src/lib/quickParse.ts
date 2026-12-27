@@ -118,7 +118,7 @@ export function parseQuickLog(raw: string): ParsedAction[] {
       ? slotMatch[1] ? "breakfast" : slotMatch[2] ? "lunch" : slotMatch[3] ? "dinner" : "snack"
       : genericMatch![1] ? "breakfast" : genericMatch![2] ? "lunch" : genericMatch![3] ? "dinner" : undefined;
     const rawDish = slotMatch ? slotMatch[5] : genericMatch![4];
-    const stopRe = /\s+(?:(?:water|tea|chai|coffee|espresso|latte|sleep|slept|mood|energy|weight|waist|nap|calm|breathe|breathing|stand|stood)\b|ماي|ماء|شاي|چاي|قهوة|قهوه|كهوة|نوم|نمت|مزاج|طاقة|وزن|خصر|قيلولة|تنفس|هدوء|وقوف|وقفات|وقفت)(?:\s|$)/i;
+    const stopRe = /\s+(?:\d+(?:\.\d+)?\s+)?(?:(?:water|tea|chai|coffee|espresso|latte|sleep|slept|mood|energy|weight|waist|nap|calm|breathe|breathing|stand|stood)\b|ماي|ماء|شاي|چاي|قهوة|قهوه|كهوة|نوم|نمت|مزاج|طاقة|وزن|خصر|قيلولة|تنفس|هدوء|وقوف|وقفات|وقفت)(?:\s|$)/i;
     const dish = rawDish
       .split(stopRe)[0]
       .replace(/[.,،;:!؟?\s]+$/, "")

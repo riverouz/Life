@@ -1,9 +1,12 @@
 "use client";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { daysBetween } from "@/lib/dates";
+import { parseJarNotes, type JarNote } from "@/lib/duo/jar";
 import { show } from "@/lib/duo/overlay";
 import { amount } from "@/lib/duo/rules";
 import type { Duel, Goal, MealSlot, Reveal } from "@/lib/duo/types";
+import { worldSummary, type OurDateItem } from "@/lib/duo/worldSync";
 import { toast } from "@/lib/toast";
 import { Icon } from "../../Icon";
 import { vibrate } from "../../ui";
@@ -57,9 +60,33 @@ export function TogetherShowcase({
   free: boolean;
   push: { can: boolean; on: boolean; ask: () => Promise<string> };
 }) {
-  const { s, w, lang } = us;
+  const { s, w, lang, today, wedding } = us;
   const ar = lang === "ar";
   const waitingCount = unread(us) + myMoves(us).length;
+  const [localJar, setLocalJar] = useState<JarNote[]>([]);
+  const [localDates, setLocalDates] = useState<OurDateItem[]>([]);
+
+  useEffect(() => {
+    try { setLocalJar(parseJarNotes(localStorage.getItem("life.love.jar"))); } catch {}
+    try {
+      const parsed = JSON.parse(localStorage.getItem("life.our.dates") ?? "[]");
+      if (Array.isArray(parsed)) setLocalDates(parsed);
+    } catch {}
+  }, [s.things.length]);
+
+  const summary = worldSummary({
+    things: s.things,
+    paired: s.phase === "paired",
+    localJar,
+    localDates,
+    roomStats: {
+      games: s.games.filter((g) => g.over_at).length,
+      posts: s.posts.length,
+      goals: s.goals.filter((g) => g.done_at).length,
+      days: wedding ? Math.max(0, Math.abs(daysBetween(today, wedding))) : 0,
+    },
+    today,
+  });
 
   const leadCard: ReactNode =
     lead === "night" && night ? (
@@ -113,20 +140,33 @@ export function TogetherShowcase({
       {/* Illustrated Our World Studio Grid */}
       <div className="st-world-grid" aria-label={ar ? "عالمنا" : "Our world"}>
         <button type="button" className="st-paper st-world-card" data-paper onClick={() => { vibrate("tap"); show({ k: "room" }); }}>
+          <span className="st-world-pill u-num">{summary.roomUnlocked}/{summary.roomTotal}</span>
           <RoomArt size={42} />
           <div><b>{ar ? "بيتنا" : "Our Home"}</b><small>{ar ? "زيّنوا غرفتكم سوا" : "Decorate together"}</small></div>
         </button>
         <button type="button" className="st-paper st-world-card" data-paper onClick={() => { vibrate("tap"); show({ k: "jar" }); }}>
+          {summary.jarCount > 0 && <span className="st-world-pill u-num">{summary.jarCount > 99 ? "99+" : summary.jarCount}</span>}
           <JarArt size={42} />
-          <div><b>{ar ? "جرة الحب" : "Love Jar"}</b><small>{ar ? "رسايل دافية مخبّاة" : "Hidden sweet notes"}</small></div>
+          <div>
+            <b>{ar ? "جرة الحب" : "Love Jar"}</b>
+            <small>{summary.jarCount > 0 ? (ar ? `${summary.jarCount} رسالة مخبّاة` : `${summary.jarCount} sweet notes`) : (ar ? "رسايل دافية مخبّاة" : "Hidden sweet notes")}</small>
+          </div>
         </button>
         <button type="button" className="st-paper st-world-card" data-paper onClick={() => { vibrate("tap"); show({ k: "spinner" }); }}>
           <WheelArt size={42} />
           <div><b>{ar ? "العجلة" : "Spin for It"}</b><small>{ar ? "نحسمها بلفة" : "Pick together"}</small></div>
         </button>
         <button type="button" className="st-paper st-world-card" data-paper onClick={() => { vibrate("tap"); show({ k: "dates" }); }}>
+          {summary.nextDate && (
+            <span className="st-world-pill u-num">
+              {summary.nextDate.daysLeft === 0 ? (ar ? "اليوم" : "Today") : `${summary.nextDate.daysLeft}d`}
+            </span>
+          )}
           <DatesArt size={42} />
-          <div><b>{ar ? "مناسباتنا" : "Our Dates"}</b><small>{ar ? "أيامنا الحلوة" : "Milestones & trips"}</small></div>
+          <div>
+            <b>{ar ? "مناسباتنا" : "Our Dates"}</b>
+            <small>{summary.nextDate ? `${summary.nextDate.icon} ${summary.nextDate.daysLeft === 0 ? (ar ? "اليوم!" : "Today!") : (ar ? `بعد ${summary.nextDate.daysLeft} يوم` : `In ${summary.nextDate.daysLeft}d`)}` : (ar ? "أيامنا الحلوة" : "Milestones & trips")}</small>
+          </div>
         </button>
         <button type="button" className="st-paper st-world-card" data-paper onClick={() => { vibrate("tap"); show({ k: "couch" }); }}>
           <CouchArt size={40} />

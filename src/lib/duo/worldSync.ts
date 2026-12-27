@@ -1,3 +1,5 @@
+import { daysBetween } from "../dates";
+import { ROOM_ITEMS, unlockedItems, type RoomStats } from "./homeRoom";
 import type { JarNote } from "./jar";
 import type { Thing } from "./types";
 
@@ -79,4 +81,35 @@ export function resolveWeeklyStake(
   defaultPrize: string,
 ): string {
   return stakeFromThings(things, week, localFallback.trim()) || defaultPrize;
+}
+
+export type WorldSummary = {
+  roomUnlocked: number;
+  roomTotal: number;
+  jarCount: number;
+  nextDate: { title: string; icon: string; daysLeft: number } | null;
+};
+
+/** Computes live badges and next countdown for the Our World studio tiles on Home. */
+export function worldSummary(input: {
+  things: readonly Thing[];
+  paired: boolean;
+  localJar: readonly JarNote[];
+  localDates: readonly OurDateItem[];
+  roomStats: RoomStats;
+  today: string;
+}): WorldSummary {
+  const { things, paired, localJar, localDates, roomStats, today } = input;
+  const jarCount = (paired ? jarNotesFromThings(things, localJar) : localJar).length;
+  const dates = paired ? datesFromThings(things, localDates) : localDates;
+  const next = dates
+    .map((d) => ({ title: d.title, icon: d.icon || "❤️", daysLeft: daysBetween(today, d.day) }))
+    .filter((d) => d.daysLeft >= 0)
+    .sort((a, b) => a.daysLeft - b.daysLeft || a.title.localeCompare(b.title))[0] ?? null;
+  return {
+    roomUnlocked: unlockedItems(roomStats).length,
+    roomTotal: ROOM_ITEMS.length,
+    jarCount,
+    nextDate: next,
+  };
 }

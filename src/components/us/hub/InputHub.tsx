@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { addWater, deleteWeight, getSettings, logWeight, setMood, setSleep } from "@/lib/actions";
+import { addStand, addWater, deleteWeight, getSettings, logWeight, setMood, setSleep } from "@/lib/actions";
 import { applyQuickActions } from "@/lib/applyQuickActions";
 import { nowMinIn, pastCutoff } from "@/lib/care";
 import { burst } from "@/lib/burst";
@@ -18,7 +18,7 @@ import { EVENING_KIND, eveningOf } from "@/lib/evening";
 import { feels, holdStill } from "@/lib/feel";
 import { vibrate } from "@/lib/haptics";
 import { occasionOf } from "@/lib/hijri";
-import { useDayCheckin, useEntries, useImported, useMealsLogged, usePrefs, useSets, useSettings, useWater, useWeights } from "@/lib/hooks";
+import { useDayCheckin, useEntries, useImported, useMealsLogged, usePrefs, useSets, useSettings, useStand, useWater, useWeights } from "@/lib/hooks";
 import { displayName } from "@/lib/i18n";
 import { emitInput, getFlowCount, onInput } from "@/lib/inputReaction";
 import { clock, openLog, step } from "@/lib/log";
@@ -51,28 +51,32 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
   const { today, lang, w, myRole } = us;
   const { t } = useI18n();
   const ar = lang === "ar";
+  const [yesterdayMode, setYesterdayMode] = useState(false);
+  useEffect(() => { setYesterdayMode(false); }, [today]);
+  const activeDay = yesterdayMode ? addDays(today, -1) : today;
   const settings = useSettings();
   const prefs = usePrefs();
-  const water = useWater(today);
-  const checkin = useDayCheckin(today);
-  const watch = useImported(today);
+  const water = useWater(activeDay);
+  const standRow = useStand(activeDay);
+  const checkin = useDayCheckin(activeDay);
+  const watch = useImported(activeDay);
   const weights = useWeights();
   const drinks = useEntries("drink");
   const energies = useEntries("energy");
   const naps = useEntries(NAP_KIND);
   const whyRows = useEntries(WHY_KIND);
   const sets = useSets();
-  const meals = useMealsLogged(today);
+  const meals = useMealsLogged(activeDay);
   const undo = useUndo();
-  const allDay = useMyDay(today);
+  const allDay = useMyDay(activeDay);
   const two = sharedNow(us.s).map((h) => h.id);
   const own = allDay && { ...allDay, pile: allDay.pile.filter((h) => !two.includes(h.id)) };
   const box = own && boxed(own.pile);
   const day = own && box && (box.boxes.size ? { ...own, pile: box.pile, isDone: (h: Habit) => box.boxes.get(h.id)?.every(own.isDone) ?? own.isDone(h) } : own);
 
-  // Keep Android countdown widget synchronized with today's numbers.
+  // Keep Android countdown widget synchronized with today's numbers (never overwrite with yesterday view).
   useEffect(() => {
-    if (day && us.wedding) {
+    if (!yesterdayMode && day && us.wedding) {
       updateWidget({
         wedding: us.wedding,
         lang: us.lang,
@@ -82,19 +86,19 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
         waterGoal: day.settings.waterGoal ?? 0,
       });
     }
-  }, [allDay, us.wedding, us.lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [yesterdayMode, allDay, us.wedding, us.lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [flow, setFlow] = useState(0);
   useEffect(() => {
-    setFlow(getFlowCount(today));
+    setFlow(getFlowCount(activeDay));
     return onInput((ev) => setFlow(ev.combo));
-  }, [today]);
+  }, [activeDay]);
 
   const [mealHist, setMealHist] = useState<NamedMeal[] | null>(null);
   const [mealFavList, setMealFavList] = useState<string[]>([]);
   useEffect(() => {
     let alive = true;
-    void Promise.all([mealHistory(today, 60), mealFavs()])
+    void Promise.all([mealHistory(activeDay, 60), mealFavs()])
       .then(([hist, favs]) => {
         if (!alive) return;
         setMealHist(hist);
@@ -104,7 +108,7 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
     return () => {
       alive = false;
     };
-  }, [today, meals.size]);
+  }, [activeDay, meals.size]);
 
   const [poured, setPoured] = useState(0);
   const [mealTray, setMealTray] = useState(false);
@@ -118,21 +122,24 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
 
   const glasses = water?.count ?? 0;
   const waterGoal = settings?.waterGoal || 8;
+  const standCount = standRow?.count ?? 0;
+  const standGoal = settings?.standGoal || 8;
+  const showStandChip = settings?.showStands !== false && !prefs.travel;
   const slept = checkin?.sleep ?? null;
   const sleepHours = slept ?? 7.5;
-  const todayNap = Number(naps?.find((e) => !e.deleted && (e.id === `nap-${today}` || e.day === today))?.data.minutes) || 0;
-  const todaySets = sets?.filter((s) => s.day === today) ?? [];
-  const activeWhys = whysOf(whyRows?.find((e) => e.id === whyId(today)));
+  const todayNap = Number(naps?.find((e) => !e.deleted && (e.id === `nap-${activeDay}` || e.day === activeDay))?.data.minutes) || 0;
+  const todaySets = sets?.filter((s) => s.day === activeDay) ?? [];
+  const activeWhys = whysOf(whyRows?.find((e) => e.id === whyId(activeDay)));
   const topWhys = whyOrder(whyRows ?? []).slice(0, 4);
-  const kgToday = weights?.find((x) => x.day === today);
-  const kg = kgToday?.weightKg ?? weights?.filter((x) => x.day < today).at(-1)?.weightKg ?? settings?.startWeightKg ?? 75;
-  const energyToday = Number(energies?.find((e) => e.day === today)?.data.level) || 0;
-  const teaCount = drinks?.filter((e) => e.day === today && e.data.type === "tea").length ?? 0;
-  const coffeeCount = drinks?.filter((e) => e.day === today && e.data.type === "coffee").length ?? 0;
-  const isGymDay = !!settings?.gymDays?.includes(String(weekday(today)));
-  const isRamadan = prefs.ramadan || occasionOf(today) === "ramadan";
-  const nowMeal: MealSlot = mealNow(today, hour ?? 12).slot;
-  const behind = isRamadan ? 0 : waterBehind(glasses, waterGoal, hour ?? 12);
+  const kgToday = weights?.find((x) => x.day === activeDay);
+  const kg = kgToday?.weightKg ?? weights?.filter((x) => x.day < activeDay).at(-1)?.weightKg ?? settings?.startWeightKg ?? 75;
+  const energyToday = Number(energies?.find((e) => e.day === activeDay)?.data.level) || 0;
+  const teaCount = drinks?.filter((e) => e.day === activeDay && e.data.type === "tea").length ?? 0;
+  const coffeeCount = drinks?.filter((e) => e.day === activeDay && e.data.type === "coffee").length ?? 0;
+  const isGymDay = !!settings?.gymDays?.includes(String(weekday(activeDay)));
+  const isRamadan = prefs.ramadan || occasionOf(activeDay) === "ramadan";
+  const nowMeal: MealSlot = mealNow(activeDay, yesterdayMode ? 20 : hour ?? 12).slot;
+  const behind = isRamadan || yesterdayMode ? 0 : waterBehind(glasses, waterGoal, hour ?? 12);
   const weightGoalPct = settings?.goalWeightKg && settings.startWeightKg !== settings.goalWeightKg
     ? (settings.startWeightKg - kg) / (settings.startWeightKg - settings.goalWeightKg)
     : 0.5;
@@ -146,10 +153,10 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
     if (by < 0 && glasses <= 0) return;
     const prev = glasses;
     offerUndo("", async () => {
-      const now = (await db.water.get(today))?.count ?? 0;
-      await addWater(today, prev - now);
+      const now = (await db.water.get(activeDay))?.count ?? 0;
+      await addWater(activeDay, prev - now);
     });
-    void addWater(today, by);
+    void addWater(activeDay, by);
     if (by > 0) {
       setPoured((n) => n + 1);
       if (feels("clicks")) playWaterChime(glasses + by);
@@ -160,97 +167,111 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
       } else {
         vibrate("tap");
       }
-      emitInput("water", { day: today, role: myRole, goalHit: hitGoal });
+      emitInput("water", { day: activeDay, role: myRole, goalHit: hitGoal });
     } else {
       vibrate("off");
     }
   };
 
+  const logStand = async () => {
+    const prev = standCount;
+    offerUndo("", async () => {
+      const now = (await db.stands.get(activeDay))?.count ?? 0;
+      await addStand(activeDay, prev - now);
+    });
+    await addStand(activeDay, 1);
+    vibrate("tap");
+    emitInput("habit", { day: activeDay, role: myRole });
+  };
+
   const logDrink = async (type: "tea" | "coffee") => {
-    const e = await putEntry({ kind: "drink", day: today, data: { type } });
+    const e = await putEntry({ kind: "drink", day: activeDay, data: { type } });
     offerUndo("", () => removeEntry(e.id));
     vibrate("done");
-    emitInput("drink", { day: today, role: myRole });
-    const tz = settings?.timezone || DEFAULT_TZ;
-    if (pastCutoff(prefs.caffeineCutoff, nowMinIn(tz))) {
-      toast("☕", ar ? `متأخر شوية (${prefs.caffeineCutoff})` : `Past cutoff (${prefs.caffeineCutoff})`);
+    emitInput("drink", { day: activeDay, role: myRole });
+    if (!yesterdayMode) {
+      const tz = settings?.timezone || DEFAULT_TZ;
+      if (pastCutoff(prefs.caffeineCutoff, nowMinIn(tz))) {
+        toast("☕", ar ? `متأخر شوية (${prefs.caffeineCutoff})` : `Past cutoff (${prefs.caffeineCutoff})`);
+      }
     }
   };
 
   const logQuickDish = async (dish: string) => {
     if (nowMeal === "snack") {
-      await setSnackMeta(today, { name: dish });
-      offerUndo("", () => setSnackMeta(today, { name: null }));
+      await setSnackMeta(activeDay, { name: dish });
+      offerUndo("", () => setSnackMeta(activeDay, { name: null }));
     } else {
-      await setMealName(today, nowMeal as CoreMealSlot, dish);
-      offerUndo("", () => setMealName(today, nowMeal as CoreMealSlot, null));
+      await setMealName(activeDay, nowMeal as CoreMealSlot, dish);
+      offerUndo("", () => setMealName(activeDay, nowMeal as CoreMealSlot, null));
     }
     vibrate("done");
-    emitInput("meal", { day: today, role: myRole });
+    emitInput("meal", { day: activeDay, role: myRole });
     toast("🍽️", dish);
     setMealTray(false);
   };
 
   const putSleep = (next: number) => {
     const prev = slept;
-    offerUndo("", () => setSleep(today, prev));
-    void setSleep(today, next);
+    offerUndo("", () => setSleep(activeDay, prev));
+    void setSleep(activeDay, next);
     vibrate("tick");
-    emitInput("sleep", { day: today, role: myRole });
+    emitInput("sleep", { day: activeDay, role: myRole });
   };
 
   const quickNap = async (mins: number) => {
-    const e = await putEntry({ id: `nap-${today}`, kind: NAP_KIND, day: today, data: { minutes: mins } });
+    const e = await putEntry({ id: `nap-${activeDay}`, kind: NAP_KIND, day: activeDay, data: { minutes: mins } });
     offerUndo("", () => removeEntry(e.id));
     vibrate("done");
     toast("💤", ar ? `قيلولة ${mins}د` : `${mins}m nap logged`);
-    emitInput("nap", { day: today, role: myRole });
+    emitInput("nap", { day: activeDay, role: myRole });
   };
 
   const pickMood = (m: 1 | 2 | 3 | 4 | 5) => {
     const prev = checkin?.mood ?? null;
-    offerUndo("", () => setMood(today, prev));
-    void setMood(today, m);
+    offerUndo("", () => setMood(activeDay, prev));
+    void setMood(activeDay, m);
     vibrate("done");
-    emitInput("mood", { day: today, role: myRole, face: MOOD_FACES[m - 1] });
+    emitInput("mood", { day: activeDay, role: myRole, face: MOOD_FACES[m - 1] });
   };
 
   const pickEnergy = (level: number) => {
-    const prev = energies?.find((e) => e.day === today);
+    const prev = energies?.find((e) => e.day === activeDay);
     offerUndo("", async () => {
-      if (prev) await putEntry({ id: prev.id, kind: "energy", day: today, data: prev.data });
-      else await removeEntry(`energy-${today}`);
+      if (prev) await putEntry({ id: prev.id, kind: "energy", day: activeDay, data: prev.data });
+      else await removeEntry(`energy-${activeDay}`);
     });
-    void putEntry({ id: `energy-${today}`, kind: "energy", day: today, data: { level } });
+    void putEntry({ id: `energy-${activeDay}`, kind: "energy", day: activeDay, data: { level } });
     vibrate("tick");
-    emitInput("energy", { day: today, role: myRole });
+    emitInput("energy", { day: activeDay, role: myRole });
   };
 
   const putKg = (next: number) => {
     const prev = kgToday?.weightKg;
-    offerUndo("", () => (prev == null ? deleteWeight(today) : logWeight(today, prev)));
-    void logWeight(today, next);
+    offerUndo("", () => (prev == null ? deleteWeight(activeDay) : logWeight(activeDay, prev)));
+    void logWeight(activeDay, next);
     vibrate("tick");
-    emitInput("weight", { day: today, role: myRole });
+    emitInput("weight", { day: activeDay, role: myRole });
     void (async () => {
       const [s, all] = await Promise.all([getSettings(), db.weights.toArray()]);
-      const others = all.filter((x) => !x.deleted && x.day !== today).map((x) => x.weightKg);
+      const others = all.filter((x) => !x.deleted && x.day !== activeDay).map((x) => x.weightKg);
       const win = kgMilestone(s.startWeightKg, others.length ? Math.min(...others) : null, next, s.goalWeightKg);
       if (win) toast(win.kind === "goal" ? "🏆" : "🎉", win.kind === "goal" ? t("kgwin.goal") : t("kgwin.five", { n: win.down }), 3800);
     })();
   };
 
   const applyQuick = async (actions: ParsedAction[]) => {
-    const n = await applyQuickActions(actions, { day: today, hour, role: myRole, emit: true });
+    const n = await applyQuickActions(actions, { day: activeDay, hour: yesterdayMode ? 20 : hour, role: myRole, emit: true });
     vibrate("done");
     toast("✨", ar ? `تم تسجيل ${n}` : `Logged ${n}`);
   };
 
   const hNow = hour ?? 12;
-  const eveNow = day ? eveningOf(today, day.now) : null;
+  const eveNow = day ? eveningOf(activeDay, day.now) : null;
   const eveClosed = !!eveNow && !!eveningRows?.some((e) => e.day === eveNow);
-  const routineChip =
-    hNow >= 5 && hNow < 11 && glasses === 0 && !isRamadan
+  const routineChip = yesterdayMode
+    ? null
+    : hNow >= 5 && hNow < 11 && glasses === 0 && !isRamadan
       ? { label: ar ? "☀️ +1 ماي" : "☀️ +1 water", run: () => logWaterBy(1) }
       : hNow >= 19 && eveNow && !eveClosed
         ? { label: ar ? "🌙 اختم يومك" : "🌙 Close day", run: () => { vibrate("tap"); show({ k: "evening" }); } }
@@ -262,24 +283,42 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
 
   return (
     <section className="st-hub" aria-label={ar ? "مركز التسجيل اليومي" : "Today Input Hub"}>
-      {/* Row 0: QuickBar + Voice Dictation + Undo + Flow Combo / Smart Routine Chip */}
+      {/* Row 0: QuickBar + Voice Dictation + Undo + Yesterday Switcher + Flow Combo / Smart Routine Chip */}
       <div className="st-hub-top">
         <QuickBarStudio lang={lang} onApply={applyQuick} routine={flow < 3 ? routineChip : null} />
-        {(undo || flow >= 3) && (
-          <div className="st-qmeta">
-            {flow >= 3 && (
-              <span className="st-flow-pill">
-                <FlowBadgeArt size={18} />
-                <span>{ar ? `سلسلة ${flow} تسجيلات اليوم` : `${flow}-log flow`}</span>
-              </span>
-            )}
-            {undo && (
-              <button type="button" className="st-chip-btn" onClick={() => { vibrate("tap"); void runUndo(); }}>
-                <Icon name="undo" className="size-4" />
-                <span>{ar ? "تراجع" : "Undo"}</span>
-              </button>
-            )}
-          </div>
+        <div className="st-qmeta">
+          <button
+            type="button"
+            className="st-chip-btn"
+            aria-pressed={yesterdayMode}
+            data-primary={yesterdayMode || undefined}
+            onClick={() => { vibrate("tick"); setYesterdayMode((v) => !v); setPick(null); }}
+          >
+            <span>⏪</span>
+            <span>{yesterdayMode ? (ar ? "اليوم" : "Today") : (ar ? "أمس" : "Yesterday")}</span>
+          </button>
+          {flow >= 3 && !yesterdayMode && (
+            <span className="st-flow-pill">
+              <FlowBadgeArt size={18} />
+              <span>{ar ? `سلسلة ${flow} تسجيلات اليوم` : `${flow}-log flow`}</span>
+            </span>
+          )}
+          {undo && (
+            <button type="button" className="st-chip-btn" onClick={() => { vibrate("tap"); void runUndo(); }}>
+              <Icon name="undo" className="size-4" />
+              <span>{ar ? "تراجع" : "Undo"}</span>
+            </button>
+          )}
+        </div>
+        {yesterdayMode && (
+          <button
+            type="button"
+            className="st-paper st-yesterday-bar"
+            onClick={() => { vibrate("tick"); setYesterdayMode(false); setPick(null); }}
+          >
+            <span>{ar ? `⏪ تسجيل أمس (${activeDay})` : `⏪ Logging yesterday (${activeDay})`}</span>
+            <b>{ar ? "العودة لليوم" : "Back to today"}</b>
+          </button>
         )}
       </div>
 
@@ -321,6 +360,7 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
       ) : (
         <HabitStudioCard
           us={us}
+          activeDay={activeDay}
           day={day}
           boxes={box!.boxes}
           restShared={allDay!.pile.some((h) => two.includes(h.id) && !day.isDone(h))}
@@ -350,7 +390,7 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
             <button type="button" aria-expanded={mealTray} onClick={() => { vibrate("tick"); setMealTray((v) => !v); }}>+ {ar ? "وجبة" : "Meal"}</button>
             <button type="button" onClick={() => void logDrink("tea")}>+ {ar ? "شاي" : "Tea"}{teaCount ? ` (${teaCount})` : ""}</button>
             <button type="button" onClick={() => void logDrink("coffee")}>+ {ar ? "قهوة" : "Coffee"}{coffeeCount ? ` (${coffeeCount})` : ""}</button>
-            <button type="button" aria-label={ar ? "صوّر وجبتك" : "Photo meal"} onClick={() => { vibrate("tap"); show({ k: "plate", day: today, slot: nowMeal }); }}>
+            <button type="button" aria-label={ar ? "صوّر وجبتك" : "Photo meal"} onClick={() => { vibrate("tap"); show({ k: "plate", day: activeDay, slot: nowMeal }); }}>
               <Icon name="camera" className="size-4" />
             </button>
           </div>
@@ -361,7 +401,7 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
                   <span aria-hidden>{dishArt(d)}</span> {d}
                 </button>
               ))}
-              <button type="button" data-more onClick={() => { setMealTray(false); vibrate("tap"); openLog("food"); }}>
+              <button type="button" data-more onClick={() => { setMealTray(false); vibrate("tap"); openLog("food", activeDay); }}>
                 {ar ? "المزيد…" : "More…"}
               </button>
             </div>
@@ -383,7 +423,7 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
                 aria-label={slept == null ? (ar ? `تأكيد ${clock(sleepHours)} نوم` : `Confirm ${clock(sleepHours)} sleep`) : (ar ? "تعديل النوم" : "Edit sleep")}
                 onClick={() => {
                   if (slept == null) putSleep(sleepHours);
-                  else { vibrate("tap"); openLog("sleep"); }
+                  else { vibrate("tap"); openLog("sleep", activeDay); }
                 }}
               >
                 <Roll value={clock(sleepHours)} />
@@ -434,7 +474,7 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
                     key={id}
                     type="button"
                     aria-pressed={on}
-                    onClick={() => { vibrate(on ? "off" : "on"); void toggleWhy(today, activeWhys, id); }}
+                    onClick={() => { vibrate(on ? "off" : "on"); void toggleWhy(activeDay, activeWhys, id); }}
                   >
                     <span aria-hidden>{art}</span>
                     <span>{w(`why.${id}`)}</span>
@@ -457,7 +497,7 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
                   </span>
                 )}
               </div>
-              <button type="button" style={{ display: "flex", alignItems: "baseline", gap: "0.2rem", marginTop: "0.15rem" }} onClick={() => { vibrate("tap"); openLog("weight"); }}>
+              <button type="button" style={{ display: "flex", alignItems: "baseline", gap: "0.2rem", marginTop: "0.15rem" }} onClick={() => { vibrate("tap"); openLog("weight", activeDay); }}>
                 <Roll value={kg.toFixed(1)} className="st-figure" />
                 <span className="st-micro">{ar ? "كجم" : "kg"}</span>
               </button>
@@ -467,9 +507,14 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
           <div className="st-mini-btns">
             <button type="button" onClick={() => putKg(step(kg, 0.1, -1, 20, 400))}>-0.1</button>
             <button type="button" onClick={() => putKg(step(kg, 0.1, 1, 20, 400))}>+0.1</button>
-            <button type="button" onClick={() => { vibrate("tap"); openLog("workout"); }}>
+            <button type="button" onClick={() => { vibrate("tap"); openLog("workout", activeDay); }}>
               <Icon name="dumbbell" className="size-3.5" /> {isGymDay ? (ar ? "سجّل" : "Log") : (ar ? "تمرين" : "Gym")}
             </button>
+            {showStandChip && (
+              <button type="button" className="u-num" aria-label={ar ? "تسجيل وقوف" : "Log stand-up"} onClick={() => void logStand()}>
+                +1 🧍 {standCount}/{standGoal}
+              </button>
+            )}
           </div>
         </article>
       </div>
@@ -510,8 +555,8 @@ function QuickBarStudio({
   const ar = lang === "ar";
   const parsed = parseQuickLog(text);
   const hints: readonly [string, string][] = ar
-    ? [["2 ماي", "+2 ماي"], ["شاي", "شاي"], ["هدوء 5", "هدوء 5د"]]
-    : [["2 water", "+2 water"], ["tea", "Tea"], ["calm 5", "5m calm"]];
+    ? [["2 ماي", "+2 ماي"], ["شاي", "شاي"], ["هدوء 5", "هدوء 5د"], ["ملاحظة: ", "ملاحظة"]]
+    : [["2 water", "+2 water"], ["tea", "Tea"], ["calm 5", "5m calm"], ["note: ", "Note"]];
 
   useEffect(() => () => clearTimeout(blurTimer.current), []);
 
@@ -558,7 +603,7 @@ function QuickBarStudio({
         <input
           value={text}
           dir="auto"
-          placeholder={ar ? "سريع: كاسين ماي، هدوء 5، غداء برياني، مهمة..." : "Quick: 2 water, calm 5, ate kebab, todo..."}
+          placeholder={ar ? "سريع: 2 ماي، وقفت، ملاحظة: ...، غداء برياني" : "Quick: 2 water, 1 stand, note: ..., ate kebab"}
           onFocus={() => { clearTimeout(blurTimer.current); setFocused(true); }}
           onBlur={() => { clearTimeout(blurTimer.current); blurTimer.current = setTimeout(() => setFocused(false), 120); }}
           onChange={(e) => setText(e.target.value)}
@@ -608,6 +653,7 @@ function QuickBarStudio({
 
 function HabitStudioCard({
   us,
+  activeDay,
   day,
   boxes,
   restShared,
@@ -621,6 +667,7 @@ function HabitStudioCard({
   deckRef,
 }: {
   us: Us;
+  activeDay: string;
   day: NonNullable<ReturnType<typeof useMyDay>>;
   boxes: ReadonlyMap<string, Habit[]>;
   restShared: boolean;
@@ -633,16 +680,16 @@ function HabitStudioCard({
   dragStart: React.MutableRefObject<number | null>;
   deckRef: React.RefObject<HTMLButtonElement | null>;
 }) {
-  const { w, lang, myRole, today } = us;
+  const { w, lang, myRole } = us;
   const ar = lang === "ar";
-  const one = useTick(us, day);
+  const one = useTick(us, day, activeDay);
   const swiped = useRef(false);
   const name = (h: Habit) => boxes.get(h.id)?.map((x) => displayName(x.name, lang)).join(ar ? "، " : ", ") ?? displayName(h.name, lang);
-  const run = (h: Habit) => statsOf(h, day.days(h), today, day.settings).current;
+  const run = (h: Habit) => statsOf(h, day.days(h), activeDay as typeof us.today, day.settings).current;
   const open = day.pile.filter((h) => !day.isDone(h));
   const top = day.pile.find((h) => h.id === pick) ?? open[0];
   const eveningRows = useEntries(EVENING_KIND);
-  const eveOf = eveningOf(today, day.now);
+  const eveOf = eveningOf(activeDay as typeof us.today, day.now);
   const progPct = day.due.length ? Math.min(1, day.did / day.due.length) : 0;
 
   const tickHabit = (h: Habit, from: Element | null) => {
@@ -652,7 +699,7 @@ function HabitStudioCard({
     void p;
     if (!wasDone) {
       const willAllDone = open.length === 1 && open[0]?.id === h.id;
-      emitInput("habit", { day: today, role: myRole, goalHit: willAllDone });
+      emitInput("habit", { day: activeDay as typeof us.today, role: myRole, goalHit: willAllDone });
       setPick(null);
     }
   };
@@ -798,7 +845,7 @@ function HabitStudioCard({
       <TwoStrip us={us} />
 
       {day.missed.length > 0 && day.now < RESCUE_UNTIL && (
-        <button type="button" className="v-yday" onClick={() => { vibrate("tap"); openLog("habits", addDays(today, -1)); }}>
+        <button type="button" className="v-yday" onClick={() => { vibrate("tap"); openLog("habits", addDays(activeDay, -1)); }}>
           <span className="u-grow">{w("hd.yday")}</span>
           <span aria-hidden>{day.missed.slice(0, 4).map((h) => <i key={h.id}>{h.emoji}</i>)}</span>
           <b className="u-num">{day.missed.length}</b>

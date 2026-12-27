@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { DEFAULT_TZ, todayIn } from "@/lib/dates";
 import { feels } from "@/lib/feel";
 import { vibrate } from "@/lib/haptics";
-import { useSettings } from "@/lib/hooks";
+import { useDayCheckin, useSettings, useToday, useWater } from "@/lib/hooks";
 import { emitInput } from "@/lib/inputReaction";
 import { openLog } from "@/lib/log";
 import { toast } from "@/lib/toast";
@@ -40,6 +40,8 @@ function petalOffset(i: number, count: number, radius = 98): { x: number; y: num
   return { x: Math.round(Math.cos(angle) * radius), y: Math.round(Math.sin(angle) * radius) };
 }
 
+const MOOD_EMOJIS = ["😣", "😕", "😌", "😊", "😄"] as const;
+
 /** True circular arc fan emerging above the center + button with hold-drag-release gesture support. */
 export function QuickRadial({
   open,
@@ -54,6 +56,9 @@ export function QuickRadial({
 }) {
   const { lang } = useI18n();
   const settings = useSettings();
+  const today = useToday();
+  const waterRow = useWater(today);
+  const checkin = useDayCheckin(today);
   const ar = lang === "ar";
 
   const runAction = async (id: RadialAction) => {
@@ -90,18 +95,33 @@ export function QuickRadial({
     return () => registerRunner(null);
   });
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        close();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, close]);
+
   if (!open) return null;
 
-  const items: { id: RadialAction; icon: string; label: string }[] = [
-    { id: "water", icon: "💧", label: ar ? "+1 ماي" : "Water" },
+  const waterCount = waterRow?.count ?? 0;
+  const waterGoal = settings?.waterGoal || 8;
+  const moodLevel = checkin?.mood;
+  const items: { id: RadialAction; icon: string; label: string; sub?: string }[] = [
+    { id: "water", icon: "💧", label: `${waterCount}/${waterGoal}` },
     { id: "food", icon: "📷", label: ar ? "وجبة" : "Meal" },
     { id: "weight", icon: "⚖️", label: ar ? "وزن" : "Weight" },
-    { id: "mood", icon: "😊", label: ar ? "مزاج" : "Mood" },
+    { id: "mood", icon: moodLevel ? MOOD_EMOJIS[moodLevel - 1] : "😊", label: moodLevel ? `${moodLevel}/5` : (ar ? "مزاج" : "Mood") },
     { id: "workout", icon: "🏋️", label: ar ? "تمرين" : "Gym" },
   ];
 
   return (
-    <div className="st-arc-scrim" role="dialog" aria-label={ar ? "تسجيل سريع" : "Quick log"} onClick={close}>
+    <div className="st-arc-scrim" role="dialog" aria-modal="true" aria-label={ar ? "تسجيل سريع" : "Quick log"} onClick={close}>
       <div className="st-arc-hub" onClick={(e) => e.stopPropagation()}>
         {items.map((item, i) => {
           const { x, y } = petalOffset(i, items.length);
@@ -116,7 +136,7 @@ export function QuickRadial({
               onClick={() => void runAction(item.id)}
             >
               <i aria-hidden>{item.icon}</i>
-              <span>{item.label}</span>
+              <span className="u-num">{item.label}</span>
             </button>
           );
         })}
