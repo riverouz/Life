@@ -56,6 +56,15 @@ export function searchJournal(lines: readonly JournalLine[], query: string): Jou
   });
 }
 
+export type JournalMoodFilter = "all" | "good" | "low";
+
+/** Filters journal entries by recorded mood bucket. */
+export function filterJournalByMood(lines: readonly JournalLine[], filter: JournalMoodFilter): JournalLine[] {
+  if (filter === "all") return [...lines];
+  if (filter === "good") return lines.filter((l) => l.mood !== null && l.mood >= 4);
+  return lines.filter((l) => l.mood !== null && l.mood <= 2);
+}
+
 /** Today's question, the same all day and different each day. */
 export const JOURNAL_PROMPTS = ["jr.p1", "jr.p2", "jr.p3", "jr.p4", "jr.p5", "jr.p6", "jr.p7", "jr.p8"] as const;
 export function promptFor(day: Day, shift = 0): (typeof JOURNAL_PROMPTS)[number] {

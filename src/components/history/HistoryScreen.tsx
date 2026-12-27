@@ -35,6 +35,8 @@ import { useSegDir, useSegment } from "../Segments";
 import { Safe } from "../Safe";
 import { ToolList } from "../ToolList";
 import { JournalPanel } from "./JournalPanel";
+import { journalLines } from "@/lib/journal";
+import { computeJourneySummary } from "@/lib/journeySummary";
 import { pace } from "@/lib/pace";
 import { withAverage } from "@/lib/weightTrend";
 
@@ -59,6 +61,7 @@ function level(frac: number): HeatLevel {
 export function JourneyScreen() {
   const us = useUs();
   const { lang, t } = useI18n();
+  const ar = lang === "ar";
   const today = useToday();
   const settings = useSettings();
   const lists = useHabits();
@@ -99,6 +102,16 @@ export function JourneyScreen() {
     return eligible ? level(done / eligible) : null;
   };
   const wDays = workoutDays(sets);
+  const bestCurrentStreak = tracked.reduce((best, h) => Math.max(best, statsOf(h, daysFor(h.id), today, settings).current), 0);
+  const summary = computeJourneySummary({
+    today,
+    habits: lists.habits,
+    doneFor: daysFor,
+    isAway: away,
+    workoutDays: wDays,
+    weights: weightLogs,
+    bestCurrentStreak,
+  });
   const describeDay = (day: Day, { withHabits = true, withWorkout = true } = {}) => {
     const parts: string[] = [];
     const m = checkins.moods.get(day);
@@ -119,11 +132,30 @@ export function JourneyScreen() {
   const lifts = firstWorkout
     ? moodByHabit([...lists.habits, workoutHabit(firstWorkout)], new Map([...doneDays, [WORKOUT_ID, wDays]]), checkins.moods, today)
     : moodByHabit(lists.habits, doneDays, checkins.moods, today);
+  const journalCount = journal ? journalLines(journal, new Map()).length : 0;
 
   return (
     <div className="stage space-y-4 p-page">
       <PageTop title={t("nav.journey")} />
       <Tabs value={tab} onChange={setTab} items={[{ id: "week", label: t("histTab.week") }, { id: "month", label: t("histTab.month") }, { id: "body", label: t("jTab.body") }, { id: "reports", label: t("histTab.reports") }, { id: "badges", label: t("jTab.badges") }]} />
+      <div className="st-paper st-journey-strip" role="group" aria-label={ar ? "ملخص 30 يوم" : "30-day summary"}>
+        <button type="button" data-paper onClick={() => { vibrate("tick"); setTab("month"); }}>
+          <small>{ar ? "عادات 30ي" : "30d Habits"}</small>
+          <b className="u-num" dir="ltr">{summary.consistencyPct === null ? "–" : `${summary.consistencyPct}%`}</b>
+        </button>
+        <button type="button" data-paper onClick={() => { vibrate("tick"); setTab("week"); }}>
+          <small>{ar ? "تمرين 30ي" : "30d Gym"}</small>
+          <b className="u-num">{summary.workouts30}</b>
+        </button>
+        <button type="button" data-paper onClick={() => { vibrate("tick"); setTab("body"); }}>
+          <small>{ar ? "فرق الوزن" : "Weight Δ"}</small>
+          <b className="u-num" dir="ltr">{summary.weightDelta30 === null ? "–" : `${summary.weightDelta30 > 0 ? "+" : ""}${summary.weightDelta30}`}</b>
+        </button>
+        <button type="button" data-paper onClick={() => { vibrate("tick"); setTab("badges"); }}>
+          <small>{ar ? "أعلى سلسلة" : "Top Run"}</small>
+          <b className="u-num">{summary.bestCurrentStreak > 0 ? `🔥${summary.bestCurrentStreak}` : "0"}</b>
+        </button>
+      </div>
       <div key={tab} className="stage seg-panel space-y-4" data-dir={segDir}>
         {tab === "week" && (
           <>
@@ -179,7 +211,7 @@ export function JourneyScreen() {
                     ),
                   }]
                 : []),
-              { id: "journal", tone: "u-coral", pic: <svg viewBox="0 0 48 44" width={58}><rect x={7} y={6} width={36} height={36} rx={7} fill="var(--u-cloud)" /><rect x={3} y={2} width={36} height={36} rx={7} fill="#ff8a6b" /><path d="M12 13h18M12 20h18M12 27h11" stroke="#fff" strokeWidth={3} strokeLinecap="round" /></svg>, note: journal?.length || null, emoji: "📓", title: t("rep.journal"), render: () => <JournalPanel /> },
+              { id: "journal", tone: "u-coral", pic: <svg viewBox="0 0 48 44" width={58}><rect x={7} y={6} width={36} height={36} rx={7} fill="var(--u-cloud)" /><rect x={3} y={2} width={36} height={36} rx={7} fill="#ff8a6b" /><path d="M12 13h18M12 20h18M12 27h11" stroke="#fff" strokeWidth={3} strokeLinecap="round" /></svg>, note: journalCount || null, emoji: "📓", title: t("rep.journal"), render: () => <JournalPanel /> },
             ]}
           />
         )}
@@ -188,7 +220,7 @@ export function JourneyScreen() {
           <>
           <Safe name="Way"><Way start={settings.journeyStart} wedding={settings.weddingDate} today={today} /></Safe>
           <Safe name="Nest"><Nest settings={settings} weights={weightLogs} workoutDays={wDays} doneDays={doneDays} today={today} /></Safe>
-          <Card>
+          <Card className="st-paper">
             <CardTitle sub={t("hist.streakNote")}>{t("hist.streaks")}</CardTitle>
             <ul className="u v-runs">
               {tracked.map((h) => {
@@ -237,7 +269,7 @@ function Moments({
     .slice(0, 8);
   if (rows.length === 0) return null;
   return (
-    <Card>
+    <Card className="st-paper">
       <CardTitle>{t("hist.milestones")}</CardTitle>
       <ul className="u v-wins">
         {rows.map((row) => (
