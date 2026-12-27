@@ -65,6 +65,22 @@ describe("Schema & policy gate", () => {
       "src/components/workout/WorkoutScreen.tsx",
       "src/components/weight/WeightScreen.tsx",
       "src/components/settings/Diagnostics.tsx",
+      "src/components/us/onward/Votes.tsx",
+      "src/lib/duo/habits.ts",
+      "src/components/us/Home.tsx",
+      "src/lib/journeySummary.ts",
+      "src/lib/journal.ts",
+      "src/components/history/HistoryScreen.tsx",
+      "src/components/history/JournalPanel.tsx",
+      "src/components/care/CalmPage.tsx",
+      "src/components/care/FoodPage.tsx",
+      "src/components/us/health/Shelf.tsx",
+      "src/components/us/food/Table.tsx",
+      "src/components/us/games/Arena.tsx",
+      "src/components/us/games/boards.tsx",
+      "src/components/us/chat/Line.tsx",
+      "src/components/us/Pulse.tsx",
+      "src/components/us/health/useTick.ts",
     ]) {
       const text = readFileSync(join(ROOT, rel), "utf8");
       expect(bad.test(text), `Disallowed digit or Persian letter in ${rel}`).toBe(false);
@@ -76,6 +92,18 @@ describe("Schema & policy gate", () => {
     const blocks = [...css.matchAll(/@keyframes\s+[\w-]+\s*\{([\s\S]*?\})\s*\}/g)].map((m) => m[1]);
     for (const body of blocks) {
       expect(body).not.toMatch(/\b(width|height|margin|top|left|right|bottom|box-shadow)\s*:/);
+    }
+  });
+
+  it("avoids synchronous useState(() => Date.now()) in Client Components", () => {
+    const walk = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = join(dir, entry.name);
+        return entry.isDirectory() ? walk(full) : full.endsWith(".tsx") ? [full] : [];
+      });
+    for (const file of walk(join(ROOT, "src/components"))) {
+      const text = readFileSync(file, "utf8");
+      expect(text, `Found useState(() => Date.now()) in ${file}`).not.toContain("useState(() => Date.now())");
     }
   });
 
