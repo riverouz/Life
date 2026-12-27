@@ -51,12 +51,18 @@ function Phase({ v }: { v: number }) {
 export function Evening({ us, day: asked, close }: { us: Us; day?: Day; close: () => void }) {
   const { w, lang, today, myRole } = us;
   const settings = useSettings(), prefs = usePrefs(), lists = useHabits(), done = useDoneDays();
-  const [day] = useState<Day>(() => { const d = new Date(); return asked ?? eveningOf(today, d.getHours() * 60 + d.getMinutes()) ?? today; });
+  const [nowMin, setNowMin] = useState<number | null>(asked ? 0 : null);
+  useEffect(() => {
+    if (asked) return;
+    const d = new Date();
+    setNowMin(d.getHours() * 60 + d.getMinutes());
+  }, [asked]);
+  const day: Day = asked ?? (nowMin !== null ? eveningOf(today, nowMin) ?? today : today);
   const water = useWater(day), checkin = useDayCheckin(day), rows = useEntries(TASK_KIND), evenings = useEntries(EVENING_KIND);
   const [at, setAt] = useState(0);
   // Which pages there are, and what was still open, is settled once: nothing goes away under a finger.
   const [plan, setPlan] = useState<{ steps: EveningStep[]; open: ReadonlySet<string>; water: boolean } | null>(null);
-  const ready = !!settings && !!lists && !!done && water !== undefined && !!checkin && !!rows && !!evenings;
+  const ready = nowMin !== null && !!settings && !!lists && !!done && water !== undefined && !!checkin && !!rows && !!evenings;
   const goal = settings?.waterGoal || 8, glasses = water?.count ?? 0;
   const off = !!settings && dayIsAway(day, settings.awayFrom, settings.awayUntil);
   const all = !lists || off ? [] : [...lists.habits, ...(settings?.supplementsEnabled ? lists.supplements : [])];
@@ -106,7 +112,7 @@ export function Evening({ us, day: asked, close }: { us: Us; day?: Day; close: (
   else if (step === "tomorrow") body = <Tomorrow us={us} day={addDays(day, 1)} due={due(addDays(day, 1))} first={firstOn(prefs.first, addDays(day, 1))} foot={next} />;
   else {
     const habits = due(day), did = habits.filter(isDone).length, run = eveningRun(evenings, day);
-    body = <End us={us} mood={checkin.mood} run={run} close={close} parts={[{ id: "habits", v: habits.length ? did / habits.length : 0, big: `${did}/${habits.length}` }, { id: "sleep", v: (checkin.sleep ?? 0) / (prefs.goals.sleep ?? USUAL_GOAL.sleep), big: checkin.sleep ? String(Math.round(checkin.sleep * 10) / 10) : "–" }, { id: "water", v: glasses / goal, big: `${glasses}/${goal}` }]} />;
+    body = <End us={us} day={day} mood={checkin.mood} run={run} close={close} parts={[{ id: "habits", v: habits.length ? did / habits.length : 0, big: `${did}/${habits.length}` }, { id: "sleep", v: (checkin.sleep ?? 0) / (prefs.goals.sleep ?? USUAL_GOAL.sleep), big: checkin.sleep ? String(Math.round(checkin.sleep * 10) / 10) : "–" }, { id: "water", v: glasses / goal, big: `${glasses}/${goal}` }]} />;
   }
   return (
     <Over title="" tone="k-over" onClose={close} turn={at && !ended ? () => go(at - 1) : null} head={(leave) => (
@@ -186,10 +192,21 @@ function Tomorrow({ us, day, due, first, foot }: { us: Us; day: Day; due: Habit[
 }
 
 /** The day is closed: its three rings, its pea asleep in the middle, and the way to a good night. */
-function End({ us, parts, mood, run, close }: { us: Us; parts: { id: "habits" | "sleep" | "water"; v: number; big: string }[]; mood: Mood | null; run: number; close: () => void }) {
-  const { w, wt, myRole } = us;
+function End({ us, day, parts, mood, run, close }: { us: Us; day: Day; parts: { id: "habits" | "sleep" | "water"; v: number; big: string }[]; mood: Mood | null; run: number; close: () => void }) {
+  const { w, wt, myRole, lang } = us;
   const night = useNight(us);
+  const gratRows = useEntries("gratitude");
+  const gid = `gratitude-${day}`;
+  const savedGrat = String((gratRows ?? []).find((e) => e.id === gid)?.data.text ?? "");
+  const [grat, setGrat] = useState("");
   const say = us.s.phase === "paired" && !!us.them && !!night && !night.mine;
+  const saveGrat = () => {
+    const body = grat.trim();
+    if (!body) return;
+    vibrate("done");
+    void putEntry({ id: gid, kind: "gratitude", day, data: { text: body } });
+    setGrat("");
+  };
   return (
     <div className="k-end">
       <svg className="k-sky" viewBox="0 0 390 300" preserveAspectRatio="xMidYMin slice" aria-hidden><Stars at={[[40, 60], [96, 22], [330, 40], [292, 92], [58, 150], [350, 170], [196, 14]]} /><Moon x={318} y={72} r={24} /></svg>
@@ -200,7 +217,27 @@ function End({ us, parts, mood, run, close }: { us: Us; parts: { id: "habits" | 
       </div>
       <h2 className="u-h">{w("eve.closed")}</h2>
       {run > 1 && <p className="k-run">🌙 <b className="u-num">{run}</b> {w("hab.run")}</p>}
-      <div className="k-foot"><button className="u-btn k-next" onClick={() => { vibrate("tap"); if (say) show({ k: "night" }); else close(); }}>{say ? wt("night") : w("done")}</button></div>
+      <form className="st-eve-note" onSubmit={(e) => { e.preventDefault(); saveGrat(); }}>
+        <input
+          className="u-field"
+          dir="auto"
+          maxLength={160}
+          value={grat}
+          placeholder={savedGrat || (lang === "ar" ? "شي حلو صار اليوم..." : "One good thing from today...")}
+          aria-label={lang === "ar" ? "امتنان اليوم" : "Today's gratitude"}
+          onChange={(e) => setGrat(e.target.value)}
+        />
+        <button type="submit" className="u-round u-go" disabled={!grat.trim()} aria-label={lang === "ar" ? "حفظ" : "Save"}>
+          <Icon name="check" className="size-5" />
+        </button>
+      </form>
+      <div className="k-foot st-eve-actions">
+        <button type="button" className="st-chip-btn" data-paper onClick={() => { vibrate("tap"); show({ k: "calm" }); }}>
+          <span aria-hidden>🌙</span>
+          <span>{lang === "ar" ? "أصوات النوم" : "Sleep Mixer"}</span>
+        </button>
+        <button className="u-btn k-next" onClick={() => { vibrate("tap"); if (say) show({ k: "night" }); else close(); }}>{say ? wt("night") : w("done")}</button>
+      </div>
     </div>
   );
 }

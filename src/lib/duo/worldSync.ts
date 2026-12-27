@@ -113,3 +113,15 @@ export function worldSummary(input: {
     nextDate: next,
   };
 }
+
+export const LOVE_JAR_STORAGE_KEY = "life.love.jar";
+
+/** Prepends a Love Jar note if its id and whitespace-normalized body are not already stored. */
+export function prependJarNote(existing: readonly JarNote[], note: JarNote): JarNote[] {
+  const norm = (s: string) => s.replace(/\s+/g, " ").trim();
+  const target = norm(note.body);
+  if (!target) return [...existing];
+  if (existing.some((x) => x.id === note.id || norm(x.body) === target)) return [...existing];
+  return [note, ...existing];
+}
+

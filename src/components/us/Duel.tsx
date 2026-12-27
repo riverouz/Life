@@ -6,6 +6,7 @@ import { STAKES } from "@/lib/duo/offer";
 import { amount, duelScore, lastWeek } from "@/lib/duo/rules";
 import { refresh } from "@/lib/duo/store";
 import type { Duel, Metric, Role } from "@/lib/duo/types";
+import { toast } from "@/lib/toast";
 import { vibrate } from "../ui";
 import { Icon } from "../Icon";
 import { Bean, type Face } from "./Bean";
@@ -104,8 +105,8 @@ function Bet({ us, d }: { us: Us; d: Duel }) {
   const { w } = us;
   return (
     <div className="d-bet">
-      <span className="u-mist"><Icon name={METRICS.find((m) => m.id === d.metric)?.icon ?? "steps"} className="size-10" /><b>{w(`m.${d.metric}`)}</b></span>
-      <span className="u-coral"><StakeArt stake={d.stake} size={44} /><b><small>{w("duel.stake")}</small> <bdi>{stakeText(us, d.stake)}</bdi></b></span>
+      <span className="u-mist st-paper" data-paper><Icon name={METRICS.find((m) => m.id === d.metric)?.icon ?? "steps"} className="size-10" /><b>{w(`m.${d.metric}`)}</b></span>
+      <span className="u-coral st-paper" data-paper><StakeArt stake={d.stake} size={44} /><b><small>{w("duel.stake")}</small> <bdi>{stakeText(us, d.stake)}</bdi></b></span>
     </div>
   );
 }
@@ -119,7 +120,7 @@ function Past({ us, list }: { us: Us; list: Duel[] }) {
       {list.map((d) => {
         const winner = s.members.find((m) => m.user_id === d.winner);
         return (
-          <div key={d.id} className="u-row">
+          <div key={d.id} className="u-row st-paper" data-paper>
             {winner ? <Bean role={winner.role} face="laugh" size={48} bust /> : <Icon name="hand" className="size-6" />}
             <span className="u-grow" style={{ fontWeight: 700 }}>{w(`m.${d.metric}`)}<span className="u-quiet" style={{ display: "block", fontWeight: 500 }}><bdi>{stakeText(us, d.stake)}</bdi></span></span>
             <span className="u-quiet">{formatDay(d.starts, { day: "numeric", month: "short" })}</span>
@@ -140,6 +141,7 @@ function Running({ us, d, past }: { us: Us; d: Duel; past: Duel[] }) {
   // A narrow lead still shows, and a wide one never pushes the other off the screen.
   const share = all ? Math.min(0.66, Math.max(0.34, 0.5 - sc.pull * 0.16)) : 0.5;
   const [pick, setPick] = useState<string | null>(null);
+  const [shared, setShared] = useState(false);
   const of = (day: string, mine: boolean) => days.find((x) => x.day === day && (x.user_id === s.me) === mine)?.value ?? 0;
   const [theirs, mine] = pick ? [of(pick, false), of(pick, true)] : [sc.theirs, sc.mine];
   const face = (lead: number): Face => (lead > 0 ? "laugh" : lead < 0 ? "grumpy" : "calm");
@@ -158,6 +160,17 @@ function Running({ us, d, past }: { us: Us; d: Duel; past: Duel[] }) {
         </div>
         {!sc.ended && sc.theirs > sc.mine && <p className="d-need">{w("duel.need", { n: amount(d.metric, sc.theirs - sc.mine) })}</p>}
         <p className="u-quiet" style={{ textAlign: "center", fontWeight: 700 }}>{sc.ended ? "" : sc.left === 1 ? w("duel.last") : w("duel.left", { n: sc.left })}</p>
+        <div style={{ display: "flex", justifyContent: "center" }}>
+          <button type="button" className="st-chip-btn" data-paper disabled={shared} onClick={() => {
+            const body = `⚔️ ${w(`m.${d.metric}`)}: ${amount(d.metric, sc.mine)} – ${amount(d.metric, sc.theirs)}`;
+            void import("@/lib/duo/store").then(({ post }) => post({ kind: "text", body }));
+            setShared(true);
+            vibrate("done");
+            toast("💬", us.lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+          }}>
+            {shared ? (us.lang === "ar" ? "انرسلت للشات ✓" : "Shared ✓") : (us.lang === "ar" ? "💬 شارك النتيجة" : "💬 Share score")}
+          </button>
+        </div>
         <Bet us={us} d={d} />
         <Past us={us} list={past} />
       </div>

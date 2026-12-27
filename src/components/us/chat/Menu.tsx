@@ -8,7 +8,7 @@ import { putJob } from "@/lib/duo/jobs";
 import { keepPost, photoUrl, pinPost, reactTo, unsendPost } from "@/lib/duo/store";
 import { newThing } from "@/lib/duo/things";
 import type { Post } from "@/lib/duo/types";
-import { buildJarNote } from "@/lib/duo/worldSync";
+import { buildJarNote, LOVE_JAR_STORAGE_KEY, prependJarNote } from "@/lib/duo/worldSync";
 import { canSaveFile, saveFile } from "@/lib/saveFile";
 import { toast } from "@/lib/toast";
 import { Icon, type IconName } from "../../Icon";
@@ -19,8 +19,6 @@ import { EmojiPad } from "./Emoji";
 import { Pan } from "../parts";
 import type { Us } from "../useUs";
 import { timeOf } from "./Line";
-
-const JAR_KEY = "life.love.jar";
 
 /** Hands a photo from the chat to the phone's own gallery or to another app. */
 export async function savePhoto(us: Us, p: Post): Promise<void> {
@@ -56,9 +54,10 @@ export function Menu({ us, p, quick, onClose, onReply, onEdit }: { us: Us; p: Po
     const by = mine ? (us.me?.name || (ar ? "أنا" : "Me")) : us.name;
     const note = buildJarNote(text, by);
     try {
-      const prev = parseJarNotes(localStorage.getItem(JAR_KEY));
-      if (!prev.some((n) => n.id === note.id || n.body === note.body)) {
-        localStorage.setItem(JAR_KEY, JSON.stringify([note, ...prev]));
+      const prev = parseJarNotes(localStorage.getItem(LOVE_JAR_STORAGE_KEY));
+      const next = prependJarNote(prev, note);
+      if (next.length !== prev.length) {
+        localStorage.setItem(LOVE_JAR_STORAGE_KEY, JSON.stringify(next));
       }
     } catch {}
     if (s.phase === "paired") void newThing("jar", note.body, { note: note.by }, note.id);

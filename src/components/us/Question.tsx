@@ -7,8 +7,12 @@ import { allRead, olderAlbum, useMore, type Answer } from "@/lib/duo/album";
 import { markOpen, sawOpen } from "@/lib/duo/lifted";
 import { questionFor, questionText } from "@/lib/duo/questions";
 import { partOf, revealState } from "@/lib/duo/rules";
+import { parseJarNotes } from "@/lib/duo/jar";
 import { later } from "@/lib/duo/store";
+import { newThing } from "@/lib/duo/things";
+import { buildJarNote, LOVE_JAR_STORAGE_KEY, prependJarNote } from "@/lib/duo/worldSync";
 import type { Role } from "@/lib/duo/types";
+import { toast } from "@/lib/toast";
 import { Icon } from "../Icon";
 import { leaveSheet, vibrate } from "../ui";
 import { theirsFirst, useAlbum } from "./Album";
@@ -56,6 +60,8 @@ export function Ask({ us, day, close }: { us: Us; day: string; close: () => void
   const [again, setAgain] = useState(false);
   const [going, setGoing] = useState(false); // my letter is on its way into the envelope
   const [deck, setDeck] = useState(false);
+  const [savedJar, setSavedJar] = useState(false);
+  useEffect(() => { setSavedJar(false); }, [day]);
   const mine = partOf(s.parts, r, s.me)?.body, theirs = partOf(s.parts, r, them?.user_id)?.body;
 
   // The first time this phone sees both answers, the envelopes open in front of it.
@@ -83,6 +89,22 @@ export function Ask({ us, day, close }: { us: Us; day: string; close: () => void
       reveals: r ? s.reveals.map((x) => (x.id === r.id && s.me && !x.done.includes(s.me) ? { ...x, done: [...x.done, s.me] } : x)) : [{ id, kind: "question", day, slot: "q", done: s.me ? [s.me] : [], opened_at: null, created_at: now }, ...s.reveals],
       parts: [...s.parts.filter((x) => !(x.reveal_id === id && x.user_id === s.me)), { reveal_id: id, user_id: s.me ?? "", photo: null, body, at: now }],
     });
+  };
+  const saveAnswerToJar = () => {
+    if (savedJar) return;
+    const answerBody = theirs?.trim() || mine?.trim() || "";
+    if (!answerBody) return;
+    const authorName = theirs?.trim() ? (us.name || (lang === "ar" ? "شريكي" : "Partner")) : (me?.name || (lang === "ar" ? "أنا" : "Me"));
+    const note = buildJarNote(`${questionText(q, lang)} — ${answerBody}`, authorName);
+    try {
+      const prev = parseJarNotes(localStorage.getItem(LOVE_JAR_STORAGE_KEY));
+      const next = prependJarNote(prev, note);
+      if (next.length !== prev.length) localStorage.setItem(LOVE_JAR_STORAGE_KEY, JSON.stringify(next));
+    } catch {}
+    if (s.phase === "paired") void newThing("jar", note.body, { note: note.by }, note.id);
+    setSavedJar(true);
+    vibrate("done");
+    toast("🫙", lang === "ar" ? "انحفظت بجرة الحب" : "Saved to Love Jar");
   };
   const seated = (seat: string | null | undefined) => s.members.find((m) => String(m.seat) === seat);
   const open = st === "open" && !shut;
@@ -136,7 +158,18 @@ export function Ask({ us, day, close }: { us: Us; day: string; close: () => void
                 {st === "mine" && <button className="u-round e-pen" aria-label={w("q.change")} onClick={() => { setText(q.kind === "who" ? "" : (mine ?? "")); setAgain(true); }}><Icon name="pen" className="size-5" /></button>}
               </Envelope>
             </div>
-            <p className="e-note">{open && post ? <button className="u-btn u-btn-sm e-talk" onClick={() => { vibrate("tap"); setDraft("chat-reply", post.id); close(); leaveSheet(() => router.push("/chat")); }}><Icon name="chat" className="size-5" />{w("q.talk")}</button> : null}{open ? (same ? w("q.same") : q.kind === "who" ? w("q.differ") : "") : st === "mine" ? w("q.sealed") : ""}</p>
+            <div className="e-note" style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 8 }}>
+              {open && post ? <button className="u-btn u-btn-sm e-talk" onClick={() => { vibrate("tap"); setDraft("chat-reply", post.id); close(); leaveSheet(() => router.push("/chat")); }}><Icon name="chat" className="size-5" />{w("q.talk")}</button> : null}
+              {open && q.kind !== "who" && (theirs?.trim() || mine?.trim()) && (
+                <button type="button" className="st-chip-btn" data-paper disabled={savedJar} onClick={saveAnswerToJar}>
+                  <span aria-hidden>🫙</span>
+                  <span>{savedJar ? (lang === "ar" ? "انحفظت ✓" : "Saved ✓") : (lang === "ar" ? "حفظ بجرة الحب" : "Save to Love Jar")}</span>
+                </button>
+              )}
+              {(open ? (same ? w("q.same") : q.kind === "who" ? w("q.differ") : "") : st === "mine" ? w("q.sealed") : "") && (
+                <span>{open ? (same ? w("q.same") : q.kind === "who" ? w("q.differ") : "") : st === "mine" ? w("q.sealed") : ""}</span>
+              )}
+            </div>
             <div className="e-pair e-stand">{two}</div>
             <Peek us={us} day={day} onOpen={() => setDeck(true)} />
           </>
