@@ -13,10 +13,12 @@ import type { Post } from "@/lib/duo/types";
 import { clockOf, readMeta } from "@/lib/duo/voice";
 import { growFrom } from "@/lib/grow";
 import { occasionOf } from "@/lib/hijri";
+import { parseHomeLens, type HomeLens } from "@/lib/homeLayout";
 import { useAskOnce, usePush } from "@/lib/duo/usePush";
 import { numberShows } from "@/lib/i18n";
 import { useDayCheckin, useImported, usePrefs, useSettings, useSets, useWater } from "@/lib/hooks";
 import { toast } from "@/lib/toast";
+import { withViewTransition } from "@/lib/viewTransition";
 import { Icon } from "../Icon";
 import { vibrate } from "../ui";
 import { CoachBanner } from "./CoachBanner";
@@ -25,9 +27,9 @@ import { Bean, Duo, isFace, type Face } from "./Bean";
 import { useOffer } from "./DuelCard";
 import { useFill } from "./GoalCard";
 import { ArchArt, Blooms, gridPoint, unpack, useGarden } from "./Garden";
-import { unread } from "./news";
+import { myMoves, unread } from "./news";
 import { StampCall } from "./Stamp";
-import { Count, Photo, useBelow } from "./parts";
+import { Count, Photo } from "./parts";
 import { Meet } from "./pea/meet";
 import { sendPoke } from "./pea/moments";
 import { HereButtons, useMeetShow, WaitsBubble } from "./Meet";
@@ -48,11 +50,13 @@ export function Home() {
   const hour = useHour();
   const push = usePush();
   useAskOnce(push);
-  const below = useBelow();
   const [expanded, setExpanded] = useState(false);
+  const [lens, setLens] = useState<HomeLens>("today");
   useEffect(() => {
     try {
-      if (new URLSearchParams(window.location.search).get("studio") === "expand") setExpanded(true);
+      const qs = new URLSearchParams(window.location.search);
+      if (qs.get("studio") === "expand") setExpanded(true);
+      setLens(parseHomeLens(qs.get("lens")));
     } catch {}
   }, []);
 
@@ -83,6 +87,7 @@ export function Home() {
   const goals = s.goals.filter((g) => !g.done_at).slice(0, 3);
   const fill = useFill(goals, us);
   const offer = useOffer(us), free = !duel && !offer;
+  const waitingTogether = unread(us) + myMoves(us).length;
 
   const myDay = useMyDay(today);
   const longestOpenStreak = myDay
@@ -104,6 +109,13 @@ export function Home() {
     rhrBase,
     longestOpenStreak,
   });
+
+  const switchLens = (next: HomeLens) => {
+    if (next === lens) return;
+    vibrate("tick");
+    withViewTransition(() => setLens(next));
+  };
+
   return (
     <div className="u">
       <CompactHero
@@ -114,6 +126,17 @@ export function Home() {
         fullScene={<Scene us={us} pull={score?.pull ?? null} hour={hour} />}
       />
       <div className="st-sheet">
+        <div className="st-home-lens" role="tablist" aria-label={us.lang === "ar" ? "عرض الرئيسية" : "Home view"}>
+          <button type="button" role="tab" aria-selected={lens === "today"} onClick={() => switchLens("today")}>
+            <span>{us.lang === "ar" ? "اليوم والتسجيل" : "Today's Log"}</span>
+            {myDay && myDay.due.length > 0 && <small className="st-lens-pill u-num">{myDay.did}/{myDay.due.length}</small>}
+          </button>
+          <button type="button" role="tab" aria-selected={lens === "together"} onClick={() => switchLens("together")}>
+            <span>{us.lang === "ar" ? "سوا وعالمنا" : "Together & World"}</span>
+            {waitingTogether > 0 && <span className="st-badge u-num">{waitingTogether > 9 ? "9+" : waitingTogether}</span>}
+          </button>
+        </div>
+
         <div className="up-priority">
           <AppUpdateCard />
           <DayCard us={us} />
@@ -123,9 +146,14 @@ export function Home() {
           <CoachBanner us={us} tip={rawCoachTip} compact />
         </div>
 
-        <InputHub us={us} hour={hour} />
-
-        {below && (
+        {lens === "today" ? (
+          <InputHub
+            us={us}
+            hour={hour}
+            onOpenTogether={us.s.phase === "paired" ? () => switchLens("together") : undefined}
+            waitingTogether={waitingTogether}
+          />
+        ) : (
           <TogetherShowcase
             us={us}
             lead={lead}

@@ -6,7 +6,7 @@ import { parseJarNotes, type JarNote } from "@/lib/duo/jar";
 import { show } from "@/lib/duo/overlay";
 import { amount } from "@/lib/duo/rules";
 import type { Duel, Goal, MealSlot, Reveal } from "@/lib/duo/types";
-import { worldSummary, type OurDateItem } from "@/lib/duo/worldSync";
+import { LOVE_JAR_STORAGE_KEY, worldSummary, type OurDateItem } from "@/lib/duo/worldSync";
 import { toast } from "@/lib/toast";
 import { Icon } from "../../Icon";
 import { vibrate } from "../../ui";
@@ -28,7 +28,7 @@ import { Count } from "../parts";
 import { StoryDoor } from "../story/Story";
 import type { Us } from "../useUs";
 
-/** Curated secondary showcase keeping partner moments & entertainment crisp and inviting below the Input Hub. */
+/** Structured 2-part Couple Bento rendered cleanly inside the Together lens on Home. */
 export function TogetherShowcase({
   us,
   lead,
@@ -67,7 +67,7 @@ export function TogetherShowcase({
   const [localDates, setLocalDates] = useState<OurDateItem[]>([]);
 
   useEffect(() => {
-    try { setLocalJar(parseJarNotes(localStorage.getItem("life.love.jar"))); } catch {}
+    try { setLocalJar(parseJarNotes(localStorage.getItem(LOVE_JAR_STORAGE_KEY))); } catch {}
     try {
       const parsed = JSON.parse(localStorage.getItem("life.our.dates") ?? "[]");
       if (Array.isArray(parsed)) setLocalDates(parsed);
@@ -100,28 +100,32 @@ export function TogetherShowcase({
     );
 
   return (
-    <section className="st-together" aria-label={ar ? "سوا والمرح" : "Together & Play"}>
+    <section className="st-together st-together-lens" aria-label={ar ? "سوا والمرح" : "Together & Play"}>
       <div className="st-sec-head">
-        <h2>{ar ? "سوا والمرح" : "Together & Play"}</h2>
+        <h2>{ar ? "لحظتنا الآن" : "Right now together"}</h2>
         {waitingCount > 0 && <span className="st-badge u-num">{waitingCount > 9 ? "9+" : waitingCount}</span>}
       </div>
 
-      {/* Horizontal snapping Partner Action Rail */}
-      <div className="st-rail no-scrollbar">
-        <div>{leadCard}</div>
-        <div>
-          {on && score ? (
-            <button type="button" className="u-tugrow st-paper" style={{ padding: "1rem", margin: 0, height: "100%" }} onClick={() => show({ k: "duel" })}>
-              <Count className="u-big u-num" n={score.theirs} show={(n) => amount(on.metric, n)} />
-              <span className="u-quiet" style={{ fontWeight: 700 }}>{w(`m.${on.metric}`)}</span>
-              <Count className="u-big u-num" n={score.mine} show={(n) => amount(on.metric, n)} />
-            </button>
-          ) : (
-            <DuelCard us={us} />
-          )}
-        </div>
-        <StoryDoor us={us} />
+      {/* Part 1: Full-width Featured Moment + Active Duel */}
+      <div className="st-featured-stack">
+        {leadCard}
+        {on && score ? (
+          <button type="button" className="u-tugrow st-paper" data-paper style={{ padding: "0.95rem 1rem", margin: 0, width: "100%" }} onClick={() => show({ k: "duel" })}>
+            <Count className="u-big u-num" n={score.theirs} show={(n) => amount(on.metric, n)} />
+            <span className="u-quiet" style={{ fontWeight: 700 }}>{w(`m.${on.metric}`)}</span>
+            <Count className="u-big u-num" n={score.mine} show={(n) => amount(on.metric, n)} />
+          </button>
+        ) : (
+          <DuelCard us={us} />
+        )}
+      </div>
+
+      {/* Part 2: Balanced 2-Column Couple Rituals Grid */}
+      <div className="st-couple-grid">
+        <MissionCard us={us} />
         <HabitCall us={us} />
+        <StoryDoor us={us} />
+        <AlbumTile us={us} />
         {rest.map((c) =>
           c === "plate" ? (
             <PlateTile key={c} us={us} day={meal.day} slot={meal.slot} r={plate} />
@@ -133,8 +137,10 @@ export function TogetherShowcase({
             <NightTile key={c} us={us} n={night} />
           ) : null,
         )}
-        <MissionCard us={us} />
-        <AlbumTile us={us} />
+      </div>
+
+      <div className="st-sec-head" style={{ marginTop: "0.35rem" }}>
+        <h2>{ar ? "عالمنا" : "Our world"}</h2>
       </div>
 
       {/* Illustrated Our World Studio Grid */}
@@ -180,7 +186,7 @@ export function TogetherShowcase({
 
       <Shelf us={us} />
 
-      {/* Lower-frequency couple extras folded cleanly so / stays fast & focused */}
+      {/* Lower-frequency couple extras folded cleanly */}
       <details className="st-more">
         <summary>
           <span>{ar ? "أهداف وتفاصيل أخرى" : "Goals & more together"}</span>

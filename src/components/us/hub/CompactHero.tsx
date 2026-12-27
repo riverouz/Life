@@ -18,10 +18,9 @@ import { useMyDay, useSeries } from "../health/data";
 import { MOOD_FACES } from "../health/Tiles";
 import { unread } from "../news";
 import { tripState, daysToTrip } from "../onward/Things";
-import { Count } from "../parts";
 import { useNight, type Us } from "../useUs";
 
-/** Compact living sky panorama that reacts live to daily inputs, with one-tap expansion to the full Couple Hill. */
+/** Sleek Horizon Studio header (~76px) replacing the tall empty-sky banner; expands to the full Couple Hill on tap. */
 export function CompactHero({
   us,
   hour,
@@ -35,10 +34,9 @@ export function CompactHero({
   onToggleExpand: () => void;
   fullScene: ReactNode;
 }) {
-  const { s, w, today, wedding, myRole, theirRole, dir, lang } = us;
+  const { s, w, me, today, wedding, myRole, theirRole, lang } = us;
   const ar = lang === "ar";
   const part = partOf24(hour ?? 12);
-  const rtl = dir === "rtl";
   const left = wedding ? daysBetween(today, wedding) : null;
   const trip = tripState(us);
   const away = left !== null && left < 0 && trip.left !== null && trip.left > 0 ? trip.left : null;
@@ -95,9 +93,12 @@ export function CompactHero({
 
   const doneRatio = day ? Math.round(((day.rings[0].v + day.rings[1].v + day.rings[2].v) / 3) * 100) : 0;
   const clampedPct = Math.min(100, Math.max(0, doneRatio));
-  const orbX = rtl ? 54 : 336;
   const isRamadan = occasionOf(today) === "ramadan" || prefs.ramadan;
-  const wedWeek = left !== null && left >= 0 && left <= 7;
+
+  const headline =
+    count !== null
+      ? `${numberShows(count, lang) && count !== 0 ? `${count} ` : ""}${label}`
+      : (me?.name || (ar ? "اليوم" : "Today"));
 
   const toggle = () => {
     vibrate("tick");
@@ -130,46 +131,47 @@ export function CompactHero({
           </button>
         </div>
       ) : (
-        <header className="st-hero-wrap st-hero-compact" data-part={part}>
-          <div className="st-hero-sky" aria-hidden>
-            <svg viewBox="0 0 390 176" preserveAspectRatio="xMidYMax slice">
-              <circle cx={orbX} cy={part === "night" ? 54 : 62} r={part === "night" ? 20 : 24} fill="var(--u-orb)" />
-              {part === "night" && (
-                <>
-                  <circle cx={90} cy={38} r={2} fill="#fff1c2" />
-                  <circle cx={195} cy={26} r={1.8} fill="#fff1c2" />
-                  <circle cx={268} cy={46} r={2.2} fill="#fff1c2" />
-                </>
-              )}
-              {isRamadan && (
-                <g>
-                  <line x1={rtl ? 320 : 70} y1={0} x2={rtl ? 320 : 70} y2={38} stroke="var(--u-ink)" strokeWidth={1.4} opacity={0.6} />
-                  <path d={`M${(rtl ? 320 : 70) - 6} 38h12l2.5 9-8.5 8-8.5-8Z`} fill="#ffc531" stroke="var(--u-ink)" strokeWidth={1.4} strokeLinejoin="round" />
-                </g>
-              )}
-              {wedWeek && (
-                <path d="M16 14Q195 44 374 14" fill="none" stroke="var(--u-ink)" strokeWidth={1.4} opacity={0.4} strokeDasharray="6 6" />
-              )}
-              <path d="M0 128Q110 92 225 118T390 108V176H0Z" fill="var(--st-sky-hill-1)" />
-              <path d="M0 148Q130 126 240 142T390 134V176H0Z" fill="var(--st-sky-hill-2)" />
-            </svg>
+        <header className="st-horizon" data-part={part}>
+          <button
+            type="button"
+            className="st-horizon-duo"
+            onClick={toggle}
+            aria-label={ar ? "افتح مشهد التلة" : "Open full hill scene"}
+          >
+            {us.them && (
+              <Bean
+                role={theirRole}
+                face={theirFace}
+                size={quiet ? 40 : 44}
+                bust
+                act={fresh ? { key: fresh.id, do: "hop" } : undefined}
+              />
+            )}
+            <Bean
+              role={myRole}
+              face={myFace}
+              size={48}
+              bust
+              act={reaction ? { key: reaction.key, do: reaction.kind === "flow" ? ["party", "dance"] : "hop" } : undefined}
+            />
+          </button>
+
+          <div className="st-horizon-copy">
+            {fresh ? (
+              <Link href="/chat" className="st-horizon-msg">
+                {fresh.kind === "photo" ? (ar ? "📷 صورة جديدة" : "📷 New photo") : fresh.kind === "voice" ? (ar ? "🎤 رسالة صوتية" : "🎤 Voice note") : fresh.body || (ar ? "رسالة جديدة" : "New message")}
+              </Link>
+            ) : (
+              <b dir="auto">{headline}</b>
+            )}
+            <small className="u-num">
+              {ar ? `${clampedPct}% اليوم` : `${clampedPct}% today`}
+              {readiness ? ` · ⚡ ${readiness.score}` : ""}
+              {isRamadan ? " · 🌙" : ""}
+            </small>
           </div>
 
-          <div className="st-hero-bar">
-            <div className="st-hero-pills">
-              {count !== null && (
-                <button type="button" className="st-pill" onClick={toggle}>
-                  {count !== 0 && numberShows(count, lang) && <Count className="u-num" n={count} show={(n) => String(Math.round(n))} />}
-                  <span>{label}</span>
-                </button>
-              )}
-              {readiness && (
-                <Link href="/me" className="st-pill" data-level={readiness.level} onClick={() => vibrate("tick")}>
-                  <b className="u-num">{readiness.score}</b>
-                  <span>{readiness.level === "push" ? (ar ? "جاهز" : "Ready") : readiness.level === "steady" ? (ar ? "متوازن" : "Steady") : (ar ? "راحة" : "Recover")}</span>
-                </Link>
-              )}
-            </div>
+          <div className="st-horizon-actions">
             <button type="button" className="st-pill-btn" aria-label={ar ? "بحث" : "Search"} onClick={() => { vibrate("tap"); show({ k: "search" }); }}>
               <Icon name="search" className="size-4" />
             </button>
@@ -178,30 +180,9 @@ export function CompactHero({
                 <Icon name="dress" className="size-4" />
               </button>
             )}
-            <button type="button" className="st-pill-btn" aria-label={ar ? "عرض الحديقة كاملة" : "Expand scene"} onClick={toggle}>
+            <button type="button" className="st-pill-btn" aria-expanded={false} aria-label={ar ? "عرض الحديقة كاملة" : "Expand scene"} onClick={toggle}>
               <Icon name="down" className="size-4" />
             </button>
-          </div>
-
-          <div className="st-hero-stage" onClick={toggle} role="button" tabIndex={0} aria-label={ar ? "افتح مشهد التلة" : "Open full hill scene"} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && toggle()}>
-            {fresh && (
-              <Link href="/chat" className="st-hero-msg" onClick={(e) => e.stopPropagation()}>
-                {fresh.kind === "photo" ? (ar ? "📷 صورة جديدة" : "📷 New photo") : fresh.kind === "voice" ? (ar ? "🎤 رسالة صوتية" : "🎤 Voice note") : fresh.body || (ar ? "رسالة جديدة" : "New message")}
-              </Link>
-            )}
-            <div className="st-hero-pair">
-              {us.them && (
-                <Bean role={theirRole} face={theirFace} size={quiet ? 64 : 68} bust act={fresh ? { key: fresh.id, do: "hop" } : undefined} />
-              )}
-              <Bean
-                role={myRole}
-                face={myFace}
-                size={74}
-                bust
-                touch
-                act={reaction ? { key: reaction.key, do: reaction.kind === "flow" ? ["party", "dance"] : "hop" } : undefined}
-              />
-            </div>
           </div>
         </header>
       )}

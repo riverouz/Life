@@ -18,6 +18,7 @@ import { EVENING_KIND, eveningOf } from "@/lib/evening";
 import { feels, holdStill } from "@/lib/feel";
 import { vibrate } from "@/lib/haptics";
 import { occasionOf } from "@/lib/hijri";
+import { pickDefaultDomainTab, type HomeDomainTab } from "@/lib/homeLayout";
 import { useDayCheckin, useEntries, useImported, useMealsLogged, usePrefs, useSets, useSettings, useStand, useWater, useWeights } from "@/lib/hooks";
 import { displayName } from "@/lib/i18n";
 import { emitInput, getFlowCount, onInput } from "@/lib/inputReaction";
@@ -46,9 +47,19 @@ import type { Us } from "../useUs";
 const RESCUE_UNTIL = 16 * 60;
 const SWIPE_DONE_PX = 84;
 
-/** The star attraction on /: zero-friction inline daily logging inside a Tactile Paper-Craft bento. */
-export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
-  const { today, lang, w, myRole } = us;
+/** Home Layout 2.0 Input Hub: full-width calm studio cards + tabbed Meals / Sleep / Body domain dock. */
+export function InputHub({
+  us,
+  hour,
+  onOpenTogether,
+  waitingTogether = 0,
+}: {
+  us: Us;
+  hour: number | null;
+  onOpenTogether?: () => void;
+  waitingTogether?: number;
+}) {
+  const { today, lang, w, myRole, theirRole } = us;
   const { t } = useI18n();
   const ar = lang === "ar";
   const [yesterdayMode, setYesterdayMode] = useState(false);
@@ -111,8 +122,7 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
   }, [activeDay, meals.size]);
 
   const [poured, setPoured] = useState(0);
-  const [mealTray, setMealTray] = useState(false);
-  const [habMode, setHabMode] = useState<"deck" | "grid">("deck");
+  const [habMode, setHabMode] = useState<"deck" | "grid">("grid");
   const [pick, setPick] = useState<string | null>(null);
   const [dragX, setDragX] = useState(0);
   const dragStart = useRef<number | null>(null);
@@ -148,6 +158,16 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
     : mealHist
       ? dishPicks(mealHist, mealFavList, nowMeal as CoreMealSlot, lang, 4).map((p) => p.name)
       : DISH_NAMES[nowMeal as CoreMealSlot].slice(0, 4).map(([en, arDish]) => (ar ? arDish : en));
+
+  const [domainTab, setDomainTab] = useState<HomeDomainTab>(() =>
+    pickDefaultDomainTab({ hour, sleptLogged: slept != null, isGymDay }),
+  );
+  const pickedDefaultRef = useRef(false);
+  useEffect(() => {
+    if (pickedDefaultRef.current || hour === null || checkin === undefined || settings === undefined) return;
+    pickedDefaultRef.current = true;
+    setDomainTab(pickDefaultDomainTab({ hour, sleptLogged: checkin?.sleep != null, isGymDay }));
+  }, [hour, checkin, settings, isGymDay]);
 
   const logWaterBy = (by: number) => {
     if (by < 0 && glasses <= 0) return;
@@ -208,7 +228,6 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
     vibrate("done");
     emitInput("meal", { day: activeDay, role: myRole });
     toast("🍽️", dish);
-    setMealTray(false);
   };
 
   const putSleep = (next: number) => {
@@ -283,7 +302,7 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
 
   return (
     <section className="st-hub" aria-label={ar ? "مركز التسجيل اليومي" : "Today Input Hub"}>
-      {/* Row 0: QuickBar + Voice Dictation + Undo + Yesterday Switcher + Flow Combo / Smart Routine Chip */}
+      {/* Block 0: Command Row */}
       <div className="st-hub-top">
         <QuickBarStudio lang={lang} onApply={applyQuick} routine={flow < 3 ? routineChip : null} />
         <div className="st-qmeta">
@@ -294,13 +313,13 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
             data-primary={yesterdayMode || undefined}
             onClick={() => { vibrate("tick"); setYesterdayMode((v) => !v); setPick(null); }}
           >
-            <span>⏪</span>
+            <span aria-hidden>⏪</span>
             <span>{yesterdayMode ? (ar ? "اليوم" : "Today") : (ar ? "أمس" : "Yesterday")}</span>
           </button>
           {flow >= 3 && !yesterdayMode && (
             <span className="st-flow-pill">
               <FlowBadgeArt size={18} />
-              <span>{ar ? `سلسلة ${flow} تسجيلات اليوم` : `${flow}-log flow`}</span>
+              <span>{ar ? `سلسلة ${flow} تسجيلات` : `${flow}-log flow`}</span>
             </span>
           )}
           {undo && (
@@ -322,39 +341,9 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
         )}
       </div>
 
-      {/* Row 1: Living Water Vessel Hero Card */}
-      <div ref={waterRef} className="st-paper st-water" data-paper>
-        <button
-          type="button"
-          className="st-vessel-btn"
-          aria-label={ar ? "أضف كوب ماء" : "Add 1 glass of water"}
-          onClick={() => logWaterBy(1)}
-        >
-          <WaterVessel ratio={glasses / waterGoal} drop={poured} size={66} />
-        </button>
-        <div className="st-water-body">
-          <div className="st-water-head">
-            <span className="st-micro u-grow" style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap" }}>
-              <span>{ar ? "الماء اليوم" : "Water today"}</span>
-              {behind > 0 && <span className="st-pace-pill u-num">{ar ? `متأخر ${behind}` : `${behind} behind`}</span>}
-            </span>
-            <Roll value={String(glasses)} className="st-figure" />
-            <small className="u-num">/ {waterGoal}</small>
-          </div>
-          <div className="st-water-actions">
-            {glasses > 0 && (
-              <button type="button" className="st-chip-btn" aria-label={ar ? "إنقاص كوب" : "Remove glass"} onClick={() => logWaterBy(-1)}>-1</button>
-            )}
-            <button type="button" className="st-chip-btn" data-primary onClick={() => logWaterBy(1)}>+1</button>
-            <button type="button" className="st-chip-btn" onClick={() => logWaterBy(2)}>+2</button>
-            <button type="button" className="st-chip-btn" onClick={() => logWaterBy(3)}>+3 {ar ? "بطل" : "bottle"}</button>
-          </div>
-        </div>
-      </div>
-
-      {/* Row 2: Dual-Mode Habit Studio Card */}
+      {/* Block 1: Habits Studio Card (2-column spacious list or swipe Deck) */}
       {!day ? (
-        <div className="st-paper st-habits" aria-busy style={{ minHeight: "10.5rem" }} />
+        <div className="st-paper st-habits" aria-busy style={{ minHeight: "8.5rem" }} />
       ) : day.away ? (
         <Away us={us} until={day.settings.awayUntil} />
       ) : (
@@ -375,165 +364,253 @@ export function InputHub({ us, hour }: { us: Us; hour: number | null }) {
         />
       )}
 
-      {/* Row 3: 2x2 Interactive Daily Bento Matrix */}
-      <div className="st-bento">
-        {/* Meals & Drinks */}
-        <article className="st-paper st-tile" data-tone="meal" data-paper>
-          <div className="st-tile-top">
-            <div>
-              <b>{ar ? "الوجبات والشاي" : "Meals & Cups"}</b>
-              <div className="st-micro">{isRamadan ? (ar ? "سحور / فطور" : "Suhoor / Iftar") : `${meals.size} / ${prefs.mealsPerDay ?? 3}`}</div>
-            </div>
-            <MealBowl count={meals.size} ramadan={isRamadan} size={42} />
+      {/* Block 2: Unified Full-Width Hydration & Cups Card */}
+      <div ref={waterRef} className="st-paper st-water" data-paper>
+        <button
+          type="button"
+          className="st-vessel-btn"
+          aria-label={ar ? "أضف كوب ماء" : "Add 1 glass of water"}
+          onClick={() => logWaterBy(1)}
+        >
+          <WaterVessel ratio={glasses / waterGoal} drop={poured} size={62} />
+        </button>
+        <div className="st-water-body">
+          <div className="st-water-head">
+            <span className="st-micro u-grow" style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap" }}>
+              <span>{ar ? "الماء والمشروبات" : "Water & Cups"}</span>
+              {behind > 0 && <span className="st-pace-pill u-num">{ar ? `متأخر ${behind}` : `${behind} behind`}</span>}
+            </span>
+            <Roll value={String(glasses)} className="st-figure" />
+            <small className="u-num">/ {waterGoal}</small>
           </div>
-          <div className="st-mini-btns">
-            <button type="button" aria-expanded={mealTray} onClick={() => { vibrate("tick"); setMealTray((v) => !v); }}>+ {ar ? "وجبة" : "Meal"}</button>
-            <button type="button" onClick={() => void logDrink("tea")}>+ {ar ? "شاي" : "Tea"}{teaCount ? ` (${teaCount})` : ""}</button>
-            <button type="button" onClick={() => void logDrink("coffee")}>+ {ar ? "قهوة" : "Coffee"}{coffeeCount ? ` (${coffeeCount})` : ""}</button>
-            <button type="button" aria-label={ar ? "صوّر وجبتك" : "Photo meal"} onClick={() => { vibrate("tap"); show({ k: "plate", day: activeDay, slot: nowMeal }); }}>
-              <Icon name="camera" className="size-4" />
-            </button>
-          </div>
-          {mealTray && (
-            <div className="st-dish-tray">
-              {quickDishes.map((d) => (
-                <button key={d} type="button" onClick={() => void logQuickDish(d)}>
-                  <span aria-hidden>{dishArt(d)}</span> {d}
-                </button>
-              ))}
-              <button type="button" data-more onClick={() => { setMealTray(false); vibrate("tap"); openLog("food", activeDay); }}>
-                {ar ? "المزيد…" : "More…"}
-              </button>
-            </div>
-          )}
-        </article>
-
-        {/* Sleep & Naps */}
-        <article className="st-paper st-tile" data-tone="sleep" data-paper>
-          <div className="st-tile-top">
-            <div style={{ minWidth: 0 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.3rem", flexWrap: "wrap" }}>
-                <b>{ar ? "النوم" : "Sleep"}</b>
-                {todayNap > 0 && <span className="st-nap-pill u-num">💤 {todayNap}{ar ? "د" : "m"}</span>}
-              </div>
-              <button
-                type="button"
-                className="st-figure st-sleep-fig"
-                data-carried={slept == null || undefined}
-                aria-label={slept == null ? (ar ? `تأكيد ${clock(sleepHours)} نوم` : `Confirm ${clock(sleepHours)} sleep`) : (ar ? "تعديل النوم" : "Edit sleep")}
-                onClick={() => {
-                  if (slept == null) putSleep(sleepHours);
-                  else { vibrate("tap"); openLog("sleep", activeDay); }
-                }}
-              >
-                <Roll value={clock(sleepHours)} />
-              </button>
-            </div>
-            <SleepMoon asleep={slept != null} size={42} />
-          </div>
-          {stageTotal > 0 && (
-            <div className="up-stage-bar" style={{ margin: "0.1rem 0" }} aria-hidden>
-              {(watch?.deep ?? 0) > 0 && <i style={{ width: `${((watch!.deep!) / stageTotal) * 100}%`, background: "#3f7bf6" }} />}
-              {(watch?.rem ?? 0) > 0 && <i style={{ width: `${((watch!.rem!) / stageTotal) * 100}%`, background: "#9b59b6" }} />}
-              {(watch?.light ?? 0) > 0 && <i style={{ width: `${((watch!.light!) / stageTotal) * 100}%`, background: "#85c1e9" }} />}
-            </div>
-          )}
-          <div className="st-mini-btns">
-            <button type="button" onClick={() => putSleep(step(sleepHours, 0.25, -1, 0.5, 16))}>-15m</button>
-            <button type="button" onClick={() => putSleep(step(sleepHours, 0.25, 1, 0.5, 16))}>+15m</button>
-            <button type="button" onClick={() => void quickNap(20)}>+20m</button>
-            <button type="button" onClick={() => void quickNap(45)}>+45m</button>
-          </div>
-        </article>
-
-        {/* Mood & Energy (Direct 5-Pea picker + inline Why strip!) */}
-        <article className="st-paper st-tile" data-tone="mood" data-paper>
-          <div className="st-tile-top">
-            <b>{ar ? "المزاج والطاقة" : "Mood & Energy"}</b>
-            <span className="st-micro">{checkin?.mood ? `${checkin.mood}/5` : ar ? "اختر" : "Tap"}</span>
-          </div>
-          <div className="st-mood-row" role="group" aria-label={ar ? "المزاج" : "Mood"}>
-            {([1, 2, 3, 4, 5] as const).map((m) => (
-              <button key={m} type="button" aria-pressed={checkin?.mood === m} aria-label={`${m}/5`} onClick={() => pickMood(m)}>
-                <Bean role={myRole} face={MOOD_FACES[m - 1]} size={28} bust />
-              </button>
-            ))}
-          </div>
-          <div className="st-energy-row" role="group" aria-label={ar ? "الطاقة" : "Energy"}>
-            {[1, 2, 3, 4, 5].map((lv) => (
-              <button key={lv} type="button" aria-pressed={energyToday === lv} onClick={() => pickEnergy(lv)}>{lv}</button>
-            ))}
-          </div>
-          {checkin?.mood != null && (
-            <div className="st-why-strip no-scrollbar" role="group" aria-label={w("why")}>
-              {topWhys.map((id) => {
-                const on = activeWhys.includes(id);
-                const art = WHYS.find((x) => x.id === id)?.art ?? "";
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => { vibrate(on ? "off" : "on"); void toggleWhy(activeDay, activeWhys, id); }}
-                  >
-                    <span aria-hidden>{art}</span>
-                    <span>{w(`why.${id}`)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </article>
-
-        {/* Body & Workout */}
-        <article className="st-paper st-tile" data-tone={isGymDay ? "gym" : "body"} data-paper>
-          <div className="st-tile-top">
-            <div style={{ minWidth: 0 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.3rem", flexWrap: "wrap" }}>
-                <b>{isGymDay ? (ar ? "يوم تمرين" : "Gym Day") : (ar ? "الوزن والجسم" : "Body")}</b>
-                {todaySets.length > 0 && (
-                  <span className="st-sets-pill u-num">
-                    🏋️ {todaySets.length} {ar ? "جولات" : todaySets.length === 1 ? "set" : "sets"}
-                  </span>
-                )}
-              </div>
-              <button type="button" style={{ display: "flex", alignItems: "baseline", gap: "0.2rem", marginTop: "0.15rem" }} onClick={() => { vibrate("tap"); openLog("weight", activeDay); }}>
-                <Roll value={kg.toFixed(1)} className="st-figure" />
-                <span className="st-micro">{ar ? "كجم" : "kg"}</span>
-              </button>
-            </div>
-            {isGymDay ? <GymPlates active size={44} /> : <WeightDial pct={weightGoalPct} size={42} />}
-          </div>
-          <div className="st-mini-btns">
-            <button type="button" onClick={() => putKg(step(kg, 0.1, -1, 20, 400))}>-0.1</button>
-            <button type="button" onClick={() => putKg(step(kg, 0.1, 1, 20, 400))}>+0.1</button>
-            <button type="button" onClick={() => { vibrate("tap"); openLog("workout", activeDay); }}>
-              <Icon name="dumbbell" className="size-3.5" /> {isGymDay ? (ar ? "سجّل" : "Log") : (ar ? "تمرين" : "Gym")}
-            </button>
-            {showStandChip && (
-              <button type="button" className="u-num" aria-label={ar ? "تسجيل وقوف" : "Log stand-up"} onClick={() => void logStand()}>
-                +1 🧍 {standCount}/{standGoal}
-              </button>
+          <div className="st-water-actions">
+            {glasses > 0 && (
+              <button type="button" className="st-chip-btn" aria-label={ar ? "إنقاص كوب" : "Remove glass"} onClick={() => logWaterBy(-1)}>-1</button>
             )}
+            <button type="button" className="st-chip-btn" data-primary onClick={() => logWaterBy(1)}>+1 💧</button>
+            <button type="button" className="st-chip-btn" onClick={() => logWaterBy(2)}>+2</button>
+            <button type="button" className="st-chip-btn" onClick={() => logWaterBy(3)}>+3</button>
+            <button type="button" className="st-chip-btn" onClick={() => void logDrink("tea")}>🍵 {ar ? "شاي" : "Tea"}{teaCount ? ` (${teaCount})` : ""}</button>
+            <button type="button" className="st-chip-btn" onClick={() => void logDrink("coffee")}>☕ {ar ? "قهوة" : "Coffee"}{coffeeCount ? ` (${coffeeCount})` : ""}</button>
           </div>
-        </article>
+        </div>
       </div>
 
-      {/* Row 4: Expandable More Inputs Tray */}
-      <details className="st-more">
-        <summary>
-          <span>{ar ? "تسجيلات إضافية" : "More inputs"}</span>
-          <Icon name="down" className="size-4" />
-        </summary>
-        <div className="st-more-grid">
-          <button type="button" onClick={() => openLog("journal")}><span>📝</span>{ar ? "مفكرة" : "Journal"}</button>
-          <button type="button" onClick={() => openLog("craving")}><span>🍪</span>{ar ? "شهية" : "Craving"}</button>
-          <button type="button" onClick={() => openLog("measures")}><span>📏</span>{ar ? "قياسات" : "Vitals & Tape"}</button>
-          <button type="button" onClick={() => openLog("photos")}><span>📸</span>{ar ? "صور التقدم" : "Photos"}</button>
-          <button type="button" onClick={() => show({ k: "calm" })}><span>🌙</span>{ar ? "هدوء ومزج أصوات" : "Calm & Mixer"}</button>
-          <button type="button" onClick={() => openLog(undefined, addDays(today, -1))}><span>⏪</span>{ar ? "تسجيل أمس" : "Yesterday"}</button>
+      {/* Block 3: Spacious Full-Width Mood & Energy Strip */}
+      <article className="st-paper st-mood-card" data-tone="mood" data-paper>
+        <div className="st-tile-top">
+          <b>{ar ? "المزاج والطاقة" : "Mood & Energy"}</b>
+          <span className="st-micro u-num">
+            {checkin?.mood ? `${checkin.mood}/5` : (ar ? "اختر" : "Tap")}
+            {energyToday ? ` · ⚡ ${energyToday}/5` : ""}
+          </span>
         </div>
-      </details>
+        <div className="st-mood-row" role="group" aria-label={ar ? "المزاج" : "Mood"}>
+          {([1, 2, 3, 4, 5] as const).map((m) => (
+            <button key={m} type="button" aria-pressed={checkin?.mood === m} aria-label={`${m}/5`} onClick={() => pickMood(m)}>
+              <Bean role={myRole} face={MOOD_FACES[m - 1]} size={34} bust />
+            </button>
+          ))}
+        </div>
+        <div className="st-energy-row" role="group" aria-label={ar ? "الطاقة" : "Energy"}>
+          {[1, 2, 3, 4, 5].map((lv) => (
+            <button key={lv} type="button" aria-pressed={energyToday === lv} onClick={() => pickEnergy(lv)}>
+              {lv === 1 ? "🪫 1" : lv === 5 ? "⚡ 5" : String(lv)}
+            </button>
+          ))}
+        </div>
+        {checkin?.mood != null && (
+          <div className="st-why-strip no-scrollbar" role="group" aria-label={w("why")}>
+            {topWhys.map((id) => {
+              const on = activeWhys.includes(id);
+              const art = WHYS.find((x) => x.id === id)?.art ?? "";
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => { vibrate(on ? "off" : "on"); void toggleWhy(activeDay, activeWhys, id); }}
+                >
+                  <span aria-hidden>{art}</span>
+                  <span>{w(`why.${id}`)}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </article>
+
+      {/* Block 4: Tabbed Domain Dock (Meals | Sleep | Body & Gym) */}
+      <section className="st-domain-dock" aria-label={ar ? "الأقسام اليومية" : "Daily sections"}>
+        <div className="st-domain-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={domainTab === "meals"}
+            onClick={() => { vibrate("tick"); setDomainTab("meals"); }}
+          >
+            <span>🍽️ {ar ? "وجبات" : "Meals"}</span>
+            <small className="u-num">{meals.size}/{prefs.mealsPerDay ?? 3}</small>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={domainTab === "sleep"}
+            onClick={() => { vibrate("tick"); setDomainTab("sleep"); }}
+          >
+            <span>😴 {ar ? "نوم" : "Sleep"}</span>
+            <small className="u-num">{slept != null ? clock(sleepHours) : "—"}</small>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={domainTab === "body"}
+            onClick={() => { vibrate("tick"); setDomainTab("body"); }}
+          >
+            <span>{isGymDay ? "🏋️" : "⚖️"} {isGymDay ? (ar ? "تمرين" : "Gym") : (ar ? "جسم" : "Body")}</span>
+            <small className="u-num">{kg.toFixed(1)}</small>
+          </button>
+        </div>
+
+        {domainTab === "meals" && (
+          <div className="st-paper st-domain-panel" data-tone="meal" role="tabpanel">
+            <div className="st-tile-top">
+              <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
+                <MealBowl count={meals.size} ramadan={isRamadan} size={42} />
+                <div>
+                  <b>{isRamadan ? (ar ? "سحور / فطور" : "Suhoor / Iftar") : (ar ? "سجّل وجبتك بسرعة" : "Quick log a meal")}</b>
+                  <div className="st-micro u-num">{meals.size} / {prefs.mealsPerDay ?? 3}</div>
+                </div>
+              </div>
+              <button type="button" className="st-chip-btn" onClick={() => { vibrate("tap"); show({ k: "plate", day: activeDay, slot: nowMeal }); }}>
+                <Icon name="camera" className="size-4" />
+                <span>{ar ? "صوّر" : "Photo"}</span>
+              </button>
+            </div>
+            <div className="st-dish-grid">
+              {quickDishes.map((d) => (
+                <button key={d} type="button" className="st-chip-btn" onClick={() => void logQuickDish(d)}>
+                  <span aria-hidden>{dishArt(d)}</span>
+                  <span dir="auto">{d}</span>
+                </button>
+              ))}
+            </div>
+            <div className="st-domain-foot">
+              <button type="button" className="st-chip-btn" onClick={() => { vibrate("tap"); openLog("food", activeDay); }}>
+                <span>{ar ? "سجل الأكل الكامل…" : "Full food log…"}</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {domainTab === "sleep" && (
+          <div className="st-paper st-domain-panel" data-tone="sleep" role="tabpanel">
+            <div className="st-tile-top">
+              <div style={{ minWidth: 0 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap" }}>
+                  <b>{ar ? "ساعات النوم" : "Sleep last night"}</b>
+                  {todayNap > 0 && <span className="st-nap-pill u-num">💤 {todayNap}{ar ? "د" : "m"}</span>}
+                </div>
+                <button
+                  type="button"
+                  className="st-figure st-sleep-fig"
+                  data-carried={slept == null || undefined}
+                  aria-label={slept == null ? (ar ? `تأكيد ${clock(sleepHours)} نوم` : `Confirm ${clock(sleepHours)} sleep`) : (ar ? "تعديل النوم" : "Edit sleep")}
+                  onClick={() => {
+                    if (slept == null) putSleep(sleepHours);
+                    else { vibrate("tap"); openLog("sleep", activeDay); }
+                  }}
+                >
+                  <Roll value={clock(sleepHours)} />
+                </button>
+              </div>
+              <SleepMoon asleep={slept != null} size={46} />
+            </div>
+            {stageTotal > 0 && (
+              <div className="up-stage-bar" style={{ margin: "0.1rem 0" }} aria-hidden>
+                {(watch?.deep ?? 0) > 0 && <i style={{ width: `${((watch!.deep!) / stageTotal) * 100}%`, background: "#3f7bf6" }} />}
+                {(watch?.rem ?? 0) > 0 && <i style={{ width: `${((watch!.rem!) / stageTotal) * 100}%`, background: "#9b59b6" }} />}
+                {(watch?.light ?? 0) > 0 && <i style={{ width: `${((watch!.light!) / stageTotal) * 100}%`, background: "#85c1e9" }} />}
+              </div>
+            )}
+            <div className="st-mini-btns">
+              <button type="button" onClick={() => putSleep(step(sleepHours, 0.5, -1, 0.5, 16))}>-30m</button>
+              <button type="button" onClick={() => putSleep(step(sleepHours, 0.25, -1, 0.5, 16))}>-15m</button>
+              <button type="button" onClick={() => putSleep(step(sleepHours, 0.25, 1, 0.5, 16))}>+15m</button>
+              <button type="button" onClick={() => putSleep(step(sleepHours, 0.5, 1, 0.5, 16))}>+30m</button>
+              <button type="button" onClick={() => void quickNap(20)}>💤 20m</button>
+              <button type="button" onClick={() => void quickNap(45)}>💤 45m</button>
+              <button type="button" onClick={() => { vibrate("tap"); show({ k: "calm" }); }}>🌙 {ar ? "أصوات النوم" : "Mixer"}</button>
+            </div>
+          </div>
+        )}
+
+        {domainTab === "body" && (
+          <div className="st-paper st-domain-panel" data-tone={isGymDay ? "gym" : "body"} role="tabpanel">
+            <div className="st-tile-top">
+              <div style={{ minWidth: 0 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap" }}>
+                  <b>{isGymDay ? (ar ? "يوم تمرين" : "Gym Day") : (ar ? "الوزن والجسم" : "Body & Weight")}</b>
+                  {todaySets.length > 0 && (
+                    <span className="st-sets-pill u-num">
+                      🏋️ {todaySets.length} {ar ? "جولات" : todaySets.length === 1 ? "set" : "sets"}
+                    </span>
+                  )}
+                </div>
+                <button type="button" style={{ display: "flex", alignItems: "baseline", gap: "0.25rem", marginTop: "0.15rem" }} onClick={() => { vibrate("tap"); openLog("weight", activeDay); }}>
+                  <Roll value={kg.toFixed(1)} className="st-figure" />
+                  <span className="st-micro">{ar ? "كجم" : "kg"}</span>
+                </button>
+              </div>
+              {isGymDay ? <GymPlates active size={46} /> : <WeightDial pct={weightGoalPct} size={46} />}
+            </div>
+            <div className="st-mini-btns">
+              <button type="button" onClick={() => putKg(step(kg, 0.5, -1, 20, 400))}>-0.5</button>
+              <button type="button" onClick={() => putKg(step(kg, 0.1, -1, 20, 400))}>-0.1</button>
+              <button type="button" onClick={() => putKg(step(kg, 0.1, 1, 20, 400))}>+0.1</button>
+              <button type="button" onClick={() => putKg(step(kg, 0.5, 1, 20, 400))}>+0.5</button>
+              <button type="button" onClick={() => { vibrate("tap"); openLog("workout", activeDay); }}>
+                <Icon name="dumbbell" className="size-3.5" /> {isGymDay ? (ar ? "سجّل تمرين" : "Log workout") : (ar ? "تمرين" : "Gym")}
+              </button>
+              {showStandChip && (
+                <button type="button" className="u-num" aria-label={ar ? "تسجيل وقوف" : "Log stand-up"} onClick={() => void logStand()}>
+                  +1 🧍 {standCount}/{standGoal}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Block 5: Single-Row Quick Tools Strip */}
+      <nav className="st-tools-strip no-scrollbar" aria-label={ar ? "تسجيلات إضافية" : "More tools"}>
+        <button type="button" className="st-chip-btn" data-paper onClick={() => openLog("journal", activeDay)}><span>📝</span><span>{ar ? "مفكرة" : "Journal"}</span></button>
+        <button type="button" className="st-chip-btn" data-paper onClick={() => show({ k: "evening" })}><span>🌆</span><span>{ar ? "إغلاق اليوم" : "Close day"}</span></button>
+        <button type="button" className="st-chip-btn" data-paper onClick={() => show({ k: "calm" })}><span>🧘</span><span>{ar ? "هدوء" : "Calm"}</span></button>
+        <button type="button" className="st-chip-btn" data-paper onClick={() => openLog("measures", activeDay)}><span>📏</span><span>{ar ? "قياسات" : "Vitals"}</span></button>
+        <button type="button" className="st-chip-btn" data-paper onClick={() => openLog("photos", activeDay)}><span>📸</span><span>{ar ? "صور" : "Photos"}</span></button>
+        <button type="button" className="st-chip-btn" data-paper onClick={() => openLog("craving", activeDay)}><span>🍪</span><span>{ar ? "شهية" : "Craving"}</span></button>
+      </nav>
+
+      {/* Block 6: Slim Partner Peek Card */}
+      {onOpenTogether && (
+        <button type="button" className="st-paper st-partner-peek" data-paper onClick={() => { vibrate("tick"); onOpenTogether(); }}>
+          <span className="st-partner-peek-duo" aria-hidden>
+            <Bean role={theirRole} face={waitingTogether > 0 ? "wink" : "happy"} size={36} bust />
+            <Bean role={myRole} face="calm" size={32} bust />
+          </span>
+          <span className="u-grow" style={{ textAlign: "start", minWidth: 0 }}>
+            <b>{ar ? "سوا وعالمنا" : "Together & Our World"}</b>
+            <small>
+              {waitingTogether > 0
+                ? (ar ? `${waitingTogether} بانتظارك الآن` : `${waitingTogether} waiting for you`)
+                : (ar ? "الألعاب، سؤال اليوم، جرة الحب وبيتنا" : "Games, daily question, Love Jar & Our Home")}
+            </small>
+          </span>
+          {waitingTogether > 0 && <span className="st-badge u-num">{waitingTogether > 9 ? "9+" : waitingTogether}</span>}
+          <Icon name="chevronRight" className="size-5" />
+        </button>
+      )}
     </section>
   );
 }
@@ -743,8 +820,8 @@ function HabitStudioCard({
       <div className="st-card-head">
         <h2>{ar ? "العادات" : "Habits"} <span className="st-micro u-num">{day.did}/{day.due.length}</span></h2>
         <div className="st-seg" role="group" aria-label={ar ? "عرض العادات" : "Habit view"}>
+          <button type="button" aria-pressed={mode === "grid"} onClick={() => onMode("grid")}>{ar ? "قائمة" : "List"}</button>
           <button type="button" aria-pressed={mode === "deck"} onClick={() => onMode("deck")}>{ar ? "بطاقات" : "Deck"}</button>
-          <button type="button" aria-pressed={mode === "grid"} onClick={() => onMode("grid")}>{ar ? "الكل" : "Grid"}</button>
         </div>
       </div>
 
@@ -822,20 +899,27 @@ function HabitStudioCard({
           )}
         </>
       ) : (
-        <div className="st-hab-grid">
+        <div className="st-hab-list2">
           {day.pile.map((h) => {
             const on = day.isDone(h);
+            const streak = run(h);
             return (
               <button
                 key={h.id}
                 type="button"
-                className="st-hab-pill"
+                className="st-hab-row"
                 role="checkbox"
                 aria-checked={on}
                 onClick={(e) => tickHabit(h, e.currentTarget)}
               >
                 <i aria-hidden>{h.emoji}</i>
-                <span dir="auto">{name(h)}</span>
+                <span className="u-grow">
+                  <b dir="auto">{name(h)}</b>
+                  {streak > 1 && <small className="u-num">🔥 {streak}</small>}
+                </span>
+                <span className="st-hab-dot" data-on={on || undefined} aria-hidden>
+                  {on && <Icon name="check" className="size-3.5" />}
+                </span>
               </button>
             );
           })}
