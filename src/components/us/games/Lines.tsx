@@ -286,7 +286,7 @@ function Read({ us, x, children }: { us: Us; x: Strip; children: ReactNode }) {
         const { bubbles, faces } = inScene(us, x, scene, i);
         return <Panel key={i} us={us} scene={scene} faces={faces} bubbles={bubbles.map((b) => ({ ...b, mark: b.role === theirRole ? { on: x.their_marks?.[i] === "1" } : { on: marks[i] === "1", tap: () => stamp(i) } }))} />;
       })}
-      <div className="ln-end">{children}<button className="u-round" aria-label={w("lines.card")} onClick={draw}><Icon name="image" className="size-6" /></button></div>
+      <div className="ln-end">{children}<button type="button" className="st-chip-btn" data-paper onClick={draw}><Icon name="image" className="size-5" /><span>{w("lines.card")}</span></button></div>
       {card && <Card us={us} card={card} close={() => setCard(null)} />}
     </div>
   );

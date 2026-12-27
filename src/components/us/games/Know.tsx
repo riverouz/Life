@@ -6,7 +6,9 @@ import { ASKS, pack, points, rightOnes, unpack } from "@/lib/duo/know";
 import { answerText, askText, asksFor } from "@/lib/duo/knowBank";
 import { markOpen, sawOpen } from "@/lib/duo/lifted";
 import { refresh, setPlace } from "@/lib/duo/store";
+import { formatGameShareLine } from "@/lib/duo/arcade";
 import type { Quiz, Role } from "@/lib/duo/types";
+import { toast } from "@/lib/toast";
 import { Icon } from "../../Icon";
 import { vibrate } from "../../ui";
 import { Bean, Duo, type Face } from "../Bean";
@@ -129,6 +131,7 @@ function Answers({ us, q, again, busy }: { us: Us; q: Quiz; again: () => void; b
   const asks = asksFor(s.couple?.id ?? "", q.n), a = unpack(q.mine)!, b = unpack(q.theirs)!;
   const iKnew = rightOnes(a, b), theyKnew = rightOnes(b, a);
   const [up, setUp] = useState(() => sawOpen(q.id));
+  const [shared, setShared] = useState(false);
   useEffect(() => {
     markOpen(q.id);
     const id = setTimeout(() => { setUp(true); vibrate("done"); }, 500);
@@ -157,7 +160,20 @@ function Answers({ us, q, again, busy }: { us: Us; q: Quiz; again: () => void; b
           </li>
         ))}
       </ol>
-      <div className="kn-foot"><button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={busy} onClick={again}>{w("play.again")}</button></div>
+      <div className="kn-foot">
+        {us.s.phase === "paired" && (
+          <button type="button" className="st-chip-btn" data-paper disabled={shared} onClick={() => {
+            const body = formatGameShareLine({ title: w("game.know"), won: won === null ? "tie" : won === myRole ? "me" : "them", detail: `${points(a, b)}–${points(b, a)}`, lang });
+            void import("@/lib/duo/store").then(({ post }) => post({ kind: "text", body }));
+            setShared(true);
+            vibrate("done");
+            toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+          }}>
+            {shared ? (lang === "ar" ? "انرسلت للشات ✓" : "Shared ✓") : (lang === "ar" ? "💬 شارك النتيجة" : "💬 Share score")}
+          </button>
+        )}
+        <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={busy} onClick={again}>{w("play.again")}</button>
+      </div>
     </div>
   );
 }

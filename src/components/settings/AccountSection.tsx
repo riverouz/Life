@@ -57,6 +57,8 @@ export function AccountSection() {
 function SignedIn({ email, pending }: { email: string; pending: number }) {
   const { t } = useI18n();
   const sync = useSyncState();
+  const [confirmOut, setConfirmOut] = useState<{ left: number } | null>(null);
+  const [checkingOut, setCheckingOut] = useState(false);
   const status =
     sync.phase === "syncing"
       ? t("sync.syncing")
@@ -88,22 +90,42 @@ function SignedIn({ email, pending }: { email: string; pending: number }) {
         <Button variant="soft" className="flex-1" onClick={requestSync} disabled={sync.phase === "syncing"}>
           {t("sync.now")}
         </Button>
-        <Button variant="ghost" onClick={() => void leave()}>
+        <Button variant="ghost" disabled={checkingOut} onClick={() => void prepareLeave()}>
           {t("sync.out")}
         </Button>
       </div>
+      {confirmOut !== null && (
+        <div role="alert" className="rounded-2xl border border-line bg-sunken p-3 space-y-2.5">
+          <p className="text-sm font-semibold text-rose">
+            {confirmOut.left > 0 ? t("sync.outPending", { n: confirmOut.left }) : t("sync.outAsk")}
+          </p>
+          <div className="flex gap-2">
+            <Button variant="soft" className="flex-1 text-rose" onClick={() => void doLeave()}>
+              {t("sync.out")}
+            </Button>
+            <Button variant="ghost" onClick={() => setConfirmOut(null)}>
+              {t("work.cancel")}
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 
-  async function leave() {
+  async function prepareLeave() {
+    setCheckingOut(true);
     const waiting = await pendingCount();
     if (waiting > 0 && navigator.onLine) {
       requestSync();
       await syncSettled(8000);
     }
     const left = await pendingCount();
-    const ok = window.confirm(left > 0 ? t("sync.outPending", { n: left }) : t("sync.outAsk"));
-    if (!ok) return;
+    setCheckingOut(false);
+    setConfirmOut({ left });
+  }
+
+  async function doLeave() {
+    setConfirmOut(null);
     leaveOnPurpose();
     await loadSupabase().then((sb) => sb?.auth.signOut());
   }

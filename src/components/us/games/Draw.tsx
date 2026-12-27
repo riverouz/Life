@@ -7,6 +7,7 @@ import { userOf, type MoveRow, type Setup } from "@/lib/duo/games/types";
 import { blanksOf, COLORS, DRAW_ROUNDS, drawerOf, lettersFor, PENS, playDraw, type Blank, type Stroke } from "@/lib/duo/games/words";
 import { onLive, refresh, sendLive } from "@/lib/duo/store";
 import type { Game } from "@/lib/duo/types";
+import { toast } from "@/lib/toast";
 import { Icon } from "../../Icon";
 import { vibrate } from "../../ui";
 import { Bean } from "../Bean";
@@ -99,6 +100,13 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play, over, bean }: Boa
   const [shut, setShut] = useState(() => (past >= 0 && sawOpen(key) ? past : -1));
   const reveal = past >= 0 && !over && shut < past;
   const [turns, setTurns] = useState(0); // drawn again on request
+  const [sureUp, setSureUp] = useState(false);
+  useEffect(() => { setSureUp(false); }, [v.round]);
+  useEffect(() => {
+    if (!sureUp) return;
+    const id = window.setTimeout(() => setSureUp(false), 3500);
+    return () => window.clearTimeout(id);
+  }, [sureUp]);
 
   const put = (next: Stroke[], done = true) => {
     lines.current = next;
@@ -192,10 +200,22 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play, over, bean }: Boa
             <input className="u-field" style={{ background: "var(--u-paper)" }} maxLength={40} autoComplete="off" value={guess} placeholder={w("draw.guess")} aria-label={w("draw.guess")} onChange={(e) => { setGuess(e.target.value); tell(e.target.value.trim() || null); }} />
             <button className="u-round u-btn-sun" style={{ width: 56, height: 56, background: "var(--u-sun)", color: "#1b2445" }} aria-label={w("send")}><Icon name="send" className="size-6" /></button>
           </div>
-          <button type="button" className="u-quiet" style={{ justifySelf: "center", fontWeight: 700, minHeight: 44, padding: "0 20px" }} onClick={() => {
-            if (!confirm(lang === "ar" ? "متأكد تستسلم؟" : "Give up this drawing?")) return;
-            void tryIt(async () => { await rpc("guess", { p_game: g.id, p_round: v.round, p_give_up: true }); refresh(["moves", "games", "seals"], 0); });
-          }}>{w("draw.up")}</button>
+          <button
+            type="button"
+            className="u-quiet"
+            style={{ justifySelf: "center", fontWeight: 700, minHeight: 44, padding: "0 20px", color: sureUp ? "var(--u-coral)" : undefined }}
+            onClick={() => {
+              if (!sureUp) {
+                vibrate("tick");
+                setSureUp(true);
+                return;
+              }
+              setSureUp(false);
+              void tryIt(async () => { await rpc("guess", { p_game: g.id, p_round: v.round, p_give_up: true }); refresh(["moves", "games", "seals"], 0); });
+            }}
+          >
+            {sureUp ? (lang === "ar" ? "اضغط مرة ثانية للاستسلام" : "Tap again to give up") : w("draw.up")}
+          </button>
         </form>
       )}
     </div>
@@ -208,9 +228,14 @@ function Reveal({ us, g, setup, moves, round, onNext }: Rounds & { round: number
   const { w, wt, s, myRole, theirRole, lang } = us;
   const r = playDraw(setup, moves).results[round], drew = userOf(setup, drawerOf(round)) === s.me;
   const word = wordOf(us, g, round);
+  const [sent, setSent] = useState(false);
+  useEffect(() => { setSent(false); }, [round]);
   const sendChat = () => {
-    void import("@/lib/duo/store").then(({ post }) => post({ kind: "text", body: `🎨 ${word}` }));
+    if (sent) return;
+    void import("@/lib/duo/store").then(({ post }) => post({ kind: "text", body: `🎨 ${word} ${r.ok ? "✅" : "🙈"}` }));
+    setSent(true);
     vibrate("done");
+    toast("💬", lang === "ar" ? "انرسلت للشات" : "Sent to chat");
   };
   return (
     <div className="x-reveal" data-ok={r.ok || undefined}>
@@ -219,7 +244,9 @@ function Reveal({ us, g, setup, moves, round, onNext }: Rounds & { round: number
       <div className="x-card"><svg viewBox="0 0 1000 1000" className="u-canvas" role="img" aria-label={word}><Strokes list={r.strokes} draws={1600} /></svg></div>
       <div className="x-pair">{([theirRole, myRole] as const).map((x) => <Bean key={x} role={x} face={r.ok ? "laugh" : "sad"} size={132} touch act={r.ok ? { key: `${g.id}-${round}`, do: ["party", "dance"] } : undefined} />)}</div>
       <div className="up-qchips" style={{ justifyContent: "center" }}>
-        <button type="button" onClick={sendChat}>{lang === "ar" ? "أرسل للشات" : "Send to chat"}</button>
+        <button type="button" className="st-chip-btn" data-paper disabled={sent} onClick={sendChat}>
+          {sent ? (lang === "ar" ? "انرسلت للشات ✓" : "Sent to chat ✓") : (lang === "ar" ? "أرسل للشات" : "Send to chat")}
+        </button>
       </div>
       <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={onNext}>{w("draw.next")}</button>
     </div>
