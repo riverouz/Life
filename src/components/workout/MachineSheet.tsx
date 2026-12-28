@@ -3,10 +3,27 @@
 import { useState } from "react";
 import { addMachine, MACHINE_SUGGESTIONS, updateMachine } from "@/lib/actions";
 import type { Machine, MachineKind } from "@/lib/db";
+import { fold } from "@/lib/duo/chat";
+import { vibrate } from "@/lib/haptics";
 import { displayName } from "@/lib/i18n";
+import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Sheet } from "../ui";
 import { Kit } from "./Kit";
+
+export function filterMachineSuggestions<T extends { name: string; kind: MachineKind }>(
+  items: readonly T[],
+  query: string,
+  kindFilter: "all" | MachineKind,
+  lang: "en" | "ar",
+): T[] {
+  const needle = fold(query.trim()).text;
+  return items.filter((s) => {
+    if (kindFilter !== "all" && s.kind !== kindFilter) return false;
+    if (!needle) return true;
+    return fold(displayName(s.name, lang)).text.includes(needle) || fold(s.name).text.includes(needle);
+  });
+}
 
 export type MachineSheetState = { mode: "add" } | { mode: "edit"; machine: Machine } | null;
 
@@ -23,25 +40,66 @@ export function MachineSheet({ state, onClose, existing }: { state: MachineSheet
 
 /** One-tap chips for kit you haven't added yet. Shared with the empty state. */
 export function MachineSuggestions({ existing, onAdded }: { existing: Machine[]; onAdded?: () => void }) {
-  const { lang } = useI18n();
+  const { t, lang } = useI18n();
+  const [q, setQ] = useState("");
+  const [kindFilter, setKindFilter] = useState<"all" | MachineKind>("all");
   const taken = new Set(existing.map((m) => m.name.toLowerCase()));
   const left = MACHINE_SUGGESTIONS.filter((s) => !taken.has(s.name.toLowerCase()));
   if (!left.length) return null;
+  const shown = filterMachineSuggestions(left, q, kindFilter, lang);
   return (
-    <div className="grid grid-cols-2 gap-2">
-      {left.map((s) => (
-        <button
-          key={s.name}
-          onClick={async () => {
-            await addMachine(s);
-            onAdded?.();
-          }}
-          className="todo-row flex min-h-16 items-center gap-2 rounded-2xl px-3 text-start font-semibold press"
-        >
-          <Kit emoji={s.emoji} size={32} />
-          <bdi>{displayName(s.name, lang)}</bdi>
-        </button>
-      ))}
+    <div className="space-y-2.5">
+      {left.length >= 4 && (
+        <div className="space-y-2">
+          <input
+            className="u-field"
+            type="search"
+            dir="auto"
+            value={q}
+            placeholder={lang === "ar" ? "ابحث بالأجهزة…" : "Search machines…"}
+            aria-label={lang === "ar" ? "ابحث بالأجهزة" : "Search machines"}
+            onChange={(e) => setQ(e.target.value)}
+          />
+          <div className="st-tools-strip no-scrollbar" role="group" aria-label={t("mach.type")}>
+            {([
+              ["all", lang === "ar" ? "الكل" : "All"],
+              ["strength", t("mach.strength")],
+              ["cardio", t("mach.cardio")],
+            ] as const).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                className="st-chip-btn"
+                data-paper
+                aria-pressed={kindFilter === id}
+                onClick={() => { vibrate("tick"); setKindFilter(id); }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {shown.length > 0 ? (
+        <div className="grid grid-cols-2 gap-2">
+          {shown.map((s) => (
+            <button
+              key={s.name}
+              onClick={async () => {
+                await addMachine(s);
+                onAdded?.();
+              }}
+              className="todo-row st-paper flex min-h-16 items-center gap-2 rounded-2xl px-3 text-start font-semibold press"
+              data-paper
+            >
+              <Kit emoji={s.emoji} size={32} />
+              <bdi>{displayName(s.name, lang)}</bdi>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="text-center text-sm text-ink-3">{lang === "ar" ? "ماكو أجهزة مطابقة" : "No matching machines"}</p>
+      )}
     </div>
   );
 }
@@ -51,7 +109,7 @@ function MachineForm({ state, existing, onDone }: { state: NonNullable<MachineSh
   const [name, setName] = useState(editing?.name ?? "");
   const [emoji, setEmoji] = useState(editing?.emoji ?? "🏋️");
   const [kind, setKind] = useState<MachineKind>(editing?.kind ?? "strength");
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
 
   const save = async () => {
     const n = name.trim();
@@ -121,7 +179,9 @@ function MachineForm({ state, existing, onDone }: { state: NonNullable<MachineSh
             variant="ghost"
             className="w-full"
             onClick={async () => {
+              vibrate("off");
               await updateMachine(editing.id, { archived: true });
+              offerUndo(displayName(editing.name, lang), () => updateMachine(editing.id, { archived: false }));
               onDone();
             }}
           >
