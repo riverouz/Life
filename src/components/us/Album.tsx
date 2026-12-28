@@ -15,6 +15,7 @@ import { usePrefs, useSettings } from "@/lib/hooks";
 import { storyWeekDay, weekStartOf } from "@/lib/insights";
 import { tellId } from "@/lib/weekStory";
 import { Icon } from "../Icon";
+import { vibrate } from "../ui";
 import { Bean } from "./Bean";
 import { Book } from "./Book";
 import { DayPage, Heart, Lines, PicsAsk, PicsRow, worthABook } from "./Day";
@@ -25,6 +26,17 @@ import { Count, Over, Photo } from "./parts";
 import { OldPlates } from "./Plates";
 import { StampArt, StampLine, StampPage, StampRow } from "./Stamp";
 import type { Us } from "./useUs";
+
+export type AlbumFilter = "all" | "meals" | "draws" | "photos" | "answers";
+export function filterAlbumDays(days: readonly AlbumDay[], filter: AlbumFilter): AlbumDay[] {
+  if (filter === "all") return [...days];
+  return days.filter((d) => {
+    if (filter === "meals") return d.meals.length > 0;
+    if (filter === "draws") return d.drawings.length > 0;
+    if (filter === "photos") return d.photos.length > 0;
+    return !!d.answer;
+  });
+}
 
 /** Everything the two have opened so far, newest day first. */
 export function useAlbum(us: Us): AlbumDay[] {
@@ -60,6 +72,7 @@ export function Album({ us, close }: { us: Us; close: () => void }) {
   const [look, setLook] = useState<Look | null>(null);
   const [day, setDay] = useState<Day | null>(null);
   const [book, setBook] = useState(false);
+  const [filter, setFilter] = useState<AlbumFilter>("all");
   const foot = useRef<HTMLDivElement>(null);
   const end = allRead(more);
   useEffect(() => {
@@ -70,8 +83,16 @@ export function Album({ us, close }: { us: Us; close: () => void }) {
     return () => eye.disconnect();
   }, [end, more.ready, days.length]);
   const n = s.blooms.length;
-  const best = bestDays(days);
-  const newest = days[0], bloom = newest && s.blooms.find((b) => b.day === newest.day);
+  const filtered = useMemo(() => filterAlbumDays(days, filter), [days, filter]);
+  const best = bestDays(filtered);
+  const newest = filtered[0], bloom = newest && s.blooms.find((b) => b.day === newest.day);
+  const filters: { id: AlbumFilter; label: string }[] = [
+    { id: "all", label: lang === "ar" ? "الكل" : "All" },
+    { id: "meals", label: lang === "ar" ? "🍽️ أكلات" : "🍽️ Meals" },
+    { id: "draws", label: lang === "ar" ? "🎨 رسمات" : "🎨 Drawings" },
+    { id: "photos", label: lang === "ar" ? "📷 صور" : "📷 Photos" },
+    { id: "answers", label: lang === "ar" ? "💌 أجوبة" : "💌 Answers" },
+  ];
   return (
     <>
       <Over title={w("album")} tone="u-skybg a-over" onClose={close} right={worthABook(days) && <button className="u-round" onClick={() => setBook(true)} aria-label={w("book")}><Icon name="book" className="size-7" /></button>}>
@@ -81,7 +102,17 @@ export function Album({ us, close }: { us: Us; close: () => void }) {
         </div>
         <Meadow us={us} onDay={setDay} />
         <div className="a-days">
+          {days.length > 0 && (
+            <div className="st-tools-strip no-scrollbar" role="group" aria-label={w("album")}>
+              {filters.map((f) => (
+                <button key={f.id} type="button" className="st-chip-btn" data-paper aria-pressed={filter === f.id} onClick={() => { vibrate("tick"); setFilter(f.id); }}>
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          )}
           <StampRow us={us} open={(it) => setLook({ k: "stamp", it })} />
+          {filter !== "all" && filtered.length === 0 && <p className="u-quiet" style={{ textAlign: "center" }}>{lang === "ar" ? "ماكو ذكريات بهذا الفلتر" : "No memories match this filter"}</p>}
           {newest && (
             <section className="a-day">
               <h2>

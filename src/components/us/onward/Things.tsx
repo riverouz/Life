@@ -28,7 +28,7 @@ function ThingsList({ us, list }: { us: Us; list: ThingList }) {
   const [q, setQ] = useState("");
   const [hideDone, setHideDone] = useState(false);
   const all = thingsOf(s.things, list);
-  const needle = fold(q.trim());
+  const needle = fold(q.trim()).text;
   const doneCount = all.filter((t) => t.done_at).length;
   const tick = (t: Thing, el: Element) => {
     vibrate(t.done_at ? "off" : "done");
@@ -57,7 +57,7 @@ function ThingsList({ us, list }: { us: Us; list: ThingList }) {
       )}
       {KINDS[list].map((k) => {
         const rawMine = all.filter((t) => kindOf(list, t.kind).id === k.id).sort((a, b) => +!!a.done_at - +!!b.done_at || (a.day ?? "9").localeCompare(b.day ?? "9"));
-        const mine = rawMine.filter((t) => (!hideDone || !t.done_at) && (!needle || fold(t.title).includes(needle) || fold(t.note ?? "").includes(needle)));
+        const mine = rawMine.filter((t) => (!hideDone || !t.done_at) && (!needle || fold(t.title).text.includes(needle) || fold(t.note ?? "").text.includes(needle)));
         if ((needle || hideDone) && mine.length === 0) return null;
         const left = ideasLeft(k, all), open = ideas === k.id || (!rawMine.length && ideas === null && k === KINDS[list][0]);
         return (

@@ -72,10 +72,10 @@ export function Jobs({ us, close }: { us: Us; close: () => void }) {
   // What was ticked a moment ago stays where it is, so nothing jumps from under the finger.
   const [held, setHeld] = useState<ReadonlySet<string>>(new Set());
   if (!list) return null;
-  const needle = fold(q.trim());
+  const needle = fold(q.trim()).text;
   const shown = only === null ? list.all : list.all.filter((j) => j.who === only);
   const hits = needle
-    ? shown.filter((j) => fold(jobName(j, lang)).includes(needle) || fold(whoName(us, j.who)).includes(needle))
+    ? shown.filter((j) => fold(jobName(j, lang)).text.includes(needle) || fold(whoName(us, j.who)).text.includes(needle))
     : [];
   const left = list.all.filter((j) => !j.done);
   const open = shown.filter((j) => !j.done || held.has(j.id));

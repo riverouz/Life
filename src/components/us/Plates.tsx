@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { addDays } from "@/lib/dates";
 import { unsentPhotos } from "@/lib/drafts";
 import { markOpen, sawOpen } from "@/lib/duo/lifted";
+import { show } from "@/lib/duo/overlay";
 import { partOf, revealState } from "@/lib/duo/rules";
 import type { MealSlot, Role } from "@/lib/duo/types";
 import { keepMeal, seal as underLid } from "@/lib/plates";
@@ -190,6 +191,12 @@ export function Plate({ us, day, slot, first, close }: { us: Us; day: string; sl
               <PickPhoto camera className="u-round t-redo" label={w("plate.again")} onPick={setFile}><Icon name="camera" className="size-7" /></PickPhoto>
             </>
           ) : <PickPhoto camera className="u-btn t-again" onPick={setFile}><Icon name="camera" className="size-6" />{w("plate.again")}</PickPhoto>}
+        </div>
+      ) : open && !lid ? (
+        <div className="t-foot" style={{ justifyContent: "center" }}>
+          <button type="button" className="st-chip-btn" data-paper onClick={() => { vibrate("tap"); show({ k: "table" }); }}>
+            {us.lang === "ar" ? "🍽️ سجل الأكل" : "🍽️ Food Table"}
+          </button>
         </div>
       ) : null}
     />

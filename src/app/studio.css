@@ -2163,6 +2163,28 @@ html[data-theme="amoled"] .st-why-strip button {
   min-inline-size: 0;
 }
 
+/* ---------- Waves 8–11: Shared Filter Bar & Pressed Studio Chips ---------- */
+.st-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+.st-filter-bar > .u-field {
+  flex: 1 1 11rem;
+  min-inline-size: 0;
+}
+.st-filter-bar > .st-chip-btn,
+.st-tools-strip > .st-chip-btn[aria-pressed="true"] {
+  flex: none;
+}
+.st-chip-btn[aria-pressed="true"] {
+  background: var(--u-ink);
+  color: var(--u-bg);
+  border-color: var(--u-ink);
+  box-shadow: 0 2px 0 var(--st-shade);
+}
+
 /* ---------- Strict motion guards ---------- */
 html:not([data-moves]) :is(.st-sticky-bar, .st-flow-pill, .st-arc-petal, .st-water-vessel .st-liquid, .st-paper, .st-hab-prog > span, .st-pet-hop, .st-steam, .st-jar-shake, .st-flip-pop, .st-pulse-btn) {
   animation: none !important;

@@ -126,11 +126,11 @@ function Library({ us, have, onPick, onClose }: { us: Us; have: Habit[]; onPick:
   const { w, lang } = us;
   const [at, setAt] = useState("body");
   const [q, setQ] = useState("");
-  const needle = fold(q.trim());
+  const needle = fold(q.trim()).text;
   const group = IDEAS.find((g) => g.id === at) ?? IDEAS[0];
   const left = needle
     ? Array.from(new Map(IDEAS.flatMap((g) => ideasFor(g, have)).map((i) => [i.name[0], i])).values()).filter(
-        (i) => fold(nameOfIdea(i, lang)).includes(needle) || fold(i.name[0]).includes(needle),
+        (i) => fold(nameOfIdea(i, lang)).text.includes(needle) || fold(i.name[0]).text.includes(needle),
       )
     : ideasFor(group, have);
   return (
