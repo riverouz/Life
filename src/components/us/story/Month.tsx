@@ -1,8 +1,9 @@
 "use client";
-import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { addDays, formatDay, monthEnd, weekday, type Day } from "@/lib/dates";
 import { halfOn, halvesOf, sharedNow } from "@/lib/duo/habits";
 import { show } from "@/lib/duo/overlay";
+import { post } from "@/lib/duo/store";
 import { markSeen, updatePrefs } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
 import { useDoneDays, useHabits, usePrefs, useSettings, useWatchDays } from "@/lib/hooks";
@@ -12,6 +13,7 @@ import { freshMonth, monthTale, monthToTell, PLACES, reached, type MonthPage, ty
 import { firstOn } from "@/lib/prefs";
 import type { Plate } from "@/lib/table";
 import { dayIsAway } from "@/lib/streaks";
+import { toast } from "@/lib/toast";
 import { Icon } from "../../Icon";
 import { Bean } from "../Bean";
 import { Disc } from "../habits/Two";
@@ -47,11 +49,40 @@ export function Month({ us, start: asked, close }: { us: Us; start?: Day; close:
   const { w, lang, myRole, theirRole, today, dir } = us;
   const got = useMonth(us, asked, true), prefs = usePrefs();
   const [at, setAt] = useState(0);
+  const [shared, setShared] = useState(false);
   const top = useRef<HTMLDivElement>(null);
+  const pageCount = got?.tale.pages.length ?? 0;
+  useEffect(() => {
+    if (pageCount < 2) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest("input, textarea, [contenteditable]")) return;
+      const step = (e.key === "ArrowRight" ? 1 : -1) * (dir === "rtl" ? -1 : 1);
+      setAt((cur) => {
+        const nextIdx = Math.max(0, Math.min(pageCount - 1, cur + step));
+        if (nextIdx !== cur) {
+          vibrate("tick");
+          top.current?.closest(".u-over")?.scrollTo(0, 0);
+        }
+        return nextIdx;
+      });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [pageCount, dir]);
   if (!got) return null;
   const { tale: x, start } = got, page = x.pages[Math.min(at, x.pages.length - 1)], last = at >= x.pages.length - 1;
   const go = (n: number) => { setAt(n); top.current?.closest(".u-over")?.scrollTo(0, 0); };
   const done = () => { void markSeen(monthId(start)); close(); };
+  const shareMonth = () => {
+    if (shared) return;
+    const body = `📖 ${monthName(start)}: ${Math.round(x.habits.avg)}% · ⭐ ${x.habits.full} · 🚶 ${Math.round(x.steps.km).toLocaleString("en-US")} km`;
+    void post({ kind: "text", body });
+    setShared(true);
+    vibrate("done");
+    toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+  };
   const was = (now: number, then: number | null, tell: (n: number) => string, tiny: number) => then === null || Math.abs(now - then) < tiny ? null : <span className="m-was"><Icon name={now > then ? "up" : "down"} className="size-6" /><b className="u-num" dir="ltr">{tell(Math.abs(now - then))}</b> {w("mon.was")}</span>;
   const lead = (big: ReactNode, small: string, more?: ReactNode) => <div className="m-say"><h2><b className="u-big u-num" dir="ltr">{big}</b> <span>{small}</span></h2>{more}</div>;
   // The habit picked here leads from today on, or from the next month when this one is told while it runs.
@@ -91,7 +122,7 @@ export function Month({ us, start: asked, close }: { us: Us; start?: Day; close:
     two: () => <>
       <div className="m-pair"><Bean role={theirRole} face="love" look={3} size={150} touch act={{ key: 1, do: "cheer" }} /><Bean role={myRole} face="love" look={-3} size={150} touch act={{ key: 1, do: "cheer" }} /></div>
       <div className="m-say"><h2><b className="u-big u-num">{got.whole}</b> <span>{w("tale.whole")}</span></h2></div>
-      {sharedNow(us.s).slice(0, 2).map((h) => { const two = halvesOf(us.s.halves, h.id, us.me?.seat ?? 0); return <section key={h.id} className="m-both"><h3 className="u-h2"><i aria-hidden>{h.emoji}</i> <bdi>{displayName(h.name, lang)}</bdi></h3><Calendar x={x} cell={(d) => <Disc small us={us} half={halfOn(two, d)} />} today={today} /></section>; })}
+      {sharedNow(us.s).slice(0, 2).map((h) => { const two = halvesOf(us.s.halves, h.id, us.me?.seat ?? 0); return <section key={h.id} className="m-both st-paper" data-paper><h3 className="u-h2"><i aria-hidden>{h.emoji}</i> <bdi>{displayName(h.name, lang)}</bdi></h3><Calendar x={x} cell={(d) => <Disc small us={us} half={halfOn(two, d)} />} today={today} /></section>; })}
     </>,
     next: () => <>
       <Bean role={myRole} face={picked ? "star" : "look"} size={128} touch className="m-mid" act={{ key: picked ?? "", do: picked ? "party" : "nod" }} />
@@ -103,7 +134,14 @@ export function Month({ us, start: asked, close }: { us: Us; start?: Day; close:
     <Over title={<span className="m-title">{w("mon", { m: monthName(start) })}</span>} tone={`${TONE[page]} m-over`} turn={at ? () => go(at - 1) : null} onClose={done}>
       <div ref={top} className="a-dots" aria-label={`${at + 1} / ${x.pages.length}`}>{x.pages.map((p, i) => <i key={p} data-on={i <= at || undefined} />)}</div>
       <div key={page} className="m-page">{body[page]()}</div>
-      <div className="u-foot"><button className="u-btn" onClick={() => { vibrate("tap"); if (last) done(); else go(at + 1); }}>{w(last ? "done" : "pair.next")}</button></div>
+      <div className="u-foot" style={{ display: "grid", gap: "0.45rem" }}>
+        {last && us.s.phase === "paired" && (
+          <button type="button" className="st-chip-btn" data-paper disabled={shared} style={{ justifySelf: "center" }} onClick={shareMonth}>
+            {shared ? (lang === "ar" ? "انرسلت للشات ✓" : "Shared ✓") : (lang === "ar" ? "💬 شارك ملخص الشهر" : "💬 Share month to chat")}
+          </button>
+        )}
+        <button className="u-btn" onClick={() => { vibrate("tap"); if (last) done(); else go(at + 1); }}>{w(last ? "done" : "pair.next")}</button>
+      </div>
     </Over>
   );
 }

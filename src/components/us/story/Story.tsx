@@ -1,8 +1,9 @@
 "use client";
-import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { addDays, formatDay, type Day } from "@/lib/dates";
 import { halfOn, halvesOf, sharedNow } from "@/lib/duo/habits";
 import { show } from "@/lib/duo/overlay";
+import { post } from "@/lib/duo/store";
 import { markSeen, updatePrefs } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
 import { useDoneDays, useHabits, usePrefs, useSettings } from "@/lib/hooks";
@@ -10,6 +11,7 @@ import { displayName } from "@/lib/i18n";
 import { storyWeekDay, weekStartOf } from "@/lib/insights";
 import { firstOn } from "@/lib/prefs";
 import { dayIsAway } from "@/lib/streaks";
+import { toast } from "@/lib/toast";
 import { tellId, weekTale, type WeekPage, type WeekTale } from "@/lib/weekStory";
 import { Icon } from "../../Icon";
 import { useAlbum, weekOf } from "../Album";
@@ -20,6 +22,21 @@ import { Glass } from "../log/art";
 import { Over } from "../parts";
 import type { Us } from "../useUs";
 import { MonthDoor, offersMonth } from "./Month";
+
+/** Formats a compact bilingual chat highlight summarizing a weekly story. */
+export function formatWeeklyStoryShare(opts: {
+  range: string;
+  habitsPct: number;
+  sleepLabel: string;
+  stepsSum: number;
+  lang: "en" | "ar";
+}): string {
+  const { range, habitsPct, sleepLabel, stepsSum, lang } = opts;
+  const steps = Math.round(stepsSum).toLocaleString("en-US");
+  return lang === "ar"
+    ? `📖 قصة أسبوعي (${range}): ${Math.round(habitsPct)}% عادات · 🌙 ${sleepLabel} · 🚶 ${steps}`
+    : `📖 My week (${range}): ${Math.round(habitsPct)}% habits · 🌙 ${sleepLabel} · 🚶 ${steps}`;
+}
 
 /** The week that is told now: this one from Monday on, the one before it on its first two days. */
 export function useTale(us: Us, day: Day): { tale: WeekTale; start: Day } | null {
@@ -40,12 +57,33 @@ const TONE: Record<WeekPage, string> = { habits: "m-mine", star: "u-sun", two: "
 
 /** The week in a few pictures: a page a tap, and at the end one habit to put first next week. */
 export function Story({ us, day, close }: { us: Us; day?: Day; close: () => void }) {
-  const { w, lang, myRole } = us;
+  const { w, lang, myRole, dir } = us;
   const got = useTale(us, day ?? storyWeekDay(us.today));
   const prefs = usePrefs(), goal = useSettings()?.waterGoal || 8;
   const [at, setAt] = useState(0);
+  const [shared, setShared] = useState(false);
   const top = useRef<HTMLDivElement>(null);
   const album = useAlbum(us);
+  const pageCount = got?.tale.pages.length ?? 0;
+  useEffect(() => {
+    if (pageCount < 2) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest("input, textarea, [contenteditable]")) return;
+      const step = (e.key === "ArrowRight" ? 1 : -1) * (dir === "rtl" ? -1 : 1);
+      setAt((cur) => {
+        const nextIdx = Math.max(0, Math.min(pageCount - 1, cur + step));
+        if (nextIdx !== cur) {
+          vibrate("tick");
+          top.current?.closest(".u-over")?.scrollTo(0, 0);
+        }
+        return nextIdx;
+      });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [pageCount, dir]);
   if (!got) return null;
   const { tale: x, start } = got, page = x.pages[Math.min(at, x.pages.length - 1)], last = at >= x.pages.length - 1;
   const go = (n: number) => { setAt(n); top.current?.closest(".u-over")?.scrollTo(0, 0); };
@@ -86,11 +124,32 @@ export function Story({ us, day, close }: { us: Us; day?: Day; close: () => void
   // The other half of the week, the one for two, comes right after it. So Home has one door to both.
   const both = !day && us.s.phase === "paired" && !!weekOf(us, album);
   const done = (on = false) => { void markSeen(tellId(start)); if (on && both) show({ k: "week" }); else close(); };
+  const shareWeek = () => {
+    if (shared) return;
+    const body = formatWeeklyStoryShare({
+      range,
+      habitsPct: x.habits.avg,
+      sleepLabel: told("sleep", x.nights.avg),
+      stepsSum: x.steps.sum,
+      lang,
+    });
+    void post({ kind: "text", body });
+    setShared(true);
+    vibrate("done");
+    toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+  };
   return (
     <Over title={<span className="m-title">{w("tale")}<small>{range}</small></span>} tone={`${TONE[page]} m-over`} turn={at ? () => go(at - 1) : null} onClose={done}>
       <div ref={top} className="a-dots" aria-label={`${at + 1} / ${x.pages.length}`}>{x.pages.map((p, i) => <i key={p} data-on={i <= at || undefined} />)}</div>
       <div key={page} className="m-page">{body[page]()}</div>
-      <div className="u-foot"><button className="u-btn" onClick={() => { vibrate("tap"); if (last) done(true); else go(at + 1); }}>{w(!last ? "pair.next" : both ? "week" : "done")}</button></div>
+      <div className="u-foot" style={{ display: "grid", gap: "0.45rem" }}>
+        {last && us.s.phase === "paired" && (
+          <button type="button" className="st-chip-btn" data-paper disabled={shared} style={{ justifySelf: "center" }} onClick={shareWeek}>
+            {shared ? (lang === "ar" ? "انرسلت للشات ✓" : "Shared ✓") : (lang === "ar" ? "💬 شارك ملخص الأسبوع" : "💬 Share week to chat")}
+          </button>
+        )}
+        <button className="u-btn" onClick={() => { vibrate("tap"); if (last) done(true); else go(at + 1); }}>{w(!last ? "pair.next" : both ? "week" : "done")}</button>
+      </div>
     </Over>
   );
 }
@@ -104,7 +163,7 @@ function TwoPage({ us, days, letters }: { us: Us; days: Day[]; letters: string[]
     <>
       <div className="m-pair"><Bean role={theirRole} face="love" look={3} size={132} touch act={{ key: 1, do: "cheer" }} /><Bean role={myRole} face="love" look={-3} size={132} touch act={{ key: 1, do: "cheer" }} /></div>
       <div className="m-say"><h2><b className="u-big u-num">{whole}</b> <span>{w("tale.whole")}</span></h2></div>
-      {list.slice(0, 3).map(({ h, two }) => <section key={h.id} className="m-both"><h3 className="u-h2"><i aria-hidden>{h.emoji}</i> <bdi>{displayName(h.name, lang)}</bdi></h3><div className="q-week">{days.map((d, i) => <span key={d}><Disc small us={us} half={halfOn(two, d)} />{letters[i]}</span>)}</div></section>)}
+      {list.slice(0, 3).map(({ h, two }) => <section key={h.id} className="m-both st-paper" data-paper><h3 className="u-h2"><i aria-hidden>{h.emoji}</i> <bdi>{displayName(h.name, lang)}</bdi></h3><div className="q-week">{days.map((d, i) => <span key={d}><Disc small us={us} half={halfOn(two, d)} />{letters[i]}</span>)}</div></section>)}
     </>
   );
 }
@@ -128,7 +187,7 @@ function Door({ us }: { us: Us }) {
   if (!got) return null;
   const { v, best } = got.tale.habits;
   return (
-    <button className="m-door" data-card onClick={() => { vibrate("tap"); show({ k: "story" }); }}>
+    <button className="m-door st-paper" data-paper data-card onClick={() => { vibrate("tap"); show({ k: "story" }); }}>
       <span className="u-grow"><h2 className="u-h2">{us.w("tale")}</h2></span>
       <span className="m-mini" aria-hidden>{v.map((x, i) => <i key={i} data-top={i === best || undefined} style={{ "--v": Math.max(0.12, (x ?? 0) / 100) } as CSSProperties} />)}</span>
       <Bean role={us.myRole} face={"star" satisfies Face} size={72} bust />
