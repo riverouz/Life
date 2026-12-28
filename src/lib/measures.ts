@@ -24,3 +24,13 @@ export function navyBodyFat(waistCm: number, neckCm: number, heightCm: number): 
   if (!Number.isFinite(bf) || bf < 3 || bf > 60) return null;
   return Math.round(bf * 10) / 10;
 }
+
+/** Chronologically latest measurement entry that has a valid day and at least one numeric spot. */
+export function latestMeasureLog(
+  logs: readonly { day: string; data: Partial<Record<Measure, number>> }[],
+): { day: string; data: Partial<Record<Measure, number>> } | null {
+  const valid = logs
+    .filter((l) => !!l.day && MEASURES.some((m) => typeof l.data[m] === "number"))
+    .sort((a, b) => a.day.localeCompare(b.day));
+  return valid.at(-1) ?? null;
+}

@@ -7,7 +7,7 @@ import { vibrate } from "@/lib/haptics";
 import { useEntries, useWatchFat } from "@/lib/hooks";
 import type { Key } from "@/lib/i18n";
 import { falconReact } from "@/lib/mascot";
-import { measureChange, MEASURES, navyBodyFat, type Measure } from "@/lib/measures";
+import { latestMeasureLog, measureChange, MEASURES, navyBodyFat, type Measure } from "@/lib/measures";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle } from "../ui";
 import { toast } from "@/lib/toast";
@@ -23,6 +23,7 @@ export function Measurements({ heightCm, waists }: { heightCm: number; waists: r
   const watch = useWatchFat();
   if (!rows) return null;
   const logs = rows.map((r) => ({ day: r.day ?? "", data: r.data as Partial<Record<Measure, number>> }));
+  const latest = latestMeasureLog(logs);
   // Body fat from the tape: neck from here, waist from the weigh-in log.
   const neck = measureChange(logs, "neck");
   const firstNeck = neck ? neck.now - neck.delta : null;
@@ -33,7 +34,7 @@ export function Measurements({ heightCm, waists }: { heightCm: number; waists: r
   const bfDelta = bfNow != null && bfFirst != null ? Math.round((bfNow - bfFirst) * 10) / 10 : 0;
   return (
       <Card>
-        <CardTitle icon="📏" tone="body" sub={logs.length ? t("measure.subLast", { date: formatDay(logs[0].day, { day: "numeric", month: "short" }) }) : t("measure.sub")}>
+        <CardTitle icon="📏" tone="body" sub={latest ? t("measure.subLast", { date: formatDay(latest.day, { day: "numeric", month: "short" }) }) : t("measure.sub")}>
           {t("measure.title")}
         </CardTitle>
         {bfNow != null ? (
@@ -59,7 +60,7 @@ export function Measurements({ heightCm, waists }: { heightCm: number; waists: r
           {MEASURES.map((m) => {
             const c = measureChange(logs, m);
             return (
-              <div key={m} className="stat-tile !p-2.5">
+              <div key={m} className="stat-tile st-paper !p-2.5" data-paper>
                 <p className="text-[0.75rem] font-semibold text-ink-3">
                   <span aria-hidden>{EMOJI[m]}</span> {t(`measure.${m}` as Key)}
                 </p>
@@ -81,9 +82,13 @@ export function Measurements({ heightCm, waists }: { heightCm: number; waists: r
 
 /** Today's tape numbers: a grid of fields and one save. Lives on Today, under More to log. */
 export function MeasureForm({ today }: { today: Day }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const rows = useEntries("measure");
   const todayLog = (rows ?? []).find((r) => r.day === today)?.data as Partial<Record<Measure, number>> | undefined;
+  const prevLogs = (rows ?? [])
+    .filter((r) => r.day && r.day !== today)
+    .map((r) => ({ day: r.day!, data: r.data as Partial<Record<Measure, number>> }));
+  const prevLatest = latestMeasureLog(prevLogs);
   const [draft, setDraft] = useState<Record<string, string> | null>(null);
   const shown = draft ?? Object.fromEntries(MEASURES.map((m) => [m, todayLog?.[m] != null ? String(todayLog[m]) : ""]));
   const save = () => {
@@ -105,6 +110,21 @@ export function MeasureForm({ today }: { today: Day }) {
       <CardTitle icon="📏" tone="body" sub={t("measure.sub")}>
         {t("measure.title")}
       </CardTitle>
+      {!todayLog && prevLatest && (
+        <div className="mb-2.5 flex justify-end">
+          <button
+            type="button"
+            className="st-chip-btn"
+            data-paper
+            onClick={() => {
+              vibrate("tick");
+              setDraft(Object.fromEntries(MEASURES.map((m) => [m, prevLatest.data[m] != null ? String(prevLatest.data[m]) : ""])));
+            }}
+          >
+            {lang === "ar" ? "↺ نسخ آخر قياس" : "↺ Fill last values"}
+          </button>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-2">
         {MEASURES.map((m) => (
           <label key={m} className="rounded-2xl bg-sunken p-3">
@@ -116,7 +136,7 @@ export function MeasureForm({ today }: { today: Day }) {
                 inputMode="decimal"
                 value={shown[m] ?? ""}
                 onChange={(e) => setDraft({ ...shown, [m]: e.target.value })}
-                placeholder="–"
+                placeholder={prevLatest?.data[m] != null ? String(prevLatest.data[m]) : "–"}
                 className="figure w-full bg-transparent text-2xl outline-none"
               />
               <span className="text-sm text-ink-3">{t("unit.cm")}</span>

@@ -66,9 +66,17 @@ export function startRest(seconds = DEFAULT_REST_S) {
 
 export function addRest(seconds: number) {
   if (endsAt == null) return;
+  const now = Date.now();
   const extra = seconds * 1000;
-  endsAt += extra;
-  totalMs += extra;
+  const nextEnds = endsAt + extra;
+  if (nextEnds <= now) {
+    endsAt = now;
+    tick();
+    return;
+  }
+  endsAt = nextEnds;
+  if (extra > 0) totalMs += extra;
+  else totalMs = Math.max(1000, endsAt - now, totalMs);
   emit();
 }
 
