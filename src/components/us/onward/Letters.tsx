@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { addDays, dateFormat, formatDay } from "@/lib/dates";
 import { useDraft } from "@/lib/drafts";
-import { dropLetter, goesAt, putLetter, waitingLetters, whens, type When } from "@/lib/duo/letters";
+import { dropLetter, formatLetterCountdown, goesAt, putLetter, waitingLetters, whens, type When } from "@/lib/duo/letters";
 import type { LaterNote } from "@/lib/duo/types";
 import { burst } from "@/lib/burst";
 import { toast } from "@/lib/toast";
@@ -17,7 +17,7 @@ const ART: Record<When, IconName> = { tomorrow: "sunrise", wedding: "heart", yea
 const STARTS = ["later.s1", "later.s2", "later.s3"] as const;
 const pad = (n: number) => String(n).padStart(2, "0");
 const local = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const clock = (us: Us, d: Date) => dateFormat(us.lang === "ar" ? "ar-u-nu-latn" : "en-US", { hour: "numeric", minute: "2-digit" }).format(d);
+const clock = (us: Us, d: Date) => dateFormat(us.lang === "ar" ? "ar-IQ-u-nu-latn" : "en-US", { hour: "numeric", minute: "2-digit" }).format(d);
 
 /** Written today, read some other day. The other one hears nothing of it until it arrives. */
 export function Letters({ us, close }: { us: Us; close: () => void }) {
@@ -56,7 +56,12 @@ export function Letters({ us, close }: { us: Us; close: () => void }) {
         if (edit) setEdit(null); else setText("");
         toast("", w("later.saved"));
       }}>
-        <div className="l-paper"><textarea dir="auto" maxLength={2000} value={body} placeholder={wt("later.write")} aria-label={wt("later.write")} onChange={(e) => (edit ? setMine : setText)(e.target.value)} />{!body.trim() && <span className="l-starts">{STARTS.map((k) => <button key={k} type="button" onClick={(e) => { vibrate("tick"); const box = e.currentTarget.closest(".l-paper")?.querySelector("textarea"); (edit ? setMine : setText)(`${w(k)} `); setTimeout(() => { box?.focus(); box?.setSelectionRange(box.value.length, box.value.length); }); }}>{w(k)}…</button>)}</span>}<span className="l-seal" aria-hidden><Letter role={myRole} size={64} /></span></div>
+        <div className="l-paper st-paper" data-paper>
+          <textarea dir="auto" maxLength={2000} value={body} placeholder={wt("later.write")} aria-label={wt("later.write")} onChange={(e) => (edit ? setMine : setText)(e.target.value)} />
+          {!body.trim() && <span className="l-starts">{STARTS.map((k) => <button key={k} type="button" onClick={(e) => { vibrate("tick"); const box = e.currentTarget.closest(".l-paper")?.querySelector("textarea"); (edit ? setMine : setText)(`${w(k)} `); setTimeout(() => { box?.focus(); box?.setSelectionRange(box.value.length, box.value.length); }); }}>{w(k)}…</button>)}</span>}
+          <span className="l-seal" aria-hidden><Letter role={myRole} size={64} /></span>
+        </div>
+        {body.length > 0 && <small className="u-quiet u-num" dir="ltr" style={{ alignSelf: "flex-end" }}>{body.length}/2000</small>}
         <div className="l-when" role="radiogroup">
           {choices.map((c) => <button key={c.k} type="button" role="radio" aria-checked={when === c.k} onClick={() => { vibrate("tick"); setWhen(c.k); }}><Icon name={ART[c.k]} className="size-6" /><b>{w(`later.${c.k}`)}</b></button>)}
         </div>
@@ -73,12 +78,21 @@ export function Letters({ us, close }: { us: Us; close: () => void }) {
       {list.length > 0 && (
         <section className="l-list">
           <h2 className="u-h2">{w("later.wait")}</h2>
-          {list.map((l) => (
-            <div key={l.id} className="l-row" data-on={edit?.id === l.id || undefined}>
-              <button className="u-grow" onClick={() => start(l)}><b>{said(l)}</b><small dir="auto">{l.body}</small></button>
-              <button className="u-round" aria-label={w("delete")} onClick={() => { vibrate("off"); if (edit?.id === l.id) setEdit(null); void dropLetter(l.id); offerUndo(said(l), () => putLetter(l.body, l.at ? new Date(l.at) : null)); }}><Icon name="trash" className="size-5" /></button>
-            </div>
-          ))}
+          {list.map((l) => {
+            const eta = formatLetterCountdown(goesAt(l, wedding)?.getTime() ?? NaN, now, us.lang);
+            return (
+              <div key={l.id} className="l-row st-paper" data-paper data-on={edit?.id === l.id || undefined}>
+                <button className="u-grow" onClick={() => start(l)}>
+                  <b style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.4rem" }}>
+                    <span>{said(l)}</span>
+                    {eta && <span className="st-pill u-num" style={{ fontSize: "0.72rem", minHeight: "1.6rem", padding: "0.1rem 0.5rem" }}>{eta}</span>}
+                  </b>
+                  <small dir="auto">{l.body}</small>
+                </button>
+                <button className="u-round" aria-label={w("delete")} onClick={() => { vibrate("off"); if (edit?.id === l.id) setEdit(null); void dropLetter(l.id); offerUndo(said(l), () => putLetter(l.body, l.at ? new Date(l.at) : null)); }}><Icon name="trash" className="size-5" /></button>
+              </div>
+            );
+          })}
         </section>
       )}
     </Over>

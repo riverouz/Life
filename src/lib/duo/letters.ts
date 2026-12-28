@@ -29,3 +29,17 @@ export function whens(today: string, wedding: string | null): { k: When; at: Dat
     { k: "own", at: null },
   ];
 }
+
+/** Formats a compact bilingual countdown until a scheduled letter arrives, or null if past/invalid. */
+export function formatLetterCountdown(targetMs: number, nowMs: number, lang: "en" | "ar"): string | null {
+  if (!Number.isFinite(targetMs) || nowMs <= 0 || targetMs <= nowMs) return null;
+  const mins = Math.max(1, Math.round((targetMs - nowMs) / 60_000));
+  if (mins < 60) return lang === "ar" ? `بعد ${mins}د` : `in ${mins}m`;
+  if (mins < 1440) {
+    const hrs = Math.round(mins / 60);
+    return lang === "ar" ? `بعد ${hrs}س` : `in ${hrs}h`;
+  }
+  const days = Math.round(mins / 1440);
+  return lang === "ar" ? `بعد ${days} يوم` : `in ${days}d`;
+}
+

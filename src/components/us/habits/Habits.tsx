@@ -8,6 +8,7 @@ import { ideasFor, IDEAS, nameOfIdea, type Idea } from "@/lib/habitIdeas";
 import { byWeekday, monthCells, moveMonth, stateOf, trueStart } from "@/lib/habitMonth";
 import { AUTO_KINDS, AUTO_STEP, autoFor, type Auto, type AutoKind } from "@/lib/auto";
 import { settleAuto } from "@/lib/autoRun";
+import { fold } from "@/lib/duo/chat";
 import type { Word } from "@/lib/duo/copy";
 import { show } from "@/lib/duo/overlay";
 import { askHabit, endShared, sharedNow, waitingFor } from "@/lib/duo/habits";
@@ -75,7 +76,7 @@ export function Habits({ us, id, close }: { us: Us; id?: string; close: () => vo
   const row = (h: Habit, i: number, list: Habit[]) => {
     const s = scheduleOf(h), mine = days(h), stats = habitStats(mine, trueStart(s, mine, away), today, s, away), on = mine.has(today), now = isDue(s, today);
     return (
-      <li key={h.id} className="hb-row hb-roomy" data-done={on || undefined}>
+      <li key={h.id} className="hb-row hb-roomy st-paper" data-paper data-done={on || undefined}>
         <div className="hb-line">
           <button className="hb-tick" role="checkbox" aria-checked={on} disabled={!now && !on} aria-label={displayName(h.name, lang)} onClick={(e) => tick(h, today, e.currentTarget)}><i aria-hidden>{h.emoji}</i>{on && <span className="u-pop"><Icon name="check" className="size-4" /></span>}</button>
           <button className="hb-what" onClick={() => { vibrate("tap"); setOpen(h.id); }}>
@@ -98,7 +99,7 @@ export function Habits({ us, id, close }: { us: Us; id?: string; close: () => vo
     <Over title={w("me.habits")} onClose={close} right={<button className="u-round u-go" aria-label={w("hab.add")} onClick={() => { vibrate("tap"); setAdding(true); }}><Icon name="plus" className="size-7" /></button>}>
       <div className="hb-one">
         {due.length > 0 && (
-          <div className={`hb-top ${myRole === "bride" ? "u-sun" : "u-blue"}`}>
+          <div className={`hb-top st-paper ${myRole === "bride" ? "u-sun" : "u-blue"}`} data-paper>
             <span className="u-grow"><span className="u-big u-num" dir="ltr"><Count n={did} />/{due.length}</span><span className="u-h2">{w(did === due.length ? "hab.alldone" : "me.today")}</span><span className="u-bar" aria-hidden><i style={{ width: `${(100 * did) / due.length}%`, background: "var(--p-mine)" }} /></span></span>
             <Bean role={myRole} face={did === due.length ? "star" : did ? "happy" : "calm"} size={104} bust touch act={{ key: did, do: did === due.length ? ["party", "dance"] : "hop" }} />
           </div>
@@ -109,7 +110,7 @@ export function Habits({ us, id, close }: { us: Us; id?: string; close: () => vo
         {habits.length + supps.length > 1 && <button className="u-btn u-btn-soft u-btn-sm hb-sort" aria-pressed={sort} onClick={() => { vibrate("tick"); setSort(!sort); }}>{w(sort ? "done" : "hab.sort")}</button>}
         {shut.length > 0 && (
           <section><h2 className="u-h2">{w("hab.away")}</h2>
-            <ul className="hb-list">{shut.map((h) => <li key={h.id} className="hb-row hb-shut"><span className="hb-tick"><i aria-hidden>{h.emoji}</i></span><button className="hb-what" onClick={() => setOpen(h.id)}><b className="u-grow" dir="auto">{displayName(h.name, lang)}</b></button><button className="u-chip" onClick={() => { vibrate("on"); void updateHabit(h.id, { archived: false }); }}>{w("hab.back")}</button></li>)}</ul>
+            <ul className="hb-list">{shut.map((h) => <li key={h.id} className="hb-row hb-shut st-paper" data-paper><span className="hb-tick"><i aria-hidden>{h.emoji}</i></span><button className="hb-what" onClick={() => setOpen(h.id)}><b className="u-grow" dir="auto">{displayName(h.name, lang)}</b></button><button className="u-chip" onClick={() => { vibrate("on"); void updateHabit(h.id, { archived: false }); }}>{w("hab.back")}</button></li>)}</ul>
           </section>
         )}
       </div>
@@ -124,12 +125,28 @@ export function Habits({ us, id, close }: { us: Us; id?: string; close: () => vo
 function Library({ us, have, onPick, onClose }: { us: Us; have: Habit[]; onPick: (d: Draft) => void; onClose: () => void }) {
   const { w, lang } = us;
   const [at, setAt] = useState("body");
-  const group = IDEAS.find((g) => g.id === at) ?? IDEAS[0], left = ideasFor(group, have);
+  const [q, setQ] = useState("");
+  const needle = fold(q.trim());
+  const group = IDEAS.find((g) => g.id === at) ?? IDEAS[0];
+  const left = needle
+    ? Array.from(new Map(IDEAS.flatMap((g) => ideasFor(g, have)).map((i) => [i.name[0], i])).values()).filter(
+        (i) => fold(nameOfIdea(i, lang)).includes(needle) || fold(i.name[0]).includes(needle),
+      )
+    : ideasFor(group, have);
   return (
     <Pan title={w("hab.add")} onClose={onClose}>
       <button className="u-btn" onClick={() => { vibrate("tap"); onPick(blank(at === "supp" ? "supplement" : "habit")); }}><Icon name="pen" className="size-6" />{w("hab.own")}</button>
-      <div className="hb-groups" role="tablist">{IDEAS.map((g) => <button key={g.id} role="tab" aria-selected={g.id === at} onClick={() => { vibrate("tick"); setAt(g.id); }}><i aria-hidden>{g.art}</i>{nameOfIdea(g, lang)}</button>)}</div>
-      <div className="hb-ideas" key={at}>{left.map((i) => <button key={i.name[0]} onClick={() => { vibrate("tap"); onPick(fromIdea(i, nameOfIdea(i, lang))); }}><i aria-hidden>{i.art}</i><b>{nameOfIdea(i, lang)}</b></button>)}</div>
+      <input
+        className="u-field"
+        type="search"
+        dir="auto"
+        value={q}
+        placeholder={lang === "ar" ? "ابحث بالمكتبة…" : "Search habit library…"}
+        aria-label={lang === "ar" ? "ابحث بالمكتبة" : "Search habit library"}
+        onChange={(e) => setQ(e.target.value)}
+      />
+      {!needle && <div className="hb-groups" role="tablist">{IDEAS.map((g) => <button key={g.id} role="tab" aria-selected={g.id === at} onClick={() => { vibrate("tick"); setAt(g.id); }}><i aria-hidden>{g.art}</i>{nameOfIdea(g, lang)}</button>)}</div>}
+      <div className="hb-ideas" key={needle ? "search" : at}>{left.map((i) => <button key={i.name[0]} onClick={() => { vibrate("tap"); onPick(fromIdea(i, nameOfIdea(i, lang))); }}><i aria-hidden>{i.art}</i><b>{nameOfIdea(i, lang)}</b></button>)}</div>
     </Pan>
   );
 }

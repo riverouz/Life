@@ -5,6 +5,8 @@ import { rpc } from "@/lib/duo/client";
 import { shelf } from "@/lib/duo/store";
 import { inColour, type Numbers as Nums } from "@/lib/duo/then";
 import type { Role } from "@/lib/duo/types";
+import { toast } from "@/lib/toast";
+import { vibrate } from "../../ui";
 import { Bean } from "../Bean";
 import { Count, Over } from "../parts";
 import type { Us } from "../useUs";
@@ -24,17 +26,26 @@ function useNumbers(): Nums | null | undefined {
 }
 
 export function Numbers({ us, close }: { us: Us; close: () => void }) {
-  const { w, me, myRole, theirRole } = us;
+  const { w, me, myRole, theirRole, lang } = us;
   const n = useNumbers(), seat = me?.seat ?? 0;
+  const [shared, setShared] = useState(false);
   const two = (x: [number, number]) => ({ mine: x[seat], theirs: x[1 - seat] });
   const race = (label: string, x: [number, number]) => {
     const { mine, theirs } = two(x), top = Math.max(1, mine, theirs);
     if (!mine && !theirs) return null;
     const side = (v: number, role: Role) => <span className="b-side" data-role={role}><i style={{ width: `${Math.round((100 * v) / top)}%` }}><b className="u-num">{v.toLocaleString("en-US")}</b></i></span>;
-    return <section key={label} className="nm-race"><h2>{label}</h2><div>{side(theirs, theirRole)}{side(mine, myRole)}</div></section>;
+    return <section key={label} className="nm-race st-paper" data-paper><h2>{label}</h2><div>{side(theirs, theirRole)}{side(mine, myRole)}</div></section>;
   };
-  const tile = (tone: string, label: string, big: ReactNode, small?: ReactNode) => <div key={label} className={`nm-tile ${tone}`}><span className="u-big u-num">{big}</span><b>{label}</b>{small && <small>{small}</small>}</div>;
+  const tile = (tone: string, label: string, big: ReactNode, small?: ReactNode) => <div key={label} className={`nm-tile ${tone} st-paper`} data-paper><span className="u-big u-num">{big}</span><b>{label}</b>{small && <small>{small}</small>}</div>;
   const sum = n ? two(n.all) : null;
+  const shareNums = () => {
+    if (shared || !n || !sum) return;
+    const body = `💑 ${(sum.mine + sum.theirs).toLocaleString("en-US")} ${w("nums.all")} · 🔥 ${n.run} ${w("nums.run")}`;
+    void import("@/lib/duo/store").then(({ post }) => post({ kind: "text", body }));
+    setShared(true);
+    vibrate("done");
+    toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+  };
   return (
     <Over title={w("nums.short")} onClose={close}>
       <div className="nm-one">
@@ -42,12 +53,17 @@ export function Numbers({ us, close }: { us: Us; close: () => void }) {
           <div className="nm-wait"><Bean role={myRole} face="calm" size={128} touch /><p className="u-h2">{w(n === null ? "err.offline" : "nums.none")}</p></div>
         ) : (
           <>
-            <div className="nm-top u-skybg">
+            <div className="nm-top u-skybg st-paper" data-paper>
               <Bean role={theirRole} face={sum.theirs >= sum.mine ? "laugh" : "happy"} size={92} bust touch act={{ key: 1, do: sum.theirs >= sum.mine ? "cheer" : "nod" }} />
               <span><Count className="u-big u-num" n={sum.mine + sum.theirs} /><b>{w("nums.all")}</b></span>
               <Bean role={myRole} face={sum.mine >= sum.theirs ? "laugh" : "happy"} size={92} bust touch act={{ key: 1, do: sum.mine >= sum.theirs ? "cheer" : "nod" }} />
               <span className="nm-share" aria-hidden><i data-role={theirRole} style={{ flexGrow: sum.theirs }} /><i data-role={myRole} style={{ flexGrow: sum.mine }} /></span>
               <small><span className="u-num">{sum.theirs.toLocaleString("en-US")}</span><span>{w("nums.since", { when: formatDay(localDay(n.since), { day: "numeric", month: "long", year: "numeric" }) })}</span><span className="u-num">{sum.mine.toLocaleString("en-US")}</span></small>
+            </div>
+            <div style={{ display: "flex", justifyContent: "center" }}>
+              <button type="button" className="st-chip-btn" data-paper disabled={shared} onClick={shareNums}>
+                {shared ? (lang === "ar" ? "انرسلت للشات ✓" : "Shared ✓") : (lang === "ar" ? "💬 شارك أرقامنا" : "💬 Share our numbers")}
+              </button>
             </div>
             <div className="nm-tiles">
               {tile("u-sun", w("nums.days"), n.days)}
