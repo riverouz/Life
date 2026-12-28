@@ -18,7 +18,7 @@ export function BedTimes({ us }: { us: Us }) {
   const X = (i: number) => { const a = SIDE + (i + 0.5) * step; return rtl ? W - a : a; };
   const every = end - top > 720 ? 180 : 120, hours = Array.from({ length: 20 }, (_, i) => Math.ceil(top / every) * every + i * every).filter((h) => h <= end);
   return (
-    <section className="v-box hh-bed"><h2 className="u-h2">{w("bed")}</h2>
+    <section className="v-box hh-bed st-paper" data-paper><h2 className="u-h2">{w("bed")}</h2>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${w("bed.from")} ${timeOf(x.from)}, ${w("bed.to")} ${timeOf(x.to)}`}>
         <rect x={rtl ? 0 : SIDE - 4} y={Y(x.from)} width={W - SIDE + 4} height={Y(x.to) - Y(x.from)} rx={14} fill="var(--hue)" opacity={0.16} />
         {hours.map((h) => <text key={h} x={rtl ? W : 0} y={Y(h) + 5} textAnchor="start" className="u-num" direction={rtl ? "rtl" : "ltr"}>{`${Math.floor(h / 60) % 24}:00`}</text>)}
