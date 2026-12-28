@@ -6,12 +6,21 @@ import { putEntry, removeEntry } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
 import { useEntries, usePrefs, useSettings, useWaists, useWeights } from "@/lib/hooks";
 import { fittingsOf, SUIT_MARGIN_KG, suitCheck, type Fitting } from "@/lib/suit";
+import { readNum } from "@/lib/num";
+import { offerUndo } from "@/lib/undo";
 import { projectWeight, withAverage } from "@/lib/weightTrend";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle } from "../ui";
 
 const short = (d: Day) => formatDay(d, { weekday: "short", day: "numeric", month: "short" });
 const sign = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(1)}`;
+
+/** Parses a tailor tape measurement in cm from Western, Arabic-Indic, or Persian digits. */
+export function parseFittingCm(raw: string): number | undefined {
+  if (!raw.trim()) return undefined;
+  const v = readNum(raw);
+  return Number.isFinite(v) && v >= 20 && v <= 220 ? Math.round(v * 10) / 10 : undefined;
+}
 
 type Draft = { id: string | null; day: string; chest: string; waist: string };
 
@@ -45,13 +54,14 @@ export function SuitCard({ today, wedding }: { today: Day; wedding: Day }) {
 
   const save = () => {
     if (!draft || !/^\d{4}-\d{2}-\d{2}$/.test(draft.day)) return;
-    const num = (v: string) => (v.trim() && Number.isFinite(Number(v)) ? Number(v) : undefined);
+    const chest = parseFittingCm(draft.chest);
+    const waist = parseFittingCm(draft.waist);
     vibrate("confirm");
     void putEntry({
       ...(draft.id ? { id: draft.id } : {}),
       kind: "suit",
       day: draft.day,
-      data: { ...(num(draft.chest) != null ? { chest: num(draft.chest) } : {}), ...(num(draft.waist) != null ? { waist: num(draft.waist) } : {}) },
+      data: { ...(chest != null ? { chest } : {}), ...(waist != null ? { waist } : {}) },
     });
     setDraft(null);
   };
@@ -69,7 +79,7 @@ export function SuitCard({ today, wedding }: { today: Day; wedding: Day }) {
       : t("suit.sub");
 
   return (
-    <Card>
+    <Card className="st-paper" data-paper>
       <CardTitle icon={bride ? "👗" : "🤵"} tone="gold" sub={sub}>
         {t(bride ? "dress.title" : "suit.title")}
       </CardTitle>
@@ -121,7 +131,21 @@ export function SuitCard({ today, wedding }: { today: Day; wedding: Day }) {
                   </span>
                 )}
               </button>
-              <button type="button" onClick={() => void removeEntry(f.id)} aria-label={t("suit.clear")} className="press grid size-8 place-items-center rounded-full text-ink-3">
+              <button
+                type="button"
+                onClick={() => {
+                  vibrate("off");
+                  void removeEntry(f.id);
+                  offerUndo(short(f.day), () => putEntry({
+                    id: f.id,
+                    kind: "suit",
+                    day: f.day,
+                    data: { ...(f.chest != null ? { chest: f.chest } : {}), ...(f.waist != null ? { waist: f.waist } : {}) },
+                  }));
+                }}
+                aria-label={t("suit.clear")}
+                className="press grid size-8 place-items-center rounded-full text-ink-3"
+              >
                 ×
               </button>
             </li>
@@ -148,7 +172,7 @@ export function SuitCard({ today, wedding }: { today: Day; wedding: Day }) {
                 inputMode="decimal"
                 value={draft[k]}
                 placeholder="cm"
-                onChange={(e) => setDraft({ ...draft, [k]: e.target.value.replace(",", ".") })}
+                onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
                 className="figure w-[6rem] rounded-xl border border-line bg-card px-2 py-2 text-end tabular"
               />
             </label>

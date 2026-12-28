@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- photos are local blob URLs, nothing for the image optimizer to do */
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Photo } from "@/lib/db";
 import { daysBetween, formatDay, type Day } from "@/lib/dates";
 import { vibrate } from "@/lib/haptics";
@@ -98,14 +98,21 @@ function pickPair(mine: Photo[], pick: { before?: string; after?: string } | und
  */
 export function ProgressPhotos({ today, kgOn, mode = "view" }: { today: Day; kgOn?: (d: Day) => number | null; mode?: "view" | "log" }) {
   const log = mode === "log";
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const photos = usePhotos("progress");
   const [pose, setPose] = useState<Pose>("front");
   const [open, setOpen] = useState<Photo | null>(null);
   const [busy, setBusy] = useState(false);
+  const [sureDelete, setSureDelete] = useState(false);
   const [chosen, setChosen] = useState<Partial<Record<Pose, { before?: string; after?: string }>>>({});
   const input = useRef<HTMLInputElement>(null);
+  const galleryInput = useRef<HTMLInputElement>(null);
   const openUrl = useBlobUrl(open?.blob);
+  useEffect(() => {
+    if (!sureDelete) return;
+    const id = window.setTimeout(() => setSureDelete(false), 3500);
+    return () => window.clearTimeout(id);
+  }, [sureDelete]);
   if (!photos) return null;
   const mine = photos.filter((p) => p.tag === pose);
   const pair = pickPair(mine, chosen[pose], beforeAfter(photos, pose));
@@ -124,12 +131,13 @@ export function ProgressPhotos({ today, kgOn, mode = "view" }: { today: Day; kgO
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
+      if (galleryInput.current) galleryInput.current.value = "";
     }
   };
 
   return (
     <>
-      <Card>
+      <Card className="st-paper" data-paper>
         <CardTitle icon="📸" tone="body">
           {t("photo.title")}
         </CardTitle>
@@ -162,10 +170,16 @@ export function ProgressPhotos({ today, kgOn, mode = "view" }: { today: Day; kgO
           </div>
         )}
         {log && <input ref={input} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />}
+        {log && <input ref={galleryInput} type="file" accept="image/*" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />}
         {log && (
-          <Button className="btn-gold w-full" disabled={busy} onClick={() => input.current?.click()}>
-            <Icon name="camera" className="size-6 shrink-0" /> {takenToday ? t("photo.again") : t("photo.take", { pose: t(`photo.${pose}` as Key) })}
-          </Button>
+          <>
+            <Button className="btn-gold w-full" disabled={busy} onClick={() => input.current?.click()}>
+              <Icon name="camera" className="size-6 shrink-0" /> {takenToday ? t("photo.again") : t("photo.take", { pose: t(`photo.${pose}` as Key) })}
+            </Button>
+            <Button variant="soft" className="mt-2 w-full" disabled={busy} onClick={() => galleryInput.current?.click()}>
+              {lang === "ar" ? "🖼️ اختر من الاستوديو" : "🖼️ Pick from gallery"}
+            </Button>
+          </>
         )}
         <p className={`mt-2 text-[0.7812rem] ${since != null && since >= 7 ? "font-semibold text-gold" : "text-ink-3"}`}>
           {since != null && since >= 7 ? t("photo.due", { n: since }) : t("photo.tip")}
@@ -176,14 +190,14 @@ export function ProgressPhotos({ today, kgOn, mode = "view" }: { today: Day; kgO
               <Thumb
                 key={p.id}
                 photo={p}
-                onOpen={() => setOpen(p)}
+                onOpen={() => { setSureDelete(false); setOpen(p); }}
                 badge={pair?.before.id === p.id ? t("photo.before") : pair?.after.id === p.id ? t("photo.after") : undefined}
               />
             ))}
           </div>
         )}
       </Card>
-      <Sheet open={!!open} onClose={() => setOpen(null)} title={open ? formatDay(open.day, { weekday: "long", day: "numeric", month: "long" }) : ""}>
+      <Sheet open={!!open} onClose={() => { setSureDelete(false); setOpen(null); }} title={open ? formatDay(open.day, { weekday: "long", day: "numeric", month: "long" }) : ""}>
         {openUrl && <img src={openUrl} alt="" className="max-h-[55vh] w-full rounded-2xl object-contain" />}
         {open && !log && mine.length >= 2 && (
           <div className="mt-3 grid grid-cols-2 gap-2">
@@ -212,12 +226,18 @@ export function ProgressPhotos({ today, kgOn, mode = "view" }: { today: Day; kgO
           className="mt-3 w-full text-rose"
           onClick={() => {
             if (!open) return;
+            if (!sureDelete) {
+              vibrate("tick");
+              setSureDelete(true);
+              return;
+            }
             vibrate("warn");
             void removePhoto(open.id);
+            setSureDelete(false);
             setOpen(null);
           }}
         >
-          {t("photo.delete")}
+          {sureDelete ? (lang === "ar" ? "اضغط مرة ثانية للحذف" : "Tap again to delete") : t("photo.delete")}
         </Button>}
       </Sheet>
     </>
