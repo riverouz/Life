@@ -5,12 +5,14 @@ import { useDraft } from "@/lib/drafts";
 import { rpc } from "@/lib/duo/client";
 import { ROAD, walked } from "@/lib/duo/road";
 import { goalSteps, goalSum } from "@/lib/duo/rules";
-import { refresh } from "@/lib/duo/store";
+import { post, refresh } from "@/lib/duo/store";
 import type { Goal } from "@/lib/duo/types";
 import { newStamp } from "@/lib/duo/stamps";
 import { burst } from "@/lib/burst";
 import { holdStill } from "@/lib/feel";
 import { usePrefs } from "@/lib/hooks";
+import { readNum } from "@/lib/num";
+import { toast } from "@/lib/toast";
 import { vibrate } from "../ui";
 import { Icon, type IconName } from "../Icon";
 import { Bean } from "./Bean";
@@ -60,8 +62,14 @@ export function Goals({ us, id, close }: { us: Us; id?: string; close: () => voi
 }
 
 function Road({ us, g, fill }: { us: Us; g: Goal; fill: number }) {
-  const { s, w, myRole, theirRole, tryIt } = us;
+  const { s, w, myRole, theirRole, tryIt, lang } = us;
   const [sure, setSure] = useState(false);
+  const [shared, setShared] = useState(false);
+  useEffect(() => {
+    if (!sure) return;
+    const id = window.setTimeout(() => setSure(false), 3500);
+    return () => window.clearTimeout(id);
+  }, [sure]);
   const sum = goalSum(g, s.adds, s.me);
   const done = !!g.done_at || sum.share >= 1;
   // They set off a little way up, clear of the buttons: two rows of them when the watch has something to add.
@@ -75,6 +83,15 @@ function Road({ us, g, fill }: { us: Us; g: Goal; fill: number }) {
   const both = Math.max(1, Math.max(0, sum.mine) + Math.max(0, sum.theirs));
   const ink = (r: string) => (r === "bride" ? "var(--u-sun)" : "var(--u-blue-body)");
   const add = (by: number) => addToGoal(g.id, by);
+  const shareGoal = () => {
+    if (shared) return;
+    const total = Math.max(0, sum.mine) + Math.max(0, sum.theirs);
+    const body = `🎯 ${goalText(us, g.title)}: ${total.toLocaleString("en-US")} / ${g.target.toLocaleString("en-US")} ${goalText(us, g.unit)}`;
+    void post({ kind: "text", body });
+    setShared(true);
+    vibrate("done");
+    toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+  };
   // Walking, they stand side by side on the road; the arch is wide enough for both.
   const x = Math.max(112, Math.min(266, here.x));
   return (
@@ -82,6 +99,13 @@ function Road({ us, g, fill }: { us: Us; g: Goal; fill: number }) {
       <div className="r-say">
         {done ? <b className="u-big">{w("goal.done")}</b> : <b className="u-big u-num" style={{ "--n": left.toLocaleString("en-US").length } as React.CSSProperties}>{numberShows(left, us.lang) && <><Count n={left} /> </>}<small><bdi>{unitFor(left, goalText(us, g.unit), us.lang)}</bdi></small></b>}
         <p className="u-h2"><bdi>{goalText(us, g.title)}</bdi></p>
+        {s.phase === "paired" && (
+          <div style={{ display: "flex", justifyContent: "center", marginTop: "0.35rem" }}>
+            <button type="button" className="st-chip-btn" data-paper disabled={shared} onClick={shareGoal}>
+              {shared ? (lang === "ar" ? "انرسلت للشات ✓" : "Shared ✓") : (lang === "ar" ? "💬 شارك الهدف" : "💬 Share goal")}
+            </button>
+          </div>
+        )}
       </div>
       <div className="r-land">
         <svg viewBox="0 0 384 470" preserveAspectRatio="xMidYMax slice" aria-hidden>
@@ -125,7 +149,8 @@ function NewGoal({ us, close, then }: { us: Us; close: () => void; then: () => v
   const [ready, setReady] = useState<(typeof GOALS)[number] | "own" | null>(null);
   const known = ready && ready !== "own" ? ready : null;
   const name = known?.title ?? title.trim();
-  const n = Math.round(Number(target.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))));
+  const rawN = readNum(target);
+  const n = Number.isFinite(rawN) ? Math.round(rawN) : 0;
   const jump = known ? (known.target >= 100 ? 50 : 5) : 5;
   return (
     <Over title={w("goal.new")} onClose={close}>
