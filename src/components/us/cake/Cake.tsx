@@ -1,13 +1,15 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { draft, setDraft } from "@/lib/drafts";
+import { formatGameShareLine } from "@/lib/duo/arcade";
 import { cakeOf, cakeScore, HALVES, LAYERS, slideAt, slides, stackOf } from "@/lib/duo/cake";
 import { rpc } from "@/lib/duo/client";
 import { jobName } from "@/lib/duo/jobs";
 import { show } from "@/lib/duo/overlay";
-import { refresh } from "@/lib/duo/store";
+import { post, refresh } from "@/lib/duo/store";
 import type { Cake as Row, Role } from "@/lib/duo/types";
 import type { Job } from "@/lib/jobs";
+import { toast } from "@/lib/toast";
 import { vibrate } from "../../ui";
 import { Bean, BeanShape, Duo, type Face } from "../Bean";
 import { Count, Over } from "../parts";
@@ -160,17 +162,32 @@ function Bake({ us, k, j }: { us: Us; k: Row; j?: Job }) {
 
 const FIELD = [-70, 90, 530, 350] as const, PLACE = { mid: 195, ground: 414, apart: 78, size: 1.18 };
 function Verdict({ us, k, name }: { us: Us; k: Row; name: string }) {
-  const { w, me, myRole, theirRole, dir, s } = us;
+  const { w, me, myRole, theirRole, dir, s, lang } = us;
   const mine = k.loser !== null && k.loser === me?.seat;
   const won = k.loser === null ? null : (s.members.find((m) => m.seat !== k.loser)?.role ?? null);
   const [left, right] = dir === "rtl" ? [myRole, theirRole] : [theirRole, myRole];
   const [up, setUp] = useState(false);
+  const [shared, setShared] = useState(false);
   useEffect(() => {
     const id = setTimeout(() => { setUp(true); vibrate("done"); }, 450);
     return () => clearTimeout(id);
   }, []);
   const face = (r: Role): Face => (won ? (r === won ? "laugh" : "grumpy") : "happy");
   const cakes = [[theirRole, k.theirs!], [myRole, k.mine!]] as const;
+  const shareBakeoff = () => {
+    if (shared) return;
+    const body = formatGameShareLine({
+      gameName: name ? `${w("cake")} (${name})` : w("cake"),
+      lang,
+      outcome: k.loser === null ? "draw" : mine ? "lost" : "won",
+      mine: Math.round(cakeScore(k.mine!) / 250),
+      theirs: Math.round(cakeScore(k.theirs!) / 250),
+    });
+    void post({ kind: "text", body });
+    setShared(true);
+    vibrate("done");
+    toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+  };
   return (
     <div className="f-end ck-end">
       <h2 className="u-big u-pop u-live">{k.loser === null ? w("cake.level") : mine ? w("cake.lost") : w("cake.won")}</h2>
@@ -187,7 +204,14 @@ function Verdict({ us, k, name }: { us: Us; k: Row; name: string }) {
         <svg viewBox="0 0 390 120" preserveAspectRatio="none" aria-hidden><path d="M0 46Q150-14 390 40V120H0Z" fill="var(--u-grass)" /></svg>
         <Duo box={FIELD} at={PLACE} left={left} right={right} faces={[face(left), face(right)]} moments={false} as={Ending} tune={(d) => { const e = d as Ending; e.won = won; e.start(); }} />
       </div>
-      <div className="f-foot"><button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={() => show({ k: "jobs" })}>{w("jobs")}</button></div>
+      <div className="f-foot" style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0.55rem" }}>
+        {s.phase === "paired" && (
+          <button type="button" className="st-chip-btn" data-paper disabled={shared} onClick={shareBakeoff}>
+            {shared ? (lang === "ar" ? "انرسلت للشات ✓" : "Shared ✓") : (lang === "ar" ? "💬 شارك النتيجة" : "💬 Share bake-off")}
+          </button>
+        )}
+        <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={() => show({ k: "jobs" })}>{w("jobs")}</button>
+      </div>
     </div>
   );
 }

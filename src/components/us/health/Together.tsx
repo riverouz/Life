@@ -1,5 +1,5 @@
 "use client";
-import { type CSSProperties, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { daysBetween, type Day } from "@/lib/dates";
 import { putEntry, removeEntry } from "@/lib/entries";
 import { EXP_KIND } from "@/lib/routines";
@@ -18,6 +18,18 @@ import { factorsOf, FEW_CUPS, LOOK, told, useGoals, useSeries } from "./data";
 import { MOOD_FACES } from "./Tiles";
 
 type Series = Record<StatId, Map<Day, number>>;
+
+/** Formats a compact signed delta badge for a correlation finding header. */
+export function findingDeltaLabel(f: Pick<Finding, "of" | "withAvg" | "without">): string {
+  const diff = f.withAvg - f.without;
+  const sign = diff > 0 ? "+" : diff < 0 ? "−" : "";
+  const abs = Math.abs(diff);
+  if (f.of === "habits") return `${sign}${Math.round(abs)}%`;
+  if (f.of === "heart") return `${sign}${Math.round(abs)} bpm`;
+  if (f.of === "sleep" || f.of === "deep") return `${sign}${abs.toFixed(1)}h`;
+  return `${sign}${abs.toFixed(1)}`;
+}
+
 /** What a day had, in a picture and a word: a habit by its name, a number by what it reached. */
 export function factorName(us: Us, id: string, goals: Partial<Record<StatId, number>>, habits: readonly Habit[]): { art: ReactNode; name: string } {
   const h = habits.find((x) => x.id === id);
@@ -47,8 +59,12 @@ export function Went({ us, f, goals, habits }: { us: Us; f: Finding; goals: Part
     </span>
   );
   return (
-    <article className="hh-went" style={{ "--hue": LOOK[f.of].hue } as CSSProperties}>
-      <h3 className="u-h2"><i><Icon name={LOOK[f.of].icon} className="size-5" /></i>{w(`st.${f.of}`)}</h3>
+    <article className="hh-went st-paper" data-paper style={{ "--hue": LOOK[f.of].hue } as CSSProperties}>
+      <h3 className="u-h2" style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+        <i><Icon name={LOOK[f.of].icon} className="size-5" /></i>
+        <span>{w(`st.${f.of}`)}</span>
+        <span className="st-pill u-num" dir="ltr" style={{ marginInlineStart: "auto", fontSize: "0.75rem", minHeight: "1.55rem", padding: "0.1rem 0.5rem" }}>{findingDeltaLabel(f)}</span>
+      </h3>
       {row(f.withAvg, x.art, x.name, true)}
       {row(f.without, null, w("go.rest"), false)}
     </article>
@@ -62,7 +78,7 @@ export function TogetherCard({ us, series }: { us: Us; series: Series }) {
   return (
     <section className="v-sec">
       <header><h2 className="u-h">{us.w("go")}</h2>{got.list.length > 1 && <button className="u-chip" onClick={() => { vibrate("tap"); show({ k: "links" }); }}>{us.w("hd.all")}<Icon name="chevronRight" className="size-5" /></button>}</header>
-      <button className="hh-top" data-card onClick={() => { vibrate("tap"); show({ k: "links" }); }}><Went us={us} f={got.list[0]} goals={got.goals} habits={got.habits} /></button>
+      <button className="hh-top st-paper" data-paper data-card onClick={() => { vibrate("tap"); show({ k: "links" }); }}><Went us={us} f={got.list[0]} goals={got.goals} habits={got.habits} /></button>
     </section>
   );
 }
@@ -79,7 +95,7 @@ export function Links({ us, close }: { us: Us; close: () => void }) {
           {got.list.length ? got.list.map((f) => <Went key={f.of + f.id} us={us} f={f} goals={got.goals} habits={got.habits} />) : <div className="hh-none"><Bean role={myRole} face="look" size={132} touch /><h2 className="u-h2">{w("go.none")}</h2></div>}
           {got.list.length > 0 && <p className="hh-note"><Icon name="spark" className="size-6" />{w("go.note")}</p>}
           {soon.length > 0 && (
-            <section className="v-box"><h2 className="u-h2">{w("go.soon")}</h2>
+            <section className="v-box st-paper" data-paper><h2 className="u-h2">{w("go.soon")}</h2>
               <ul className="hh-soon">{soon.map((x) => <li key={x.id} style={{ "--hue": LOOK[x.id].hue } as CSSProperties}><i><Icon name={LOOK[x.id].icon} className="size-6" /></i><span className="u-grow"><b>{w(`st.${x.id}`)}</b><span className="hh-dots" aria-hidden>{Array.from({ length: TO_TELL }, (_, i) => <s key={i} data-on={i < TO_TELL - x.left || undefined} />)}</span></span><small>{w("go.left", { n: x.left })}</small></li>)}</ul>
             </section>
           )}
@@ -98,26 +114,48 @@ const EXP_CHOICES = [
 
 function ExperimentCard({ us }: { us: Us }) {
   const rows = useEntries(EXP_KIND);
+  const [custom, setCustom] = useState("");
   const ar = us.lang === "ar";
   const active = rows?.find((r) => !r.deleted);
+  const start = (label: string) => {
+    const clean = label.trim();
+    if (!clean) return;
+    vibrate("done");
+    void putEntry({ id: "exp-active", kind: EXP_KIND, day: us.today, data: { label: clean, start: us.today } });
+    setCustom("");
+  };
   if (!active) {
     return (
-      <section className="v-box">
+      <section className="v-box st-paper" data-paper>
         <h2 className="u-h2">{ar ? "تجربة 7 أيام" : "7-day experiment"}</h2>
         <div className="up-qchips" style={{ marginTop: 8 }}>
           {EXP_CHOICES.map((c) => (
-            <button key={c.id} type="button" onClick={() => { vibrate("done"); void putEntry({ id: "exp-active", kind: EXP_KIND, day: us.today, data: { label: ar ? c.ar : c.en, start: us.today } }); }}>
+            <button key={c.id} type="button" onClick={() => start(ar ? c.ar : c.en)}>
               {ar ? c.ar : c.en}
             </button>
           ))}
         </div>
+        <form className="st-filter-bar" style={{ marginTop: 10 }} onSubmit={(e) => { e.preventDefault(); start(custom); }}>
+          <input
+            className="u-field"
+            dir="auto"
+            maxLength={60}
+            value={custom}
+            placeholder={ar ? "أو اكتب تجربتك…" : "Or write your own…"}
+            aria-label={ar ? "تجربة مخصصة" : "Custom experiment"}
+            onChange={(e) => setCustom(e.target.value)}
+          />
+          <button type="submit" className="st-chip-btn" data-paper disabled={!custom.trim()}>
+            {ar ? "ابدأ" : "Start"}
+          </button>
+        </form>
       </section>
     );
   }
-  const start = String(active.data.start ?? active.day ?? us.today);
-  const dayNo = Math.min(7, Math.max(1, daysBetween(start, us.today) + 1));
+  const startDay = String(active.data.start ?? active.day ?? us.today);
+  const dayNo = Math.min(7, Math.max(1, daysBetween(startDay, us.today) + 1));
   return (
-    <section className="v-box">
+    <section className="v-box st-paper" data-paper>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <div className="u-grow">
           <h2 className="u-h2">{ar ? "تجربة 7 أيام" : "7-day experiment"}</h2>
@@ -126,7 +164,7 @@ function ExperimentCard({ us }: { us: Us }) {
         </div>
         <button className="u-btn u-btn-soft u-btn-sm" onClick={() => { vibrate("off"); void removeEntry(active.id); }}>{ar ? "إنهاء" : "End"}</button>
       </div>
-      <div className="up-coop-bar" style={{ marginTop: 10 }}><span style={{ width: `${(dayNo / 7) * 100}%` }} /></div>
+      <progress className="st-work-prog" value={dayNo} max={7} />
     </section>
   );
 }
