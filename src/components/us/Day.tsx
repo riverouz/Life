@@ -55,8 +55,8 @@ export function Lines({ us, day, add }: { us: Us; day: Day; add?: boolean }) {
   if (!mine && !theirs && !add) return null;
   return (
     <div className="a-lines">
-      {theirs && <p className="a-line"><Bean role={theirRole} face="happy" size={46} bust /><span>{theirs}</span></p>}
-      {mine && <button className="a-line" onClick={() => setOpen(true)}><Bean role={myRole} face="happy" size={46} bust /><span>{mine}</span></button>}
+      {theirs && <p className="a-line st-paper" data-paper><Bean role={theirRole} face="happy" size={46} bust /><span>{theirs}</span></p>}
+      {mine && <button className="a-line st-paper" data-paper onClick={() => setOpen(true)}><Bean role={myRole} face="happy" size={46} bust /><span>{mine}</span></button>}
       {!mine && add && <button className="u-btn u-btn-soft" onClick={() => setOpen(true)}><Icon name="pen" className="size-5" />{w("line.add")}</button>}
       {open && <Write us={us} day={day} was={mine ?? ""} close={() => setOpen(false)} />}
     </div>
@@ -74,6 +74,7 @@ function Write({ us, day, was, close }: { us: Us; day: Day; was: string; close: 
     <Pan title={w("line.title")} onClose={close}>
       <div className="u-stack">
         <textarea className="u-field" autoFocus maxLength={140} rows={3} value={text} aria-label={w("line.title")} onChange={(e) => setText(e.target.value.replace(/\n/g, " "))} />
+        <small className="u-quiet u-num" dir="ltr" style={{ alignSelf: "flex-end" }}>{text.length}/140</small>
         <button className="u-btn" disabled={!line} onClick={() => keep(line)}>{w("save")}</button>
         {was && <button className="u-btn u-btn-soft" onClick={() => keep("")}>{w("line.none")}</button>}
       </div>
@@ -83,7 +84,7 @@ function Write({ us, day, was, close }: { us: Us; day: Day; was: string; close: 
 
 /** One day on its own: its flower between its neighbours, what the two made of it, and their lines. */
 export function DayPage({ us, day: first, close }: { us: Us; day: Day; close: () => void }) {
-  const { w, today, s } = us;
+  const { w, today, s, dir } = us;
   const days = useAlbum(us);
   const [day, setDay] = useState(first);
   const [look, setLook] = useState<Look | null>(null);
@@ -91,6 +92,22 @@ export function DayPage({ us, day: first, close }: { us: Us; day: Day; close: ()
   const d = days.find((x) => x.day === day);
   const known = [...new Set([...days.map((x) => x.day), ...s.blooms.map((b) => b.day), first])].sort();
   const at = known.indexOf(day);
+  useEffect(() => {
+    if (look || known.length < 2) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest("input, textarea, [contenteditable]")) return;
+      const step = (e.key === "ArrowRight" ? 1 : -1) * (dir === "rtl" ? -1 : 1);
+      const target = known[at + step];
+      if (!target) return;
+      e.preventDefault();
+      vibrate("tick");
+      setDay(target);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [look, known, at, dir]);
   const kind = kindOf(us, day);
   const side = (to: Day | undefined) => (
     <button className="a-side" disabled={!to} onClick={() => to && setDay(to)}>
@@ -130,7 +147,7 @@ export function PicsAsk({ us }: { us: Us }) {
   const any = s.posts.some((p) => p.kind === "photo" && !p.gone_at);
   if ((mine && theirs) || mine || (later && !theirs) || (!any && !theirs)) return null;
   return (
-    <section className="a-ask">
+    <section className="a-ask st-paper" data-paper>
       <span aria-hidden><Bean role={theirRole} face={theirs ? "love" : "look"} look={3} size={74} bust /><Bean role={myRole} face="look" look={-3} size={74} bust /></span>
       <h2 className="u-h2">{theirs ? wt("pics.theirs") : w("pics.ask")}</h2>
       <p>{theirs ? w("pics.ask") : w("pics.rule")}</p>

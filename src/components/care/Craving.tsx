@@ -9,6 +9,7 @@ import { weekStartOf } from "@/lib/insights";
 import { falconReact } from "@/lib/mascot";
 import { vibrate } from "@/lib/haptics";
 import type { Key } from "@/lib/i18n";
+import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
 import { Bean } from "../us/Bean";
 import { useUs } from "../us/useUs";
@@ -54,7 +55,7 @@ export function Craving({ today }: { today: Day }) {
   };
 
   return (
-    <Card>
+    <Card className="st-paper" data-paper>
       <CardTitle icon="🍫" tone="food">
         {t("crave.title")}
       </CardTitle>
@@ -80,12 +81,14 @@ export function Craving({ today }: { today: Day }) {
             </div>
             <p className="i-clock">{t("crave.left", { m: Math.floor(secs / 60), s: String(secs % 60).padStart(2, "0") })}</p>
             <p className="text-center text-[1rem] leading-relaxed text-ink-2">{t("crave.wait")}</p>
-            <p className="i-talk">{t(talk)}</p>
+            <p className="i-talk st-paper" data-paper>{t(talk)}</p>
             <button
               disabled={drank}
               onClick={() => {
                 setDrank(true);
+                vibrate("done");
                 falconReact("water");
+                toast("💧", "+1");
                 void addWater(today, 1);
               }}
               className="press flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-sunken font-bold"

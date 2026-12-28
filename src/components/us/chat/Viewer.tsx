@@ -1,10 +1,14 @@
 "use client";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { burst } from "@/lib/burst";
+import { parseJarNotes } from "@/lib/duo/jar";
 import { reactTo } from "@/lib/duo/store";
+import { newThing } from "@/lib/duo/things";
 import type { Post } from "@/lib/duo/types";
+import { buildJarNote, LOVE_JAR_STORAGE_KEY, prependJarNote } from "@/lib/duo/worldSync";
 import { holdStill } from "@/lib/feel";
 import { canSaveFile } from "@/lib/saveFile";
+import { toast } from "@/lib/toast";
 import { Icon } from "../../Icon";
 import { vibrate } from "../../ui";
 import { HEART } from "../Meet";
@@ -17,21 +21,54 @@ const LOVE = "❤️", CLOSE = 2.5, MOST = 4;
 
 /** One photo at a time on the dark, with the others to either side. Two fingers or two taps bring it closer. */
 export function Viewer({ us, all, at, onClose, onShow }: { us: Us; all: readonly Post[]; at: Post; onClose: () => void; /** Leads to where it was sent. */ onShow?: (p: Post) => void }) {
-  const { s, w, name, myRole } = us;
+  const { s, w, name, myRole, dir, lang } = us;
   const pics = useMemo(() => all.filter((p) => p.kind === "photo" && !p.gone_at), [all]);
   const [id, setId] = useState(at.id);
+  const [savedIds, setSavedIds] = useState<ReadonlySet<string>>(() => new Set());
   const i = Math.max(0, pics.findIndex((p) => p.id === id)), p = pics[i] ?? at;
   const strip = useRef<HTMLDivElement>(null);
   const first = useRef(at.id);
   useLayoutEffect(() => {
     strip.current?.querySelector(`[data-id="${first.current}"]`)?.scrollIntoView({ inline: "center", block: "nearest", behavior: "instant" });
   }, []);
+  useEffect(() => {
+    if (pics.length < 2) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest("input, textarea, [contenteditable]")) return;
+      const step = (e.key === "ArrowRight" ? 1 : -1) * (dir === "rtl" ? -1 : 1);
+      const next = pics[i + step];
+      if (!next) return;
+      e.preventDefault();
+      vibrate("tick");
+      setId(next.id);
+      strip.current?.querySelector(`[data-id="${next.id}"]`)?.scrollIntoView({ inline: "center", block: "nearest", behavior: holdStill() ? "auto" : "smooth" });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [pics, i, dir]);
   const loved = s.reacts.some((r) => r.post_id === p.id && r.user_id === s.me && r.face === LOVE);
   const theirs = s.reacts.some((r) => r.post_id === p.id && r.user_id !== s.me);
+  const saved = savedIds.has(p.id);
   const heart = (e: React.MouseEvent) => {
     vibrate(loved ? "off" : "confirm");
     reactTo(p.id, LOVE);
     if (!loved) burst(e.currentTarget, myRole, 14, "love");
+  };
+  const saveCaptionToJar = () => {
+    if (saved || !p.body?.trim()) return;
+    const by = p.author === s.me ? (us.me?.name || (lang === "ar" ? "أنا" : "Me")) : (name || (lang === "ar" ? "شريكي" : "Partner"));
+    const note = buildJarNote(p.body, by);
+    try {
+      const prev = parseJarNotes(localStorage.getItem(LOVE_JAR_STORAGE_KEY));
+      const next = prependJarNote(prev, note);
+      if (next.length !== prev.length) localStorage.setItem(LOVE_JAR_STORAGE_KEY, JSON.stringify(next));
+    } catch {}
+    if (s.phase === "paired") void newThing("jar", note.body, { note: note.by }, note.id);
+    setSavedIds((prev) => new Set(prev).add(p.id));
+    vibrate("done");
+    toast("🫙", lang === "ar" ? "انحفظت بجرة الحب" : "Saved to Love Jar");
   };
   return (
     <Over title="" tone="vw" onClose={onClose} head={(leave) => (
@@ -51,6 +88,11 @@ export function Viewer({ us, all, at, onClose, onShow }: { us: Us; all: readonly
         {p.body && <p key={p.id} dir="auto">{p.body}</p>}
         <div>
           {!p.waiting && <button className="u-round" data-on={loved || undefined} aria-pressed={loved} aria-label={w("chat.heart")} onClick={heart}>{HEART}{theirs && <i data-role={us.theirRole} />}</button>}
+          {p.body?.trim() && (
+            <button className="u-round" disabled={saved} aria-label={lang === "ar" ? "حفظ بجرة الحب" : "Save to Love Jar"} onClick={saveCaptionToJar}>
+              <span aria-hidden>{saved ? "✓" : "🫙"}</span>
+            </button>
+          )}
           {canSaveFile() && <button className="u-round" aria-label={w("chat.save")} onClick={() => void savePhoto(us, p)}><Icon name="save" className="size-6" /></button>}
           {onShow && <button className="u-round" aria-label={w("chat.show")} onClick={() => { onClose(); onShow(p); }}><Icon name="chat" className="size-6" /></button>}
         </div>

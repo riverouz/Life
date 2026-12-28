@@ -13,7 +13,7 @@ import { Bean, type Face } from "../us/Bean";
 import { useUs } from "../us/useUs";
 
 const IDS: BreathPatternId[] = ["calm", "box", "sleep"];
-const MINUTES = [1, 3, 5];
+const MINUTES = [1, 2, 3, 5];
 
 /** One of the two breathes with you. Logs the session when it finishes. */
 export function Breathing({ today, go, onDone }: { today: Day; /** Starts by itself, for this many minutes. */ go?: number; onDone?: () => void }) {
@@ -77,7 +77,7 @@ export function Breathing({ today, go, onDone }: { today: Day; /** Starts by its
 
   const word = (id: BreathPatternId) => t(`breathe.${id}` as Key).split(" · ");
   return (
-    <section className="z-breath" data-on={running || undefined}>
+    <section className="z-breath st-paper" data-paper data-on={running || undefined}>
       <div className="breath-stage">
         <div className="breath-orb" style={{ transform: `scale(${scale})`, transition: running ? "transform 120ms linear" : "transform 600ms var(--ease-settle)" }}>
           <Bean role={myRole} face={face} size={104} bust />
@@ -93,6 +93,7 @@ export function Breathing({ today, go, onDone }: { today: Day; /** Starts by its
           ) : <b className="u-h2">{t("breathe.done")}</b>}
         </div>
       ) : <div className="breath-say"><b>{word(pattern)[0]}</b><span>{word(pattern).slice(1).join(" · ")}</span></div>}
+      {running && <progress className="st-work-prog" value={Math.min(total, elapsed)} max={total} />}
       {!running && (
         <>
           <div className="w-tabs z-tabs" role="radiogroup" aria-label={t("breathe.title")}>{IDS.map((id) => <button key={id} role="radio" aria-checked={pattern === id} onClick={() => { vibrate("tick"); setPattern(id); setFinished(false); }}>{word(id)[0]}</button>)}</div>
