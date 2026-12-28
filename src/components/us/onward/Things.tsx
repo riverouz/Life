@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { addDays, daysBetween, formatDay } from "@/lib/dates";
 import { useDraft } from "@/lib/drafts";
+import { fold } from "@/lib/duo/chat";
 import { countForm } from "@/lib/duo/copy";
 import { ideasLeft, kindOf, KINDS, newThing, putThing, sayIt, thingsOf } from "@/lib/duo/things";
 import { later, peekDuo } from "@/lib/duo/store";
@@ -24,7 +25,11 @@ function ThingsList({ us, list }: { us: Us; list: ThingList }) {
   const { s, w, lang, myRole } = us;
   const [edit, setEdit] = useState<Thing | { kind: string } | null>(null);
   const [ideas, setIdeas] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  const [hideDone, setHideDone] = useState(false);
   const all = thingsOf(s.things, list);
+  const needle = fold(q.trim());
+  const doneCount = all.filter((t) => t.done_at).length;
   const tick = (t: Thing, el: Element) => {
     vibrate(t.done_at ? "off" : "done");
     if (!t.done_at) burst(el, myRole, 12);
@@ -32,14 +37,34 @@ function ThingsList({ us, list }: { us: Us; list: ThingList }) {
   };
   return (
     <>
+      {all.length >= 4 && (
+        <div className="st-filter-bar">
+          <input
+            className="u-field"
+            type="search"
+            dir="auto"
+            value={q}
+            placeholder={lang === "ar" ? "ابحث بالقائمة…" : "Filter items…"}
+            aria-label={lang === "ar" ? "ابحث بالقائمة" : "Filter items"}
+            onChange={(e) => setQ(e.target.value)}
+          />
+          {doneCount > 0 && (
+            <button type="button" className="st-chip-btn" data-paper aria-pressed={hideDone} onClick={() => { vibrate("tick"); setHideDone((v) => !v); }}>
+              {lang === "ar" ? "إخفاء المنجز" : "Hide done"}
+            </button>
+          )}
+        </div>
+      )}
       {KINDS[list].map((k) => {
-        const mine = all.filter((t) => kindOf(list, t.kind).id === k.id).sort((a, b) => +!!a.done_at - +!!b.done_at || (a.day ?? "9").localeCompare(b.day ?? "9"));
-        const left = ideasLeft(k, all), open = ideas === k.id || (!mine.length && ideas === null && k === KINDS[list][0]);
+        const rawMine = all.filter((t) => kindOf(list, t.kind).id === k.id).sort((a, b) => +!!a.done_at - +!!b.done_at || (a.day ?? "9").localeCompare(b.day ?? "9"));
+        const mine = rawMine.filter((t) => (!hideDone || !t.done_at) && (!needle || fold(t.title).includes(needle) || fold(t.note ?? "").includes(needle)));
+        if ((needle || hideDone) && mine.length === 0) return null;
+        const left = ideasLeft(k, all), open = ideas === k.id || (!rawMine.length && ideas === null && k === KINDS[list][0]);
         return (
-          <section key={k.id} className="h-part">
+          <section key={k.id} className="h-part st-paper" data-paper>
             <header>
               <i aria-hidden>{k.art}</i><h2 className="u-h2 u-grow">{sayIt(k.name, lang)}</h2>
-              {mine.length > 0 && <b className="u-num" dir="ltr">{mine.filter((t) => t.done_at).length}/{mine.length}</b>}
+              {rawMine.length > 0 && <b className="u-num" dir="ltr">{rawMine.filter((t) => t.done_at).length}/{rawMine.length}</b>}
               {left.length > 0 && <button className="u-round" aria-expanded={open} aria-label={w("thing.ideas")} onClick={() => { vibrate("tick"); setIdeas(open ? "" : k.id); }}><Icon name="spark" className="size-6" /></button>}
               <button className="u-round" aria-label={`${w("thing.add")}: ${sayIt(k.name, lang)}`} onClick={() => { vibrate("tap"); setEdit({ kind: k.id }); }}><Icon name="plus" className="size-6" /></button>
             </header>
@@ -56,7 +81,7 @@ function ThingsList({ us, list }: { us: Us; list: ThingList }) {
                 ))}
               </ul>
             )}
-            {open && left.length > 0 && <div className="h-ideas">{left.map((x) => <button key={x[0]} onClick={() => { vibrate("on"); void newThing(list, sayIt(x, lang), { kind: k.id }); }}><Icon name="plus" className="size-4" />{sayIt(x, lang)}</button>)}</div>}
+            {open && !needle && left.length > 0 && <div className="h-ideas">{left.map((x) => <button key={x[0]} onClick={() => { vibrate("on"); void newThing(list, sayIt(x, lang), { kind: k.id }); }}><Icon name="plus" className="size-4" />{sayIt(x, lang)}</button>)}</div>}
           </section>
         );
       })}
@@ -110,7 +135,7 @@ export function House({ us, close }: { us: Us; close: () => void }) {
   return (
     <Over title={w("house")} onClose={close}>
       <div className="h-one">
-        <div className="h-top u-skybg"><HouseArt lit={all.length ? done / all.length : 0} /><p>{left ? <><Count className="u-big u-num" n={left} /> <span className="u-h2">{w("thing.left")}</span></> : <span className="u-h2">{w(all.length ? "thing.all" : "house")}</span>}</p></div>
+        <div className="h-top u-skybg st-paper" data-paper><HouseArt lit={all.length ? done / all.length : 0} /><p>{left ? <><Count className="u-big u-num" n={left} /> <span className="u-h2">{w("thing.left")}</span></> : <span className="u-h2">{w(all.length ? "thing.all" : "house")}</span>}</p></div>
         <ThingsList us={us} list="home" />
       </div>
     </Over>
@@ -136,7 +161,7 @@ export function Trip({ us, first, close }: { us: Us; first?: "pack" | "trip"; cl
   return (
     <Over title={w("trip")} onClose={close} right={<button className="u-round u-mist" aria-label={w("trip.plan")} onClick={() => setPlan(true)}><Icon name="pen" className="size-5" /></button>}>
       <div className="h-one">
-        <button className="h-trip" onClick={() => setPlan(true)}>
+        <button className="h-trip st-paper" data-paper onClick={() => setPlan(true)}>
           <SeaArt />
           <span className="h-sail" aria-hidden><Bean role={us.theirRole} face="cool" size={78} bust /><Bean role={us.myRole} face="happy" size={78} bust /></span>
           <span className="h-say">

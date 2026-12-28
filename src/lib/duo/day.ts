@@ -45,3 +45,9 @@ export const mineFor = (steps: readonly Thing[], seat: 0 | 1): { id: string; tim
 /** The short things there's time to say on the day. */
 export const DAY_WORDS = ["ready", "way", "see"] as const;
 export type DayWord = (typeof DAY_WORDS)[number];
+
+/** Formats the wedding-day timeline as clean shareable plain text for clipboard or chat. */
+export function formatDayScheduleText(steps: readonly Thing[], heading: string): string {
+  const lines = steps.map((t) => `${t.done_at ? "✓" : "•"} ${t.clock ?? "--:--"}  ${t.title}${t.note ? ` (${t.note})` : ""}`);
+  return [heading, ...lines].join("\n").trim();
+}

@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
-import { freeClock, isOn, planAt, posOf, pushBack, startPlan, stepsOf } from "@/lib/duo/day";
+import { formatDayScheduleText, freeClock, isOn, planAt, posOf, pushBack, startPlan, stepsOf } from "@/lib/duo/day";
 import { post, unsendPost } from "@/lib/duo/store";
 import { ideasLeft, kindOf, KINDS, newThing, putThing, sayIt } from "@/lib/duo/things";
 import type { Thing } from "@/lib/duo/types";
 import { burst } from "@/lib/burst";
+import { toast } from "@/lib/toast";
 import { offerUndo } from "@/lib/undo";
 import { Icon } from "../../Icon";
 import { vibrate } from "../../ui";
@@ -42,6 +43,8 @@ export function TheDay({ us, close }: { us: Us; close: () => void }) {
   const steps = stepsOf(s.things), pos = useDayPos(us), on = isOn(pos), plan = planAt(steps, pos ?? -1);
   const [edit, setEdit] = useState<Thing | "new" | null>(null);
   const [ideas, setIdeas] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [shared, setShared] = useState(false);
   const seat = (role: "groom" | "bride") => [me, them].find((m) => m?.role === role)?.seat;
   const left = KINDS.day.flatMap((k) => ideasLeft(k, steps).map((x) => ({ k, x }))), ahead = pos === null ? [] : pushBack(steps, pos);
   const later15 = async () => {
@@ -51,6 +54,25 @@ export function TheDay({ us, close }: { us: Us; close: () => void }) {
     const told = await post({ kind: "text", body: w("td.lated"), meta: { day: "late" } });
     offerUndo(w("td.late"), async () => { for (const { t, clock } of was) void putThing(t, { clock }); await unsendPost(told); });
   };
+  const copySchedule = async () => {
+    const body = formatDayScheduleText(steps, `💍 ${w("theday")}`);
+    try {
+      await navigator.clipboard?.writeText(body);
+      setCopied(true);
+      vibrate("done");
+      toast("📋", lang === "ar" ? "تم نسخ الجدول" : "Schedule copied");
+    } catch {
+      toast("", lang === "ar" ? "تعذر النسخ" : "Could not copy");
+    }
+  };
+  const shareSchedule = () => {
+    if (shared) return;
+    const body = formatDayScheduleText(steps, `💍 ${w("theday")}`);
+    void post({ kind: "text", body });
+    setShared(true);
+    vibrate("done");
+    toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+  };
   return (
     <Over title={w("theday")} onClose={close} right={<button className="u-round u-go" aria-label={w("td.add")} onClick={() => { vibrate("tap"); setEdit("new"); }}><Icon name="plus" className="size-7" /></button>}>
       <div className="td-one">
@@ -59,25 +81,37 @@ export function TheDay({ us, close }: { us: Us; close: () => void }) {
         {!steps.length ? (
           <><p className="u-h2 td-none">{w("td.none")}</p><button className="u-btn" onClick={(e) => { vibrate("done"); burst(e.currentTarget, us.myRole, 18); startPlan(lang, { groom: seat("groom"), bride: seat("bride") }); }}>{w("td.start")}</button></>
         ) : (
-          <ol className="td-list">
-            {steps.map((t) => {
-              const now = on && plan.on?.id === t.id, past = pos !== null && !!t.clock && posOf(t.clock) < pos && !now;
-              return (
-                <li key={t.id} className="td-row" data-who={roleOf(us, t)} data-now={now || undefined} data-past={past || !!t.done_at || undefined}>
-                  <button className="td-what" onClick={() => { vibrate("tap"); setEdit(t); }}>
-                    <span className="td-time u-num" dir="ltr">{t.clock ?? "··"}</span>
-                    <span className="u-grow"><b dir="auto">{t.title}</b>{now ? <small>{w("td.now")}</small> : on && plan.next?.id === t.id ? <small>{plan.left <= 90 ? w("td.in", { n: plan.left }) : w("td.next")}</small> : t.note && <small dir="auto">{t.note}</small>}</span>
-                    {t.who !== null && <Faces us={us} who={t.who === "both" ? "both" : (Number(t.who) as 0 | 1)} size={40} happy={now || !!t.done_at} />}
-                  </button>
-                  {on && <button className="td-tick" role="checkbox" aria-checked={!!t.done_at} aria-label={t.title} onClick={(e) => { vibrate(t.done_at ? "off" : "done"); if (!t.done_at) burst(e.currentTarget, us.myRole, 12); void putThing(t, { done: !t.done_at }); }}><span data-on={!!t.done_at || undefined}>{t.done_at && <Icon name="check" className="size-5" />}</span></button>}
-                </li>
-              );
-            })}
-          </ol>
+          <>
+            <ol className="td-list">
+              {steps.map((t) => {
+                const now = on && plan.on?.id === t.id, past = pos !== null && !!t.clock && posOf(t.clock) < pos && !now;
+                return (
+                  <li key={t.id} className="td-row st-paper" data-paper data-who={roleOf(us, t)} data-now={now || undefined} data-past={past || !!t.done_at || undefined}>
+                    <button className="td-what" onClick={() => { vibrate("tap"); setEdit(t); }}>
+                      <span className="td-time u-num" dir="ltr">{t.clock ?? "··"}</span>
+                      <span className="u-grow"><b dir="auto">{t.title}</b>{now ? <small>{w("td.now")}</small> : on && plan.next?.id === t.id ? <small>{plan.left <= 90 ? w("td.in", { n: plan.left }) : w("td.next")}</small> : t.note && <small dir="auto">{t.note}</small>}</span>
+                      {t.who !== null && <Faces us={us} who={t.who === "both" ? "both" : (Number(t.who) as 0 | 1)} size={40} happy={now || !!t.done_at} />}
+                    </button>
+                    {on && <button className="td-tick" role="checkbox" aria-checked={!!t.done_at} aria-label={t.title} onClick={(e) => { vibrate(t.done_at ? "off" : "done"); if (!t.done_at) burst(e.currentTarget, us.myRole, 12); void putThing(t, { done: !t.done_at }); }}><span data-on={!!t.done_at || undefined}>{t.done_at && <Icon name="check" className="size-5" />}</span></button>}
+                  </li>
+                );
+              })}
+            </ol>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0.45rem" }}>
+              <button type="button" className="st-chip-btn" data-paper onClick={() => void copySchedule()}>
+                {copied ? (lang === "ar" ? "تم النسخ ✓" : "Copied ✓") : (lang === "ar" ? "📋 نسخ الجدول" : "📋 Copy schedule")}
+              </button>
+              {s.phase === "paired" && (
+                <button type="button" className="st-chip-btn" data-paper disabled={shared} onClick={shareSchedule}>
+                  {shared ? (lang === "ar" ? "انرسلت للشات ✓" : "Shared ✓") : (lang === "ar" ? "💬 إرسال للشات" : "💬 Send to chat")}
+                </button>
+              )}
+            </div>
+          </>
         )}
         {on && ahead.length > 0 && <button className="u-btn u-btn-soft" onClick={() => void later15()}><Icon name="clock" className="size-6" />{w("td.late")}</button>}
         {!on && steps.length > 0 && left.length > 0 && (
-          <section className="h-part">
+          <section className="h-part st-paper" data-paper>
             <header><h2 className="u-h2 u-grow">{w("thing.ideas")}</h2><button className="u-round" aria-expanded={ideas} aria-label={w("thing.ideas")} onClick={() => { vibrate("tick"); setIdeas(!ideas); }}><Icon name="spark" className="size-6" /></button></header>
             {ideas && <div className="h-ideas">{left.map(({ k, x }) => <button key={x[0]} onClick={() => { vibrate("on"); void newThing("day", sayIt(x, lang), { kind: k.id, clock: x[2], who: "both" }); }}><i aria-hidden>{k.art}</i>{sayIt(x, lang)}</button>)}</div>}
           </section>
