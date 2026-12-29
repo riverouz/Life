@@ -45,16 +45,23 @@ export function Medals({ list }: { list: Badge[] }) {
     <section className="u v-sec lk-shelf">
       <header><h2 className="u-h">{w("medals")}</h2><b className="u-num" dir="ltr">{got.length}<small> / {list.length}</small></b></header>
       <div ref={box} data-seen={seen || undefined}>
-        {boards.map((row, r) => <div key={r} className="lk-board">{row.map((b, i) => <button key={b.id} aria-label={name(b)} style={{ "--i": r * ROW + i } as CSSProperties} onClick={() => open(b)}><Medal b={b} /></button>)}</div>)}
+        {boards.map((row, r) => <div key={r} className="lk-board st-paper" data-paper>{row.map((b, i) => <button key={b.id} aria-label={name(b)} style={{ "--i": r * ROW + i } as CSSProperties} onClick={() => open(b)}><Medal b={b} /></button>)}</div>)}
       </div>
-      {near.length > 0 && <><h3 className="u-h2">{w("medals.near")}</h3><div className="lk-near">{near.map((b) => <button key={b.id} onClick={() => open(b)}><Medal b={b} /><b>{name(b)}</b><small className="u-num" dir="ltr">{num(b.have)} / {b.target}</small></button>)}</div></>}
+      {near.length > 0 && <><h3 className="u-h2">{w("medals.near")}</h3><div className="lk-near">{near.map((b) => <button key={b.id} className="st-paper" data-paper onClick={() => open(b)}><Medal b={b} /><b>{name(b)}</b><small className="u-num" dir="ltr">{num(b.have)} / {b.target}</small></button>)}</div></>}
       {rest.length > 0 && <div className="lk-yet">{rest.map((b) => <button key={b.id} aria-label={name(b)} onClick={() => open(b)}><Medal b={b} /></button>)}</div>}
       {chosen && (
         <Pan title={name(chosen)} onClose={() => setPick(null)}>
           <div className="lk-won">
             <Medal b={chosen} size="8.5rem" />
             <p>{t(`badge.${chosen.id}.how` as Key)}</p>
-            {chosen.earned ? <Bean role={myRole} face="star" size={96} bust act={{ key: chosen.id, do: ["cheer", "dance"] }} /> : <><span className="u-bar" aria-hidden><i style={{ width: `${(100 * chosen.have) / chosen.target}%`, background: "var(--p-mine)" }} /></span><b className="u-num" dir="ltr">{num(chosen.have)} / {chosen.target}</b></>}
+            {chosen.earned ? (
+              <Bean role={myRole} face="star" size={96} bust act={{ key: chosen.id, do: ["cheer", "dance"] }} />
+            ) : (
+              <>
+                <progress className="st-work-prog" style={{ width: "100%" }} value={chosen.have} max={Math.max(1, chosen.target)} />
+                <b className="u-num" dir="ltr">{num(chosen.have)} / {chosen.target} ({Math.round((100 * chosen.have) / Math.max(1, chosen.target))}%)</b>
+              </>
+            )}
           </div>
         </Pan>
       )}

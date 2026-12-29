@@ -6,18 +6,43 @@ import { rpc } from "@/lib/duo/client";
 import { show } from "@/lib/duo/overlay";
 import { goalSum } from "@/lib/duo/rules";
 import { edge, lookOfGoal, newStamp, stampDays, stampId, stampsOf, toneOfGoal, type Stamp, type StampLook } from "@/lib/duo/stamps";
-import { peekDuo, refresh, subscribeDuo } from "@/lib/duo/store";
+import { peekDuo, post, refresh, subscribeDuo } from "@/lib/duo/store";
 import type { Goal } from "@/lib/duo/types";
 import { markSeen } from "@/lib/entries";
 import { holdStill } from "@/lib/feel";
 import { usePrefs, usePrefsRead, useSettings } from "@/lib/hooks";
 import { unitFor } from "@/lib/i18n";
+import { toast } from "@/lib/toast";
 import { Icon } from "../Icon";
 import { vibrate } from "../ui";
 import { Bean, BeanShape, type Face } from "./Bean";
 import { goalText } from "./goals";
 import { Over } from "./parts";
 import type { Us } from "./useUs";
+
+/** Formats a bilingual chat highlight celebrating an earned goal stamp. */
+export function formatStampShare(opts: {
+  title: string;
+  target: number;
+  unitLabel: string;
+  days: number;
+  mine?: number;
+  theirs?: number;
+  partnerName?: string;
+  lang: "en" | "ar";
+}): string {
+  const { title, target, unitLabel, days, mine, theirs, partnerName, lang } = opts;
+  const amt = `${target.toLocaleString("en-US")} ${unitLabel}`.trim();
+  const split =
+    mine !== undefined && theirs !== undefined
+      ? lang === "ar"
+        ? ` (${partnerName || "الشريك"}: ${theirs.toLocaleString("en-US")} · أنا: ${mine.toLocaleString("en-US")})`
+        : ` (${partnerName || "Partner"}: ${theirs.toLocaleString("en-US")} · Me: ${mine.toLocaleString("en-US")})`
+      : "";
+  return lang === "ar"
+    ? `🏅 ختمنا هدفنا "${title}" — ${amt} خلال ${days} يوم!${split}`
+    : `🏅 Stamp earned: "${title}" — ${amt} in ${days}d!${split}`;
+}
 
 /** Every stamp of theirs, the newest first. */
 export function useStamps(us: Us): Stamp[] {
@@ -99,7 +124,7 @@ export function StampRow({ us, open }: { us: Us; open: (g: Goal) => void }) {
   if (!got.length && !left.length) return null;
   const rtl = dir === "rtl";
   return (
-    <section className="st-page">
+    <section className="st-page st-paper" data-paper>
       <h2 className="u-h2">{w("stamps")}{got.length > 0 && <b className="u-num">{got.length}</b>}</h2>
       <div className="no-scrollbar">
         {got.map(({ goal, day }) => <button key={goal.id} onClick={() => { vibrate("tap"); open(goal); }}><StampArt g={goal} day={day} rtl={rtl} /><b dir="auto">{goalText(us, goal.title)}</b></button>)}
@@ -113,7 +138,7 @@ export function StampRow({ us, open }: { us: Us; open: (g: Goal) => void }) {
 /** On the day it was reached, among what else that day held. */
 export function StampLine({ us, g, open }: { us: Us; g: Goal; open: (g: Goal) => void }) {
   return (
-    <button className="st-line" onClick={() => open(g)}>
+    <button className="st-line st-paper" data-paper onClick={() => open(g)}>
       <StampArt g={g} rtl={us.dir === "rtl"} size="4.25rem" /><span className="u-grow"><b className="u-h2" dir="auto">{goalText(us, g.title)}</b><small>{us.w("post.goal")}</small></span>
     </button>
   );
@@ -131,11 +156,16 @@ const arrived = (id: string) => new Promise<void>((done) => {
 export function StampPage({ us, g, land, close, again: next }: { us: Us; g: Goal; /** Just earned: it is pressed onto the page. */ land?: boolean; close: () => void; /** The same goal was set once more, and is on this phone. */ again: (goal: string) => void }) {
   const { s, w, dir, myRole, theirRole, tryIt, name } = us;
   const tz = useSettings()?.timezone ?? DEFAULT_TZ;
-  const [sure, setSure] = useState(false), [busy, setBusy] = useState(false);
+  const [sure, setSure] = useState(false), [busy, setBusy] = useState(false), [shared, setShared] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const [st] = stampsOf([g], tz);
   const sum = goalSum(g, s.adds, s.me), mine = Math.max(0, sum.mine), theirs = Math.max(0, sum.theirs);
   useEffect(() => { void markSeen(stampId(g.id)); }, [g.id]);
+  useEffect(() => {
+    if (!sure) return;
+    const id = window.setTimeout(() => setSure(false), 3500);
+    return () => window.clearTimeout(id);
+  }, [sure]);
   useEffect(() => {
     if (!land) return;
     const id = setTimeout(() => { vibrate("done"); burst(box.current, myRole, 26, "party"); }, holdStill() ? 0 : 420);
@@ -145,6 +175,21 @@ export function StampPage({ us, g, land, close, again: next }: { us: Us; g: Goal
   // Goals from long ago may have more in them than this phone still reads. Then only the whole of it is told.
   const known = mine + theirs >= g.target;
   const unit = (n: number) => unitFor(n, goalText(us, g.unit), us.lang);
+  const shareStamp = () => {
+    if (shared) return;
+    const body = formatStampShare({
+      title: goalText(us, g.title),
+      target: g.target,
+      unitLabel: unit(g.target),
+      days: stampDays(st, tz),
+      ...(known ? { mine, theirs, partnerName: name } : {}),
+      lang: us.lang,
+    });
+    vibrate("confirm");
+    void post({ kind: "text", body });
+    setShared(true);
+    toast("🏅", us.lang === "ar" ? "انرسل الختم للشات" : "Shared to chat");
+  };
   const again = async () => {
     setBusy(true);
     let id = "";
@@ -162,7 +207,7 @@ export function StampPage({ us, g, land, close, again: next }: { us: Us; g: Goal
         <div ref={box} className="st-big"><StampArt g={g} day={st.day} rtl={dir === "rtl"} /></div>
         <div className="st-two"><Bean role={theirRole} face="love" look={3} size={104} touch act={{ key: g.id, do: ["cheer", "dance"] }} /><Bean role={myRole} face="laugh" look={-3} size={104} touch act={{ key: g.id, do: ["party", "cheer"] }} /></div>
       </div>
-      <div className="st-sheet">
+      <div className="st-sheet st-paper" data-paper>
         <h2 className="u-h" dir="auto">{goalText(us, g.title)}</h2>
         <p><bdi><b className="u-num" dir="ltr">{g.target.toLocaleString("en-US")}</b> {unit(g.target)}</bdi> <bdi>{w("stamp.days", { n: stampDays(st, tz) })}</bdi></p>
         {known && (
@@ -171,6 +216,11 @@ export function StampPage({ us, g, land, close, again: next }: { us: Us; g: Goal
           </div>
         )}
         <div className="st-foot">
+          {s.phase === "paired" && (
+            <button type="button" className="st-chip-btn" data-paper disabled={shared} style={{ justifySelf: "center" }} onClick={shareStamp}>
+              {shared ? (us.lang === "ar" ? "انرسل للشات ✓" : "Shared ✓") : (us.lang === "ar" ? "💬 شارك الختم" : "💬 Share stamp")}
+            </button>
+          )}
           {land && <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={() => { vibrate("tap"); show({ k: "album" }); }}>{w("stamp.album")}</button>}
           <button className="u-btn u-btn-soft" disabled={busy} onClick={() => void again()}><Icon name="repeat" className="size-6" />{w("stamp.again")}</button>
         </div>
@@ -186,7 +236,7 @@ export function StampCall({ us }: { us: Us }) {
   const read = usePrefsRead(), seen = usePrefs().seen, st = newStamp(useStamps(us), seen, today);
   if (!read || !st) return null;
   return (
-    <button className="st-call" data-card onClick={() => { vibrate("tap"); show({ k: "goal", id: st.goal.id }); }}>
+    <button className="st-call st-paper" data-paper data-card onClick={() => { vibrate("tap"); show({ k: "goal", id: st.goal.id }); }}>
       <StampArt g={st.goal} day={st.day} rtl={dir === "rtl"} size="5.25rem" />
       <span className="u-grow"><b className="u-h2">{w("post.goal")}</b><small dir="auto">{goalText(us, st.goal.title)}</small></span>
       <Icon name="chevronRight" className="size-6" />

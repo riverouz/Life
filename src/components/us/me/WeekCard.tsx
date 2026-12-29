@@ -29,7 +29,7 @@ export function WeekCard({ us, first }: { us: Us; /** The first day there is any
   const month = { day: "numeric", month: "long" } as const;
   const range = w("ago.to", { a: formatDay(from, from.slice(5, 7) === end.slice(5, 7) ? { day: "numeric" } : month), b: formatDay(end, month) });
   return (
-    <section className="u p-card wk-card" aria-label={t("histTab.week")}>
+    <section className="u p-card wk-card st-paper" data-paper aria-label={t("histTab.week")}>
       <div className="mm-nav">
         <button className="u-round" disabled={!more} aria-label={t("hist.prev")} onClick={() => go(-1)}><Icon name="chevronLeft" className="size-6" /></button>
         <h2 className={back ? "u-h2" : "u-h"} aria-live="polite">{back ? range : w("me.week")}</h2>
@@ -39,6 +39,13 @@ export function WeekCard({ us, first }: { us: Us; /** The first day there is any
         <b className="u-big u-num" dir="ltr">{pct === null ? "–" : `${pct}%`}</b>
         {!!diff && <span data-up={diff > 0 || undefined}><Icon name={diff > 0 ? "up" : "down"} className="size-6" /><b className="u-num" dir="ltr">{Math.abs(diff)}%</b> {w("tale.was")}</span>}
       </div>
+      {back > 0 && (
+        <div style={{ display: "flex", justifyContent: "center", marginBottom: "0.45rem" }}>
+          <button type="button" className="st-chip-btn" data-paper onClick={() => { vibrate("tick"); setWay("on"); setBack(0); }}>
+            {us.lang === "ar" ? "↺ هذا الأسبوع" : "↺ This week"}
+          </button>
+        </div>
+      )}
       <div key={end} className="wk-days" data-way={way ?? undefined} data-dir={dir}><WeekGrid week={week} today={today} /></div>
       {tale && <button className="u-btn wk-tale" onClick={() => { vibrate("tap"); show({ k: "story", ...(back ? { day } : null) }); }}><Icon name="spark" className="size-6" />{w(back ? "tale.short" : "tale")}</button>}
     </section>

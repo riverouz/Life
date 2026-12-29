@@ -1,7 +1,9 @@
 "use client";
 import { useState, type PointerEvent } from "react";
 import { formatDay, type Day } from "@/lib/dates";
+import { vibrate } from "@/lib/haptics";
 import type { Key } from "@/lib/i18n";
+import { openLog } from "@/lib/log";
 import { journeyX, type Pace, type Verdict } from "@/lib/pace";
 import { useI18n } from "@/lib/useI18n";
 import type { Point } from "@/lib/weightTrend";
@@ -13,14 +15,20 @@ const W = 340, H = 168, TOP = 62, FOOT = 26;
 
 /** The weight as a road to the wedding: walked so far, where it leads, and me standing on it today. Touch it to read a day. */
 export function Road({ pace, points, startKg, start, wedding }: { pace: Pace; points: Point[]; startKg: number; start: Day; wedding: Day }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { myRole, dir, w } = useUs();
   const [pick, setPick] = useState<Point | null>(null);
   const g = pace.weight;
   const seen = points.filter((p) => p.day >= start);
   const last = seen.at(-1);
   if (!g || !last) return (
-    <section className="p-road p-empty u-mist"><Bean role={myRole} face="look" size={96} bust /><p className="u-h2">{t("wt.none")}</p></section>
+    <section className="p-road p-empty u-mist st-paper" data-paper>
+      <Bean role={myRole} face="look" size={96} bust />
+      <p className="u-h2">{t("wt.none")}</p>
+      <button type="button" className="st-chip-btn" data-paper onClick={() => { vibrate("tap"); openLog("weight"); }}>
+        {lang === "ar" ? "+ سجل الوزن" : "+ Weigh in"}
+      </button>
+    </section>
   );
   const end = g.projectedKg ?? g.goalKg;
   const kgs = [startKg, g.goalKg, end, ...seen.map((p) => p.avg)];
@@ -36,7 +44,7 @@ export function Road({ pace, points, startKg, start, wedding }: { pace: Pace; po
   };
   const shown = pick ?? last;
   return (
-    <section className={`u p-road ${myRole === "bride" ? "u-sun" : "u-blue"}`} aria-label={t("pace.title")}>
+    <section className={`u p-road st-paper ${myRole === "bride" ? "u-sun" : "u-blue"}`} data-paper aria-label={t("pace.title")}>
       <h2 className="u-h">{t(`pace.v.${pace.verdict}` as Key)}</h2>
       <p className="p-now"><b className="u-big u-num">{shown.avg.toFixed(1)}</b><span>{w("kg")}</span>{pick && <em>{formatDay(pick.day, { day: "numeric", month: "long" })}</em>}</p>
       <div className="p-draw">
@@ -48,7 +56,12 @@ export function Road({ pace, points, startKg, start, wedding }: { pace: Pace; po
         </svg>
         <span className="p-me" style={{ left: `${(100 * at[0]) / W}%`, top: `${(100 * at[1]) / H}%` }}><Bean role={myRole} face={FACE[pace.verdict]} size={58} bust /></span>
       </div>
-      <p className="p-goal"><span>{g.projectedKg != null && !g.reached ? `${t("pace.onDay")}: ` : `${t("pace.goal", { n: "" }).trim()} `}<b className="u-num" dir="ltr">{end.toFixed(1)}</b></span></p>
+      <div className="p-goal" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.45rem" }}>
+        <span>{g.projectedKg != null && !g.reached ? `${t("pace.onDay")}: ` : `${t("pace.goal", { n: "" }).trim()} `}<b className="u-num" dir="ltr">{end.toFixed(1)}</b></span>
+        <button type="button" className="st-chip-btn" data-paper onClick={() => { vibrate("tap"); openLog("weight"); }}>
+          {lang === "ar" ? "+ سجل الوزن" : "+ Weigh in"}
+        </button>
+      </div>
     </section>
   );
 }
