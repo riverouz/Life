@@ -33,8 +33,8 @@ export function Ease({ us }: { us: Us }) {
     offerUndo(name, async () => { await updateHabit(h.id, was); await updatePrefs((p) => ({ seen: p.seen.filter((x) => x !== `ease-${h.id}-${today.slice(0, 7)}`) })); });
   };
   return (
-    <section className="hh-ease">
-      <header><Bean role={myRole} face="look" size={84} bust touch /><div><h2 className="u-h2">{w("ease")}</h2><p><i aria-hidden>{h.emoji}</i> <b dir="auto">{name}</b> <span className="u-num" dir="ltr">{hard.kept}/{hard.due}</span></p></div></header>
+    <section className="hh-ease st-paper" data-paper>
+      <header><Bean role={myRole} face="look" size={84} bust touch /><div><h2 className="u-h2">{w("ease")}</h2><p><i aria-hidden>{h.emoji}</i> <b dir="auto">{name}</b> <span className="u-num" dir="ltr">{hard.kept}/{hard.due} · {Math.round((hard.kept / Math.max(1, hard.due)) * 100)}%</span></p></div></header>
       <div>
         {days ? <button onClick={() => change({ frequency: "days", everyN: 1, days })}><b>{w("ease.days")}</b><small>{dayNames(days).join(lang === "ar" ? "، " : ", ")}</small></button>
           : <button onClick={() => { vibrate("tap"); show({ k: "habits", id: h.id }); }}><b>{w("ease.edit")}</b></button>}

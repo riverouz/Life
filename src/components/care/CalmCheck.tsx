@@ -101,6 +101,18 @@ export function CalmSheet({ open, onClose, day }: { open: boolean; onClose: () =
   };
 
   const state = step === "breathe" ? breathAt(PATTERNS.calm, elapsed) : null;
+  const phaseKind = state?.kind ?? null;
+  const lastKindRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (step !== "breathe" || !phaseKind) {
+      lastKindRef.current = null;
+      return;
+    }
+    if (lastKindRef.current !== phaseKind) {
+      lastKindRef.current = phaseKind;
+      vibrate(phaseKind === "in" ? "on" : phaseKind === "hold" ? "tick" : "off");
+    }
+  }, [step, phaseKind]);
   const left = Math.max(0, Math.ceil(CALM_SECS - elapsed));
 
   return (
@@ -125,6 +137,7 @@ export function CalmSheet({ open, onClose, day }: { open: boolean; onClose: () =
               )}
             </div>
           </div>
+          <progress className="st-work-prog mt-3 w-full" value={Math.min(CALM_SECS, elapsed)} max={CALM_SECS} />
           <button type="button" className="press mt-2 w-full py-2 text-[0.8125rem] font-semibold text-ink-3" onClick={() => setStep("after")}>
             {t("calm.skip")}
           </button>
@@ -157,7 +170,7 @@ export function CalmCheckCard({ today }: { today: Day }) {
   const [open, setOpen] = useState(false);
   const last = [...(rows ?? [])].filter((r) => r.day).sort((a, b) => (a.day! < b.day! ? 1 : -1))[0];
   return (
-    <Card>
+    <Card className="st-paper" data-paper>
       <CardTitle icon="🫶" tone="move" sub={t("calm.sub")}>
         {t("calm.title")}
       </CardTitle>

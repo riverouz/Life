@@ -32,7 +32,8 @@ export function Fix({ us, id, day, onGone }: { us: Us; id: StatId; day: Day; onG
   const at = LOOK[id].at;
   if (!at) return null;
   return (
-    <div className="hh-fix">
+    <div className="hh-fix st-paper" data-paper>
+      <small className="u-num" style={{ alignSelf: "center", fontWeight: 700, paddingInline: "0.35rem" }}>{formatDay(day, { day: "numeric", month: "short" })}</small>
       <button onClick={() => { vibrate("tap"); openLog(at, day); }}><Icon name="pen" className="size-5" />{us.w("fix")}</button>
       {id !== "habits" && <button aria-label={`${us.w("fix.out")}: ${formatDay(day, { day: "numeric", month: "long" })}`} onClick={() => { vibrate("off"); void takeOut(id, day).then((back) => back && offerUndo(us.w(`st.${id}`), async () => void (await back()))); onGone(); }}><Icon name="close" className="size-5" />{us.w("fix.out")}</button>}
     </div>

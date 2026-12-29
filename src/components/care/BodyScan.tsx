@@ -22,7 +22,7 @@ export const SCAN = [
 ] as const satisfies readonly { emoji: string; key: Key }[];
 
 export function BodyScanCard() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [step, setStep] = useState(-1), began = useRef(0), today = useToday() ?? todayIn();
   const done = step >= SCAN.length;
   const next = () => {
@@ -32,7 +32,7 @@ export function BodyScanCard() {
     setStep((s) => s + 1);
   };
   return (
-    <Card className="scan-card">
+    <Card className="scan-card st-paper" data-paper>
       <CardTitle icon="🫧" tone="sleep">
         {t("scan.title")}
       </CardTitle>
@@ -50,22 +50,34 @@ export function BodyScanCard() {
           </button>
         </div>
       ) : (
-        <button type="button" onClick={next} className="press w-full text-start" aria-live="polite">
-          <span key={step} className="flex animate-rise items-center gap-3">
-            <span className="ground-n scan-n" aria-hidden>
-              {SCAN[step].emoji}
+        <>
+          <button type="button" onClick={next} className="press w-full text-start" aria-live="polite">
+            <span key={step} className="flex animate-rise items-center gap-3">
+              <span className="ground-n scan-n" aria-hidden>
+                {SCAN[step].emoji}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[1.0312rem] leading-snug font-bold">{t(SCAN[step].key)}</span>
+                <span className="mt-1 block text-[0.7812rem] font-semibold text-ink-3">{t("scan.tap")}</span>
+              </span>
             </span>
-            <span className="min-w-0">
-              <span className="block text-[1.0312rem] leading-snug font-bold">{t(SCAN[step].key)}</span>
-              <span className="mt-1 block text-[0.7812rem] font-semibold text-ink-3">{t("scan.tap")}</span>
+            <span className="mt-3 flex gap-1" aria-hidden>
+              {SCAN.map((g, i) => (
+                <span key={g.key} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-[var(--c-sleep,var(--gold))]" : "bg-[var(--line)]"}`} />
+              ))}
             </span>
-          </span>
-          <span className="mt-3 flex gap-1" aria-hidden>
-            {SCAN.map((g, i) => (
-              <span key={g.key} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-[var(--c-sleep,var(--gold))]" : "bg-[var(--line)]"}`} />
-            ))}
-          </span>
-        </button>
+          </button>
+          {step > 0 && (
+            <button
+              type="button"
+              className="st-chip-btn mt-2.5"
+              data-paper
+              onClick={() => { vibrate("tick"); setStep((s) => Math.max(0, s - 1)); }}
+            >
+              {lang === "ar" ? "→ الخطوة السابقة" : "← Previous part"}
+            </button>
+          )}
+        </>
       )}
     </Card>
   );

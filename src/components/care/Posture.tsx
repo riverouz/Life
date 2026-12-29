@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { vibrate } from "@/lib/haptics";
 import type { Key } from "@/lib/i18n";
 import { falconReact } from "@/lib/mascot";
@@ -15,26 +15,72 @@ const WALL_SECONDS = 60;
 
 /** How to stand in photos, plus a one-minute wall stand that teaches the body the shape. */
 export function PostureCard({ today }: { today: Day }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [left, setLeft] = useState<number | null>(null);
+  const [paused, setPaused] = useState(false);
+  const remainMsRef = useRef(WALL_SECONDS * 1000);
+  const endAtRef = useRef(0);
+  const lastTickSecRef = useRef<number | null>(null);
+  const running = left !== null && left > 0 && !paused;
 
   useEffect(() => {
-    if (left == null || left <= 0) return;
-    const id = window.setTimeout(() => {
-      const next = left - 1;
-      setLeft(next);
-      if (next === 0) {
+    if (!running) return;
+    endAtRef.current = performance.now() + remainMsRef.current;
+    let gone = false, lock: { release(): Promise<void> } | null = null;
+    void (navigator as { wakeLock?: { request(k: "screen"): Promise<{ release(): Promise<void> }> } }).wakeLock
+      ?.request("screen")
+      .then((l) => { if (gone) void l.release(); else lock = l; })
+      .catch(() => {});
+    const id = window.setInterval(() => {
+      const remMs = Math.max(0, endAtRef.current - performance.now());
+      remainMsRef.current = remMs;
+      const nextSec = Math.ceil(remMs / 1000);
+      setLeft(nextSec);
+      if (nextSec <= 3 && nextSec > 0 && lastTickSecRef.current !== nextSec) {
+        lastTickSecRef.current = nextSec;
+        vibrate("tick");
+      }
+      if (remMs <= 0) {
+        window.clearInterval(id);
         vibrate("done");
         falconReact("all");
         // Each full minute counts toward the "Stand tall" badge.
         void putEntry({ kind: "posture", day: today, data: { secs: WALL_SECONDS } });
       }
-    }, 1000);
-    return () => window.clearTimeout(id);
-  }, [left, today]);
+    }, 200);
+    return () => {
+      gone = true;
+      void lock?.release().catch(() => {});
+      window.clearInterval(id);
+    };
+  }, [running, today]);
+
+  const start = () => {
+    vibrate("tap");
+    remainMsRef.current = WALL_SECONDS * 1000;
+    lastTickSecRef.current = null;
+    setPaused(false);
+    setLeft(WALL_SECONDS);
+  };
+  const pause = () => {
+    remainMsRef.current = Math.max(0, endAtRef.current - performance.now());
+    setLeft(Math.ceil(remainMsRef.current / 1000));
+    setPaused(true);
+    vibrate("tick");
+  };
+  const resume = () => {
+    setPaused(false);
+    vibrate("tap");
+  };
+  const reset = () => {
+    remainMsRef.current = WALL_SECONDS * 1000;
+    lastTickSecRef.current = null;
+    setPaused(false);
+    setLeft(null);
+  };
 
   return (
-    <Card>
+    <Card className="st-paper" data-paper>
       <CardTitle icon="📷" tone="body">
         {t("posture.title")}
       </CardTitle>
@@ -48,21 +94,29 @@ export function PostureCard({ today }: { today: Day }) {
       </ol>
       <div className="mt-3 border-t border-line pt-3">
         {left == null ? (
-          <Button className="w-full" onClick={() => {
-              vibrate("tap");
-              setLeft(WALL_SECONDS);
-            }}>
+          <Button className="w-full" onClick={start}>
             <Icon name="stand" className="size-6 shrink-0" /> {t("posture.wall")}
           </Button>
         ) : left > 0 ? (
-          <button type="button" className="press flex w-full items-center gap-3 text-start" onClick={() => setLeft(null)} role="timer">
-            <span className="figure tabular text-3xl font-extrabold text-gold">{left}</span>
-            <span className="text-[0.8438rem] leading-snug text-ink-2">{t("posture.wallHow")}</span>
-          </button>
+          <div>
+            <progress className="st-work-prog mb-2.5 w-full" value={WALL_SECONDS - left} max={WALL_SECONDS} />
+            <div className="flex flex-wrap items-center gap-3" role="timer">
+              <span className="figure tabular text-3xl font-extrabold text-gold">{left}</span>
+              <span className="min-w-0 flex-1 text-[0.8438rem] leading-snug text-ink-2">{t("posture.wallHow")}</span>
+            </div>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              <button type="button" className="st-chip-btn" data-paper onClick={paused ? resume : pause}>
+                {paused ? (lang === "ar" ? "▶ متابعة" : "▶ Resume") : (lang === "ar" ? "⏸ إيقاف" : "⏸ Pause")}
+              </button>
+              <button type="button" className="st-chip-btn" data-paper onClick={reset}>
+                {lang === "ar" ? "إلغاء" : "Cancel"}
+              </button>
+            </div>
+          </div>
         ) : (
           <p className="animate-rise text-[0.9375rem] font-bold">
             {t("posture.wallDone")}{" "}
-            <button type="button" className="press text-[0.8125rem] font-semibold text-ink-3" onClick={() => setLeft(null)}>
+            <button type="button" className="press text-[0.8125rem] font-semibold text-ink-3" onClick={reset}>
               {t("ground.again")}
             </button>
           </p>
