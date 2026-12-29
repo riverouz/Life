@@ -18,23 +18,36 @@ export function ShareCountdownCard({ wedding }: { wedding: Day }) {
   const prefs = usePrefs();
   const [title, setTitle] = useState("");
   const plan = [...prefs.timeline].sort((a, b) => a.time.localeCompare(b.time)).map((r) => [r.time, r.label] as [string, string]);
+  const buildUrl = () => shareLink({ d: wedding, ...(title.trim() ? { n: title.trim() } : {}), l: lang === "ar" ? "ar" : "en", p: plan });
+  const copyUrl = async () => {
+    vibrate("tap");
+    try {
+      await navigator.clipboard.writeText(buildUrl());
+      toast("🔗", t("shw.copied"));
+    } catch {
+      toast("⚠️", t("shw.fail"));
+    }
+  };
   return (
     <div className="space-y-3">
       <p className="text-[0.9375rem] text-ink-2">{t("shw.body", { n: plan.length })}</p>
-      <input
-        dir="auto"
-        value={title}
-        maxLength={40}
-        onChange={(e) => setTitle(e.target.value)}
-        placeholder={t("shw.titlePh")}
-        aria-label={t("shw.titlePh")}
-        className="min-h-12 w-full rounded-2xl border border-line bg-sunken px-4 text-base outline-none focus:border-accent"
-      />
+      <div>
+        <input
+          dir="auto"
+          value={title}
+          maxLength={40}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder={t("shw.titlePh")}
+          aria-label={t("shw.titlePh")}
+          className="min-h-12 w-full rounded-2xl border border-line bg-sunken px-4 text-base outline-none focus:border-accent"
+        />
+        {title.length > 0 && <p className="mt-1 text-end text-[0.75rem] text-ink-3 tabular" dir="ltr">{title.length}/40</p>}
+      </div>
       <Button
         className="w-full"
         onClick={async () => {
           vibrate("tap");
-          const url = shareLink({ d: wedding, ...(title.trim() ? { n: title.trim() } : {}), l: lang === "ar" ? "ar" : "en", p: plan });
+          const url = buildUrl();
           try {
             if (navigator.share) {
               await navigator.share({ title: t("shw.title"), url });
@@ -52,6 +65,9 @@ export function ShareCountdownCard({ wedding }: { wedding: Day }) {
         }}
       >
         {t("shw.btn")}
+      </Button>
+      <Button variant="soft" className="w-full" onClick={() => void copyUrl()}>
+        {lang === "ar" ? "📋 انسخ الرابط" : "📋 Copy link"}
       </Button>
       <p className="text-[0.8125rem] text-ink-3">{t("shw.private")}</p>
     </div>

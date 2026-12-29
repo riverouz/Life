@@ -67,6 +67,7 @@ export function JourneyStory({ open, onClose, today }: { open: boolean; onClose:
   const [held, setHeld] = useState(false);
   const [wasOpen, setWasOpen] = useState(open);
   const closeBtn = useRef<HTMLButtonElement>(null);
+  const keyActRef = useRef<(e: KeyboardEvent) => void>(() => {});
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) setI(0);
@@ -74,6 +75,12 @@ export function JourneyStory({ open, onClose, today }: { open: boolean; onClose:
   useBackClose(open, onClose);
   useEffect(() => {
     if (open) closeBtn.current?.focus();
+  }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => keyActRef.current(e);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
   if (!open || !settings || !weights || !doneDays || !sets) return null;
@@ -108,7 +115,7 @@ export function JourneyStory({ open, onClose, today }: { open: boolean; onClose:
       mood: "cheer",
       kicker: t("js.weight"),
       big: `${f.changeKg > 0 ? "+" : "−"}${kg(Math.abs(f.changeKg))}`,
-      unit: "kg",
+      unit: t("unit.kg"),
       lines: [t("js.kgLine", { a: kg(f.startKg), b: kg(f.nowKg) })],
       say: t("js.sayWeight"),
     });
@@ -132,6 +139,11 @@ export function JourneyStory({ open, onClose, today }: { open: boolean; onClose:
     vibrate("tick");
     if (d === 1 && last) return onClose();
     setI((n) => Math.min(Math.max(n + d, 0), slides.length - 1));
+  };
+  keyActRef.current = (e: KeyboardEvent) => {
+    if (e.key === "Escape") { e.preventDefault(); onClose(); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); go(lang === "ar" ? -1 : 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); go(lang === "ar" ? 1 : -1); }
   };
 
   return createPortal(
@@ -226,11 +238,11 @@ export function WeddingMorningStory({ today, wedding, ready }: { today: Day; wed
 
 /** In Plan > Wedding: what the story will hold, and a replay once the day has come. */
 export function JourneyStoryCard({ today, wedding }: { today: Day; wedding: Day }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [open, setOpen] = useState(false);
   const unlocked = today >= wedding;
   return (
-    <Card>
+    <Card className="st-paper" data-paper>
       <CardTitle icon="🎞️" tone="gold">
         {t("js.title")}
       </CardTitle>
@@ -239,7 +251,12 @@ export function JourneyStoryCard({ today, wedding }: { today: Day; wedding: Day 
           {t("js.replay")}
         </Button>
       ) : (
-        <p className="text-[0.875rem] leading-snug text-ink-2">{t("js.locked")}</p>
+        <>
+          <p className="text-[0.875rem] leading-snug text-ink-2">{t("js.locked")}</p>
+          <Button variant="soft" className="mt-3 w-full" onClick={() => setOpen(true)}>
+            {lang === "ar" ? "🎞️ معاينة رحلتي للآن" : "🎞️ Preview story so far"}
+          </Button>
+        </>
       )}
       <JourneyStory open={open} onClose={() => setOpen(false)} today={today} />
     </Card>

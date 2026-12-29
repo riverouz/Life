@@ -1,7 +1,7 @@
 "use client";
 
 import { useDraft } from "@/lib/drafts";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { stepsFor } from "@/lib/care";
 import { danceSummary } from "@/lib/dance";
 import { show } from "@/lib/duo/overlay";
@@ -13,6 +13,8 @@ import { vibrate } from "@/lib/haptics";
 import { useEntries, usePrefs, useSettings } from "@/lib/hooks";
 import { countWords, unitFor, type Key } from "@/lib/i18n";
 import { falconReact } from "@/lib/mascot";
+import { toast } from "@/lib/toast";
+import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
 import { Falcon } from "../mascot/Falcon";
 import { Icon } from "../Icon";
@@ -74,10 +76,11 @@ export function GroomingCard({ today, left }: { today: Day; left: number }) {
   const shown = editing ? steps : steps.filter((s) => !prefs.groomOff.includes(s.id));
 
   return (
-    <Card>
+    <Card className="st-paper" data-paper>
       <CardTitle icon="✨" tone="mind" sub={t("groom.sub", { n, total: all.length })}>
         {t(prefs.role === "bride" ? "bride.title" : "groom.title")}
       </CardTitle>
+      <progress className="st-work-prog mb-3 w-full" value={n} max={all.length} />
       {(["am", "pm"] as const).map((part) => (
         <div key={part} className="mb-3 last:mb-0">
           <p className="mb-1.5 text-[0.75rem] font-bold tracking-wide text-ink-3 uppercase">{t(`groom.${part}` as Key)}</p>
@@ -174,7 +177,7 @@ const STARTER: { time: string; label: Key }[] = [
 ];
 
 export function TimelineCard({ left }: { left: number }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const prefs = usePrefs();
   const [time, setTime] = useState("09:00");
   const [label, setLabel] = useState("");
@@ -186,11 +189,24 @@ export function TimelineCard({ left }: { left: number }) {
     void updatePrefs((p) => ({ timeline: [...p.timeline, { id: newId(), time: tm, label: lb.trim().slice(0, 80) }] }));
   };
   const remove = (id: string) => {
-    vibrate("tick");
+    const removed = prefs.timeline.find((x) => x.id === id);
+    vibrate("off");
     void updatePrefs((p) => ({ timeline: p.timeline.filter((x) => x.id !== id) }));
+    if (removed) {
+      offerUndo(removed.label, async () => {
+        await updatePrefs((p) => ({ timeline: [...p.timeline.filter((x) => x.id !== removed.id), removed] }));
+      });
+    }
+  };
+  const copyPlan = () => {
+    const text = items.map((it) => `${it.time} — ${it.label}`).join("\n");
+    vibrate("tap");
+    void navigator.clipboard?.writeText(text).then(() => {
+      toast("📋", lang === "ar" ? "تم نسخ الجدول" : "Timeline copied");
+    });
   };
   return (
-    <Card>
+    <Card className="st-paper" data-paper>
       <CardTitle icon="🕰️" tone="gold" sub={left > 0 ? t("tl.sub", { n: left }) : t("tl.subDay")}>
         {t("tl.title")}
       </CardTitle>
@@ -210,20 +226,25 @@ export function TimelineCard({ left }: { left: number }) {
           </Button>
         </div>
       ) : (
-        <ol className="relative ms-3 border-s-2 border-gold/40 ps-5">
-          {items.map((it) => (
-            <li key={it.id} className="relative mb-3 last:mb-0">
-              <span className="absolute -start-[1.72rem] top-1.5 size-3 rounded-full bg-gold shadow-[0_0_10px_rgb(243_194_90/0.8)]" aria-hidden />
-              <div className="flex items-start gap-3">
-                <span className="figure w-12 shrink-0 text-[0.9375rem] text-gold tabular" dir="ltr">{it.time}</span>
-                <span className="min-w-0 flex-1 text-[0.9375rem] font-semibold">{it.label}</span>
-                <button onClick={() => remove(it.id)} aria-label={t("tl.remove")} className="press -mt-1 grid size-8 place-items-center rounded-full text-ink-3">
-                  ×
-                </button>
-              </div>
-            </li>
-          ))}
-        </ol>
+        <>
+          <ol className="relative ms-3 border-s-2 border-gold/40 ps-5">
+            {items.map((it) => (
+              <li key={it.id} className="relative mb-3 last:mb-0">
+                <span className="absolute -start-[1.72rem] top-1.5 size-3 rounded-full bg-gold shadow-[0_0_10px_rgb(243_194_90/0.8)]" aria-hidden />
+                <div className="flex items-start gap-3">
+                  <span className="figure w-12 shrink-0 text-[0.9375rem] text-gold tabular" dir="ltr">{it.time}</span>
+                  <span className="min-w-0 flex-1 text-[0.9375rem] font-semibold">{it.label}</span>
+                  <button onClick={() => remove(it.id)} aria-label={t("tl.remove")} className="press -mt-1 grid size-8 place-items-center rounded-full text-ink-3">
+                    ×
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <button type="button" className="st-chip-btn mt-3" data-paper onClick={copyPlan}>
+            {lang === "ar" ? "📋 انسخ الجدول" : "📋 Copy plan"}
+          </button>
+        </>
       )}
       <form
         className="mt-4 flex gap-2"
@@ -247,13 +268,19 @@ export function TimelineCard({ left }: { left: number }) {
 // --- Letter to the groom (opens on the wedding morning) -------------------------------------
 
 export function LetterCard({ today }: { today: Day }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const settings = useSettings();
   const letters = useEntries("letter");
   const role = usePrefs().role;
   const [draft, setDraft] = useDraft("letter");
   const [writing, setWriting] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [sureDeleteId, setSureDeleteId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!sureDeleteId) return;
+    const id = window.setTimeout(() => setSureDeleteId(null), 3500);
+    return () => window.clearTimeout(id);
+  }, [sureDeleteId]);
   if (!settings || !letters) return null;
   const left = daysBetween(today, settings.weddingDate);
   const unlocked = left <= 0;
@@ -266,7 +293,7 @@ export function LetterCard({ today }: { today: Day }) {
     setWriting(false);
   };
   return (
-    <Card className="overflow-hidden">
+    <Card className="overflow-hidden st-paper" data-paper>
       <CardTitle icon="💌" tone="rose" sub={unlocked ? t("letter.open") : t("letter.sub", { n: left })}>
         {t(role === "bride" ? "letter.titleBride" : "letter.title")}
       </CardTitle>
@@ -276,7 +303,7 @@ export function LetterCard({ today }: { today: Day }) {
             <button
               key={l.id}
               disabled={!unlocked}
-              onClick={() => setOpenId(openId === l.id ? null : l.id)}
+              onClick={() => { setSureDeleteId(null); setOpenId(openId === l.id ? null : l.id); }}
               className="envelope press relative grid aspect-[4/3] place-items-center rounded-xl"
               aria-label={unlocked ? t("letter.read") : t("letter.sealed")}
               style={{ animationDelay: `${i * 60}ms` }}
@@ -290,8 +317,29 @@ export function LetterCard({ today }: { today: Day }) {
       {openId && unlocked && (
         <div className="animate-rise mb-3 rounded-2xl border border-rose/30 bg-rose-soft p-4">
           <p dir="auto" className="text-[0.9375rem] leading-relaxed whitespace-pre-wrap">{String(letters.find((l) => l.id === openId)?.data.text ?? "")}</p>
-          <button className="mt-2 text-[0.75rem] text-ink-3" onClick={() => void removeEntry(openId)}>
-            {t("letter.delete")}
+          <button
+            className={`mt-2 text-[0.75rem] font-semibold ${sureDeleteId === openId ? "text-rose" : "text-ink-3"}`}
+            onClick={() => {
+              if (sureDeleteId !== openId) {
+                vibrate("tick");
+                setSureDeleteId(openId);
+                return;
+              }
+              const removed = letters.find((l) => l.id === openId);
+              vibrate("off");
+              setSureDeleteId(null);
+              setOpenId(null);
+              void removeEntry(openId);
+              if (removed) {
+                offerUndo(t(role === "bride" ? "letter.titleBride" : "letter.title"), async () => {
+                  await putEntry({ id: removed.id, kind: "letter", day: removed.day, data: removed.data });
+                });
+              }
+            }}
+          >
+            {sureDeleteId === openId
+              ? (lang === "ar" ? "اضغط مرة ثانية للحذف" : "Tap again to delete")
+              : t("letter.delete")}
           </button>
         </div>
       )}
@@ -300,12 +348,14 @@ export function LetterCard({ today }: { today: Day }) {
           <>
             <textarea dir="auto"
               value={draft}
+              maxLength={4000}
               onChange={(e) => setDraft(e.target.value)}
               rows={6}
               autoFocus
               placeholder={t("letter.ph")}
               className="w-full resize-none rounded-2xl border border-line bg-sunken p-3 text-[1rem] leading-relaxed outline-none focus:border-rose"
             />
+            <p className="mt-1 text-end text-[0.75rem] text-ink-3 tabular" dir="ltr">{draft.length}/4000</p>
             <div className="mt-2 flex gap-2">
               <Button variant="soft" className="flex-1" onClick={() => setWriting(false)}>
                 {t("letter.cancel")}
@@ -335,14 +385,14 @@ const NERVES = ["nerves.1", "nerves.2", "nerves.3", "nerves.4", "nerves.5"] as c
 
 /** Calm, practical lines for the nerves. Tap through them one at a time. */
 export function NervesCard({ left }: { left: number }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [i, setI] = useState(0);
   const next = () => {
     vibrate("tick");
     setI((n) => (n + 1) % NERVES.length);
   };
   return (
-    <Card className="nerves-card">
+    <Card className="nerves-card st-paper" data-paper>
       <CardTitle icon="🫶" tone="mood" sub={left > 0 && left <= 14 ? t("nerves.soon") : t("nerves.sub")}>
         {t("nerves.title")}
       </CardTitle>
@@ -359,6 +409,14 @@ export function NervesCard({ left }: { left: number }) {
           </span>
         </span>
       </button>
+      <div className="mt-2.5 flex flex-wrap gap-2">
+        <button type="button" className="st-chip-btn" data-paper onClick={() => { vibrate("tick"); setI((n) => (n - 1 + NERVES.length) % NERVES.length); }}>
+          {lang === "ar" ? "→ السابق" : "← Previous"}
+        </button>
+        <button type="button" className="st-chip-btn" data-paper onClick={() => { vibrate("tap"); void navigator.clipboard?.writeText(t(NERVES[i])).then(() => toast("🫶", lang === "ar" ? "تم النسخ" : "Copied")); }}>
+          {lang === "ar" ? "📋 نسخ" : "📋 Copy"}
+        </button>
+      </div>
     </Card>
   );
 }
@@ -395,7 +453,7 @@ export function DanceCard({ today }: { today: Day }) {
     void change(-5);
   };
   return (
-    <Card className="dance-card">
+    <Card className="dance-card st-paper" data-paper>
       <CardTitle icon="💃" tone="gold">
         {t("dance.title")}
       </CardTitle>
@@ -407,13 +465,17 @@ export function DanceCard({ today }: { today: Day }) {
             <span className="text-[0.875rem] font-semibold text-ink-3">{unitFor(s.weekMin, t("dance.min"), lang)}</span>
           </p>
         </div>
-        <div className="dance-bars flex h-12 items-end gap-1" aria-hidden>
+        <div className="dance-bars flex items-end gap-1.5" aria-hidden>
           {s.week.map((d) => (
-            <span
-              key={d.day}
-              className={`w-2.5 rounded-full ${d.day === today ? "bg-[var(--gold)]" : d.min ? "bg-[var(--c-mood)]" : "bg-[var(--line)]"}`}
-              style={{ height: `${Math.max(12, (d.min / max) * 100)}%` }}
-            />
+            <span key={d.day} className="flex flex-col items-center gap-1">
+              <span className="flex h-12 items-end">
+                <span
+                  className={`w-2.5 rounded-full ${d.day === today ? "bg-[var(--gold)]" : d.min ? "bg-[var(--c-mood)]" : "bg-[var(--line)]"}`}
+                  style={{ height: `${Math.max(12, (d.min / max) * 100)}%` }}
+                />
+              </span>
+              <small className="text-[0.625rem] font-bold text-ink-3">{formatDay(d.day, { weekday: "narrow" })}</small>
+            </span>
           ))}
         </div>
       </div>

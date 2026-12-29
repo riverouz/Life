@@ -5,6 +5,7 @@ import { putEntry, removeEntry } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
 import { useEntries } from "@/lib/hooks";
 import { quote } from "@/lib/i18n";
+import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
 import { Card, CardTitle } from "../ui";
 
@@ -24,12 +25,19 @@ export function FeastCard({ today }: { today: Day }) {
   const feasts = useEntries("feast");
   const mine = feasts?.find((e) => e.day === today);
   const toggle = () => {
-    vibrate("tap");
-    if (mine) void removeEntry(mine.id);
-    else void putEntry({ id: `feast-${today}`, kind: "feast", day: today, data: {} });
+    if (mine) {
+      vibrate("off");
+      void removeEntry(mine.id);
+      offerUndo(t("feast.title"), async () => {
+        await putEntry({ id: `feast-${today}`, kind: "feast", day: today, data: {} });
+      });
+    } else {
+      vibrate("confirm");
+      void putEntry({ id: `feast-${today}`, kind: "feast", day: today, data: {} });
+    }
   };
   return (
-    <Card className="feast-card">
+    <Card className="feast-card st-paper" data-paper>
       <CardTitle icon="🍖" tone="food">
         {t("feast.title")}
       </CardTitle>
