@@ -12,8 +12,10 @@ const PAD = { top: 16, right: 64, bottom: 28, left: 40 };
 /** The waist on its own scale, so centimetres never share an axis with kilos. */
 export function WaistChart({ points }: { points: { day: Day; cm: number }[] }) {
   const { t: tr, dir } = useI18n();
+  const rtl = dir === "rtl";
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(340);
+  const [hover, setHover] = useState<number | null>(null);
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
@@ -28,16 +30,57 @@ export function WaistChart({ points }: { points: { day: Day; cm: number }[] }) {
   const first = points[0].day;
   const lastDay = points.at(-1)!.day;
   const daySpan = Math.max(1, daysBetween(first, lastDay));
-  const x = (d: Day) => { const at = 8 + ((width - 16) * daysBetween(first, d)) / daySpan; return dir === "rtl" ? width - at : at; };
+  const x = (d: Day) => { const at = 8 + ((width - 16) * daysBetween(first, d)) / daySpan; return rtl ? width - at : at; };
   const y = (cm: number) => 8 + ((hi - cm) / span) * 56;
   const path = points.map((p, i) => `${i ? "L" : "M"}${x(p.day).toFixed(1)},${y(p.cm).toFixed(1)}`).join("");
   const last = points.at(-1)!;
+  const delta = last.cm - points[0].cm;
+  const picked = hover != null ? points[hover] : null;
+  const pick = (clientX: number) => {
+    const r = wrap.current!.getBoundingClientRect();
+    const px = clientX - r.left;
+    let best = 0;
+    for (let i = 1; i < points.length; i++) {
+      if (Math.abs(x(points[i].day) - px) < Math.abs(x(points[best].day) - px)) best = i;
+    }
+    setHover(best);
+  };
+  const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Escape") { setHover(null); return; }
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const step = (e.key === "ArrowRight") !== rtl ? 1 : -1;
+    const base = hover ?? points.length - 1;
+    setHover(Math.min(points.length - 1, Math.max(0, base + step)));
+  };
   return (
-    <div ref={wrap}>
-      <svg width={width} height={80} role="img" aria-label={tr("waist.chartAria", { cm: last.cm })}>
-        <path d={path} fill="none" stroke="var(--v-weight)" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx={x(last.day)} cy={y(last.cm)} r={7} fill="var(--u-paper)" stroke="var(--v-weight)" strokeWidth={4} />
-      </svg>
+    <div>
+      <p className="tabular mb-1 min-h-4 text-xs text-ink-2" aria-live="polite">
+        {picked
+          ? `${formatDay(picked.day, { day: "numeric", month: "short" })} · ${picked.cm.toFixed(1)} ${tr("unit.cm")}`
+          : `${delta > 0 ? "+" : ""}${delta.toFixed(1)} ${tr("unit.cm")}`}
+      </p>
+      <div
+        ref={wrap}
+        dir="ltr"
+        tabIndex={0}
+        className="relative touch-pan-y select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--u-ink)]"
+        onPointerDown={(e) => pick(e.clientX)}
+        onPointerMove={(e) => (e.pointerType === "mouse" || e.buttons) && pick(e.clientX)}
+        onPointerLeave={() => setHover(null)}
+        onKeyDown={onKey}
+      >
+        <svg width={width} height={80} role="img" aria-label={tr("waist.chartAria", { cm: last.cm })}>
+          <path d={path} fill="none" stroke="var(--v-weight)" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx={x(last.day)} cy={y(last.cm)} r={7} fill="var(--u-paper)" stroke="var(--v-weight)" strokeWidth={4} />
+          {picked && (
+            <g pointerEvents="none">
+              <line x1={x(picked.day)} x2={x(picked.day)} y1={4} y2={76} stroke="var(--ink-2)" strokeWidth={1} />
+              <circle cx={x(picked.day)} cy={y(picked.cm)} r={6} fill="var(--accent)" stroke="var(--card)" strokeWidth={2} />
+            </g>
+          )}
+        </svg>
+      </div>
     </div>
   );
 }
@@ -128,6 +171,7 @@ export function WeightChart({ points: all, from, goalKg, wedding = null, toWeddi
   const last = all.at(-1)!;
   const h = hover != null ? shown[hover] : null;
   const startDay = addDays(first, Math.round(target.x0));
+  const rangeDelta = shown.length > 1 ? last.avg - shown[0].avg : null;
 
   const pick = (clientX: number) => {
     const r = wrap.current!.getBoundingClientRect();
@@ -137,6 +181,15 @@ export function WeightChart({ points: all, from, goalKg, wedding = null, toWeddi
       if (Math.abs(x(shown[i].day) - px) < Math.abs(x(shown[best].day) - px)) best = i;
     }
     setHover(best);
+  };
+  const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!shown.length) return;
+    if (e.key === "Escape") { setHover(null); return; }
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const step = (e.key === "ArrowRight") !== rtl ? 1 : -1;
+    const base = hover ?? shown.length - 1;
+    setHover(Math.min(shown.length - 1, Math.max(0, base + step)));
   };
 
   return (
@@ -157,17 +210,24 @@ export function WeightChart({ points: all, from, goalKg, wedding = null, toWeddi
             <span className="flex items-center gap-1.5">
               <span className="h-1 w-4 rounded" style={{ background: "var(--v-weight)" }} /> {tr("chart.avg")}
             </span>
+            {rangeDelta !== null && Math.abs(rangeDelta) >= 0.05 && (
+              <span className="tabular rounded-full bg-sunken px-2 py-0.5 font-bold text-ink" dir="ltr">
+                {`${rangeDelta > 0 ? "+" : "\u2212"}${Math.abs(rangeDelta).toFixed(1)} ${tr("unit.kg")}`}
+              </span>
+            )}
             <span className="ms-auto text-ink-3">{tr("chart.touch")}</span>
           </>
         )}
       </div>
       <div
         ref={wrap}
-        className="relative touch-pan-y select-none"
+        tabIndex={0}
+        className="relative touch-pan-y select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--u-ink)]"
         dir="ltr"
         onPointerDown={(e) => pick(e.clientX)}
         onPointerMove={(e) => (e.pointerType === "mouse" || e.buttons) && pick(e.clientX)}
         onPointerLeave={() => setHover(null)}
+        onKeyDown={onKey}
       >
         <svg width={width} height={H} role="img" aria-label={tr("wt.chartAria", { kg: last.kg.toFixed(1), avg: last.avg.toFixed(1) })}>
           <defs>

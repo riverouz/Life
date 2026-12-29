@@ -17,6 +17,22 @@ const STRIP_GAP = 10;
 const STRIP_H = 14;
 const H = MOOD_H + STRIP_GAP + STRIP_H + 4;
 
+/** Computes column center X for day `index` of `total`, flowing right-to-left when `rtl` is true. */
+export function moodChartX(index: number, total: number, width: number, padL: number, padR: number, rtl: boolean): number {
+  const plotW = Math.max(1, width - padL - padR);
+  const col = plotW / Math.max(1, total);
+  return rtl ? width - padL - col * (index + 0.5) : padL + col * (index + 0.5);
+}
+
+/** Maps pointer X offset inside the chart container back to clamped day index `[0, total - 1]`. */
+export function moodChartIndexAt(px: number, total: number, width: number, padL: number, padR: number, rtl: boolean): number {
+  if (total <= 1) return 0;
+  const plotW = Math.max(1, width - padL - padR);
+  const col = plotW / total;
+  const raw = rtl ? Math.floor((width - padL - px) / col) : Math.floor((px - padL) / col);
+  return Math.min(total - 1, Math.max(0, raw));
+}
+
 /**
  * Two aligned panels on one time axis (never one chart with two y-scales):
  * mood (1–5) on top, habit completion as a heat strip underneath.
@@ -37,6 +53,7 @@ export function MoodHabitsCard({
   lifts: MoodLift[];
 }) {
   const { t, lang } = useI18n();
+  const rtl = lang === "ar";
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(320);
   const [hover, setHover] = useState<Day | null>(null);
@@ -51,8 +68,8 @@ export function MoodHabitsCard({
 
   const days = dayRange(from, today);
   const logged = days.filter((d) => moods.has(d)).length;
-  const col = (width - PAD_L - PAD_R) / days.length;
-  const cx = (i: number) => PAD_L + col * (i + 0.5);
+  const col = Math.max(1, width - PAD_L - PAD_R) / Math.max(1, days.length);
+  const cx = (i: number) => moodChartX(i, days.length, width, PAD_L, PAD_R, rtl);
   const y = (m: number) => 8 + ((5 - m) / 4) * (MOOD_H - 16);
 
   // Connect only consecutive logged days; a gap stays a gap.
@@ -66,12 +83,27 @@ export function MoodHabitsCard({
 
   const pick = (clientX: number) => {
     const r = wrap.current!.getBoundingClientRect();
-    const i = Math.floor((clientX - r.left - PAD_L) / col);
-    setHover(days[Math.min(days.length - 1, Math.max(0, i))]);
+    setHover(days[moodChartIndexAt(clientX - r.left, days.length, width, PAD_L, PAD_R, rtl)]);
   };
 
+  const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!days.length) return;
+    if (e.key === "Escape") { setHover(null); return; }
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const step = (e.key === "ArrowRight") !== rtl ? 1 : -1;
+    const cur = hover ? days.indexOf(hover) : days.length - 1;
+    const base = cur < 0 ? days.length - 1 : cur;
+    setHover(days[Math.min(days.length - 1, Math.max(0, base + step))]);
+  };
+
+  const axisStart = rtl ? PAD_R : PAD_L;
+  const axisEnd = rtl ? width - PAD_L : width - PAD_R;
+  const labelX = rtl ? width - PAD_L + 6 : PAD_L - 6;
+  const labelAnchor = rtl ? "start" : "end";
+
   return (
-    <Card>
+    <Card className="st-paper" data-paper>
       <CardTitle icon="🙂" tone="mood">{t("mh.title")}</CardTitle>
       {logged < 2 ? (
         <p className="text-ink-2">
@@ -92,16 +124,19 @@ export function MoodHabitsCard({
           </p>
           <div
             ref={wrap}
-            className="relative touch-pan-y select-none"
+            dir="ltr"
+            tabIndex={0}
+            className="relative touch-pan-y select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--u-ink)]"
             onPointerDown={(e) => pick(e.clientX)}
             onPointerMove={(e) => (e.pointerType === "mouse" || e.buttons) && pick(e.clientX)}
             onPointerLeave={() => setHover(null)}
+            onKeyDown={onKey}
           >
             <svg width={width} height={H} role="img" aria-label={t("mh.aria", { n: days.length })}>
               {[1, 3, 5].map((m) => (
                 <g key={m}>
-                  <line x1={PAD_L} x2={width - PAD_R} y1={y(m)} y2={y(m)} stroke="var(--line)" />
-                  <text x={PAD_L - 6} y={y(m)} dy="0.35em" textAnchor="end" fontSize={13}>
+                  <line x1={axisStart} x2={axisEnd} y1={y(m)} y2={y(m)} stroke="var(--line)" />
+                  <text x={labelX} y={y(m)} dy="0.35em" textAnchor={labelAnchor} fontSize={13}>
                     {MOODS[m - 1].emoji}
                   </text>
                 </g>
@@ -124,7 +159,7 @@ export function MoodHabitsCard({
                   <circle key={d} cx={cx(i)} cy={y(m)} r={4} fill="var(--accent)" stroke="var(--card)" strokeWidth={2} />
                 );
               })}
-              <text x={PAD_L - 6} y={MOOD_H + STRIP_GAP + STRIP_H / 2} dy="0.35em" textAnchor="end" fontSize={13} aria-hidden>
+              <text x={labelX} y={MOOD_H + STRIP_GAP + STRIP_H / 2} dy="0.35em" textAnchor={labelAnchor} fontSize={13} aria-hidden>
                 ✓
               </text>
               {days.map((d, i) => {
@@ -132,7 +167,7 @@ export function MoodHabitsCard({
                 return (
                   <rect
                     key={d}
-                    x={PAD_L + col * i + 1}
+                    x={cx(i) - col / 2 + 1}
                     y={MOOD_H + STRIP_GAP}
                     width={Math.max(1, col - 2)}
                     height={STRIP_H}
@@ -151,7 +186,7 @@ export function MoodHabitsCard({
           {lifts.slice(0, 3).map((l) => {
             const diff = l.withAvg - l.withoutAvg;
             return (
-              <li key={l.habit.id} className="rounded-2xl bg-sunken p-3 text-[0.9375rem]">
+              <li key={l.habit.id} className="st-paper rounded-2xl bg-sunken p-3 text-[0.9375rem]" data-paper>
                 <p className="font-semibold">
                   <span aria-hidden>{l.habit.emoji}</span> <bdi>{displayName(l.habit.name, lang)}</bdi>
                 </p>
