@@ -1,10 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
-import { getPinConfig, verifyPin } from "@/lib/appLock";
+import { getPinConfig, normalizePinDigits, verifyPin } from "@/lib/appLock";
 import { vibrate } from "@/lib/haptics";
+import { useI18n } from "@/lib/useI18n";
 
 /** Optional PIN lock overlay — inert unless the user explicitly enables a 4-digit PIN in Settings > You. */
 export function AppLock() {
+  const { lang } = useI18n();
+  const ar = lang === "ar";
   const [locked, setLocked] = useState(false);
   const [pin, setPin] = useState("");
   const [bad, setBad] = useState(false);
@@ -27,7 +30,7 @@ export function AppLock() {
 
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 9999, background: "var(--bg)", display: "grid", placeItems: "center", padding: 24 }}>
-      <div className="u-stack" style={{ width: "100%", maxWidth: 280, textAlign: "center", gap: 16 }}>
+      <div className="u-stack st-paper" data-paper style={{ width: "100%", maxWidth: 280, textAlign: "center", gap: 16, padding: "1.5rem", borderRadius: "1.5rem" }}>
         <div style={{ fontSize: "2.5rem" }} aria-hidden>🔒</div>
         <h1 className="u-h">Life</h1>
         <input
@@ -35,14 +38,15 @@ export function AppLock() {
           type="password"
           inputMode="numeric"
           maxLength={4}
+          dir="ltr"
           autoFocus
           value={pin}
-          aria-label="4-digit PIN"
+          aria-label={ar ? "رمز القفل من 4 أرقام" : "4-digit PIN"}
           placeholder="••••"
           style={{ textAlign: "center", letterSpacing: "0.4em", fontSize: "1.6rem" }}
-          onChange={(e) => void submit(e.target.value.replace(/\D/g, "").slice(0, 4))}
+          onChange={(e) => void submit(normalizePinDigits(e.target.value))}
         />
-        {bad && <p style={{ color: "var(--u-coral)", fontWeight: 700 }}>Wrong PIN</p>}
+        {bad && <p role="alert" style={{ color: "var(--u-coral)", fontWeight: 700 }}>{ar ? "الرمز غير صحيح" : "Wrong PIN"}</p>}
       </div>
     </div>
   );

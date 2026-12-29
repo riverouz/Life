@@ -1,5 +1,5 @@
 "use client";
-import { clearPin, enablePin, isPinEnabled } from "@/lib/appLock";
+import { clearPin, enablePin, isPinEnabled, normalizePinDigits } from "@/lib/appLock";
 import { useState, useSyncExternalStore } from "react";
 import { updateSettings } from "@/lib/actions";
 import { formatDay } from "@/lib/dates";
@@ -124,23 +124,68 @@ function PinToggle() {
   const { lang } = useI18n();
   const ar = lang === "ar";
   const [on, setOn] = useState(() => (typeof window !== "undefined" ? isPinEnabled() : false));
-  const toggle = async () => {
+  const [asking, setAsking] = useState(false);
+  const [draftPin, setDraftPin] = useState("");
+  const toggle = () => {
     if (on) {
       clearPin();
+      vibrate("off");
       setOn(false);
+      setAsking(false);
+      setDraftPin("");
     } else {
-      const pin = prompt(ar ? "اختر رمز قفل من 4 أرقام:" : "Choose a 4-digit PIN:");
-      if (!pin || !/^\d{4}$/.test(pin)) return;
-      await enablePin(pin, "app");
-      setOn(true);
+      vibrate("tap");
+      setAsking((v) => !v);
+      setDraftPin("");
     }
   };
+  const savePin = async () => {
+    if (draftPin.length !== 4) return;
+    await enablePin(draftPin, "app");
+    vibrate("done");
+    setOn(true);
+    setAsking(false);
+    setDraftPin("");
+  };
   return (
-    <button role="switch" aria-checked={on} onClick={() => void toggle()}>
-      <Icon name="lock" className="size-7" />
-      <b>{ar ? "قفل التطبيق برمز" : "App PIN lock"}</b>
-      <i aria-hidden />
-    </button>
+    <>
+      <button role="switch" aria-checked={on} onClick={toggle}>
+        <Icon name="lock" className="size-7" />
+        <b>{ar ? "قفل التطبيق برمز" : "App PIN lock"}</b>
+        <i aria-hidden />
+      </button>
+      {asking && !on && (
+        <form
+          className="st-paper"
+          data-paper
+          style={{ padding: "0.75rem", borderRadius: "1rem", display: "flex", flexWrap: "wrap", gap: "0.5rem", alignItems: "center", gridColumn: "1 / -1" }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void savePin();
+          }}
+        >
+          <input
+            className="u-field u-num"
+            type="password"
+            inputMode="numeric"
+            maxLength={4}
+            dir="ltr"
+            autoFocus
+            value={draftPin}
+            placeholder="0000"
+            aria-label={ar ? "اختر رمز قفل من 4 أرقام" : "Choose a 4-digit PIN"}
+            onChange={(e) => setDraftPin(normalizePinDigits(e.target.value))}
+            style={{ flex: "1 1 6rem", textAlign: "center", letterSpacing: "0.3em" }}
+          />
+          <button type="submit" className="st-chip-btn" data-paper disabled={draftPin.length !== 4}>
+            {ar ? "حفظ الرمز" : "Save PIN"}
+          </button>
+          <button type="button" className="st-chip-btn" data-paper onClick={() => { setAsking(false); setDraftPin(""); }}>
+            {ar ? "إلغاء" : "Cancel"}
+          </button>
+        </form>
+      )}
+    </>
   );
 }
 

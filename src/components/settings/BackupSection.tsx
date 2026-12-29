@@ -7,6 +7,8 @@ import { buildMemoryArchiveHtml, decryptBackup, encryptBackup } from "@/lib/cryp
 import { saveFile } from "@/lib/saveFile";
 import { db } from "@/lib/db";
 import { daysBetween, formatDay, todayIn } from "@/lib/dates";
+import { vibrate } from "@/lib/haptics";
+import { useToday } from "@/lib/hooks";
 import { useSyncState } from "@/lib/syncStatus";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle } from "../ui";
@@ -19,7 +21,9 @@ export function BackupSection() {
   const file = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const today = todayIn();
+  const [passMode, setPassMode] = useState<{ kind: "encrypt" } | { kind: "decrypt"; raw: string } | null>(null);
+  const [passphrase, setPassphrase] = useState("");
+  const today = useToday() ?? todayIn();
   const age = last ? daysBetween(todayIn(undefined, new Date(last)), today) : null;
   const onlyCopy = !sync.email;
 
@@ -37,18 +41,42 @@ export function BackupSection() {
     }
   };
 
-  const doExportEncrypted = async () => {
-    const pass = prompt(ar ? "أدخل كلمة مرور لتشفير النسخة الاحتياطية:" : "Enter a passphrase to encrypt this backup:");
-    if (!pass || pass.length < 4) return;
+  const openEncrypt = () => {
+    vibrate("tap");
+    setMsg(null);
+    setPassphrase("");
+    setPassMode({ kind: "encrypt" });
+  };
+
+  const submitPassphrase = async () => {
+    if (!passMode || passphrase.length < 4) return;
     setBusy(true);
     setMsg(null);
     try {
-      const json = JSON.stringify(await exportBackup());
-      const enc = await encryptBackup(json, pass);
-      await saveFile(new Blob([enc], { type: "application/octet-stream" }), `life-${today}.life.enc`);
-      setMsg({ ok: true, text: ar ? "تم حفظ النسخة المشفرة" : "Encrypted backup saved" });
-    } catch {
-      setMsg({ ok: false, text: t("data.fail") });
+      if (passMode.kind === "encrypt") {
+        const json = JSON.stringify(await exportBackup());
+        const enc = await encryptBackup(json, passphrase);
+        await saveFile(new Blob([enc], { type: "application/octet-stream" }), `life-${today}.life.enc`);
+        vibrate("done");
+        setMsg({ ok: true, text: ar ? "تم حفظ النسخة المشفرة" : "Encrypted backup saved" });
+      } else {
+        const dec = await decryptBackup(passMode.raw, passphrase);
+        const r = await importBackup(JSON.parse(dec));
+        const changed = r.added + r.updated;
+        vibrate("done");
+        setMsg({
+          ok: true,
+          text: changed
+            ? t(changed === 1 ? "data.restored1" : "data.restored", { n: changed })
+            : t("data.same"),
+        });
+      }
+      setPassMode(null);
+      setPassphrase("");
+    } catch (e) {
+      console.error(e);
+      vibrate("warn");
+      setMsg({ ok: false, text: passMode.kind === "encrypt" ? t("data.fail") : t("data.bad") });
     } finally {
       setBusy(false);
     }
@@ -79,11 +107,12 @@ export function BackupSection() {
     setBusy(true);
     setMsg(null);
     try {
-      let raw = await f.text();
+      const raw = await f.text();
       if (f.name.endsWith(".enc") || raw.includes('"AES-GCM"')) {
-        const pass = prompt(ar ? "أدخل كلمة مرور النسخة المشفرة:" : "Enter passphrase to decrypt backup:");
-        if (!pass) { setBusy(false); return; }
-        raw = await decryptBackup(raw, pass);
+        setPassphrase("");
+        setPassMode({ kind: "decrypt", raw });
+        setBusy(false);
+        return;
       }
       const r = await importBackup(JSON.parse(raw));
       const changed = r.added + r.updated;
@@ -103,7 +132,7 @@ export function BackupSection() {
   };
 
   return (
-    <Card>
+    <Card className="st-paper" data-paper>
       <CardTitle>{t("data.title")}</CardTitle>
       <p className="text-ink-2">
         {last ? (
@@ -134,13 +163,47 @@ export function BackupSection() {
         />
       </div>
       <div className="mt-2 flex gap-2">
-        <Button variant="soft" className="flex-1" onClick={doExportEncrypted} disabled={busy}>
+        <Button variant="soft" className="flex-1" onClick={openEncrypt} disabled={busy}>
           {ar ? "نسخة مشفرة" : "Encrypted (.enc)"}
         </Button>
         <Button variant="soft" className="flex-1" onClick={doExportArchive} disabled={busy}>
           {ar ? "كتاب الذكريات" : "HTML Archive"}
         </Button>
       </div>
+      {passMode && (
+        <form
+          className="st-paper mt-3 space-y-2 rounded-2xl bg-sunken p-3"
+          data-paper
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submitPassphrase();
+          }}
+        >
+          <p className="text-[0.8125rem] font-semibold text-ink-2">
+            {passMode.kind === "encrypt"
+              ? (ar ? "اختر كلمة مرور (4 أحرف على الأقل) لتشفير النسخة:" : "Enter a passphrase (4+ chars) to encrypt this backup:")
+              : (ar ? "أدخل كلمة مرور النسخة المشفرة لفك التشفير:" : "Enter passphrase to decrypt this backup:")}
+          </p>
+          <input
+            type="password"
+            minLength={4}
+            autoFocus
+            value={passphrase}
+            onChange={(e) => setPassphrase(e.target.value)}
+            placeholder="••••"
+            aria-label={ar ? "كلمة المرور" : "Passphrase"}
+            className="u-field w-full"
+          />
+          <div className="flex gap-2">
+            <Button type="submit" className="flex-1" disabled={busy || passphrase.length < 4}>
+              {passMode.kind === "encrypt" ? (ar ? "حفظ مشفر" : "Save encrypted") : (ar ? "فك واسترجاع" : "Decrypt & restore")}
+            </Button>
+            <Button type="button" variant="soft" onClick={() => { setPassMode(null); setPassphrase(""); }}>
+              {ar ? "إلغاء" : "Cancel"}
+            </Button>
+          </div>
+        </form>
+      )}
       {msg && (
         <p className={`mt-3 text-sm ${msg.ok ? "text-accent" : "text-rose"}`} role="status">
           {msg.text}
