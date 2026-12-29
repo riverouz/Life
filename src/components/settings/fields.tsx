@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { vibrate } from "@/lib/haptics";
 import { useI18n } from "@/lib/useI18n";
 import { normalizeNum } from "@/lib/num";
 import { Icon } from "../Icon";
@@ -49,11 +50,11 @@ export function Stepper({ value, min, max, onChange, suffix }: { value: number; 
   const { t } = useI18n();
   return (
     <div className="flex items-center gap-2">
-      <button onClick={() => onChange(Math.max(min, value - 1))} aria-label={t("a11y.less")} className="press grid size-11 place-items-center rounded-xl bg-sunken">
+      <button disabled={value <= min} onClick={() => { vibrate("tick"); onChange(Math.max(min, value - 1)); }} aria-label={t("a11y.less")} className="press grid size-11 place-items-center rounded-xl bg-sunken disabled:opacity-40">
         <Icon name="minus" />
       </button>
       <span className="tabular min-w-6 text-center text-lg font-bold">{value}</span>
-      <button onClick={() => onChange(Math.min(max, value + 1))} aria-label={t("a11y.more")} className="press grid size-11 place-items-center rounded-xl bg-sunken">
+      <button disabled={value >= max} onClick={() => { vibrate("tick"); onChange(Math.min(max, value + 1)); }} aria-label={t("a11y.more")} className="press grid size-11 place-items-center rounded-xl bg-sunken disabled:opacity-40">
         <Icon name="plus" />
       </button>
       {suffix && <span className="tabular text-sm text-ink-2">{suffix}</span>}
@@ -97,17 +98,30 @@ function NumberInput({
   onSave: (v: number | null) => void;
 }) {
   const [text, setText] = useState(value == null ? "" : String(value));
+  const cancelRef = useRef(false);
   const commit = () => {
+    if (cancelRef.current) {
+      cancelRef.current = false;
+      return;
+    }
     const t = normalizeNum(text);
     if (t === "" && placeholder) return onSave(null);
     const n = Number(t);
     if (Number.isFinite(n) && n >= min && n <= max) onSave(Number((Math.round(n / step) * step).toFixed(2)));
     else setText(value == null ? "" : String(value));
   };
+  const handleKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") e.currentTarget.blur();
+    else if (e.key === "Escape") {
+      cancelRef.current = true;
+      setText(value == null ? "" : String(value));
+      e.currentTarget.blur();
+    }
+  };
   if (big) {
     return (
       <>
-        <input inputMode="decimal" value={text} placeholder={placeholder} onFocus={(e) => e.target.select()} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} className="u-big u-num" dir="ltr" />
+        <input inputMode="decimal" value={text} placeholder={placeholder} onFocus={(e) => e.target.select()} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={handleKey} className="u-big u-num" dir="ltr" />
         <small>{suffix}</small>
       </>
     );
@@ -120,7 +134,7 @@ function NumberInput({
         placeholder={placeholder}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
-        onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+        onKeyDown={handleKey}
         className="tabular min-h-12 w-24 rounded-xl border border-line bg-sunken px-3 text-right"
       />
       <span className="w-6 text-sm text-ink-2">{suffix}</span>

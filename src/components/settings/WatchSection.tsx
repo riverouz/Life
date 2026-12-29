@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { APK_PATH } from "@/lib/appUpdate";
 import { formatDay, todayIn, type Day } from "@/lib/dates";
+import { vibrate } from "@/lib/haptics";
 import type { ImportResult } from "@/lib/healthImport";
 import { connectHealth, disconnectHealth, openHealthSettings, syncHealth, useHealth } from "@/lib/healthBridge";
 import type { Key } from "@/lib/i18n";
@@ -35,10 +36,17 @@ export function WatchSection({ tz }: { tz: string }) {
   const { t, lang } = useI18n();
   const h = useHealth();
   const [busy, setBusy] = useState(false);
+  const [sureDisconnect, setSureDisconnect] = useState(false);
+
+  useEffect(() => {
+    if (!sureDisconnect) return;
+    const id = window.setTimeout(() => setSureDisconnect(false), 3500);
+    return () => window.clearTimeout(id);
+  }, [sureDisconnect]);
 
   if (!h.native) {
     return (
-      <Card>
+      <Card className="st-paper" data-paper>
         <CardTitle>⌚ {t("watch.title")}</CardTitle>
         <p className="text-[0.9375rem] text-ink-2">{t("watch.webBody")}</p>
         <a href={APK_PATH} download="Life.apk" className="mt-2 inline-flex min-h-11 items-center font-semibold text-accent">
@@ -50,7 +58,7 @@ export function WatchSection({ tz }: { tz: string }) {
 
   if (h.available === false) {
     return (
-      <Card>
+      <Card className="st-paper" data-paper>
         <CardTitle>⌚ {t("watch.title")}</CardTitle>
         <p className="text-[0.9375rem] text-ink-2">{t("watch.unavailable")}</p>
         <Button variant="soft" className="mt-3 w-full" onClick={() => void openHealthSettings()}>
@@ -62,7 +70,7 @@ export function WatchSection({ tz }: { tz: string }) {
 
   if (!h.connected) {
     return (
-      <Card>
+      <Card className="st-paper" data-paper>
         <CardTitle>⌚ {t("watch.title")}</CardTitle>
         <p className="text-[0.9375rem] text-ink-2">{t("watch.intro")}</p>
         <p className="mt-2 text-[0.9375rem] leading-relaxed">{t("watch.reads")}</p>
@@ -83,7 +91,7 @@ export function WatchSection({ tz }: { tz: string }) {
   }
 
   return (
-    <Card>
+    <Card className="st-paper" data-paper>
       <CardTitle right={<span className="text-sm text-ink-3">{h.syncing ? t("watch.syncing") : h.lastSync ? t("watch.synced", { when: when(h.lastSync, tz, t) }) : ""}</span>}>
         ⌚ {t("watch.title")}
       </CardTitle>
@@ -100,8 +108,23 @@ export function WatchSection({ tz }: { tz: string }) {
           {t("watch.manage")}
         </Button>
       </div>
-      <Button variant="ghost" className="mt-1 w-full" onClick={() => void disconnectHealth()}>
-        {t("watch.disconnect")}
+      <Button
+        variant="ghost"
+        className={`mt-1 w-full ${sureDisconnect ? "text-rose" : ""}`}
+        onClick={() => {
+          if (!sureDisconnect) {
+            vibrate("tick");
+            setSureDisconnect(true);
+            return;
+          }
+          vibrate("off");
+          setSureDisconnect(false);
+          void disconnectHealth();
+        }}
+      >
+        {sureDisconnect
+          ? (lang === "ar" ? "اضغط مرة ثانية لفصل الساعة" : "Tap again to disconnect")
+          : t("watch.disconnect")}
       </Button>
     </Card>
   );

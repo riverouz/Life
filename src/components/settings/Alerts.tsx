@@ -28,7 +28,7 @@ export function Alerts() {
     if (on) await ask();
   };
   const row = (id: string, icon: IconName, name: string, on: boolean, set: () => void, more?: ReactNode) => (
-    <section key={id} className="s-alert" data-on={on}>
+    <section key={id} className="s-alert st-paper" data-paper data-on={on}>
       <div className="s-row"><i><Icon name={icon} className="size-7" /></i><b>{name}</b><Toggle label={name} checked={on} onChange={() => { vibrate("tick"); set(); }} /></div>
       {on && more}
     </section>
@@ -37,10 +37,12 @@ export function Alerts() {
     <div className="s-pick" role="radiogroup" aria-label={label}>{list.map((v) => <button key={v} role="radio" aria-checked={v === now} onClick={() => { vibrate("tick"); set(v); }}>{show(v)}</button>)}</div>
   );
   const stand = STANDS.includes(settings.standEveryMin) ? settings.standEveryMin : 0;
+  const activeCount = [prefs.notify.water, stand > 0, prefs.notify.checkin, prefs.notify.waiting, prefs.notify.bedtime].filter(Boolean).length;
   return (
     <div className="u s-you">
-      <section className="s-all" data-on={settings.remindersEnabled}>
+      <section className="s-all st-paper" data-paper data-on={settings.remindersEnabled}>
         <Icon name="bell" className="size-9" /><h2 className="u-h">{t("set.reminders")}</h2>
+        {settings.remindersEnabled && <small className="u-num" dir="ltr" style={{ fontWeight: 800, opacity: 0.75 }}>{activeCount}/5</small>}
         <Toggle label={t("set.reminders")} checked={settings.remindersEnabled} onChange={(v) => { vibrate("confirm"); void updateSettings({ remindersEnabled: v }); if (v) void ask(); }} />
       </section>
       {perm === "denied" && <p className="u-note">{t("perm.blocked")}</p>}

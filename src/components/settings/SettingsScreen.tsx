@@ -6,7 +6,9 @@ import { usePrefs, useSettings, useToday, useWeights } from "@/lib/hooks";
 import { updatePrefs } from "@/lib/entries";
 import type { Prefs } from "@/lib/prefs";
 import { suggestedLitres, unitsFor } from "@/lib/waterGoal";
-import { DEFAULT_TZ } from "@/lib/dates";
+import { DEFAULT_TZ, formatDay } from "@/lib/dates";
+import { vibrate } from "@/lib/haptics";
+import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
 import { Icon } from "../Icon";
 import { Card, CardTitle, Skeleton } from "../ui";
@@ -21,6 +23,20 @@ import { PageTop, Tabs } from "../us/me/Page";
 import { useSegment } from "../Segments";
 
 const SET_TABS = ["you", "alerts", "data"] as const;
+
+/** Computes overnight or same-day sleep window in hours from HH:MM strings (null on invalid input). */
+export function sleepWindowHours(bedtime: string, wake: string): number | null {
+  const parse = (s: string) => {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(s.trim());
+    if (!m) return null;
+    const hh = Number(m[1]), mm = Number(m[2]);
+    return hh >= 0 && hh < 24 && mm >= 0 && mm < 60 ? hh * 60 + mm : null;
+  };
+  const b = parse(bedtime), w = parse(wake);
+  if (b === null || w === null) return null;
+  const mins = (w - b + 1440) % 1440;
+  return mins === 0 ? 24 : Math.round((mins / 60) * 10) / 10;
+}
 
 export function SettingsScreen() {
   const { lang, t } = useI18n();
@@ -66,15 +82,16 @@ export function SettingsScreen() {
 
 /** Which habits and supplements you track, water, gym days, stands and time away. Lives on Plan. */
 export function DaySetup() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const settings = useSettings();
   const today = useToday();
   const latestKg = useWeights()?.at(-1)?.weightKg;
   if (!settings) return <Skeleton className="h-64" />;
+  const isAwayNow = Boolean(settings.awayUntil && today && settings.awayUntil > today);
   return (
     <>
           <MyDayCard />
-          <Card>
+          <Card className="st-paper" data-paper>
             <button className="press flex min-h-14 w-full items-center gap-3 text-start" onClick={() => show({ k: "habits" })}>
               <Icon name="check" className="size-6" />
               <span className="flex-1 text-lg font-bold">{t("set.habits")}</span>
@@ -84,7 +101,7 @@ export function DaySetup() {
               <Toggle label={t("set.showSupp")} checked={settings.supplementsEnabled} onChange={(v) => updateSettings({ supplementsEnabled: v })} />
             </Row>
           </Card>
-          <Card>
+          <Card className="st-paper" data-paper>
             <CardTitle>{t("set.shows")}</CardTitle>
             {(
               [
@@ -105,7 +122,7 @@ export function DaySetup() {
               </Row>
             )}
           </Card>
-          <Card>
+          <Card className="st-paper" data-paper>
             <CardTitle>{t("set.water")}</CardTitle>
             <Row label={t("set.counting")}>
               <Segmented
@@ -131,7 +148,7 @@ export function DaySetup() {
             </Row>
             <WaterHint kg={latestKg ?? settings.startWeightKg} goal={settings.waterGoal} unitMl={settings.waterUnitMl} bottle={settings.waterUnit === "bottle"} />
           </Card>
-          <Card>
+          <Card className="st-paper" data-paper>
             <CardTitle>{t("set.away")}</CardTitle>
             <Row label={t("set.backOn")}>
               <input
@@ -147,6 +164,31 @@ export function DaySetup() {
                 className="min-h-11 rounded-xl bg-sunken px-3"
               />
             </Row>
+            {isAwayNow && settings.awayUntil && (
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[0.8125rem] font-semibold text-ink-2">
+                  {lang === "ar"
+                    ? `إجازة حتى ${formatDay(settings.awayUntil, { day: "numeric", month: "short" })}`
+                    : `Away until ${formatDay(settings.awayUntil, { day: "numeric", month: "short" })}`}
+                </p>
+                <button
+                  type="button"
+                  className="st-chip-btn"
+                  data-paper
+                  onClick={() => {
+                    const prevFrom = settings.awayFrom;
+                    const prevUntil = settings.awayUntil;
+                    vibrate("confirm");
+                    void updateSettings({ awayFrom: null, awayUntil: null });
+                    offerUndo(t("set.away"), async () => {
+                      await updateSettings({ awayFrom: prevFrom, awayUntil: prevUntil });
+                    });
+                  }}
+                >
+                  {lang === "ar" ? "✓ رجعت اليوم" : "✓ I'm back today"}
+                </button>
+              </div>
+            )}
           </Card>
     </>
   );
@@ -154,15 +196,19 @@ export function DaySetup() {
 
 /** When the day starts and ends: reminders and the evening are laid out around them. */
 function MyDayCard() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const prefs = usePrefs();
+  const win = sleepWindowHours(prefs.bedtime, prefs.wake);
   const fields = [
     { key: "wake", icon: "sunrise", label: t("myday.wake") },
     { key: "bedtime", icon: "moon", label: t("myday.bed") },
   ] as const;
   return (
-    <section className="u p-card">
-      <span className="p-title"><h2 className="u-h2">{t("myday.title")}</h2></span>
+    <section className="u p-card st-paper" data-paper>
+      <span className="p-title">
+        <h2 className="u-h2">{t("myday.title")}</h2>
+        {win !== null && <span className="u-num" dir="ltr">🌙 {win}{lang === "ar" ? " س" : "h"}</span>}
+      </span>
       <div className="p-hours">
         {fields.map((f) => (
           <label key={f.key}>
