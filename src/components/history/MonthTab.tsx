@@ -90,7 +90,7 @@ export function MonthTab({ us, onMonth }: { us: Us; onMonth: (first: Day) => voi
   const here = month === monthStart(today), sel = picked && picked >= month && picked <= monthEnd(month) ? picked : here ? today : monthEnd(month);
   return (
     <section className={`u mm ${h ? "mm-one" : ""}`}>
-      <header className={`mm-top ${myRole === "bride" ? "u-sun" : "u-blue"}`}>
+      <header className={`mm-top st-paper ${myRole === "bride" ? "u-sun" : "u-blue"}`} data-paper>
         <div className="mm-nav">
           <button className="u-round" disabled={month <= got.first} aria-label={t("hist.prev")} onClick={() => go(-1)}><Icon name="chevronLeft" className="size-6" /></button>
           <h2 className="u-h" aria-live="polite">{formatDay(month, { month: "long" })}</h2>
@@ -107,6 +107,16 @@ export function MonthTab({ us, onMonth }: { us: Us; onMonth: (first: Day) => voi
             </ul>
           </div>
         </div>
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0.45rem", marginTop: "0.55rem" }}>
+          {!here && (
+            <button type="button" className="st-chip-btn" data-paper onClick={() => { const cur = monthStart(today); vibrate("tick"); setWay("on"); setMonth(cur); onMonth(cur); setPicked(null); }}>
+              {lang === "ar" ? "↺ هذا الشهر" : "↺ This month"}
+            </button>
+          )}
+          <button type="button" className="st-chip-btn" data-paper onClick={() => { vibrate("tap"); show({ k: "month", start: month }); }}>
+            {lang === "ar" ? "📖 قصة الشهر" : "📖 Month story"}
+          </button>
+        </div>
       </header>
 
       <div className="mm-who no-scrollbar" role="tablist" aria-label={t("hist.filter")}>
@@ -115,7 +125,7 @@ export function MonthTab({ us, onMonth }: { us: Us; onMonth: (first: Day) => voi
       </div>
       {h && <h3 className="u-h2 mm-name" key={h.id} dir="auto">{displayName(h.name, lang)}</h3>}
 
-      <div className="mm-cal" ref={grid} data-no-swipe>
+      <div className="mm-cal st-paper" data-paper ref={grid} data-no-swipe>
         {Array.from({ length: 7 }, (_, i) => <b key={i} aria-hidden>{formatDay(addDays(month, i - lead(month)), { weekday: "narrow" })}</b>)}
         <div key={`${month}${only}`} className="mm-days" data-way={way ?? undefined} role="grid" aria-label={formatDay(month, { month: "long", year: "numeric" })}>
           {Array.from({ length: lead(month) }, (_, i) => <span key={`x${i}`} aria-hidden />)}
@@ -147,7 +157,7 @@ function OneDay({ us, day, habits, done, series }: { us: Us; day: Day; habits: H
   const text = (journal ?? []).filter((e) => e.day === day).map((e) => String(e.data.text ?? "").trim()).filter(Boolean).join("\n\n") || notes?.get(day) || "";
   const facts = FACTS.flatMap((id) => { const v = series[id].get(day); return v === undefined ? [] : [{ id, v }]; });
   return (
-    <section className="mm-card">
+    <section className="mm-card st-paper" data-paper>
       <header>
         <Bean role={myRole} face={mood ? MOOD_FACES[Math.round(mood) - 1] : "calm"} size={64} bust touch />
         <h3 className="u-h2">{day === today ? w("me.today") : formatDay(day, { weekday: "long", day: "numeric", month: "long" })}</h3>
@@ -157,6 +167,16 @@ function OneDay({ us, day, habits, done, series }: { us: Us; day: Day; habits: H
       {gym && <p className="mm-gym">{gym}</p>}
       {text && <p className="mm-text" dir="auto">{text}</p>}
       {!facts.length && !habits.length && !gym && !text && <p>{t("hist.nothing")}</p>}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem", marginTop: "0.55rem" }}>
+        <button type="button" className="st-chip-btn" data-paper onClick={() => { vibrate("tap"); show({ k: "evening", day }); }}>
+          {lang === "ar" ? "🌙 مراجعة اليوم" : "🌙 Evening log"}
+        </button>
+        {us.s.phase === "paired" && (
+          <button type="button" className="st-chip-btn" data-paper onClick={() => { vibrate("tap"); show({ k: "day", day }); }}>
+            {lang === "ar" ? "🌸 يومنا" : "🌸 Our day"}
+          </button>
+        )}
+      </div>
     </section>
   );
 }

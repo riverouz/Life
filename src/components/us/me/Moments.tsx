@@ -31,7 +31,7 @@ export function Moments({ us }: { us: Us }) {
   if (!settings || !checkins || !promises) return null;
   const wedding = us.wedding ?? settings.weddingDate, left = daysBetween(today, wedding);
   const note = (tone: string, face: Face, title: string, sub: string | null, foot: ReactNode) => (
-    <section className={`q-ask k-note ${tone}`}><Bean role={us.myRole} face={face} size={92} bust touch act={{ key: title, do: "wave" }} /><div><h2 className="u-h2">{title}</h2>{sub && <small>{sub}</small>}</div><div className="q-yes">{foot}</div></section>
+    <section className={`q-ask k-note st-paper ${tone}`} data-paper><Bean role={us.myRole} face={face} size={92} bust touch act={{ key: title, do: "wave" }} /><div><h2 className="u-h2">{title}</h2>{sub && <small>{sub}</small>}</div><div className="q-yes">{foot}</div></section>
   );
   const two = (yes: string, no: string, act: (ok: boolean) => void) => <><button className="u-btn u-btn-sm" onClick={() => { vibrate("done"); act(true); }}>{yes}</button><button className="u-btn u-btn-sm k-soft" onClick={() => { vibrate("tap"); act(false); }}>{no}</button></>;
 

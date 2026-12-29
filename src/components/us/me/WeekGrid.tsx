@@ -39,7 +39,7 @@ export function WeekGrid({ week, today }: { week: ReturnType<typeof useWeek>; to
   const days = week?.days ?? Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const of = (r: GridRow) => week?.rows[r] ?? days.map(() => null);
   return (
-    <div className="p-grid" role="img" aria-label={ROWS.map((r) => `${name[r.id]}: ${of(r.id).filter((v) => v === 1).length}/7`).join(", ")}>
+    <div className="p-grid st-paper" data-paper role="img" aria-label={ROWS.map((r) => `${name[r.id]}: ${of(r.id).filter((v) => v === 1).length}/7`).join(", ")}>
       <span />
       {days.map((d) => <b key={d} data-today={d === today || undefined}>{formatDay(d, { weekday: "narrow" })}</b>)}
       {ROWS.map((r) => [
