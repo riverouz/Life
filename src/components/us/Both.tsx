@@ -60,10 +60,10 @@ export function Both({ us }: { us: Us }) {
     <section ref={box} className="u-section b-both" data-seen={seen || undefined}>
       <h2 className="u-h2">{w("both")}</h2>
       {(bars.length > 0 || plain.length > 0 || has("mood")) && (
-        <div className="b-day">
+        <div className="b-day st-paper" data-paper>
           <div className="b-row b-top">{head(theirs, theirRole)}<span />{head(mine, myRole)}</div>
           {shown.map((k) => (
-            <button key={k} className="b-row" aria-label={name(k)} disabled={!AT[k]} onClick={() => openLog(AT[k] ?? null)}>
+            <button key={k} className="b-row" aria-label={name(k)} onClick={() => { if (AT[k]) openLog(AT[k]!); else if (k === "steps") show({ k: "stat", id: "steps" }); }}>
               {side(k, theirs, mine, theirRole)}
               <span className="b-mid"><Icon name={ICON[k]!} className="size-7" /></span>
               {side(k, mine, theirs, myRole)}

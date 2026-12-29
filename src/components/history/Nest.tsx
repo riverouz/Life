@@ -6,6 +6,8 @@ import { challengesWon } from "@/lib/challenge";
 import type { Settings, WeightLog } from "@/lib/db";
 import { daysBetween, formatDay, type Day } from "@/lib/dates";
 import { markSeen } from "@/lib/entries";
+import { post } from "@/lib/duo/store";
+import { useDuo } from "@/lib/duo/useDuo";
 import { vibrate } from "@/lib/haptics";
 import { useCheckins, useEntries, usePrefs } from "@/lib/hooks";
 import { quote, type Key } from "@/lib/i18n";
@@ -16,6 +18,22 @@ import { useI18n } from "@/lib/useI18n";
 import { Icon, type IconName } from "../Icon";
 import { Bean } from "../us/Bean";
 import { Medals } from "../us/me/Shelf";
+
+/** Formats a bilingual chat-ready summary line of the journey so far. */
+export function formatYearSummaryText(opts: {
+  days: number;
+  lostKg: number;
+  workouts: number;
+  waterGlasses: number;
+  bestStreak: number;
+  lang: "en" | "ar";
+}): string {
+  const { days, lostKg, workouts, waterGlasses, bestStreak, lang } = opts;
+  const kgBit = lostKg > 0 ? (lang === "ar" ? ` · -${lostKg.toFixed(1)} كغم` : ` · -${lostKg.toFixed(1)} kg`) : "";
+  return lang === "ar"
+    ? `✨ رحلتنا للآن: ${days} يوم مسجل${kgBit} · 🏋️ ${workouts} تمرين · 💧 ${waterGlasses.toLocaleString("en-US")} كوب · 🔥 سلسلة ${bestStreak}`
+    : `✨ Journey so far: ${days} days logged${kgBit} · 🏋️ ${workouts} workouts · 💧 ${waterGlasses.toLocaleString("en-US")} glasses · 🔥 ${bestStreak} streak`;
+}
 
 type Ins = {
   settings: Settings;
@@ -117,11 +135,21 @@ export function YearCard(props: Ins) {
   const { t, lang } = useI18n();
   const facts = useFacts(props);
   const role = usePrefs().role;
-  const promise = useEntries("promise")?.[0]?.data.text as string | undefined;
+  const paired = useDuo().phase === "paired";
+  const promises = useEntries("promise");
+  const promise = [...(promises ?? [])].sort((a, b) => b.id.localeCompare(a.id))[0]?.data.text as string | undefined;
   if (!facts) return null;
   const { settings, today } = props;
   const since = settings.journeyStart;
   const done = daysBetween(today, settings.weddingDate) <= 0;
+  const summaryLine = formatYearSummaryText({
+    days: facts.days,
+    lostKg: facts.lostKg,
+    workouts: facts.workouts,
+    waterGlasses: facts.waterGlasses,
+    bestStreak: facts.bestStreak,
+    lang,
+  });
   const stats: { v: string; k: Key; icon: IconName; hue: string }[] = [
     { v: String(facts.days), k: "yr.days", icon: "calendar", hue: "var(--p-mine)" },
     { v: facts.lostKg ? facts.lostKg.toFixed(1) : "0", k: "yr.kg", icon: "scale", hue: "var(--v-weight)" },
@@ -134,7 +162,7 @@ export function YearCard(props: Ins) {
     ...(facts.breathMin ? [{ v: String(facts.breathMin), k: "yr.breath" as Key, icon: "wind" as IconName, hue: "var(--v-stand)" }] : []),
   ];
   return (
-    <section className="u v-year">
+    <section className="u v-year st-paper" data-paper>
       <header>
         <span className="u-grow"><small>{done ? t("yr.kickerDone") : t("yr.kicker")}</small><h2 className="u-h">{t("yr.title", { date: formatDay(since, { day: "numeric", month: "long" }) })}</h2></span>
         <Bean role={role} face={done ? "love" : "star"} size={96} bust touch />
@@ -148,6 +176,35 @@ export function YearCard(props: Ins) {
           <span className="block text-[0.9375rem] font-bold">{quote(promise, lang)}</span>
         </p>
       )}
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          className="st-chip-btn"
+          data-paper
+          onClick={() => {
+            vibrate("tap");
+            void navigator.clipboard?.writeText(summaryLine).then(() => {
+              toast("📋", lang === "ar" ? "تم نسخ الملخص" : "Summary copied");
+            });
+          }}
+        >
+          {lang === "ar" ? "📋 انسخ الملخص" : "📋 Copy summary"}
+        </button>
+        {paired && (
+          <button
+            type="button"
+            className="st-chip-btn"
+            data-paper
+            onClick={() => {
+              vibrate("confirm");
+              void post({ kind: "text", body: summaryLine });
+              toast("✨", lang === "ar" ? "انرسل الملخص للشات" : "Shared to chat");
+            }}
+          >
+            {lang === "ar" ? "💬 شارك بالشات" : "💬 Share to chat"}
+          </button>
+        )}
+      </div>
     </section>
   );
 }

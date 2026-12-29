@@ -60,7 +60,7 @@ function Card({ us, id, series, rides, className, children, side }: { us: Us; id
   const wide = WIDE.includes(id);
   const extra = rides.map((x) => { const r = lastOf(series[x], today); return r && <button key={x} className="lk-ride" aria-label={`${w(`st.${x}`)}: ${told(x, r.v)}`} onClick={() => open(x)}>{wide ? <span>{w(`st.${x}`)}</span> : <Icon name={LOOK[x].icon} className="size-5" />}<b className="u-num" dir="ltr">{x === "energy" ? `${r.v}/5` : told(x, r.v)}</b></button>; });
   return (
-    <div ref={box} data-card data-seen={seen || undefined} className={`lk-card ${className}`} style={{ "--hue": LOOK[id].hue } as CSSProperties}>
+    <div ref={box} data-card data-paper data-seen={seen || undefined} className={`lk-card st-paper ${className}`} style={{ "--hue": LOOK[id].hue } as CSSProperties}>
       <button className="lk-cover" aria-label={`${w(`st.${id}`)}${last ? `: ${told(id, last.v)}` : ""}`} onClick={() => open(id)} />
       <div className="lk-head">
         <span className="v-name"><i><Icon name={LOOK[id].icon} className="size-5" /></i>{w(`st.${id}`)}</span>
@@ -143,19 +143,20 @@ function Small({ us, id, series, rides }: { us: Us; id: StatId; series: Series; 
         </svg>
       ) : id === "drinks" ? (
         <span className="lk-cups" aria-hidden>{Array.from({ length: Math.max(3, Math.min(6, cups)) }, (_, i) => <svg key={i} viewBox="0 0 30 26" data-on={i < cups || undefined} style={{ "--i": i } as CSSProperties}><path d="M3 5h18v9a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7Z" /><path d="M21 8h2.500a3.500 3.500 0 0 1 0 7H21" fill="none" strokeWidth={2.5} /></svg>)}</span>
-      ) : <Spark id={id} values={summarize(id, series[id], today, 7, goals[id]).slots.map((x) => x.value)} goal={goals[id]} />}
+      ) : <Spark id={id} values={summarize(id, series[id], today, 7, goals[id]).slots.map((x) => x.value)} goal={goals[id]} rtl={us.dir === "rtl"} />}
     </Card>
   );
 }
 
 /** Seven days, very small. */
-function Spark({ id, values, goal }: { id: StatId; values: (number | null)[]; goal?: number }) {
+function Spark({ id, values, goal, rtl }: { id: StatId; values: (number | null)[]; goal?: number; rtl?: boolean }) {
   const got = values.filter((x): x is number => x !== null);
   if (!got.length) return null;
   const hi = Math.max(...got, LINES.has(id) ? -Infinity : (goal ?? 0)), lo = LINES.has(id) ? Math.min(...got) : 0;
   const y = (v: number) => 26 - ((v - lo) / Math.max(hi - lo, 1e-6)) * 22;
+  const slot = (i: number) => (rtl ? values.length - 1 - i : i);
   if (LINES.has(id)) {
-    const pts = values.flatMap((v, i) => (v === null ? [] : [[4 + i * 12, y(v)] as const]));
+    const pts = values.flatMap((v, i) => (v === null ? [] : [[4 + slot(i) * 12, y(v)] as const]));
     return (
       <svg viewBox="0 0 80 30" className="v-spark" aria-hidden>
         <path d={pts.map(([x, b], i) => `${i ? "L" : "M"}${x} ${b.toFixed(1)}`).join("")} fill="none" stroke="var(--hue)" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
@@ -163,5 +164,5 @@ function Spark({ id, values, goal }: { id: StatId; values: (number | null)[]; go
       </svg>
     );
   }
-  return <svg viewBox="0 0 80 30" className="v-spark" aria-hidden>{values.map((v, i) => { const h = v === null ? 3 : Math.max(4, 30 - y(v)); return <rect key={i} x={i * 11.6} y={30 - h} width={8.4} height={h} rx={4.2} fill={v === null ? "var(--p-off)" : "var(--hue)"} opacity={v !== null && i < 6 ? 0.45 : 1} />; })}</svg>;
+  return <svg viewBox="0 0 80 30" className="v-spark" aria-hidden>{values.map((v, i) => { const h = v === null ? 3 : Math.max(4, 30 - y(v)); return <rect key={i} x={slot(i) * 11.6} y={30 - h} width={8.4} height={h} rx={4.2} fill={v === null ? "var(--p-off)" : "var(--hue)"} opacity={v !== null && i < 6 ? 0.45 : 1} />; })}</svg>;
 }
