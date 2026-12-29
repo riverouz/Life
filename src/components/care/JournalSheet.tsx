@@ -8,7 +8,7 @@ import { putEntry, removeEntry } from "@/lib/entries";
 import { useEntries } from "@/lib/hooks";
 import { MOOD_KEYS } from "@/lib/i18n";
 import { MOODS } from "@/lib/insights";
-import { JOURNAL_KIND, JOURNAL_MAX, journalId, promptFor } from "@/lib/journal";
+import { countJournalWords, JOURNAL_KIND, JOURNAL_MAX, journalId, promptFor } from "@/lib/journal";
 import { falconReact } from "@/lib/mascot";
 import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
@@ -33,7 +33,7 @@ export function JournalSheet({ open, onClose, day, mood, note }: { open: boolean
 }
 
 function JournalForm({ day, saved, mood, had, onDone }: { day: Day; saved: string; mood: Mood | null; had: boolean; onDone: () => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   // What was typed and not saved yet comes back when the page is opened again.
   const [kept, keep] = useDraft(`journal-${day}`);
   const [text, setInput] = useState(kept || saved);
@@ -43,6 +43,8 @@ function JournalForm({ day, saved, mood, had, onDone }: { day: Day; saved: strin
   };
   const [shift, setShift] = useState(0);
   const m = mood ? MOODS[mood - 1] : null;
+  const promptText = t(promptFor(day, shift));
+  const words = countJournalWords(text);
   const save = async () => {
     keep("");
     const v = text.trim();
@@ -71,7 +73,19 @@ function JournalForm({ day, saved, mood, had, onDone }: { day: Day; saved: strin
       className="space-y-3"
     >
       <div className="flex items-center gap-2">
-        <p className="min-w-0 flex-1 text-[0.9375rem] leading-snug font-semibold text-ink-2">{t(promptFor(day, shift))}</p>
+        <p className="min-w-0 flex-1 text-[0.9375rem] leading-snug font-semibold text-ink-2">{promptText}</p>
+        <button
+          type="button"
+          className="st-chip-btn shrink-0"
+          data-paper
+          disabled={text.includes(promptText)}
+          onClick={() => {
+            vibrate("tick");
+            setText(text.trim() ? `${text.trim()}\n\n${promptText}\n` : `${promptText}\n`);
+          }}
+        >
+          {lang === "ar" ? "✍️ أدرج السؤال" : "✍️ Insert prompt"}
+        </button>
         <button
           type="button"
           onClick={() => setShift((n) => n + 1)}
@@ -94,7 +108,10 @@ function JournalForm({ day, saved, mood, had, onDone }: { day: Day; saved: strin
       />
       <div className="flex items-center justify-between gap-2 text-[0.8125rem] text-ink-3">
         <span>{m ? t("jr.mood", { mood: `${m.emoji} ${t(MOOD_KEYS[m.value - 1])}` }) : t("jr.noMood")}</span>
-        {text.length > JOURNAL_MAX - 500 && <span className="tabular-nums">{JOURNAL_MAX - text.length}</span>}
+        <span className="tabular-nums">
+          {words} {lang === "ar" ? "كلمة" : words === 1 ? "word" : "words"}
+          {text.length > JOURNAL_MAX - 500 ? ` · ${JOURNAL_MAX - text.length}` : ""}
+        </span>
       </div>
       <Button type="submit" className="w-full">
         {t("sheet.save")}

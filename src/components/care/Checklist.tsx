@@ -10,13 +10,14 @@ import { vibrate } from "@/lib/haptics";
 import { useEntries, usePrefs } from "@/lib/hooks";
 import type { Key } from "@/lib/i18n";
 import { fittingsOf } from "@/lib/suit";
+import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
 import { Button } from "../ui";
 import { Icon } from "../Icon";
 
 /** The wedding to-do list in Plan > Wedding, dated back from the big day. */
 export function ChecklistCard({ today, wedding }: { today: Day; wedding: Day }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const prefs = usePrefs();
   const saved = useEntries(CHECK_KIND);
   const suit = useEntries("suit");
@@ -35,11 +36,18 @@ export function ChecklistCard({ today, wedding }: { today: Day; wedding: Day }) 
   ];
   const rows = checklistRows(wedding, role, state, linked);
   const { done, total } = progress(rows);
+  const pct = total ? Math.round((done / total) * 100) : 0;
   const save = (next: CheckState) => putEntry({ id: CHECK_ID, kind: CHECK_KIND, day: null, data: next as unknown as Record<string, unknown> });
   const toggle = (id: string) => {
     vibrate("tick");
     const on = state.done.includes(id);
     void save({ ...state, done: on ? state.done.filter((x) => x !== id) : [...state.done, id] });
+  };
+  const removeCustom = (id: string, itemTitle: string) => {
+    const prev = state;
+    vibrate("off");
+    void save({ ...state, custom: state.custom.filter((c) => c.id !== id), done: state.done.filter((x) => x !== id) });
+    offerUndo(itemTitle, async () => { await save(prev); });
   };
   const open = rows.filter((r) => r.kind === "linked" || !r.done);
   const finished = rows.filter((r) => r.kind !== "linked" && r.done);
@@ -62,6 +70,16 @@ export function ChecklistCard({ today, wedding }: { today: Day; wedding: Day }) 
           {formatDay(r.day, { weekday: "short", day: "numeric", month: "short" })} · {r.kind === "linked" ? t(r.from === "fitting" ? "ck.fromSuit" : "ck.fromGroom") : when(r.day)}
         </span>
       </span>
+      {r.kind === "custom" && (
+        <button
+          type="button"
+          onClick={() => removeCustom(r.id, r.title)}
+          aria-label={lang === "ar" ? `حذف ${r.title}` : `Delete ${r.title}`}
+          className="press grid size-8 shrink-0 place-items-center rounded-full text-ink-3"
+        >
+          ×
+        </button>
+      )}
       {r.kind !== "linked" && (
         <button
           type="button"
@@ -81,10 +99,9 @@ export function ChecklistCard({ today, wedding }: { today: Day; wedding: Day }) 
     <div>
       <div className="mb-1 flex items-baseline justify-between gap-3 text-[0.8125rem] font-semibold text-ink-2">
         <span>{t("ck.progress", { n: done, total })}</span>
+        <span className="tabular" dir="ltr">{pct}%</span>
       </div>
-      <div className="bar" style={{ "--bar": "var(--accent)" } as React.CSSProperties}>
-        <i style={{ "--v": String(total ? Math.max(0.02, done / total) : 0) } as React.CSSProperties} />
-      </div>
+      <progress className="st-work-prog w-full" value={done} max={Math.max(1, total)} />
       <ul className="mt-2 divide-y divide-line">{open.map(row)}</ul>
       {finished.length > 0 && (
         <>
@@ -115,6 +132,25 @@ export function ChecklistCard({ today, wedding }: { today: Day; wedding: Day }) 
           className="min-h-11 min-w-0 flex-[2_1_10rem] rounded-xl bg-card px-3 text-[0.9375rem] outline-none"
         />
         <input type="date" value={day} max={wedding} onChange={(e) => setDay(e.target.value as Day)} aria-label={t("ck.date")} className="min-h-11 flex-[1_1_8rem] rounded-xl bg-card px-2 text-[0.875rem] tabular" />
+        <div className="st-tools-strip no-scrollbar flex-[1_1_100%]">
+          {([7, 14, 30] as const).map((offset) => {
+            const raw = addDays(today, offset);
+            const target = raw <= wedding ? raw : wedding;
+            return (
+              <button
+                key={offset}
+                type="button"
+                className="st-chip-btn"
+                data-paper
+                dir="ltr"
+                aria-pressed={day === target}
+                onClick={() => { vibrate("tick"); setDay(target); }}
+              >
+                {lang === "ar" ? `+${offset}ي` : `+${offset}d`}
+              </button>
+            );
+          })}
+        </div>
         <Button type="submit" variant="soft" className="flex-[1_1_100%]">
           {t("ck.add")}
         </Button>

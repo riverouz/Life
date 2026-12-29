@@ -134,6 +134,24 @@ describe("Schema & policy gate", () => {
       "src/components/us/me/WeekGrid.tsx",
       "src/components/us/me/Nights.tsx",
       "src/components/us/me/Moments.tsx",
+      "src/lib/appLock.ts",
+      "src/components/AppLock.tsx",
+      "src/components/settings/You.tsx",
+      "src/components/settings/BackupSection.tsx",
+      "src/components/us/Stamp.tsx",
+      "src/components/us/chat/Answer.tsx",
+      "src/components/us/me/Shelf.tsx",
+      "src/components/us/me/Road.tsx",
+      "src/components/us/me/WeekCard.tsx",
+      "src/components/us/health/Aim.tsx",
+      "src/components/us/health/Ease.tsx",
+      "src/components/us/health/Fix.tsx",
+      "src/components/care/CalmCheck.tsx",
+      "src/components/care/Posture.tsx",
+      "src/components/care/BodyScan.tsx",
+      "src/components/care/Checklist.tsx",
+      "src/components/care/BodyClock.tsx",
+      "src/components/care/JournalSheet.tsx",
     ]) {
       const text = readFileSync(join(ROOT, rel), "utf8");
       expect(bad.test(text), `Disallowed digit or Persian letter in ${rel}`).toBe(false);
@@ -148,7 +166,7 @@ describe("Schema & policy gate", () => {
     }
   });
 
-  it("avoids synchronous Date.now() / new Date() initializers and blocking confirm() in Client Components", () => {
+  it("avoids synchronous Date.now() / new Date() initializers and blocking confirm() / prompt() in Client Components", () => {
     const walk = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
         const full = join(dir, entry.name);
@@ -159,6 +177,7 @@ describe("Schema & policy gate", () => {
       expect(text, `Found useState(() => Date.now()) in ${file}`).not.toContain("useState(() => Date.now())");
       expect(text, `Found synchronous new Date() inside useState in ${file}`).not.toMatch(/useState(?:<[^>]+>)?\(\s*\(\)\s*=>[\s\S]{0,120}?new Date\(\)/);
       expect(text, `Found blocking confirm() in ${file}`).not.toMatch(/\b(?:window\.)?confirm\s*\(/);
+      expect(text, `Found blocking prompt() in ${file}`).not.toMatch(/\b(?:window\.)?prompt\s*\(/);
     }
   });
 

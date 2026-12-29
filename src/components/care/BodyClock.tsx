@@ -13,7 +13,7 @@ import { Card, CardTitle } from "../ui";
  * before it walking your wake and bed times there. Today's timeline follows it that week.
  */
 export function BodyClockCard({ today, wedding }: { today: Day; wedding: Day }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const prefs = usePrefs();
   const guess = weddingWakeOf({ ...prefs, weddingWake: "" });
   const wake = weddingWakeOf(prefs);
@@ -26,7 +26,7 @@ export function BodyClockCard({ today, wedding }: { today: Day; wedding: Day }) 
   const steady = days[0].clock?.steady;
 
   return (
-    <Card>
+    <Card className="st-paper" data-paper>
       <CardTitle icon="⏰" tone="sleep" sub={t("clock.sub")}>
         {t("clock.title")}
       </CardTitle>
@@ -66,6 +66,11 @@ export function BodyClockCard({ today, wedding }: { today: Day; wedding: Day }) 
                   <td className="py-1">
                     {left === 0 ? t("clock.dayOf") : t("clock.day", { n: CLOCK_DAYS + 1 - left })}
                     <span className="ms-2 text-[0.75rem] text-ink-3">{formatDay(day, { weekday: "short", day: "numeric", month: "short" })}</span>
+                    {day === today && (
+                      <span className="ms-1.5 inline-block rounded-full bg-sunken px-2 py-0.5 text-[0.6875rem] font-extrabold">
+                        {lang === "ar" ? "اليوم" : "Today"}
+                      </span>
+                    )}
                   </td>
                   <td className="py-1 text-end" dir="ltr">{clock?.wake}</td>
                   <td className="py-1 text-end" dir="ltr">{left === 0 ? "" : clock?.bed}</td>

@@ -136,12 +136,14 @@ export function SuitCard({ today, wedding }: { today: Day; wedding: Day }) {
                 onClick={() => {
                   vibrate("off");
                   void removeEntry(f.id);
-                  offerUndo(short(f.day), () => putEntry({
-                    id: f.id,
-                    kind: "suit",
-                    day: f.day,
-                    data: { ...(f.chest != null ? { chest: f.chest } : {}), ...(f.waist != null ? { waist: f.waist } : {}) },
-                  }));
+                  offerUndo(short(f.day), async () => {
+                    await putEntry({
+                      id: f.id,
+                      kind: "suit",
+                      day: f.day,
+                      data: { ...(f.chest != null ? { chest: f.chest } : {}), ...(f.waist != null ? { waist: f.waist } : {}) },
+                    });
+                  });
                 }}
                 aria-label={t("suit.clear")}
                 className="press grid size-8 place-items-center rounded-full text-ink-3"

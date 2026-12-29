@@ -71,3 +71,9 @@ export function promptFor(day: Day, shift = 0): (typeof JOURNAL_PROMPTS)[number]
   const n = Number(day.replaceAll("-", "")) + shift;
   return JOURNAL_PROMPTS[((n % JOURNAL_PROMPTS.length) + JOURNAL_PROMPTS.length) % JOURNAL_PROMPTS.length];
 }
+
+/** Counts whitespace-separated words in a journal entry (0 when blank). */
+export function countJournalWords(text: string): number {
+  const trimmed = text.trim();
+  return trimmed ? trimmed.split(/\s+/).length : 0;
+}
