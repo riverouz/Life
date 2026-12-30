@@ -1,4 +1,5 @@
 import { addDays, weekday, type Day } from "./dates";
+import { normalizeDigits } from "./num";
 
 /**
  * "Clear your head": one thought per line, sorted on the phone with no outside service.
@@ -9,9 +10,6 @@ import { addDays, weekday, type Day } from "./dates";
 export type Sorted =
   | { kind: "habit"; name: string; emoji: string; days: string; time: string | null }
   | { kind: "task"; title: string; emoji: string; day: Day; time: string | null };
-
-const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
-const toLatin = (s: string) => s.replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)));
 
 /** Sunday = 0, as Habit.days stores it. */
 const DAY_WORDS: [number, RegExp][] = [
@@ -25,6 +23,7 @@ const DAY_WORDS: [number, RegExp][] = [
 ];
 const EVERY_DAY = /\b(every ?day|daily|each day)\b|كل يوم|يوميًا|يوميا/i;
 const EVERY = /\bevery\b|\beach\b|(?:^|\s)كل(?=\s)/i;
+const AFTER_TOMORROW = /\bday after tomorrow\b|بعد غد|بعد باجر|عكب باجر/i;
 const TOMORROW = /\btomorrow\b|غدًا|غدا|باجر|بكرة/i;
 const TODAY_W = /\btoday\b|\btonight\b|(?:^|\s)اليوم(?=\s|$)|الليلة/i;
 
@@ -97,7 +96,7 @@ function nextOn(today: Day, days: number[]): Day {
 }
 
 export function sortLine(raw: string, today: Day): Sorted | null {
-  const line = toLatin(raw).replace(/\s+/g, " ").trim();
+  const line = normalizeDigits(raw).replace(/\s+/g, " ").trim();
   if (!line) return null;
   let rest = ` ${line} `;
   const found = findTime(line);
@@ -111,8 +110,13 @@ export function sortLine(raw: string, today: Day): Sorted | null {
   }
   const everyDay = EVERY_DAY.test(rest);
   const every = EVERY.test(rest);
-  const tomorrow = TOMORROW.test(rest);
-  rest = rest.replace(new RegExp(EVERY_DAY.source, "gi"), " ").replace(new RegExp(TOMORROW.source, "gi"), " ").replace(new RegExp(TODAY_W.source, "gi"), " ");
+  const afterTomorrow = AFTER_TOMORROW.test(rest);
+  const tomorrow = !afterTomorrow && TOMORROW.test(rest);
+  rest = rest
+    .replace(new RegExp(EVERY_DAY.source, "gi"), " ")
+    .replace(new RegExp(AFTER_TOMORROW.source, "gi"), " ")
+    .replace(new RegExp(TOMORROW.source, "gi"), " ")
+    .replace(new RegExp(TODAY_W.source, "gi"), " ");
   const title = cleanTitle(rest);
   if (!title) return null;
   const time = found?.time ?? null;
@@ -120,7 +124,7 @@ export function sortLine(raw: string, today: Day): Sorted | null {
   if (days.length >= 2 || (every && days.length)) {
     return { kind: "habit", name: title, emoji: emojiFor(line, "✅"), days: [...days].sort().join(""), time };
   }
-  const day = tomorrow ? addDays(today, 1) : days.length ? nextOn(today, days) : today;
+  const day = afterTomorrow ? addDays(today, 2) : tomorrow ? addDays(today, 1) : days.length ? nextOn(today, days) : today;
   return { kind: "task", title, emoji: emojiFor(line, "📌"), day, time };
 }
 

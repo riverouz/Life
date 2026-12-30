@@ -3,13 +3,16 @@
  * and a comma is a decimal point in many places; all of these read as 75.5.
  * Behaves like Number() otherwise, so "" is still 0 and junk is NaN.
  */
-export function normalizeNum(text: string): string {
+export function normalizeDigits(text: string): string {
   return text
-    .trim()
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-    .replace(/[٫,]/g, ".")
-    .replace(/٬/g, "");
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+}
+
+export function normalizeNum(text: string): string {
+  return normalizeDigits(text.trim())
+    .replace(/[\u066b,]/g, ".")
+    .replace(/\u066c/g, "");
 }
 
 export function readNum(text: string): number {

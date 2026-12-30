@@ -99,7 +99,7 @@ export function parseQuickLog(raw: string): ParsedAction[] {
   // Calm / Breathing / Meditation
   const clm = s.match(/(?:calm|breathe|breathing|meditat(?:e|ion)|تنفس|هدوء|تأمل)\s*(\d{1,3})?/)
     ?? s.match(/(\d{1,3})\s*(?:m|min|mins|د|دقيقة)\s*(?:calm|breathe|تنفس|هدوء)/);
-  const clmPre = s.match(/(\d{1,3})\s*(?:m|min|mins|د|دقيقة)\s*(?:calm|breathe|تنفس|هدوء)/);
+  const clmPre = s.match(/(\d{1,3})\s*(?:m|min|mins|د|دقيقة)\s*(?:calm|breathe|breathing|meditat(?:e|ion)|تنفس|هدوء|تأمل)/);
   if (clmPre) {
     const minutes = Math.min(120, Math.max(1, Math.round(Number(clmPre[1]))));
     out.push({ kind: "calm", minutes, label: { en: `${minutes}m calm`, ar: `هدوء ${minutes}د` } });
@@ -138,11 +138,22 @@ export function parseQuickLog(raw: string): ParsedAction[] {
   }
 
   // Sleep
-  const slm = s.match(/(?:slept|sleep|نوم|نمت)\s*(\d{1,2}(?:\.\d+)?)/)
-    ?? s.match(/(\d{1,2}(?:\.\d+)?)\s*(?:h|hr|hrs|hours?|ساعة|ساعات)\s*(?:sleep|نوم)?/);
-  if (slm && /(sleep|slept|نوم|نمت|\bh\b|hr|hour|ساعة|ساعات)/.test(s)) {
-    const h = Math.round(Number(slm[1]) * 4) / 4;
-    if (h >= 0.5 && h <= 18) out.push({ kind: "sleep", hours: h, label: { en: `${h}h sleep`, ar: `${h} ساعة نوم` } });
+  const slClock = s.match(/(?:slept|sleep|نوم|نمت)\s*(\d{1,2}):(\d{2})\b/)
+    ?? s.match(/\b(\d{1,2}):(\d{2})\s*(?:h|hr|hrs|hours?|ساعة|ساعات)?\s*(?:sleep|نوم)\b/)
+    ?? s.match(/(?:slept|sleep|نوم|نمت)\s*(\d{1,2})\s*(?:h|hr|hrs|hours?|ساعة|ساعات)\s*(\d{1,2})\s*(?:m|min|mins|د|دقيقة)?/)
+    ?? s.match(/\b(\d{1,2})\s*(?:h|hr|hrs|hours?|ساعة|ساعات)\s*(\d{1,2})\s*(?:m|min|mins|د|دقيقة)?\s*(?:sleep|نوم)\b/);
+  if (slClock) {
+    if (Number(slClock[2]) < 60) {
+      const h = Math.round((Number(slClock[1]) + Number(slClock[2]) / 60) * 4) / 4;
+      if (h >= 0.5 && h <= 18) out.push({ kind: "sleep", hours: h, label: { en: `${h}h sleep`, ar: `${h} ساعة نوم` } });
+    }
+  } else {
+    const slm = s.match(/(?:slept|sleep|نوم|نمت)\s*(\d{1,2}(?:\.\d+)?)/)
+      ?? s.match(/(\d{1,2}(?:\.\d+)?)\s*(?:h|hr|hrs|hours?|ساعة|ساعات)\s*(?:sleep|نوم)?/);
+    if (slm && /(sleep|slept|نوم|نمت|\bh\b|hr|hour|ساعة|ساعات)/.test(s)) {
+      const h = Math.round(Number(slm[1]) * 4) / 4;
+      if (h >= 0.5 && h <= 18) out.push({ kind: "sleep", hours: h, label: { en: `${h}h sleep`, ar: `${h} ساعة نوم` } });
+    }
   }
 
   // Waist
