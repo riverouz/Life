@@ -105,3 +105,13 @@ export function summarizeRivalry(rows: readonly GameTallyRow[]) {
     },
   };
 }
+
+export const REPLAYABLE_KINDS: ReadonlySet<GameKind> = new Set<GameKind>(["four", "dots", "pairs", "flip"]);
+
+export function canReplayGame(kind: GameKind, played: number): boolean {
+  return played > 0 && REPLAYABLE_KINDS.has(kind);
+}
+
+export function initialReplayStep(kind: GameKind): number {
+  return kind === "dots" ? 1 : 0;
+}

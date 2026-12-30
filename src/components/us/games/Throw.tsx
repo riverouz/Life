@@ -21,15 +21,35 @@ export function useThrow(us: Us, here: boolean) {
   const [open, setOpen] = useState(false);
   const [flights, setFlights] = useState<Flight[]>([]);
   const last = useRef(0);
+  const timers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+  useEffect(() => () => {
+    timers.current.forEach(clearTimeout);
+    timers.current.clear();
+  }, []);
   const fly = (face: Face, mine: boolean, text?: string) => {
     const f = { id: ++count, face, mine, x: 50 + ((count * 37) % 30) - 15, text };
     setFlights((a) => [...a.slice(-4), f]);
-    setTimeout(() => setFlights((a) => a.filter((y) => y.id !== f.id)), 1700);
+    const tid = setTimeout(() => {
+      timers.current.delete(tid);
+      setFlights((a) => a.filter((y) => y.id !== f.id));
+    }, 1700);
+    timers.current.add(tid);
   };
   const catches = useRef(fly);
   useEffect(() => { catches.current = fly; });
   useEffect(() => onLive("face", (p) => { if (typeof p.face === "string" && isFace(p.face)) { vibrate("confirm"); catches.current(p.face, false, typeof p.text === "string" ? p.text : undefined); } }), []);
   const shows = open && here;
+  useEffect(() => {
+    if (!shows) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [shows]);
   const send = (face: Face, now: number, text?: string) => {
     if (now - last.current < 220) return;
     last.current = now;
@@ -38,7 +58,7 @@ export function useThrow(us: Us, here: boolean) {
     fly(face, true, text);
   };
   const button = here ? (
-    <button className="u-round x-face" data-on={shows || undefined} aria-expanded={shows} aria-label={us.w("play.faces")} onClick={() => { vibrate("tick"); setOpen(!shows); }}><Icon name={shows ? "close" : "smile"} className="size-6" /></button>
+    <button className="u-round x-face" data-paper data-on={shows || undefined} aria-expanded={shows} aria-label={us.w("play.faces")} onClick={() => { vibrate("tick"); setOpen(!shows); }}><Icon name={shows ? "close" : "smile"} className="size-6" /></button>
   ) : null;
   const air = (
     <>
@@ -46,7 +66,7 @@ export function useThrow(us: Us, here: boolean) {
         <div className="x-row u-live" role="group" aria-label={us.w("play.faces")} style={{ flexWrap: "wrap", justifyContent: "center" }}>
           {FACES.map((f) => <button key={f} aria-label={f} data-role={us.myRole} onClick={(e) => send(f, e.timeStamp)}><Bean role={us.myRole} face={f} size={48} bust /></button>)}
           <div className="up-qchips" style={{ width: "100%", justifyContent: "center", paddingTop: 4 }}>
-            {TAUNTS.map((t) => <button key={t.id} type="button" onClick={(e) => send("wink", e.timeStamp, us.lang === "ar" ? t.ar : t.en)}>{us.lang === "ar" ? t.ar : t.en}</button>)}
+            {TAUNTS.map((t) => <button key={t.id} type="button" data-paper onClick={(e) => send("wink", e.timeStamp, us.lang === "ar" ? t.ar : t.en)}>{us.lang === "ar" ? t.ar : t.en}</button>)}
           </div>
         </div>
       )}

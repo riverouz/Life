@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { filterArcadeGames, type ArcadeFilter } from "@/lib/duo/arcade";
+import { canReplayGame, filterArcadeGames, initialReplayStep, type ArcadeFilter } from "@/lib/duo/arcade";
 import { rpc } from "@/lib/duo/client";
 import { openGame, useGame } from "@/lib/duo/overlay";
 import { userOf } from "@/lib/duo/games/types";
@@ -84,7 +84,7 @@ export function Play() {
       <Race us={us} />
       <div className="st-arcade-tabs no-scrollbar" role="group" aria-label={ar ? "تصفية الألعاب" : "Filter games"}>
         {tabs.map(([id, label]) => (
-          <button key={id} type="button" aria-pressed={filter === id} onClick={() => { vibrate("tick"); withViewTransition(() => setFilter(id)); }}>
+          <button key={id} type="button" data-paper aria-pressed={filter === id} onClick={() => { vibrate("tick"); withViewTransition(() => setFilter(id)); }}>
             {label}
           </button>
         ))}
@@ -150,6 +150,13 @@ function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know
 
   const settled = g && !g.over_at && extra.every((e) => s.moves.some((m) => m.game_id === e.game_id && m.n === e.n)) ? gameView(s, g) : null;
   const open_ = settled?.over ? g!.id : null, wonBy = settled?.winner ?? null;
+  const [sureForfeit, setSureForfeit] = useState(false);
+  useEffect(() => { setSureForfeit(false); }, [g?.id, g?.over_at, open_]);
+  useEffect(() => {
+    if (!sureForfeit) return;
+    const id = setTimeout(() => setSureForfeit(false), 3500);
+    return () => clearTimeout(id);
+  }, [sureForfeit]);
   useEffect(() => {
     if (!open_) return;
     const id = setTimeout(() => void rpc("game_over", { p_game: open_, p_winner: wonBy }).then(() => refresh(["games", "posts"], 0)).catch(() => {}), 900);
@@ -164,7 +171,7 @@ function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know
           <GameArt kind={kind} size={168} />
           {kind === "tug" && <p style={{ textAlign: "center" }}>{w("tug.rule")}</p>}
           {kind === "meld" && <p style={{ textAlign: "center" }}>{w("meld.rule")}</p>}
-          <button className="u-btn" onClick={begin}>{w("play.start")}</button>
+          <button data-paper className="u-btn" onClick={begin}>{w("play.start")}</button>
         </div>
       </Over>
     );
@@ -222,6 +229,16 @@ function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know
       refresh(["games", "posts"], 0);
     });
   };
+  const onForfeitTap = () => {
+    if (!g || over) return;
+    if (!sureForfeit) {
+      vibrate("tick");
+      setSureForfeit(true);
+      return;
+    }
+    setSureForfeit(false);
+    forfeit();
+  };
 
   const at = (user: string | null | undefined): number | null => {
     const side = user === setup.first ? 0 : 1;
@@ -249,7 +266,7 @@ function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know
   }[kind];
   const them = us.them?.user_id;
   const rematch = () => { if (!g.over_at) return void tryIt(async () => { await rpc("game_over", { p_game: g.id, p_winner: winner }); begin(); }); begin(); };
-  const again = look ? <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={rematch}>{w("play.again")}</button> : <div style={{ minHeight: "3.75rem" }} />;
+  const again = look ? <button data-paper className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={rematch}>{w("play.again")}</button> : <div style={{ minHeight: "3.75rem" }} />;
 
   if (over && ended && !look) {
     const winRole = winner === null ? null : winner === s.me ? myRole : theirRole;
@@ -265,13 +282,24 @@ function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know
       </Over>
     );
   }
-  const replay = look && tape === null && (kind === "four" || kind === "dots" || kind === "pairs" || kind === "flip") ? <button className="u-round" aria-label={w("play.replay")} onClick={() => { vibrate("tap"); setTape(kind === "dots" ? 1 : 0); }}><Icon name="undo" className="size-6" /></button> : null;
+  const replay = look && canReplayGame(kind, played)
+    ? tape === null
+      ? <button className="u-round" data-paper aria-label={w("play.replay")} onClick={() => { vibrate("tap"); setTape(initialReplayStep(kind)); }}><Icon name="undo" className="size-6" /></button>
+      : <button type="button" className="u-chip u-mist" data-paper aria-label={ar ? "إيقاف الإعادة" : "Stop replay"} onClick={() => { vibrate("tick"); setTape(null); }}><span className="u-num" dir="ltr">{Math.min(tape, played)}/{played}</span> ✕</button>
+    : null;
   const bell = replay ?? (!over && !view.mine && moves.length > 0 && !more.length && !s.here.on ? <PokeButton us={us} id={g.id} /> : thrown.button ?? undefined);
+  const forfeitLabel = sureForfeit ? (ar ? "أكيد الاستسلام؟" : "Confirm forfeit?") : w("play.forfeit");
+  const forfeitStyle = sureForfeit ? { color: "var(--u-coral)", fontWeight: 800 } : undefined;
+  const forfeitBtn = (marginTop?: number) => (
+    <button type="button" data-paper className="u-btn u-btn-soft u-btn-sm" style={marginTop ? { marginTop, ...forfeitStyle } : forfeitStyle} onClick={onForfeitTap}>
+      {forfeitLabel}
+    </button>
+  );
   if (kind === "four" || kind === "dots" || kind === "pairs" || kind === "flip") {
     const on = (mine: boolean) => (over ? winner === null || (winner === s.me) === mine : view.mine === mine);
     return (
       <Over title={w(`game.${kind}`)} tone={`g-over g-top-${theirRole} ${on(false) ? "g-top-on" : ""}`} right={bell} onClose={close}>
-        <Table slot={setSlot} foot={over ? again : <button type="button" className="u-btn u-btn-soft u-btn-sm" onClick={forfeit}>{w("play.forfeit")}</button>}
+        <Table slot={setSlot} foot={over ? again : forfeitBtn()}
           them={{ role: theirRole, on: on(false), score: at(them), says: over ? (winner === them ? wt("play.lost") : null) : view.mine ? null : wt("play.theirs"), bean: bean(false) }}
           me={{ role: myRole, on: on(true), score: at(s.me), says: over ? (winner === null ? w("play.level") : winner === s.me ? w("play.won") : null) : view.mine ? w("play.yours") : null, bean: bean(true) }}>
           <Board {...props} />
@@ -284,7 +312,7 @@ function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know
     <Over title={w(`game.${kind}`)} tone="u-skybg" right={bell} onClose={close}>
       <div className="u-game" style={{ width: "100%" }}>
         <Board {...props} />
-        {!over && <button type="button" className="u-btn u-btn-soft u-btn-sm" style={{ marginTop: 12 }} onClick={forfeit}>{w("play.forfeit")}</button>}
+        {!over && forfeitBtn(12)}
         {over && look && (
           <div className="u-foot g-end">
             {kind !== "meld" && <p className="u-h" style={{ textAlign: "center" }}>{kind === "draw" ? score : winner === null ? w("play.level") : winner === s.me ? w("play.won") : wt("play.lost")}</p>}
