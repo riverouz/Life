@@ -238,6 +238,9 @@ describe("Schema & policy gate", () => {
       "src/components/QuickLaunch.tsx",
       "src/app/error.tsx",
       "src/app/not-found.tsx",
+      "src/lib/duo/homeRoom.ts",
+      "src/lib/duo/bloom.ts",
+      "src/lib/duo/usePush.ts",
     ]) {
       const text = readFileSync(join(ROOT, rel), "utf8");
       expect(bad.test(text), `Disallowed digit or Persian letter in ${rel}`).toBe(false);
@@ -250,6 +253,14 @@ describe("Schema & policy gate", () => {
     for (const file of [...walkTsx(join(ROOT, "src/components")), ...walkTsx(join(ROOT, "src/app"))]) {
       const text = readFileSync(file, "utf8");
       expect(bad.test(text), `Disallowed digit or Persian letter in ${file}`).toBe(false);
+    }
+  });
+
+  it("contains zero :active transform: scale rules in src/app/*.css", () => {
+    const cssDir = join(ROOT, "src/app");
+    for (const f of readdirSync(cssDir).filter((n) => n.endsWith(".css"))) {
+      const content = readFileSync(join(cssDir, f), "utf8");
+      expect(content, `Found :active transform: scale in ${f}`).not.toMatch(/:active\s*\{[^}]*transform\s*:\s*scale\b/i);
     }
   });
 
