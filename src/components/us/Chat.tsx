@@ -38,6 +38,10 @@ const cutLast = (t: string) => (typeof Intl !== "undefined" && "Segmenter" in In
 const FIRST = 24;
 type Pic = { id: string; blob: Blob; url: string; w: number; h: number };
 
+export function composerCounterText(len: number, limit = 2000, threshold = 1600): string | null {
+  return len >= threshold ? `${len}/${limit}` : null;
+}
+
 export function Chat() {
   const us = useUs();
   const router = useRouter();
@@ -50,6 +54,8 @@ export function Chat() {
   const [edit, setEdit] = useState<{ p: Post; text: string } | null>(null);
   const [whisper, setWhisper] = useState(false);
   const [pics, setPics] = useState<Pic[]>([]);
+  const picsRef = useRef<Pic[]>(pics);
+  useEffect(() => { picsRef.current = pics; }, [pics]);
   const [menu, setMenu] = useState<Post | null>(null);
   const [open, setOpen] = useState<"stickers" | "emoji" | "plus" | "room" | null>(null);
   const [zoom, setZoom] = useState<Post | null>(null);
@@ -71,6 +77,10 @@ export function Chat() {
   useEffect(() => {
     setPlace("chat");
     return () => setPlace(null);
+  }, []);
+  useEffect(() => () => {
+    clearTimeout(left.current);
+    picsRef.current.forEach((x) => URL.revokeObjectURL(x.url));
   }, []);
   // Where I had read to when the chat opened. Taken before anything here is marked as read.
   const [from, setFrom] = useState("");
@@ -195,7 +205,12 @@ export function Chat() {
     setTimeout(() => delete el.dataset.hit, 1800);
   }, [w]);
   // Sent here from a card about something said back then. Not before the page has found its way to the end (above).
-  useEffect(() => { const to = takeJump(); if (to) setTimeout(() => void jump(to), 640); }, [jump]);
+  useEffect(() => {
+    const to = takeJump();
+    if (!to) return;
+    const id = setTimeout(() => void jump(to), 640);
+    return () => clearTimeout(id);
+  }, [jump]);
 
   // The one at the top answers what comes in while the chat is open.
   const [opened, setOpened] = useState(0);
@@ -299,7 +314,7 @@ export function Chat() {
           <div className="up-pin-bar" role="region" aria-label={us.lang === "ar" ? "الرسايل المثبتة" : "Pinned messages"}>
             {pinned.map((p) => (
               <div key={p.id} className="up-pin-item">
-                <button type="button" className="u-grow" onClick={() => void jump(p)}>📌 <span dir="auto">{gist(us, p)}</span></button>
+                <button type="button" data-paper className="u-grow" onClick={() => void jump(p)}>📌 <span dir="auto">{gist(us, p)}</span></button>
                 <button type="button" aria-label={w("chat.remove")} onClick={() => { vibrate("off"); void pinPost(p.id, false); }}>×</button>
               </div>
             ))}
@@ -348,6 +363,16 @@ export function Chat() {
             <textarea
               ref={box} className="u-field" rows={1} maxLength={2000} value={write} placeholder={w(pics.length && !edit ? "chat.caption" : "chat.write")} aria-label={w("chat.write")} dir={write ? "auto" : undefined}
               onFocus={() => { clearTimeout(left.current); setTyping(true); }} onBlur={() => { clearTimeout(left.current); left.current = setTimeout(() => setTyping(false), 120); }}
+              onKeyDown={(e) => {
+                if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && ready) {
+                  e.preventDefault();
+                  send();
+                } else if (e.key === "Escape") {
+                  if (edit) { e.preventDefault(); setEdit(null); }
+                  else if (reply) { e.preventDefault(); setReply(null); }
+                  else if (whisper) { e.preventDefault(); setWhisper(false); }
+                }
+              }}
               onPaste={(e) => {
                 const files = [...e.clipboardData.files].filter((f) => f.type.startsWith("image/"));
                 if (!files.length || edit) return;
@@ -363,6 +388,11 @@ export function Chat() {
             {!write && !edit && <PickPhoto many className="u-in u-in-2" label={w("chat.camera")} onPick={(b) => void addPic(b)}><Icon name="camera" className="size-6" /></PickPhoto>}
             {!write && !edit && <button className="u-in" aria-label={w("chat.plus")} onClick={() => setOpen("plus")}><Icon name="plus" className="size-6" /></button>}
           </div>
+          {composerCounterText(write.length) && (
+            <small className="u-num u-quiet" dir="ltr" style={{ alignSelf: "flex-end", paddingInline: 10 }}>
+              {composerCounterText(write.length)}
+            </small>
+          )}
         </div>
         )}
         {(ready || edit) && !rec.busy

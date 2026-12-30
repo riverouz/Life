@@ -60,7 +60,23 @@ export function News() {
   // A hand up or a hug, while I'm somewhere else in Life than Home. A tap gives it back.
   const meet = useMeet();
   const [t, setT] = useState(0);
+  const hugTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const navTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => { const id = setTimeout(() => setT(Date.now()), 0); return () => clearTimeout(id); }, [meet, path]);
+  useEffect(() => () => {
+    clearTimeout(navTimer.current);
+    if (hugTimer.current) {
+      clearTimeout(hugTimer.current);
+      hugTimer.current = undefined;
+      letGo();
+    }
+  }, []);
+  useEffect(() => {
+    if (!post) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setPost(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [post]);
   const away = t > 0 && (path !== "/" || layerCount() > 0), hand = away && meet.theirs > t, hug = away && meet.hugThem > t;
   const buzz = hand || hug;
   useEffect(() => { if (buzz) vibrate("tap"); }, [buzz]);
@@ -70,12 +86,13 @@ export function News() {
     if (path === "/chat") return closeAll();
     const open = layerCount();
     closeAll();
-    setTimeout(() => router.push("/chat"), open && !shellBack() ? 350 : 0);
+    clearTimeout(navTimer.current);
+    navTimer.current = setTimeout(() => router.push("/chat"), open && !shellBack() ? 350 : 0);
   };
   if (answer && s.phase === "paired") return <Answer us={us} posts={since(s.posts, answer).filter((p) => tells(p, s.me))} onChat={toChat} onClose={() => setAnswer(null)} />;
   if ((hand || hug) && s.phase === "paired") return (
     <div className="u u-news" aria-live="polite">
-      <button key={hand ? "hand" : "hug"} className="u-pop u-live" onClick={() => { vibrate("done"); if (hand) putHandUp(); else { holdHug(); setTimeout(letGo, 1500); } }}>
+      <button key={hand ? "hand" : "hug"} data-paper className="u-pop u-live" onClick={() => { vibrate("done"); if (hand) putHandUp(); else { clearTimeout(hugTimer.current); holdHug(); hugTimer.current = setTimeout(() => { hugTimer.current = undefined; letGo(); }, 1500); } }}>
         <Bean role={theirRole} face={hand ? "laugh" : "love"} size={48} bust />
         <span className="u-grow"><b>{us.wt(hand ? "meet.up" : "meet.hugs")}</b></span>
         <span className="mt-back">{hand ? HAND : HEART}</span>
@@ -86,7 +103,7 @@ export function News() {
   const face = post.meta.face, inGame = atGame(path);
   return (
     <div className="u u-news" aria-live="polite">
-      <button key={post.id} className="u-pop" onClick={() => { if (!inGame) return toChat(); vibrate("tap"); setAnswer(post.id); setPost(null); }}>
+      <button key={post.id} data-paper className="u-pop" onClick={() => { if (!inGame) return toChat(); vibrate("tap"); setAnswer(post.id); setPost(null); }}>
         <Bean role={theirRole} face={isFace(face) ? face : "happy"} size={48} bust />
         <span className="u-grow"><b>{name}</b><span dir="auto">{post.body || w(post.kind === "photo" ? "chat.photo" : post.kind === "voice" ? "voice" : "chat.stickers")}</span></span>
         {inGame && <Icon name="reply" className="size-6" />}
