@@ -20,7 +20,7 @@ export function WeekCard({ week, last }: { week: WeekStats; last: WeekStats }) {
   }
 
   return (
-    <Card>
+    <Card className="st-paper">
       <CardTitle
         right={
           <span className="text-sm text-ink-3">
@@ -36,7 +36,7 @@ export function WeekCard({ week, last }: { week: WeekStats; last: WeekStats }) {
           {t("week.habits", { done: week.habitsDone, n: week.habitsPossible })}
         </p>
       </div>
-      <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-sunken" aria-hidden>
+      <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-label={t("week.title")} aria-valuenow={now ?? 0} aria-valuemin={0} aria-valuemax={100}>
         <div className="journey-fill h-full rounded-full" style={{ width: `${now ?? 0}%` }} />
       </div>
       {compare && <p className="mt-1 text-[0.9375rem] text-ink-2">{compare}</p>}
@@ -49,7 +49,7 @@ export function WeekCard({ week, last }: { week: WeekStats; last: WeekStats }) {
         <Tile label={t("week.sleep")} value={week.sleepAvg == null ? t("week.dash") : t("week.sleepVal", { n: week.sleepAvg.toFixed(1) })} />
         <Tile label={t("week.meals")} value={week.mealsLogged ? t("week.mealsVal", { h: week.healthyMeals, n: week.mealsLogged }) : t("week.dash")} />
         <Tile label={t("week.workouts")} value={week.workouts ? t(week.workouts === 1 ? "week.workoutVal" : "week.workoutVals", { n: week.workouts }) : t("week.dash")} />
-        <Tile label={t(weightDelta(week, last, t("unit.kg")) ? "week.weightVs" : "week.weight")} value={weightDelta(week, last, t("unit.kg")) ?? (week.weightAvg ? `${week.weightAvg.toFixed(1)} kg` : t("week.dash"))} />
+        <Tile label={t(weightDelta(week, last, t("unit.kg")) ? "week.weightVs" : "week.weight")} value={weightDelta(week, last, t("unit.kg")) ?? (week.weightAvg ? `${week.weightAvg.toFixed(1)} ${t("unit.kg")}` : t("week.dash"))} />
       </dl>
     </Card>
   );

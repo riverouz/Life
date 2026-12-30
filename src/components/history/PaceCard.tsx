@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties, type PointerEvent } from "react";
 import { addDays, daysBetween, formatDay, type Day } from "@/lib/dates";
+import { vibrate } from "@/lib/haptics";
 import type { Key } from "@/lib/i18n";
 import { journeyX, type Level, type Pace, type Verdict } from "@/lib/pace";
 import type { Point } from "@/lib/weightTrend";
@@ -19,9 +20,21 @@ const VERDICT_HUE: Record<Verdict, string> = {
 const VERDICT_MOOD: Record<Verdict, FalconMood> = { ahead: "cheer", on: "proud", close: "happy", behind: "focus", early: "idle" };
 const LEVEL_HUE: Record<Level, string> = { good: "var(--c-food)", ok: "var(--c-mood)", low: "var(--c-body)" };
 
+export function paceChartX(frac: number, width: number, rtl: boolean): number {
+  const clamped = Math.min(1, Math.max(0, frac));
+  return rtl ? width - 12 - clamped * (width - 18) : 6 + clamped * (width - 18);
+}
+
+export function paceProgressAt(sx: number, width: number, rtl: boolean): number {
+  const span = Math.max(1, width - 18);
+  const raw = rtl ? (width - 12 - sx) / span : (sx - 6) / span;
+  return Math.min(1, Math.max(0, raw));
+}
+
 /** The weight story on one small line: the plan to the goal, the 7-day average so far, the trend carried to the day. Touch to read any day. */
 function PaceChart({ points, startKg, goalKg, projectedKg, start, wedding, hue }: { points: Point[]; startKg: number; goalKg: number; projectedKg: number | null; start: Day; wedding: Day; hue: string }) {
-  const { t } = useI18n();
+  const { t, dir } = useI18n();
+  const rtl = dir === "rtl";
   const [pick, setPick] = useState<{ day: Day; kg: number; trend: boolean } | null>(null);
   const W = 300;
   const H = 74;
@@ -29,25 +42,33 @@ function PaceChart({ points, startKg, goalKg, projectedKg, start, wedding, hue }
   const kgs = [startKg, goalKg, ...seen.map((p) => p.avg), ...(projectedKg != null ? [projectedKg] : [])];
   const top = Math.max(...kgs) + 0.5;
   const bottom = Math.min(...kgs) - 0.5;
-  const x = (d: Day) => 6 + journeyX(d, start, wedding) * (W - 18);
+  const x = (d: Day) => paceChartX(journeyX(d, start, wedding), W, rtl);
   const y = (kg: number) => 8 + ((top - kg) / Math.max(0.1, top - bottom)) * (H - 16);
   const line = seen.map((p) => `${x(p.day).toFixed(1)},${y(p.avg).toFixed(1)}`).join(" ");
   const last = seen.at(-1);
+  const stops = [
+    ...seen.map((p) => ({ day: p.day, kg: p.avg, trend: false })),
+    ...(last && projectedKg != null && wedding > last.day ? [{ day: wedding, kg: projectedKg, trend: true }] : []),
+  ];
 
   const read = (e: PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     const sx = ((e.clientX - r.left) / Math.max(1, r.width)) * W;
     if (!seen.length) return;
+    const prog = paceProgressAt(sx, W, rtl);
+    const lastProg = last ? journeyX(last.day, start, wedding) : 1;
     // Past the last weigh-in, read the dashed trend line instead.
-    if (last && projectedKg != null && sx > x(last.day) + 4) {
+    if (last && projectedKg != null && prog > lastProg + 4 / (W - 18)) {
       const total = Math.max(1, daysBetween(last.day, wedding));
-      const f = Math.min(1, Math.max(0, (sx - x(last.day)) / Math.max(1, x(wedding) - x(last.day))));
+      const f = Math.min(1, Math.max(0, (prog - lastProg) / Math.max(0.001, 1 - lastProg)));
       const day = addDays(last.day, Math.round(f * total));
       setPick({ day, kg: last.avg + (projectedKg - last.avg) * (daysBetween(last.day, day) / total), trend: true });
       return;
     }
     let best = seen[0];
-    for (const p of seen) if (Math.abs(x(p.day) - sx) < Math.abs(x(best.day) - sx)) best = p;
+    for (const p of seen) {
+      if (Math.abs(journeyX(p.day, start, wedding) - prog) < Math.abs(journeyX(best.day, start, wedding) - prog)) best = p;
+    }
     setPick({ day: best.day, kg: best.avg, trend: false });
   };
 
@@ -70,6 +91,22 @@ function PaceChart({ points, startKg, goalKg, projectedKg, start, wedding, hue }
         className="pace-chart block w-full touch-pan-y select-none"
         role="img"
         aria-label={t("pace.title")}
+        tabIndex={stops.length > 0 ? 0 : undefined}
+        onBlur={() => setPick(null)}
+        onKeyDown={(e) => {
+          if (!stops.length) return;
+          if (e.key === "Escape") {
+            if (pick) { e.preventDefault(); setPick(null); }
+            return;
+          }
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          e.preventDefault();
+          const delta = (e.key === "ArrowRight" ? 1 : -1) * (rtl ? -1 : 1);
+          const cur = pick ? stops.findIndex((s) => s.day === pick.day && s.trend === pick.trend) : -1;
+          const nextIdx = cur < 0 ? (delta < 0 ? stops.length - 1 : 0) : Math.min(stops.length - 1, Math.max(0, cur + delta));
+          vibrate("tick");
+          setPick(stops[nextIdx]);
+        }}
         onPointerDown={read}
         onPointerMove={(e) => (e.pointerType === "mouse" || e.buttons) && read(e)}
         onPointerLeave={() => setPick(null)}
@@ -102,7 +139,7 @@ export function PaceCard({ pace, points, startKg, start, wedding }: { pace: Pace
     pace.habits && { key: "habits", icon: "check" as const, label: t("pace.habits"), ...pace.habits },
   ].filter((r): r is NonNullable<typeof r> => Boolean(r));
   return (
-    <section className="card pace p-5" aria-label={t("pace.title")} style={{ "--hue": hue } as CSSProperties}>
+    <section className="card pace st-paper p-5" aria-label={t("pace.title")} style={{ "--hue": hue } as CSSProperties}>
       <div className="flex items-center gap-3">
         <span className="pace-saqr shrink-0" aria-hidden>
           <Falcon mood={VERDICT_MOOD[pace.verdict]} size={50} />

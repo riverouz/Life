@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import type { WeekStats } from "@/lib/insights";
+import { usePrefs } from "@/lib/hooks";
 import { Falcon } from "../mascot/Falcon";
 import { useI18n } from "@/lib/useI18n";
 import type { Key } from "@/lib/i18n";
@@ -19,33 +20,35 @@ export interface StatRow {
 }
 
 /** This week's rows for the stats card. Pure, so it can be tested. */
-export function statRows(week: WeekStats, workoutGoal: number, tt: (k: Key, v?: Record<string, string | number>) => string): StatRow[] {
+export function statRows(week: WeekStats, workoutGoal: number, tt: (k: Key, v?: Record<string, string | number>) => string, sleepGoal = 8): StatRow[] {
   const clamp = (n: number) => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0);
+  const sleepDenom = Math.max(4, sleepGoal || 8);
   return [
     { key: "habits", icon: "check", hue: "var(--accent)", label: tt("clean.habits"), value: tt("clean.of", { n: week.habitsDone, total: week.habitsPossible }), frac: clamp(week.habitsPossible ? week.habitsDone / week.habitsPossible : 0) },
     { key: "water", icon: "drop", hue: "var(--c-water)", label: tt("clean.water"), value: week.waterDays ? tt("clean.daysOf", { n: week.waterGoalDays, total: week.waterDays }) : "—", frac: clamp(week.waterDays ? week.waterGoalDays / week.waterDays : 0) },
-    { key: "sleep", icon: "moon", hue: "var(--c-sleep)", label: tt("clean.sleep"), value: week.sleepAvg == null ? "—" : tt("clean.avgSleep", { n: week.sleepAvg.toFixed(1) }), frac: clamp((week.sleepAvg ?? 0) / 8) },
+    { key: "sleep", icon: "moon", hue: "var(--c-sleep)", label: tt("clean.sleep"), value: week.sleepAvg == null ? "—" : tt("clean.avgSleep", { n: week.sleepAvg.toFixed(1) }), frac: clamp((week.sleepAvg ?? 0) / sleepDenom) },
     { key: "gym", icon: "dumbbell", hue: "var(--c-move)", label: tt("clean.gym"), value: tt("clean.of", { n: week.workouts, total: workoutGoal }), frac: clamp(workoutGoal ? week.workouts / workoutGoal : 0) },
   ];
 }
 
 /** One number for a week: the average of its four bars, 0 to 100. */
-export function weekScore(week: WeekStats, workoutGoal: number, tt: (k: Key, v?: Record<string, string | number>) => string): number {
-  const rows = statRows(week, workoutGoal, tt);
+export function weekScore(week: WeekStats, workoutGoal: number, tt: (k: Key, v?: Record<string, string | number>) => string, sleepGoal = 8): number {
+  const rows = statRows(week, workoutGoal, tt, sleepGoal);
   return Math.round((rows.reduce((s, r) => s + r.frac, 0) / rows.length) * 100);
 }
 
 /** The week at a glance: one segmented ring and a bar for each area, like a storage screen. */
 export function StatsCard({ week, last, early = false, workoutGoal }: { week: WeekStats; last?: WeekStats; early?: boolean; workoutGoal: number }) {
   const { t } = useI18n();
-  const rows = statRows(week, workoutGoal, t);
+  const sleepGoal = usePrefs().goals.sleep || 8;
+  const rows = statRows(week, workoutGoal, t, sleepGoal);
   const score = rows.reduce((s, r) => s + r.frac, 0) / rows.length;
   const pct = Math.round(score * 100);
-  const before = last && last.habitsPossible > 0 ? weekScore(last, workoutGoal, t) : null;
+  const before = last && last.habitsPossible > 0 ? weekScore(last, workoutGoal, t, sleepGoal) : null;
   // Early in the week a part-week against a whole one says little, so no arrow yet.
   const diff = before == null || early ? 0 : pct - before;
   return (
-    <section className="card p-5" aria-label={t("clean.week")}>
+    <section className="card st-paper p-5" aria-label={t("clean.week")}>
       <div className="flex items-center gap-5">
         <SegRing value={score} size={150} thickness={13} segments={28} parts={rows.map((r) => ({ value: r.frac / rows.length, hue: r.hue }))} label={`${pct}%`}>
           <span className="figure tabular text-[2.125rem] leading-none font-extrabold text-ink">
