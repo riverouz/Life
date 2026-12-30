@@ -1,11 +1,13 @@
 "use client";
-import { startTransition, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { startTransition, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { isTopLayer } from "@/lib/back";
 import { usePhoto } from "@/lib/duo/useDuo";
 import { holdStill } from "@/lib/feel";
 import { Way } from "@/lib/grow";
 import { leaveGhost, pullAway, slideOut } from "@/lib/pull";
 import { Icon } from "../Icon";
 import { useBackClose, Within } from "../ui";
+import { isEditableTarget } from "../UndoBar";
 import { useUs } from "./useUs";
 
 export function BackArrow() {
@@ -15,6 +17,7 @@ export function BackArrow() {
 /** A panel from the bottom, for a short choice. It comes down with the finger, too. */
 export function Pan({ onClose, title, children }: { onClose: () => void; title?: ReactNode; children: ReactNode }) {
   const { w } = useUs();
+  const titleId = useId();
   const box = useRef<HTMLDivElement>(null);
   const shut = useRef(onClose);
   useEffect(() => { shut.current = onClose; });
@@ -51,12 +54,12 @@ export function Pan({ onClose, title, children }: { onClose: () => void; title?:
   }, []);
   return (
     <div className="u u-shade" onPointerDown={(e) => { pressed.current = e.target === e.currentTarget; }} onClick={(e) => pressed.current && e.target === e.currentTarget && leave()}>
-      <div ref={box} className="u-pan" role="dialog" aria-modal="true" tabIndex={-1} style={{ outline: "none" }}>
+      <div ref={box} className="u-pan" role="dialog" aria-modal="true" aria-labelledby={title ? titleId : undefined} tabIndex={-1} style={{ outline: "none" }}>
         <i className="u-grab" aria-hidden />
         {title && (
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
-            <h2 className="u-h u-grow">{title}</h2>
-            <button className="u-round u-mist" onClick={leave} aria-label={w("close")}><Icon name="close" className="size-5" /></button>
+            <h2 id={titleId} className="u-h u-grow">{title}</h2>
+            <button data-paper className="u-round u-mist" onClick={leave} aria-label={w("close")}><Icon name="close" className="size-5" /></button>
           </div>
         )}
         <Within layer={layer}>{children}</Within>
@@ -72,6 +75,7 @@ export function Over({ onClose, title, right, head, tone = "", turn, children }:
   /** A header of its own gets the way out to put on its button. */
   head?: ReactNode | ((leave: () => void) => ReactNode); tone?: string; children: ReactNode }) {
   const { w } = useUs();
+  const titleId = useId();
   const box = useRef<HTMLDivElement>(null);
   // Out of the card that was tapped, and back into it.
   const [way] = useState(() => new Way());
@@ -83,6 +87,24 @@ export function Over({ onClose, title, right, head, tone = "", turn, children }:
   // Only a step back uses up its place in the page history, so only that one asks for a new place.
   const [turned, setTurned] = useState(0);
   const layer = useBackClose(true, () => { if (!turn) return leave(); setTurned((n) => n + 1); turn(); }, turned);
+  const escRef = useRef({ turn, onClose });
+  useEffect(() => {
+    escRef.current = { turn, onClose };
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || isEditableTarget(e.target) || !isTopLayer(layer)) return;
+      const { turn: t, onClose: close } = escRef.current;
+      if (t) {
+        setTurned((n) => n + 1);
+        t();
+      } else {
+        way.leave(close);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [layer, way]);
   useEffect(() => {
     document.documentElement.style.overflow = "hidden";
     return () => {
@@ -90,12 +112,12 @@ export function Over({ onClose, title, right, head, tone = "", turn, children }:
     };
   }, []);
   return (
-    <div ref={box} className={`u u-over ${tone}`} role="dialog" aria-modal="true">
+    <div ref={box} className={`u u-over ${tone}`} role="dialog" aria-modal="true" aria-labelledby={!head ? titleId : undefined}>
       <div className="u-over-in">
         {(typeof head === "function" ? head(leave) : head) ?? (
           <header className="u-head">
-            <button className="u-round" onClick={turn ?? leave} aria-label={w("back")}><BackArrow /></button>
-            <h1 className="u-h">{title}</h1>
+            <button data-paper className="u-round" onClick={turn ?? leave} aria-label={w("back")}><BackArrow /></button>
+            <h1 id={titleId} className="u-h">{title}</h1>
             <span>{right}</span>
           </header>
         )}
@@ -156,7 +178,11 @@ export function Count({ n, show = (x) => Math.round(x).toLocaleString("en-US"), 
 /** A number whose digits roll: up when it grows, down when it shrinks. Only the ones that changed move. */
 export function Roll({ value, className = "" }: { value: string; className?: string }) {
   const [was, setWas] = useState({ value, up: true, turn: 0, from: value });
-  if (was.value !== value) setWas({ value, up: parseFloat(value) >= parseFloat(was.value), turn: was.turn + 1, from: was.value });
+  if (was.value !== value) {
+    const nv = parseFloat(value), ov = parseFloat(was.value);
+    const up = Number.isFinite(nv) && Number.isFinite(ov) ? nv >= ov : value >= was.value;
+    setWas({ value, up, turn: was.turn + 1, from: was.value });
+  }
   // Digits are matched from the end, so 9 to 10 rolls the last one and lets the new one in.
   const old = was.from, shift = old.length - value.length;
   return (

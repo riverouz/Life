@@ -95,7 +95,7 @@ export function CardTitle({ children, right, icon, tone = "accent", sub }: { chi
 export function GearLink({ className = "" }: { className?: string }) {
   const { t } = useI18n();
   return (
-    <Link href="/settings" aria-label={t("hero.settings")} className={`icon-btn press ${className}`}>
+    <Link href="/settings" data-paper aria-label={t("hero.settings")} className={`icon-btn press ${className}`}>
       <Icon name="gear" className="size-5" />
     </Link>
   );
@@ -183,7 +183,7 @@ export function PageHeader({
       </div>
       {sub && <p className="ph-sub">{sub}</p>}
       {hasFigure && (
-        <div className="ph-card card">
+        <div className="ph-card card st-paper">
           <div className="ph-copy min-w-0">
             <span className="ph-chip" aria-hidden>
               <Icon name={SCENE_ICON[scene]} className="size-5" />
@@ -194,7 +194,14 @@ export function PageHeader({
             </p>
             {unit && <p className="ph-unit">{unit}</p>}
             {p != null && (
-              <div className="bar mt-3 max-w-44" style={{ "--bar": "var(--ph-hue)" } as React.CSSProperties}>
+              <div
+                className="bar mt-3 max-w-44"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(p * 100)}
+                style={{ "--bar": "var(--ph-hue)" } as React.CSSProperties}
+              >
                 <i style={{ "--v": String(Math.max(p, 0.03)) } as React.CSSProperties} />
               </div>
             )}
@@ -223,6 +230,7 @@ export function Button({ variant = "primary", className = "", ...props }: BtnPro
     <button
       {...props}
       data-kind={variant}
+      data-paper={variant !== "ghost" || undefined}
       className={`i-btn press inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 font-semibold disabled:opacity-40 ${styles} ${className}`}
     />
   );
@@ -394,7 +402,7 @@ export function Sheet({
           <div className="flex items-center justify-between gap-3">
             <h2 id={titleId} className={bare ? "sr-only" : "min-w-0 text-xl font-bold"}>{title}</h2>
             {bare && <span />}
-            <button onClick={onClose} aria-label={t("close.aria")} className="press grid size-11 shrink-0 place-items-center rounded-full bg-sunken text-ink">
+            <button data-paper onClick={onClose} aria-label={t("close.aria")} className="press grid size-11 shrink-0 place-items-center rounded-full bg-sunken text-ink">
               <Icon name="close" />
             </button>
           </div>

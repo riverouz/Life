@@ -4,8 +4,10 @@ import type { ReactNode } from "react";
 
 /** Where each segment of the ring starts and ends (degrees, 0 at the top, clockwise). Pure, so it's tested. */
 export function ringSegments(n: number, gapDeg = 3.2): { from: number; to: number }[] {
+  if (!(n > 0) || !Number.isFinite(n)) return [];
   const step = 360 / n;
-  return Array.from({ length: n }, (_, i) => ({ from: i * step + gapDeg / 2, to: (i + 1) * step - gapDeg / 2 }));
+  const gap = Math.max(0, Math.min(gapDeg, step * 0.8));
+  return Array.from({ length: n }, (_, i) => ({ from: i * step + gap / 2, to: (i + 1) * step - gap / 2 }));
 }
 
 /**
@@ -27,7 +29,7 @@ export function partHues(parts: { value: number; hue: string }[], n: number): (s
 
 /** How many segments light up for a value between 0 and 1 (any progress at all shows one). */
 export function litCount(value: number, n: number): number {
-  if (!(value > 0)) return 0;
+  if (!(value > 0) || !(n > 0)) return 0;
   return Math.min(n, Math.max(1, Math.round(value * n)));
 }
 

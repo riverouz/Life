@@ -16,7 +16,7 @@ export default function NotFound() {
       </svg>
       <h1 className="figure mt-3 text-2xl font-extrabold tracking-tight">{t(lang, "lost.title")}</h1>
       <p className="mt-2 max-w-xs text-[0.9375rem] leading-relaxed text-ink-2">{t(lang, "lost.body")}</p>
-      <Link href="/" className="press mt-6 flex min-h-12 w-full max-w-xs items-center justify-center rounded-2xl bg-accent px-5 font-bold on-fill">
+      <Link href="/" data-paper className="press mt-6 flex min-h-12 w-full max-w-xs items-center justify-center rounded-2xl bg-accent px-5 font-bold on-fill">
         {t(lang, "err.home")}
       </Link>
     </div>

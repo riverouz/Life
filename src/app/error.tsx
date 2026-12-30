@@ -27,11 +27,11 @@ export default function ScreenError({ error, retry }: { error: unknown; retry: (
       {/* The cause in small print, so a screenshot tells us what broke. */}
       <p className="mt-3 max-w-xs text-[0.6875rem] break-words text-ink-3" dir="ltr">{describe(error)} · {BUILD}</p>
       <div className="mt-6 flex w-full max-w-xs flex-col gap-2">
-        <button onClick={() => retry()} className="press min-h-12 rounded-2xl bg-accent px-5 font-bold on-fill">
+        <button data-paper onClick={() => retry()} className="press min-h-12 rounded-2xl bg-accent px-5 font-bold on-fill">
           {t(lang, "err.retry")}
         </button>
         {/* A clean reload (no cached copy), so Today starts fresh rather than from the broken state. */}
-        <button onClick={() => void hardReload()} className="press min-h-12 rounded-2xl bg-sunken px-5 font-semibold">
+        <button data-paper onClick={() => void hardReload()} className="press min-h-12 rounded-2xl bg-sunken px-5 font-semibold">
           {t(lang, "err.home")}
         </button>
       </div>

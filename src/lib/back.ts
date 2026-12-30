@@ -31,6 +31,7 @@ export function addLayer(layer: Layer, close: () => void): () => void {
   };
 }
 export const layerCount = () => layers.length;
+export const isTopLayer = (layer: Layer): boolean => layers[layers.length - 1]?.layer === layer;
 export function onLayers(f: () => void): () => void {
   subs.add(f);
   return () => void subs.delete(f);
