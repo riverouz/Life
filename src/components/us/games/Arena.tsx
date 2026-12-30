@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { addDays } from "@/lib/dates";
 import { isCoopGame, summarizeRivalry, type GameTallyRow } from "@/lib/duo/arcade";
 import { prizeOf, raceOf, weekOf } from "@/lib/duo/race";
@@ -7,7 +7,7 @@ import { openGame } from "@/lib/duo/overlay";
 import { post, readGameTallies } from "@/lib/duo/store";
 import { putThing } from "@/lib/duo/things";
 import type { Game, GameKind } from "@/lib/duo/types";
-import { stakeFromThings } from "@/lib/duo/worldSync";
+import { LEGACY_WEEKLY_STAKE_KEY, readLocalWeeklyStake, stakeFromThings, WEEKLY_STAKE_STORAGE_KEY } from "@/lib/duo/worldSync";
 import { holdStill } from "@/lib/feel";
 import { toast } from "@/lib/toast";
 import { Icon } from "../../Icon";
@@ -24,9 +24,7 @@ export function Race({ us }: { us: Us }) {
   const ar = lang === "ar";
   const paired = s.phase === "paired";
   const week = weekOf(today), now = raceOf(s.games, week, s.me), was = raceOf(s.games, addDays(week, -7), s.me);
-  const [localStake, setLocalStake] = useState<string>(() => {
-    try { return localStorage.getItem("life.stake") ?? ""; } catch { return ""; }
-  });
+  const [localStake, setLocalStake] = useState<string>(readLocalWeeklyStake);
   const [editStake, setEditStake] = useState(false);
   const [draftStake, setDraftStake] = useState("");
   const [tallies, setTallies] = useState<GameTallyRow[] | null>(null);
@@ -54,8 +52,8 @@ export function Race({ us }: { us: Us }) {
       <div className="pl-steps">{step(false)}{step(true)}</div>
       <p className="pl-prize">{line}</p>
       <div className="up-qchips" style={{ justifyContent: "center", marginTop: 6 }}>
-        <button type="button" onClick={() => { setDraftStake(activeStake); setEditStake(true); }}>{w("play.stakes")}</button>
-        <button type="button" onClick={() => { vibrate("tap"); void readGameTallies().then(setTallies); }}>{w("play.rivalry")}</button>
+        <button data-paper type="button" onClick={() => { setDraftStake(activeStake); setEditStake(true); }}>{w("play.stakes")}</button>
+        <button data-paper type="button" onClick={() => { vibrate("tap"); void readGameTallies().then(setTallies); }}>{w("play.rivalry")}</button>
       </div>
       {coopWins > 0 && (
         <div style={{ width: "100%", maxWidth: 260, marginTop: 8 }}>
@@ -69,12 +67,18 @@ export function Race({ us }: { us: Us }) {
             e.preventDefault();
             const v = draftStake.trim();
             setLocalStake(v);
-            try { if (v) localStorage.setItem("life.stake", v); else localStorage.removeItem("life.stake"); } catch {}
+            try {
+              if (v) localStorage.setItem(WEEKLY_STAKE_STORAGE_KEY, v);
+              else {
+                localStorage.removeItem(WEEKLY_STAKE_STORAGE_KEY);
+                localStorage.removeItem(LEGACY_WEEKLY_STAKE_KEY);
+              }
+            } catch {}
             if (paired) void putThing({ id: `stake-${week}`, list: "stakes", title: v }, { title: v, kind: week, gone: !v });
             setEditStake(false);
           }}>
             <input className="u-field" maxLength={60} dir="auto" value={draftStake} placeholder={ar ? "مثلاً: عشا على الخاسر" : "e.g. Loser makes tea"} onChange={(e) => setDraftStake(e.target.value)} />
-            <button className="u-btn">{w("save")}</button>
+            <button data-paper className="u-btn">{w("save")}</button>
           </form>
         </Pan>
       )}
@@ -124,6 +128,7 @@ export function Race({ us }: { us: Us }) {
                 ))}
                 {paired && (
                   <button
+                    data-paper
                     type="button"
                     className="u-btn st-end-share"
                     onClick={() => {
@@ -172,23 +177,49 @@ export function Deck({ us, seats }: { us: Us; seats: Seat[] }) {
 
 export function Shelf({ us, kinds, tone, fresh }: { us: Us; kinds: GameKind[]; tone: (k: GameKind) => string; fresh: (k: GameKind) => boolean }) {
   const { s, w, myRole, theirRole, lang } = us, ar = lang === "ar", box = useRef<HTMLDivElement>(null), busy = useRef(false);
+  const [spinning, setSpinning] = useState(false);
+  const spinTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    const node = box.current;
+    return () => {
+      mounted.current = false;
+      clearTimeout(spinTimer.current);
+      busy.current = false;
+      node?.querySelectorAll<HTMLElement>("[data-kind]").forEach((el) => delete el.dataset.lit);
+    };
+  }, []);
   const wins = (k: GameKind, me: boolean) => s.games.filter((g) => g.kind === k && g.winner && (g.winner === s.me) === me).length;
-  const pick = async () => {
+  const pick = () => {
     if (busy.current || !kinds.length) return;
     vibrate("confirm");
     const at = Math.floor(Math.random() * kinds.length), tiles = [...(box.current?.querySelectorAll<HTMLElement>("[data-kind]") ?? [])];
     if (holdStill() || tiles.length < 3) return openGame(kinds[at]);
     busy.current = true;
+    setSpinning(true);
     const hops = tiles.length + at;
-    for (let i = 0; i <= hops; i++) {
+    let i = 0;
+    const stepHop = () => {
+      if (!mounted.current) return;
       const el = tiles[i % tiles.length];
       el.dataset.lit = "";
       vibrate("tick");
-      await new Promise((r) => setTimeout(r, i === hops ? 260 : 34 + 90 * (i / hops) ** 2));
-      delete el.dataset.lit;
-    }
-    busy.current = false;
-    if (box.current?.isConnected) openGame(kinds[at]);
+      const delay = i === hops ? 260 : 34 + 90 * (i / hops) ** 2;
+      spinTimer.current = setTimeout(() => {
+        delete el.dataset.lit;
+        if (!mounted.current) return;
+        if (i >= hops) {
+          busy.current = false;
+          setSpinning(false);
+          if (box.current?.isConnected) openGame(kinds[at]);
+          return;
+        }
+        i += 1;
+        stepHop();
+      }, delay);
+    };
+    stepHop();
   };
   return (
     <div className="pl-shelf" ref={box}>
@@ -202,7 +233,7 @@ export function Shelf({ us, kinds, tone, fresh }: { us: Us; kinds: GameKind[]; t
           </button>
         );
       })}
-      <button className="pl-any" data-paper style={{ gridColumn: `span ${Math.max(1, 3 - (kinds.length % 3))}` }} onClick={() => void pick()}><Icon name="dice" className="size-12" /><b>{w("play.any")}</b></button>
+      <button className="pl-any" data-paper disabled={spinning} aria-busy={spinning || undefined} style={{ gridColumn: `span ${Math.max(1, 3 - (kinds.length % 3))}` }} onClick={pick}><Icon name="dice" className="size-12" /><b>{w("play.any")}</b></button>
     </div>
   );
 }

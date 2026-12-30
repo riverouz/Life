@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { formatGameShareLine, type GameShareOutcome } from "@/lib/duo/arcade";
 import { prizeOf, raceOf, weekOf } from "@/lib/duo/race";
 import { post } from "@/lib/duo/store";
-import { resolveWeeklyStake } from "@/lib/duo/worldSync";
+import { resolveWeeklyStake, readLocalWeeklyStake } from "@/lib/duo/worldSync";
 import { addDays } from "@/lib/dates";
 import type { Game, Role } from "@/lib/duo/types";
 import { toast } from "@/lib/toast";
@@ -36,9 +36,7 @@ export function End({ us, g, won, winner, both, title, sub, wall, asked, onAgain
 }) {
   const { s, w, wt, dir, lang, name, today, myRole, theirRole } = us;
   const ar = lang === "ar";
-  const [localStake] = useState(() => {
-    try { return localStorage.getItem("life.arcade.stake") ?? ""; } catch { return ""; }
-  });
+  const [localStake] = useState(readLocalWeeklyStake);
   const [shared, setShared] = useState(false);
   // The race of this week, over every game with a winner, and what it is about. A new week opens with who took the last one.
   const week = weekOf(today), race = raceOf(s.games, week, s.me, g.id), was = raceOf(s.games, addDays(week, -7), s.me);
@@ -89,11 +87,13 @@ export function End({ us, g, won, winner, both, title, sub, wall, asked, onAgain
       </div>
       <div className="f-foot">
         {asked && <p className="u-pop u-live">{wt("play.join")}</p>}
-        <button type="button" className="st-paper st-end-share" data-paper disabled={shared} onClick={shareToChat}>
-          {shared ? (ar ? "تم الإرسال ✓" : "Shared ✓") : (ar ? "أرسل للشات 💬" : "Share to chat 💬")}
-        </button>
-        <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={onAgain}>{w("play.again")}</button>
-        <button className="u-round" aria-label={w("play.board")} onClick={onBoard}><GameArt kind={g.kind} size={40} /></button>
+        {s.phase === "paired" && (
+          <button type="button" className="st-paper st-end-share" data-paper disabled={shared} onClick={shareToChat}>
+            {shared ? (ar ? "تم الإرسال ✓" : "Shared ✓") : (ar ? "أرسل للشات 💬" : "Share to chat 💬")}
+          </button>
+        )}
+        <button data-paper className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={onAgain}>{w("play.again")}</button>
+        <button data-paper className="u-round" aria-label={w("play.board")} onClick={onBoard}><GameArt kind={g.kind} size={40} /></button>
       </div>
     </div>
   );

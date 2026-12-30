@@ -12,7 +12,7 @@ export type Seat = { role: Role; on: boolean; score: number | null; says: string
 export function Table({ them, me, slot, foot, children }: { them: Seat; me: Seat; slot?: Ref<HTMLDivElement>; foot?: ReactNode; children: ReactNode }) {
   // The line about the turn keeps its place when it has nothing to say, so the board never moves under a finger.
   const side = (s: Seat, near: boolean) => (
-    <section className={`g-side ${near ? "g-near" : "g-far"}`} data-role={s.role} data-on={s.on}>
+    <section className={`g-side ${near ? "g-near" : "g-far"}`} data-role={s.role} data-on={s.on} aria-current={s.on ? "true" : undefined}>
       <Bean role={s.role} {...s.bean} look={near ? 3 : -3} touch />
       <div className="g-tell">
         {s.score !== null && <b className="u-big u-num">{s.score}</b>}

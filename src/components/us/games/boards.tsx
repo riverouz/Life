@@ -13,6 +13,7 @@ import { bare, playMeld } from "@/lib/duo/games/words";
 import { rpc } from "@/lib/duo/client";
 import { onLive, refresh, sendLive } from "@/lib/duo/store";
 import type { Game, Role } from "@/lib/duo/types";
+import { toast } from "@/lib/toast";
 import { vibrate } from "../../ui";
 import { Icon } from "../../Icon";
 import { Bean, Duo, type BeanProps, type Face } from "../Bean";
@@ -67,8 +68,8 @@ export function FourBoard({ us, g, setup, moves, myTurn, play, slot, over }: Boa
     <>
       {!moves.length && myTurn && (
         <div className="st-seg" role="group" aria-label={us.lang === "ar" ? "نمط اللعبة" : "Board mode"} style={{ margin: "0 auto 8px" }}>
-          <button type="button" aria-pressed={!popMode} onClick={() => setPopMode(false)}>{us.lang === "ar" ? "عادي" : "Classic"}</button>
-          <button type="button" aria-pressed={popMode} onClick={() => setPopMode(true)}>{us.lang === "ar" ? "سحب من جوه" : "Pop-Out"}</button>
+          <button data-paper type="button" aria-pressed={!popMode} onClick={() => { vibrate("tick"); setPopMode(false); }}>{us.lang === "ar" ? "عادي" : "Classic"}</button>
+          <button data-paper type="button" aria-pressed={popMode} onClick={() => { vibrate("tick"); setPopMode(true); }}>{us.lang === "ar" ? "سحب من جوه" : "Pop-Out"}</button>
         </div>
       )}
       <svg viewBox="-12 -56 374 368" className="g-four" role="group" aria-label={us.w("game.four")} direction="ltr"
@@ -87,12 +88,41 @@ export function FourBoard({ us, g, setup, moves, myTurn, play, slot, over }: Boa
           );
         })}
         {can && <circle cx={S * (aim + 0.5)} cy={S * (dropRow(v.cells, aim) + 0.5)} r={18} fill="none" stroke={FILL[us.myRole]} strokeWidth={5} strokeDasharray="7 6" />}
-        {myTurn && [...Array(COLS)].map((_, c) => <rect key={c} x={S * c} y={-56} width={S} height={S * ROWS + 56} fill="transparent" role="button" tabIndex={0} aria-label={String(c + 1)} style={{ cursor: "pointer", outline: "none" }} onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) setAim(c); }} onClick={() => { if (aim === c && can) { play({ c, ...(popMode && !moves.length ? { pop: 1 } : {}) }); return setAim(null); } vibrate("tick"); setAim(c); }} onKeyDown={(e) => { if (e.key === "Enter" && dropRow(v.cells, c) >= 0) { play({ c, ...(popMode && !moves.length ? { pop: 1 } : {}) }); setAim(null); } }} />)}
+        {myTurn && [...Array(COLS)].map((_, c) => (
+          <rect
+            key={c}
+            x={S * c}
+            y={-56}
+            width={S}
+            height={S * ROWS + 56}
+            fill="transparent"
+            role="button"
+            tabIndex={0}
+            data-col={c}
+            aria-label={us.lang === "ar" ? `عمود ${c + 1}` : `Column ${c + 1}`}
+            style={{ cursor: "pointer", outline: "none" }}
+            onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) setAim(c); }}
+            onClick={() => { if (aim === c && can) { play({ c, ...(popMode && !moves.length ? { pop: 1 } : {}) }); return setAim(null); } vibrate("tick"); setAim(c); }}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                e.preventDefault();
+                const next = (c + (e.key === "ArrowRight" ? 1 : -1) + COLS) % COLS;
+                vibrate("tick");
+                setAim(next);
+                e.currentTarget.ownerSVGElement?.querySelector<SVGRectElement>(`[data-col="${next}"]`)?.focus();
+              } else if ((e.key === "Enter" || e.key === " ") && dropRow(v.cells, c) >= 0) {
+                e.preventDefault();
+                play({ c, ...(popMode && !moves.length ? { pop: 1 } : {}) });
+                setAim(null);
+              }
+            }}
+          />
+        ))}
       </svg>
       {slot && myTurn && createPortal(
         <div style={{ display: "flex", gap: 8, width: "100%" }}>
-          <button className={`u-btn u-grow ${us.myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={!can} onClick={() => { if (aim !== null) play({ c: aim, ...(popMode && !moves.length ? { pop: 1 } : {}) }); setAim(null); }}>{us.w("play.drop")}</button>
-          {canPop && <button className="u-btn u-btn-soft" onClick={() => { if (aim !== null) play({ popCol: aim }); setAim(null); }}>{us.lang === "ar" ? "اسحب" : "Pop"}</button>}
+          <button data-paper className={`u-btn u-grow ${us.myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={!can} onClick={() => { if (aim !== null) play({ c: aim, ...(popMode && !moves.length ? { pop: 1 } : {}) }); setAim(null); }}>{us.w("play.drop")}</button>
+          {canPop && <button data-paper className="u-btn u-btn-soft" onClick={() => { if (aim !== null) play({ popCol: aim }); setAim(null); }}>{us.lang === "ar" ? "اسحب" : "Pop"}</button>}
         </div>, slot)}
     </>
   );
@@ -150,15 +180,15 @@ export function DotsBoard({ us, g, setup, moves, myTurn, play, slot, over }: Boa
             <g key={l}>
               <line x1={x1 + (flat ? 11 : 0)} y1={y1 + (flat ? 0 : 11)} x2={x2 - (flat ? 11 : 0)} y2={y2 - (flat ? 0 : 11)} stroke={own !== null ? FILL[roleOf(us, setup, own)] : soon ? FILL[soon] : "var(--g-hole)"} strokeDasharray={own === null && soon ? "7 11" : undefined} strokeWidth={own === null ? (soon ? 9 : 7) : l === v.last ? 12 : 9} strokeLinecap="round" className={l === v.last ? "u-stroke u-live" : ""} data-last={l === v.last ? "" : undefined} />
               {own === null && myTurn && (
-                <polygon points={flat ? `${x1},${y1} ${x1 + S / 2},${y1 - S / 2} ${x2},${y2} ${x1 + S / 2},${y1 + S / 2}` : `${x1},${y1} ${x1 + S / 2},${y1 + S / 2} ${x2},${y2} ${x1 - S / 2},${y1 + S / 2}`} fill="transparent" role="button" tabIndex={0} aria-label={String(l + 1)} style={{ cursor: "pointer" }} onClick={() => put(l)} onKeyDown={(e) => e.key === "Enter" && put(l)} />
+                <polygon points={flat ? `${x1},${y1} ${x1 + S / 2},${y1 - S / 2} ${x2},${y2} ${x1 + S / 2},${y1 + S / 2}` : `${x1},${y1} ${x1 + S / 2},${y1 + S / 2} ${x2},${y2} ${x1 - S / 2},${y1 + S / 2}`} fill="transparent" role="button" tabIndex={0} aria-label={String(l + 1)} style={{ cursor: "pointer" }} onClick={() => put(l)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); put(l); } }} />
               )}
             </g>
           );
         })}
         {[...Array((size + 1) ** 2)].map((_, i) => <circle key={i} cx={(i % (size + 1)) * S} cy={Math.floor(i / (size + 1)) * S} r={7.5} fill="var(--u-ink)" />)}
       </svg>
-      {slot && fresh && held === null && createPortal(<div className="x-size" role="group" dir="ltr">{([3, 4, 5] as const).map((n) => <button key={n} aria-pressed={size === n} onClick={() => { vibrate("tick"); like(String(n)); }}>{n}×{n}</button>)}</div>, slot)}
-      {slot && held !== null && createPortal(<button className="u-round x-undo u-pop u-live" aria-label={us.w("draw.undo")} onClick={() => { vibrate("tick"); tell(null); drop(); }}><Icon name="undo" className="size-7" /></button>, slot)}
+      {slot && fresh && held === null && createPortal(<div className="x-size" role="group" dir="ltr">{([3, 4, 5] as const).map((n) => <button data-paper key={n} aria-pressed={size === n} onClick={() => { vibrate("tick"); like(String(n)); }}>{n}×{n}</button>)}</div>, slot)}
+      {slot && held !== null && createPortal(<button data-paper className="u-round x-undo u-pop u-live" aria-label={us.w("draw.undo")} onClick={() => { vibrate("tick"); tell(null); drop(); }}><Icon name="undo" className="size-7" /></button>, slot)}
     </div>
   );
 }
@@ -210,7 +240,7 @@ export function PairsBoard({ us, g, setup, moves, myTurn, play, over }: BoardPro
           const own = v.taken[i];
           const up = own !== null || pick === i || theirs === i || showing?.a === i || showing?.b === i;
           return (
-            <button key={i} className="u-card u-live" data-up={up} data-last={showing?.b === i ? "" : undefined} data-own={own !== null ? roleOf(us, setup, own) : undefined} aria-label={String(i + 1)} onClick={() => tap(i)}>
+            <button data-paper key={i} className="u-card u-live" data-up={up} data-last={showing?.b === i ? "" : undefined} data-own={own !== null ? roleOf(us, setup, own) : undefined} aria-pressed={pick === i || undefined} aria-label={own !== null ? `${i + 1} ✓` : String(i + 1)} onClick={() => tap(i)}>
               <span className="u-flip u-live">
                 <span><svg viewBox="0 0 48 48" width="46%" aria-hidden><path d="M24 40C11 30 7 25 7 18a9 9 0 0 1 17-4 9 9 0 0 1 17 4c0 7-4 12-17 22Z" fill="#fff" opacity={0.4} /></svg></span>
                 <span>{up && <svg viewBox="0 0 48 48" width="68%" aria-hidden>{CARD_ART[pictures[art]]}</svg>}</span>
@@ -229,6 +259,8 @@ export function MeldBoard({ us, g, setup, moves, bean }: BoardProps) {
   // That theirs is in, said by their phone: the word itself stays shut on the server.
   const [ready, tell] = useTheir("in", g.id, v.round);
   const [text, setText] = useDraft(`meld-${g.id}-${v.round}`);
+  const [sending, setSending] = useState(false);
+  useEffect(() => { setSending(false); }, [v.round]);
   const word = (round: number, me: boolean) => s.seals.find((x) => x.game_id === g.id && x.round === round && (x.user_id === s.me) === me)?.body;
   const inNow = word(v.round, true);
   // A word that was said is used up: landing on it again is no meeting.
@@ -256,9 +288,21 @@ export function MeldBoard({ us, g, setup, moves, bean }: BoardProps) {
         <Bean role={theirRole} {...bean(false)} look={3} touch /><Bean role={myRole} {...bean(true)} look={-3} touch />
       </div>
       {!v.done && !inNow && (
-        <form className="g-ground" onSubmit={(e) => { e.preventDefault(); const t = text.trim(); if (t && !used) void tryIt(async () => { await rpc("seal_near", { p_game: g.id, p_round: v.round, p_body: t }); tell("1"); setText(""); vibrate("tap"); refresh(["seals", "moves", "games", "posts"], 0); }); }}>
+        <form className="g-ground" onSubmit={(e) => {
+          e.preventDefault();
+          const t = text.trim();
+          if (!t || used || sending) return;
+          setSending(true);
+          void tryIt(async () => {
+            await rpc("seal_near", { p_game: g.id, p_round: v.round, p_body: t });
+            tell("1");
+            setText("");
+            vibrate("tap");
+            refresh(["seals", "moves", "games", "posts"], 0);
+          }).finally(() => setSending(false));
+        }}>
           <input className="u-field" maxLength={40} autoComplete="off" value={text} placeholder={w("meld.write")} aria-label={w("meld.write")} onChange={(e) => setText(e.target.value)} />
-          <button className={`u-round ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={!text.trim() || used} aria-label={w("send")}><Icon name="send" className="size-6" /></button>
+          <button data-paper className={`u-round ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={!text.trim() || used || sending} aria-label={w("send")}><Icon name="send" className="size-6" /></button>
         </form>
       )}
       {(v.done || inNow) && <div className="g-ground" />}
@@ -269,21 +313,29 @@ export function MeldBoard({ us, g, setup, moves, bean }: BoardProps) {
 /** Every pair of words on the way, down to the one they met on. */
 export function Road({ us, g, rounds }: { us: Us; g: Game; rounds: number }) {
   const { s, myRole, theirRole, lang } = us;
+  const [sent, setSent] = useState(false);
   const word = (round: number, me: boolean) => s.seals.find((x) => x.game_id === g.id && x.round === round && (x.user_id === s.me) === me)?.body;
   const from = Math.max(0, rounds - 5);
   const rows = [...Array(rounds - from)].map((_, i) => ({ r: from + i, theirs: word(from + i, false) ?? "", mine: word(from + i, true) ?? "" }));
   const sendRoad = () => {
+    if (sent) return;
     const chain = rows.map((x) => `${x.theirs} / ${x.mine}`).join(" → ");
     if (!chain) return;
-    void import("@/lib/duo/store").then(({ post }) => post({ kind: "text", body: `🔗 ${chain}` }));
-    vibrate("done");
+    setSent(true);
+    void import("@/lib/duo/store")
+      .then(({ post }) => post({ kind: "text", body: `🔗 ${chain}` }))
+      .then(() => {
+        vibrate("done");
+        toast("💬", lang === "ar" ? "انرسلت للشات" : "Sent to chat");
+      })
+      .catch(() => setSent(false));
   };
   return (
     <div className="g-past x-road">
       {rows.map((x) => <span key={x.r} data-met={x.r === rounds - 1 || undefined}><bdi data-role={theirRole}>{x.theirs}</bdi><bdi data-role={myRole}>{x.mine}</bdi></span>)}
-      {rows.length > 0 && (
-        <button type="button" className="u-btn u-btn-soft" style={{ marginTop: "0.5rem", fontSize: "0.85rem", padding: "0.45rem 0.9rem" }} onClick={sendRoad}>
-          {lang === "ar" ? "أرسل الطريق للمحادثة" : "Send road to chat"}
+      {rows.length > 0 && s.phase === "paired" && (
+        <button data-paper type="button" className="u-btn u-btn-soft" disabled={sent} style={{ marginTop: "0.5rem", fontSize: "0.85rem", padding: "0.45rem 0.9rem" }} onClick={sendRoad}>
+          {sent ? (lang === "ar" ? "انرسلت للمحادثة ✓" : "Sent to chat ✓") : lang === "ar" ? "أرسل الطريق للمحادثة" : "Send road to chat"}
         </button>
       )}
     </div>
@@ -375,7 +427,13 @@ export function TugBoard({ us, setup, moves, play }: BoardProps) {
         </div>
         <div className="g-turf">
           {v.over ? null : phase === "run" ? (
-            <button className="u-tap u-live" data-role={myRole} data-heave={heave || undefined} onPointerDown={(e) => { if (e.isPrimary === false) return; count.current++; if (heaving(heaves, (performance.now() - began.current) / 1000)) extra.current++; setTaps(count.current + extra.current); if (count.current % 4 === 0) vibrate("tick"); }}>
+            <button
+              className="u-tap u-live"
+              data-role={myRole}
+              data-heave={heave || undefined}
+              onPointerDown={(e) => { if (e.isPrimary === false) return; count.current++; if (heaving(heaves, (performance.now() - began.current) / 1000)) extra.current++; setTaps(count.current + extra.current); if (count.current % 4 === 0) vibrate("tick"); }}
+              onKeyDown={(e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); count.current++; if (heaving(heaves, (performance.now() - began.current) / 1000)) extra.current++; setTaps(count.current + extra.current); if (count.current % 4 === 0) vibrate("tick"); } }}
+            >
               <span><b className="u-big u-num">{left}</b><span>{w(heave ? "tug.heave" : "tug.tap")}</span></span>
             </button>
           ) : phase !== "idle" ? (
@@ -383,7 +441,7 @@ export function TugBoard({ us, setup, moves, play }: BoardProps) {
           ) : mineIn ? (
             <p className="u-h" style={{ margin: "auto", padding: "0 1.5rem", textAlign: "center" }}>{here ? wt("play.theirs") : w("tug.in", { n: v.taps[me] ?? 0 })}</p>
           ) : (
-            <button className="u-tap" data-role={myRole} onClick={() => { sendLive("tug-go", { round }); start(); }}>
+            <button data-paper className="u-tap" data-role={myRole} onClick={() => { sendLive("tug-go", { round }); start(); }}>
               <span><b className="u-big">{w("tug.go")}</b><span>{here ? w("tug.both") : round ? w("tug.round", { n: round + 1 }) : w("tug.rule")}</span></span>
             </button>
           )}

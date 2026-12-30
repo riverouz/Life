@@ -47,15 +47,15 @@ export function Lines({ us, close }: { us: Us; close: () => void }) {
   let body: ReactNode;
   if (shown) body = shown.done_at && !told ? <Show key={shown.id} us={us} x={shown} done={() => { markOpen(shown.id); setAt({ id: shown.id, told: true }); }} /> : (
     <Read key={shown.id} us={us} x={shown}>
-      <button className="u-round u-mist" aria-label={w("lines.again")} onClick={() => setAt({ id: shown.id, told: false })}><Icon name="undo" className="size-6" /></button>
-      {open ? <button className="u-btn" onClick={() => setAt(null)}>{w(open.mine ? "back" : "play.yours")}</button> : <button className="u-btn" disabled={busy} onClick={() => void begin()}>{w("lines.new")}</button>}
+      <button data-paper className="u-round u-mist" aria-label={w("lines.again")} onClick={() => setAt({ id: shown.id, told: false })}><Icon name="undo" className="size-6" /></button>
+      {open ? <button data-paper className="u-btn" onClick={() => setAt(null)}>{w(open.mine ? "back" : "play.yours")}</button> : <button data-paper className="u-btn" disabled={busy} onClick={() => void begin()}>{w("lines.new")}</button>}
     </Read>
   );
   else if (!open) body = (
     <div className="ln-start">
       <GameArt kind="lines" size={148} />
       <p className="u-h2">{w("lines.rule")}</p>
-      <button className="u-btn" disabled={busy} onClick={() => void begin()}>{w("play.start")}</button>
+      <button data-paper className="u-btn" disabled={busy} onClick={() => void begin()}>{w("play.start")}</button>
       {past}
     </div>
   );
@@ -95,7 +95,7 @@ function Panel({ us, scene, faces, bubbles, talk, children }: { us: Us; scene: S
           const mine = b.role === myRole, inside = b.shut ? <i className="ln-dots" aria-label={w("lines.secret")}><i /><i /><i /></i> : <span dir="auto">{b.text}</span>;
           const cls = `ln-say ${b.shut ? "" : "u-pop u-live"}`;
           const stamp = b.mark?.on && <em className="u-pop u-live" data-role={b.role}>{mine ? w("lines.me") : us.wt("lines.them")}</em>;
-          return b.mark?.tap ? <button key={b.role} className={cls} data-role={b.role} data-end={mine || undefined} aria-pressed={b.mark.on} onClick={b.mark.tap}>{inside}{stamp}</button>
+          return b.mark?.tap ? <button data-paper key={b.role} className={cls} data-role={b.role} data-end={mine || undefined} aria-pressed={b.mark.on} onClick={b.mark.tap}>{inside}{stamp}</button>
             : <p key={b.role} className={cls} data-role={b.role} data-end={mine || undefined} data-shut={b.shut || undefined}>{inside}{stamp}</p>;
         })}
       </div>
@@ -144,7 +144,7 @@ function Ask({ us, x }: { us: Us; x: Strip }) {
   return (
     <div className="ln" ref={top}>
       <div className="kn-top">
-        <button className="kn-back" disabled={!i} onClick={() => { vibrate("tick"); go(i - 1); }} aria-label={w("back")}><Icon name="undo" className="size-6" /></button>
+        <button data-paper className="kn-back" disabled={!i} onClick={() => { vibrate("tick"); go(i - 1); }} aria-label={w("back")}><Icon name="undo" className="size-6" /></button>
         <span className="kn-dots" role="img" aria-label={`${i + 1} / ${SCENES}`}>{sheet.map((_, k) => <i key={k} data-on={k < i || undefined} data-now={k === i || undefined} />)}</span>
         <span />
       </div>
@@ -152,16 +152,16 @@ function Ask({ us, x }: { us: Us; x: Strip }) {
       <h3 className="ln-ask">{wt("lines.says")}</h3>
       <div className="ln-ready">
         {scene.say.map((r, k) => (
-          <button key={k} data-role={theirRole} aria-pressed={!!l && "l" in l && l.l === k} onClick={() => { vibrate("tap"); put({ f: own.includes(i) && l ? l.f : r[0], l: k }); }}>{readyText(r, lang, theirRole === "groom")}</button>
+          <button data-paper key={k} data-role={theirRole} aria-pressed={!!l && "l" in l && l.l === k} onClick={() => { vibrate("tap"); put({ f: own.includes(i) && l ? l.f : r[0], l: k }); }}>{readyText(r, lang, theirRole === "groom")}</button>
         ))}
       </div>
       <div className="ln-faces" ref={faces} role="group" aria-label={w("lines.face")}>
-        {FACES.map((f) => <button key={f} data-role={theirRole} aria-label={f} aria-pressed={!!l && l.f === f} disabled={!l} onClick={() => { vibrate("tap"); setOwn([...own, i]); if (l) put({ ...l, f }); }}><svg viewBox="-62 -156 124 124" aria-hidden><BeanShape role={theirRole} face={f} legs={false} /></svg></button>)}
+        {FACES.map((f) => <button data-paper key={f} data-role={theirRole} aria-label={f} aria-pressed={!!l && l.f === f} disabled={!l} onClick={() => { vibrate("tap"); setOwn((prev) => (prev.includes(i) ? prev : [...prev, i])); if (l) put({ ...l, f }); }}><svg viewBox="-62 -156 124 124" aria-hidden><BeanShape role={theirRole} face={f} legs={false} /></svg></button>)}
       </div>
       <form className="ln-foot" onSubmit={(e) => { e.preventDefault(); next(); }}>
         <input className="u-field" dir="auto" maxLength={LONGEST} placeholder={w("lines.own")} aria-label={w("lines.own")} enterKeyHint={i < SCENES - 1 ? "next" : "send"} autoComplete="off"
           value={l && "t" in l ? l.t : ""} onChange={(e) => put({ f: l?.f ?? "happy", t: e.target.value })} />
-        <button className="u-round" data-role={theirRole} disabled={!ready} aria-label={i < SCENES - 1 ? w("pair.next") : w("send")}><Icon name={i < SCENES - 1 ? "chevronRight" : "send"} className="size-7" /></button>
+        <button data-paper className="u-round" data-role={theirRole} disabled={!ready} aria-label={i < SCENES - 1 ? w("pair.next") : w("send")}><Icon name={i < SCENES - 1 ? "chevronRight" : "send"} className="size-7" /></button>
       </form>
     </div>
   );
@@ -190,7 +190,7 @@ function Past({ us, not, read }: { us: Us; not?: string; read: (id: string) => v
     <section className="ln-past">
       <h2 className="u-h2">{w("lines.past")}</h2>
       {list.slice(0, 30).map((x) => { const story = storyFor(s.couple?.id ?? "", x.n), scene = story.scenes[0], hits = count(x.their_marks) + count(x.my_marks); return (
-        <button key={x.id} onClick={() => read(x.id)}>
+        <button data-paper key={x.id} onClick={() => read(x.id)}>
           <span className="ln-thumb" style={{ background: airOf(scene.at, !!scene.night) }}><svg viewBox="60 60 240 190" aria-hidden>{PLACES[scene.at].draw(!!scene.night)}{scene.with && PROPS[scene.with]}</svg></span>
           <b>{titleOf(story, lang)}</b>
           {hits > 0 && <span className="ln-got" aria-label={`${w("lines.me")} ${hits}`}><Icon name="check" className="size-4" />{hits}</span>}
@@ -231,13 +231,13 @@ function Show({ us, x, done }: { us: Us; x: Strip; done: () => void }) {
     <div className="ln ln-show" onClick={on}>
       <span className="kn-dots" role="img" aria-label={`${i + 1} / ${SCENES}`}>{story.scenes.map((_, k) => <i key={k} data-on={k < i || undefined} data-now={k === i || undefined} />)}</span>
       <Panel key={i} us={us} scene={scene} faces={now} bubbles={bubbles.slice(0, n)} talk={spoken ? { key: `${i}-${n}`, role: spoken.role, long: spoken.text.length } : undefined} />
-      <button className="u-btn" data-quiet={n < 2 || undefined} onClick={(e) => { e.stopPropagation(); on(); }}>{i < SCENES - 1 ? w("pair.next") : w("lines.whole")}</button>
+      <button data-paper className="u-btn" data-quiet={n < 2 || undefined} onClick={(e) => { e.stopPropagation(); on(); }}>{i < SCENES - 1 ? w("pair.next") : w("lines.whole")}</button>
     </div>
   );
 }
 
 /** The story as one picture: a look at it first, then to the chat or out of Life. */
-function Card({ us, card, close }: { us: Us; card: { canvas: HTMLCanvasElement; url: string }; close: () => void }) {
+function Card({ us, title, card, close }: { us: Us; title: string; card: { canvas: HTMLCanvasElement; url: string }; close: () => void }) {
   const { w } = us;
   const [busy, setBusy] = useState(false);
   const file = (type: string) => new Promise<Blob>((ok, no) => card.canvas.toBlob((b) => (b ? ok(b) : no(new Error("no picture"))), type, 0.92));
@@ -246,9 +246,9 @@ function Card({ us, card, close }: { us: Us; card: { canvas: HTMLCanvasElement; 
     <Pan title={w("lines.card")} onClose={close}>
       <div className="ln-card">
         {/* eslint-disable-next-line @next/next/no-img-element -- made on this phone a moment ago */}
-        <img src={card.url} alt="" width={card.canvas.width} height={card.canvas.height} />
-        <button className={`u-btn ${us.myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={busy} onClick={() => run(async () => { await post({ kind: "photo", photo: await file("image/jpeg"), meta: { w: card.canvas.width, h: card.canvas.height } }); vibrate("confirm"); toast("", w("lines.sent")); close(); })}>{w("lines.toChat", { name: us.name })}</button>
-        <button className="u-btn u-btn-soft" disabled={busy} onClick={() => run(async () => { const { shareBlob } = await import("@/lib/shareCard"); await shareBlob(await file("image/png"), "story.png"); })}>{w("lines.out")}</button>
+        <img src={card.url} alt={title} width={card.canvas.width} height={card.canvas.height} />
+        <button data-paper className={`u-btn ${us.myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={busy} onClick={() => run(async () => { await post({ kind: "photo", photo: await file("image/jpeg"), meta: { w: card.canvas.width, h: card.canvas.height } }); vibrate("confirm"); toast("", w("lines.sent")); close(); })}>{w("lines.toChat", { name: us.name })}</button>
+        <button data-paper className="u-btn u-btn-soft" disabled={busy} onClick={() => run(async () => { const { shareBlob } = await import("@/lib/shareCard"); await shareBlob(await file("image/png"), "story.png"); })}>{w("lines.out")}</button>
       </div>
     </Pan>
   );
@@ -287,7 +287,7 @@ function Read({ us, x, children }: { us: Us; x: Strip; children: ReactNode }) {
         return <Panel key={i} us={us} scene={scene} faces={faces} bubbles={bubbles.map((b) => ({ ...b, mark: b.role === theirRole ? { on: x.their_marks?.[i] === "1" } : { on: marks[i] === "1", tap: () => stamp(i) } }))} />;
       })}
       <div className="ln-end">{children}<button type="button" className="st-chip-btn" data-paper onClick={draw}><Icon name="image" className="size-5" /><span>{w("lines.card")}</span></button></div>
-      {card && <Card us={us} card={card} close={() => setCard(null)} />}
+      {card && <Card us={us} title={titleOf(story, us.lang)} card={card} close={() => setCard(null)} />}
     </div>
   );
 }

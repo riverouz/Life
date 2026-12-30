@@ -115,6 +115,17 @@ export function worldSummary(input: {
 }
 
 export const LOVE_JAR_STORAGE_KEY = "life.love.jar";
+export const WEEKLY_STAKE_STORAGE_KEY = "life.stake";
+export const LEGACY_WEEKLY_STAKE_KEY = "life.arcade.stake";
+
+/** Reads the local custom weekly game stake (preferring current key with legacy fallback). */
+export function readLocalWeeklyStake(): string {
+  try {
+    return (localStorage.getItem(WEEKLY_STAKE_STORAGE_KEY) || localStorage.getItem(LEGACY_WEEKLY_STAKE_KEY) || "").trim();
+  } catch {
+    return "";
+  }
+}
 
 /** Prepends a Love Jar note if its id and whitespace-normalized body are not already stored. */
 export function prependJarNote(existing: readonly JarNote[], note: JarNote): JarNote[] {

@@ -65,7 +65,7 @@ function Pick({ us, g, setup, round }: { us: Us; g: Game; setup: Setup; round: n
   const picks = useMemo(() => words?.wordChoices(setup, round, new Set(s.seals.map((x) => x.body.split("|")[0]))) ?? [], [words, setup, round, s.seals]);
   const [busy, setBusy] = useState(false);
   const take = async (body: string) => { setBusy(true); await tryIt(async () => { await rpc("seal", { p_game: g.id, p_round: round, p_body: body }); vibrate("tap"); refresh(["seals"], 0); }); setBusy(false); };
-  return <div className="u-words">{picks.map((x) => <button key={x[0]} disabled={busy} onClick={() => void take(words!.sealed(x))}>{x[lang === "ar" ? 1 : 0]}</button>)}</div>;
+  return <div className="u-words">{picks.map((x) => <button data-paper key={x[0]} disabled={busy} onClick={() => void take(words!.sealed(x))}>{x[lang === "ar" ? 1 : 0]}</button>)}</div>;
 }
 /** A place for every letter, and the first ones filled in for whoever is stuck. */
 function Blanks({ of, wrong }: { of: Blank; wrong: number }) {
@@ -84,6 +84,7 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play, over, bean }: Boa
   const [color, setColor] = useState(0);
   const [pen, setPen] = useState(1);
   const [guess, setGuess] = useDraft(`guess-${g.id}-${v.round}`);
+  const [sendingGuess, setSendingGuess] = useState(false);
   // What they are typing, letter by letter, for the one who drew.
   const [typed, tell] = useTheir("guess", g.id, v.round);
   const box = useRef<SVGSVGElement>(null);
@@ -101,7 +102,7 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play, over, bean }: Boa
   const reveal = past >= 0 && !over && shut < past;
   const [turns, setTurns] = useState(0); // drawn again on request
   const [sureUp, setSureUp] = useState(false);
-  useEffect(() => { setSureUp(false); }, [v.round]);
+  useEffect(() => { setSureUp(false); setSendingGuess(false); }, [v.round]);
   useEffect(() => {
     if (!sureUp) return;
     const id = window.setTimeout(() => setSureUp(false), 3500);
@@ -116,6 +117,7 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play, over, bean }: Boa
   };
   const point = (e: React.PointerEvent): [number, number] => {
     const r = box.current!.getBoundingClientRect();
+    if (!r.width || !r.height) return [500, 500];
     const c = (n: number) => Math.max(0, Math.min(1000, Math.round(n)));
     return [c(((e.clientX - r.left) / r.width) * 1000), c(((e.clientY - r.top) / r.height) * 1000)];
   };
@@ -163,15 +165,15 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play, over, bean }: Boa
       {mine && !v.sent && (
         <>
           <div className="u-ink">
-            {COLORS.map((c, i) => <button key={c} aria-label={String(i + 1)} aria-pressed={color === i} style={{ background: c }} onClick={() => { vibrate("tick"); setColor(i); }} />)}
-            <button type="button" aria-label={lang === "ar" ? "ممحاة" : "Eraser"} aria-pressed={COLORS[color] === "#ffffff"} style={{ background: "#fff", border: "2px solid var(--u-ink)" }} onClick={() => { vibrate("tick"); setColor(COLORS.length - 1); }}>⌫</button>
+            {COLORS.map((c, i) => <button data-paper key={c} aria-label={String(i + 1)} aria-pressed={color === i} style={{ background: c }} onClick={() => { vibrate("tick"); setColor(i); }} />)}
+            <button data-paper type="button" aria-label={lang === "ar" ? "ممحاة" : "Eraser"} aria-pressed={COLORS[color] === "#ffffff"} style={{ background: "#fff", border: "2px solid var(--u-ink)" }} onClick={() => { vibrate("tick"); setColor(COLORS.length - 1); }}>⌫</button>
           </div>
           <div className="x-tools">
-            <span className="x-pens">{PENS.map((p, i) => <button key={p} aria-label={w("draw.pen", { n: i + 1 })} aria-pressed={pen === i} onClick={() => { vibrate("tick"); setPen(i); }}><i style={{ background: COLORS[color], width: 6 + p * 0.42, height: 6 + p * 0.42 }} /></button>)}</span>
-            <button className="u-round" aria-label={w("draw.undo")} disabled={!list.length} onClick={() => { vibrate("tick"); put(list.slice(0, -1)); }}><Icon name="undo" className="size-6" /></button>
-            <button className="u-round" aria-label={w("draw.clear")} disabled={list.length < 2} onClick={() => { vibrate("warn"); put([]); }}><Icon name="trash" className="size-6" /></button>
+            <span className="x-pens">{PENS.map((p, i) => <button data-paper key={p} aria-label={w("draw.pen", { n: i + 1 })} aria-pressed={pen === i} onClick={() => { vibrate("tick"); setPen(i); }}><i style={{ background: COLORS[color], width: 6 + p * 0.42, height: 6 + p * 0.42 }} /></button>)}</span>
+            <button data-paper className="u-round" aria-label={w("draw.undo")} disabled={!list.length} onClick={() => { vibrate("tick"); put(list.slice(0, -1)); }}><Icon name="undo" className="size-6" /></button>
+            <button data-paper className="u-round" aria-label={w("draw.clear")} disabled={list.length < 2} onClick={() => { vibrate("warn"); put([]); }}><Icon name="trash" className="size-6" /></button>
           </div>
-          <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={!list.length || size > 55_000} onClick={() => { play({ round: v.round, strokes: list, ...(body && { b: blanksOf(body) }) }); setDraft(`ink-${g.id}-${v.round}`, ""); }}>{w("draw.send")}</button>
+          <button data-paper className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={!list.length || size > 55_000} onClick={() => { play({ round: v.round, strokes: list, ...(body && { b: blanksOf(body) }) }); setDraft(`ink-${g.id}-${v.round}`, ""); }}>{w("draw.send")}</button>
         </>
       )}
       {v.sent && !over && (v.guesses.length > 0 || !!typed) && (
@@ -184,23 +186,25 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play, over, bean }: Boa
       )}
       {mine && v.sent && !over && lastSaid >= 0 && (
         <div className="x-hints">
-          {(["hot", "cold"] as const).map((h) => <button key={h} aria-label={w(`draw.${h}.them`)} aria-pressed={v.guesses[lastSaid].hint === h} onClick={() => { if (v.guesses[lastSaid].hint !== h) play({ round: v.round, hint: h, of: lastSaid }, true); }}>{h === "hot" ? "🔥" : "❄️"}</button>)}
+          {(["hot", "cold"] as const).map((h) => <button data-paper key={h} aria-label={w(`draw.${h}.them`)} aria-pressed={v.guesses[lastSaid].hint === h} onClick={() => { if (v.guesses[lastSaid].hint !== h) play({ round: v.round, hint: h, of: lastSaid }, true); }}>{h === "hot" ? "🔥" : "❄️"}</button>)}
         </div>
       )}
       {!mine && v.sent && myTurn && (
         <form className="u-stack" style={{ gap: 10 }} onSubmit={(e) => {
           e.preventDefault();
           const text = guess.trim();
-          if (!text) return;
+          if (!text || sendingGuess) return;
+          setSendingGuess(true);
           setGuess("");
           tell(null);
-          void tryIt(async () => { const ok = await rpc<boolean>("guess_near", { p_game: g.id, p_round: v.round, p_body: text }); vibrate(ok ? "done" : "warn"); refresh(["moves", "games", "seals"], 0); });
+          void tryIt(async () => { const ok = await rpc<boolean>("guess_near", { p_game: g.id, p_round: v.round, p_body: text }); vibrate(ok ? "done" : "warn"); refresh(["moves", "games", "seals"], 0); }).finally(() => setSendingGuess(false));
         }}>
           <div style={{ display: "flex", gap: 8 }}>
             <input className="u-field" style={{ background: "var(--u-paper)" }} maxLength={40} autoComplete="off" value={guess} placeholder={w("draw.guess")} aria-label={w("draw.guess")} onChange={(e) => { setGuess(e.target.value); tell(e.target.value.trim() || null); }} />
-            <button className="u-round u-btn-sun" style={{ width: 56, height: 56, background: "var(--u-sun)", color: "#1b2445" }} aria-label={w("send")}><Icon name="send" className="size-6" /></button>
+            <button data-paper className="u-round u-btn-sun" disabled={sendingGuess || !guess.trim()} style={{ width: 56, height: 56, background: "var(--u-sun)", color: "#1b2445" }} aria-label={w("send")}><Icon name="send" className="size-6" /></button>
           </div>
           <button
+            data-paper
             type="button"
             className="u-quiet"
             style={{ justifySelf: "center", fontWeight: 700, minHeight: 44, padding: "0 20px", color: sureUp ? "var(--u-coral)" : undefined }}
@@ -232,10 +236,14 @@ function Reveal({ us, g, setup, moves, round, onNext }: Rounds & { round: number
   useEffect(() => { setSent(false); }, [round]);
   const sendChat = () => {
     if (sent) return;
-    void import("@/lib/duo/store").then(({ post }) => post({ kind: "text", body: `🎨 ${word} ${r.ok ? "✅" : "🙈"}` }));
     setSent(true);
-    vibrate("done");
-    toast("💬", lang === "ar" ? "انرسلت للشات" : "Sent to chat");
+    void import("@/lib/duo/store")
+      .then(({ post }) => post({ kind: "text", body: `🎨 ${word} ${r.ok ? "✅" : "🙈"}` }))
+      .then(() => {
+        vibrate("done");
+        toast("💬", lang === "ar" ? "انرسلت للشات" : "Sent to chat");
+      })
+      .catch(() => setSent(false));
   };
   return (
     <div className="x-reveal" data-ok={r.ok || undefined}>
@@ -243,12 +251,14 @@ function Reveal({ us, g, setup, moves, round, onNext }: Rounds & { round: number
       <h2 className="u-big u-pop u-live">{word}</h2>
       <div className="x-card"><svg viewBox="0 0 1000 1000" className="u-canvas" role="img" aria-label={word}><Strokes list={r.strokes} draws={1600} /></svg></div>
       <div className="x-pair">{([theirRole, myRole] as const).map((x) => <Bean key={x} role={x} face={r.ok ? "laugh" : "sad"} size={132} touch act={r.ok ? { key: `${g.id}-${round}`, do: ["party", "dance"] } : undefined} />)}</div>
-      <div className="up-qchips" style={{ justifyContent: "center" }}>
-        <button type="button" className="st-chip-btn" data-paper disabled={sent} onClick={sendChat}>
-          {sent ? (lang === "ar" ? "انرسلت للشات ✓" : "Sent to chat ✓") : (lang === "ar" ? "أرسل للشات" : "Send to chat")}
-        </button>
-      </div>
-      <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={onNext}>{w("draw.next")}</button>
+      {s.phase === "paired" && (
+        <div className="up-qchips" style={{ justifyContent: "center" }}>
+          <button type="button" className="st-chip-btn" data-paper disabled={sent} onClick={sendChat}>
+            {sent ? (lang === "ar" ? "انرسلت للشات ✓" : "Sent to chat ✓") : (lang === "ar" ? "أرسل للشات" : "Send to chat")}
+          </button>
+        </div>
+      )}
+      <button data-paper className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={onNext}>{w("draw.next")}</button>
     </div>
   );
 }
