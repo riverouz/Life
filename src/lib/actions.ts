@@ -377,6 +377,13 @@ export async function deleteSet(id: string) {
   poke();
 }
 
+export async function restoreSet(id: string) {
+  const s = await db.sets.get(id);
+  if (!s) return;
+  await db.sets.put({ ...s, deleted: false, updatedAt: now(), dirty: 1 });
+  poke();
+}
+
 // Galaxy Watch / Health Connect imports --------------------------------------
 
 /**

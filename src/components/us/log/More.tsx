@@ -49,11 +49,27 @@ function Tape({ day }: { day: Day }) {
   const rows = useEntries("measure");
   const vitals = useEntries(VITAL_KIND);
   if (!rows || !vitals) return null;
-  const mine = rows.find((r) => r.day === day)?.data as Partial<Record<Measure, number>> | undefined;
-  const vMine = vitals.find((r) => r.day === day)?.data as { bf?: number; rhr?: number; spo2?: number; sys?: number; dia?: number } | undefined;
+  const measureRow = rows.find((r) => r.day === day);
+  const vitalRow = vitals.find((r) => r.day === day);
+  const mine = measureRow?.data as Partial<Record<Measure, number>> | undefined;
+  const vMine = vitalRow?.data as { bf?: number; rhr?: number; spo2?: number; sys?: number; dia?: number } | undefined;
   const START: Record<Measure, number> = { chest: 100, shoulders: 115, hips: 98, arm: 32, thigh: 56, neck: 38 };
-  const put = (m: Measure, v: number) => void putEntry({ id: `measure-${day}`, kind: "measure", day, data: { ...mine, [m]: v } });
-  const putV = (p: Record<string, number>) => void putEntry({ id: `vital-${day}`, kind: VITAL_KIND, day, data: { ...vMine, ...p } });
+  const put = (m: Measure, v: number) => {
+    const prev = measureRow?.data ? { ...measureRow.data } : null;
+    void putEntry({ id: `measure-${day}`, kind: "measure", day, data: { ...mine, [m]: v } });
+    offerUndo("", async () => {
+      if (prev) await putEntry({ id: `measure-${day}`, kind: "measure", day, data: prev });
+      else await removeEntry(`measure-${day}`);
+    });
+  };
+  const putV = (p: Record<string, number>) => {
+    const prev = vitalRow?.data ? { ...vitalRow.data } : null;
+    void putEntry({ id: `vital-${day}`, kind: VITAL_KIND, day, data: { ...vMine, ...p } });
+    offerUndo("", async () => {
+      if (prev) await putEntry({ id: `vital-${day}`, kind: VITAL_KIND, day, data: prev });
+      else await removeEntry(`vital-${day}`);
+    });
+  };
   const bfVal = vMine?.bf ?? carryVitalValue(vitals, day, "bf");
   const rhrVal = vMine?.rhr ?? carryVitalValue(vitals, day, "rhr");
   const spo2Val = vMine?.spo2 ?? carryVitalValue(vitals, day, "spo2");
@@ -104,7 +120,10 @@ function OtherDrinks({ day }: { day: Day }) {
             } : null}
             onPlus={() => {
               vibrate("tap");
-              void putEntry({ kind: "drink", day, data: { type: d } });
+              void (async () => {
+                const created = await putEntry({ kind: "drink", day, data: { type: d } });
+                offerUndo("", () => removeEntry(created.id));
+              })();
             }}
           />
         );

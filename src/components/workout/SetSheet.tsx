@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { addSet, deleteSet, updateSet } from "@/lib/actions";
+import { addSet, deleteSet, restoreSet, updateSet } from "@/lib/actions";
 import type { Machine, WorkoutSet } from "@/lib/db";
 import { formatDay, type Day } from "@/lib/dates";
 import { burst } from "@/lib/burst";
@@ -9,6 +9,7 @@ import { startRest } from "@/lib/restTimer";
 import { useEntries } from "@/lib/hooks";
 import { estimate1RM, platesPerSide } from "@/lib/platesCalc";
 import { RPE_KIND, setSetRpe, type RpeLevel } from "@/lib/routines";
+import { offerUndo } from "@/lib/undo";
 import { kg, prefill, sessionsFor, summarize, topWeight, weightLabel } from "@/lib/workouts";
 import { Icon } from "../Icon";
 import { countWords, displayName } from "@/lib/i18n";
@@ -138,6 +139,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
           <p className="flex-1 text-[0.9375rem] font-semibold">{t(start.hint.key, start.hint.vars)}</p>
           {(start.hint.weightKg != null || start.hint.minutes != null) && (
             <button
+              data-paper
               onClick={() => {
                 if (start.hint!.weightKg != null) setWeight(start.hint!.weightKg);
                 if (start.hint!.minutes != null) setMinutes(start.hint!.minutes);
@@ -180,7 +182,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
                 +2.5
               </button>
               {plates && (
-                <button type="button" data-paper onClick={() => setShowPlates((v) => !v)} className="press rounded-xl bg-sunken px-3 py-1.5 font-semibold text-accent">
+                <button type="button" data-paper aria-expanded={showPlates} aria-pressed={showPlates} onClick={() => setShowPlates((v) => !v)} className="press rounded-xl bg-sunken px-3 py-1.5 font-semibold text-accent">
                   {lang === "ar" ? "الأقراص لكل جهة" : "Plates / side"}
                 </button>
               )}
@@ -197,7 +199,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
           )}
           <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={lang === "ar" ? "الجهد" : "Effort"}>
             {(["easy", "solid", "max"] as const).map((k) => (
-              <button key={k} type="button" data-paper onClick={() => { vibrate("tick"); setRpe((x) => (x === k ? null : k)); }} className={`press min-h-10 rounded-xl text-sm font-bold ${rpe === k ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2"}`}>{RPE_LABEL[k][lang]}</button>
+              <button key={k} type="button" data-paper aria-pressed={rpe === k} onClick={() => { vibrate("tick"); setRpe((x) => (x === k ? null : k)); }} className={`press min-h-10 rounded-xl text-sm font-bold ${rpe === k ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2"}`}>{RPE_LABEL[k][lang]}</button>
             ))}
           </div>
         </>
@@ -229,6 +231,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
                 <li key={s.id} className="tabular flex min-h-12 items-center justify-between gap-2">
                   <button
                     type="button"
+                    data-paper
                     onClick={() => beginEdit(s)}
                     aria-pressed={editingId === s.id}
                     className="flex min-h-12 flex-1 items-center gap-2 text-start"
@@ -238,7 +241,12 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
                     {lv && <span className="st-rpe-badge" data-rpe={lv}>{RPE_LABEL[lv][lang]}</span>}
                   </button>
                   <button
-                    onClick={() => deleteSet(s.id)}
+                    data-paper
+                    onClick={() => {
+                      if (editingId === s.id) setEditingId(null);
+                      vibrate("off");
+                      void deleteSet(s.id).then(() => offerUndo(displayName(machine.name, lang), () => restoreSet(s.id)));
+                    }}
                     aria-label={t("work.deleteSet", { n: i + 1 })}
                     className="grid size-11 place-items-center rounded-full text-ink-3"
                   >
@@ -305,7 +313,17 @@ function ProgressChart({ vals, cardio }: { vals: number[]; cardio: boolean }) {
 function Stepper({ label, unit, value, step: by, min, max, onChange }: { label: string; unit?: string; value: number; step: number; min: number; max: number; onChange: (v: number) => void }) {
   return (
     <div className="u">
-      <Num icon={unit ? "scale" : "repeat"} title={label} value={kg(value)} unit={unit} tone="u-blue" wide onMinus={value > min ? () => onChange(step(value, by, -1, min, max)) : null} onPlus={value < max ? () => onChange(step(value, by, 1, min, max)) : null} />
+      <Num
+        icon={unit ? "scale" : "repeat"}
+        title={label}
+        value={kg(value)}
+        unit={unit}
+        tone="u-blue"
+        wide
+        slide={{ at: value, by, min, max, long: by === 2.5 ? 4 : by === 5 ? 6 : 5, show: kg, put: (v) => onChange(Math.round(v * 100) / 100) }}
+        onMinus={value > min ? () => onChange(step(value, by, -1, min, max)) : null}
+        onPlus={value < max ? () => onChange(step(value, by, 1, min, max)) : null}
+      />
     </div>
   );
 }
