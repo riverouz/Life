@@ -1,8 +1,11 @@
 "use client";
 import { useState } from "react";
-import { daysBetween } from "@/lib/dates";
+import { addDays, daysBetween } from "@/lib/dates";
+import { post } from "@/lib/duo/store";
 import { newThing, putThing } from "@/lib/duo/things";
 import { datesFromThings, type OurDateItem } from "@/lib/duo/worldSync";
+import { toast } from "@/lib/toast";
+import { offerUndo } from "@/lib/undo";
 import { vibrate } from "../../ui";
 import { Over, Roll } from "../parts";
 import type { Us } from "../useUs";
@@ -42,9 +45,14 @@ export function OurDates({ us, close }: { us: Us; close: () => void }) {
 
   const removeDate = (id: string) => {
     vibrate("off");
-    saveLocal(localItems.filter((x) => x.id !== id));
+    const prevLocal = localItems;
     const synced = s.things.find((t) => t.id === id && t.list === "dates");
+    saveLocal(localItems.filter((x) => x.id !== id));
     if (paired && synced) void putThing(synced, { gone: true });
+    offerUndo(ar ? "انمسحت المناسبة" : "Date removed", async () => {
+      saveLocal(prevLocal);
+      if (paired && synced) await putThing(synced, { gone: false });
+    });
   };
 
   const renderRow = (it: OurDateItem) => {
@@ -58,7 +66,7 @@ export function OurDates({ us, close }: { us: Us; close: () => void }) {
             {it.day} · {left === 0 ? (ar ? "اليوم!" : "Today!") : left > 0 ? (ar ? `بعد ${left} يوم` : `In ${left}d`) : (ar ? `قبل ${Math.abs(left)} يوم` : `${Math.abs(left)}d ago`)}
           </small>
         </div>
-        <button type="button" className="u-round" aria-label={us.w("delete")} onClick={() => removeDate(it.id)}>×</button>
+        <button type="button" data-paper className="u-round" aria-label={us.w("delete")} onClick={() => removeDate(it.id)}>×</button>
       </div>
     );
   };
@@ -73,6 +81,24 @@ export function OurDates({ us, close }: { us: Us; close: () => void }) {
               <small className="st-micro">{ar ? "أقرب مناسبة" : "Next milestone"}</small>
               <b dir="auto" style={{ display: "block", fontSize: "1.12rem", fontWeight: 800 }}>{nextUp.title}</b>
               <small className="u-quiet u-num">{nextUp.day}</small>
+              {paired && (
+                <div style={{ marginTop: 6 }}>
+                  <button
+                    type="button"
+                    data-paper
+                    className="st-chip-btn"
+                    onClick={() => {
+                      const left = daysBetween(today, nextUp.day);
+                      const when = left === 0 ? (ar ? "اليوم!" : "today!") : ar ? `بعد ${left} يوم` : `in ${left}d`;
+                      vibrate("confirm");
+                      void post({ kind: "text", body: `${nextUp.icon || "❤️"} ${nextUp.title} — ${when} (${nextUp.day})` });
+                      toast("💌", ar ? "انرسلت للشات" : "Sent to chat");
+                    }}
+                  >
+                    {ar ? "للشات" : "Send to chat"}
+                  </button>
+                </div>
+              )}
             </div>
             <div style={{ textAlign: "center" }}>
               <Roll value={String(daysBetween(today, nextUp.day))} className="st-figure" />
@@ -90,12 +116,17 @@ export function OurDates({ us, close }: { us: Us; close: () => void }) {
         }}>
           <div className="up-qchips" style={{ justifyContent: "center" }}>
             {ICONS.map((ic) => (
-              <button key={ic} type="button" aria-pressed={icon === ic} style={icon === ic ? { background: "var(--u-ink)", color: "var(--u-bg)" } : undefined} onClick={() => { vibrate("tick"); setIcon(ic); }}>{ic}</button>
+              <button key={ic} type="button" data-paper aria-pressed={icon === ic} style={icon === ic ? { background: "var(--u-ink)", color: "var(--u-bg)" } : undefined} onClick={() => { vibrate("tick"); setIcon(ic); }}>{ic}</button>
             ))}
           </div>
           <input className="u-field" maxLength={50} dir="auto" value={title} placeholder={ar ? "ذكرى، سفرة، مناسبة..." : "Anniversary, trip, milestone..."} onChange={(e) => setTitle(e.target.value)} />
+          <div className="up-qchips" style={{ justifyContent: "center" }}>
+            {([7, 30, 100] as const).map((offset) => (
+              <button key={offset} type="button" data-paper className="u-num" onClick={() => { vibrate("tick"); setDay(addDays(today, offset)); }}>+{offset}d</button>
+            ))}
+          </div>
           <input className="u-field" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
-          <button className="u-btn" disabled={!title.trim()}>{ar ? "إضافة" : "Add date"}</button>
+          <button data-paper className="u-btn" disabled={!title.trim()}>{ar ? "إضافة" : "Add date"}</button>
         </form>
 
         {items.length === 0 ? (

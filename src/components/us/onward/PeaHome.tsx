@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { daysBetween } from "@/lib/dates";
-import { ROOM_ITEMS, ROOM_PETS, unlockedItems, type RoomPet } from "@/lib/duo/homeRoom";
+import { countRoomActiveDays, ROOM_ITEMS, ROOM_PETS, unlockedItems, type RoomPet } from "@/lib/duo/homeRoom";
 import { partOf24 } from "@/lib/duo/now";
 import { vibrate } from "../../ui";
 import { BirdPetArt, BunnyPetArt, CatPetArt } from "../art/StudioArt";
@@ -33,7 +32,7 @@ export function PeaHome({ us, close }: { us: Us; close: () => void }) {
     games: s.games.filter((g) => g.over_at).length,
     posts: s.posts.length,
     goals: s.goals.filter((g) => g.done_at).length,
-    days: wedding ? Math.max(0, Math.abs(daysBetween(us.today, wedding))) : 0,
+    days: countRoomActiveDays({ blooms: s.blooms, days: s.days, reveals: s.reveals, today: us.today, wedding }),
   };
   const unlocked = new Set(unlockedItems(stats));
   const has = (id: string) => unlocked.has(id) && !saved.hidden.includes(id);
@@ -149,14 +148,14 @@ export function PeaHome({ us, close }: { us: Us; close: () => void }) {
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <h2 className="u-h2">{ar ? "الرفيق" : "Companion"}</h2>
             {has("lamp") && (
-              <button type="button" className="st-chip-btn" data-primary={lampOn || undefined} onClick={() => { vibrate("tick"); save({ ...saved, lampOn: !lampOn }); }}>
+              <button type="button" data-paper aria-pressed={lampOn} className="st-chip-btn" data-primary={lampOn || undefined} onClick={() => { vibrate("tick"); save({ ...saved, lampOn: !lampOn }); }}>
                 {lampOn ? (ar ? "💡 المصباح شغال" : "💡 Lamp on") : (ar ? "المصباح مطفي" : "Lamp off")}
               </button>
             )}
           </div>
           <div className="up-qchips" style={{ marginTop: 8 }}>
             {ROOM_PETS.map((p) => (
-              <button key={p.id} type="button" data-paper style={saved.pet === p.id ? { background: "var(--u-ink)", color: "var(--u-bg)" } : undefined} onClick={() => { vibrate("tick"); save({ ...saved, pet: p.id }); }}>{p[lang]}</button>
+              <button key={p.id} type="button" data-paper aria-pressed={saved.pet === p.id} style={saved.pet === p.id ? { background: "var(--u-ink)", color: "var(--u-bg)" } : undefined} onClick={() => { vibrate("tick"); save({ ...saved, pet: p.id }); }}>{p[lang]}</button>
             ))}
           </div>
         </section>
@@ -171,7 +170,7 @@ export function PeaHome({ us, close }: { us: Us; close: () => void }) {
               const ok = unlocked.has(it.id);
               const on = has(it.id);
               return (
-                <button key={it.id} type="button" disabled={!ok} style={on ? { background: "var(--u-ink)", color: "var(--u-bg)" } : { opacity: ok ? 1 : 0.45 }}
+                <button key={it.id} type="button" data-paper aria-pressed={on} disabled={!ok} style={on ? { background: "var(--u-ink)", color: "var(--u-bg)" } : { opacity: ok ? 1 : 0.45 }}
                   onClick={() => { vibrate("tick"); save({ ...saved, hidden: on ? [...saved.hidden, it.id] : saved.hidden.filter((x) => x !== it.id) }); }}>
                   {ok ? it[lang] : `🔒 ${it.unlock}`}
                 </button>

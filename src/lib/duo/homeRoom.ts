@@ -1,3 +1,5 @@
+import { daysBetween, type Day } from "../dates";
+
 export type RoomItem = {
   id: string;
   en: string;
@@ -30,6 +32,25 @@ export const ROOM_PETS = [
 ] as const;
 
 export type RoomPet = (typeof ROOM_PETS)[number]["id"];
+
+export function countRoomActiveDays(o: {
+  blooms: readonly { day: string }[];
+  days: readonly { day: string }[];
+  reveals: readonly { day: string }[];
+  today: Day;
+  wedding?: string | null;
+}): number {
+  const active = new Set([
+    ...o.blooms.map((x) => x.day),
+    ...o.days.map((x) => x.day),
+    ...o.reveals.map((x) => x.day),
+  ]).size;
+  if (o.wedding && /^\d{4}-\d{2}-\d{2}$/.test(o.wedding)) {
+    const married = daysBetween(o.wedding as Day, o.today);
+    if (married >= 0) return Math.max(active, married + 1);
+  }
+  return active;
+}
 
 export function unlockedItems(stats: RoomStats): string[] {
   return ROOM_ITEMS.filter((it) => it.need(stats)).map((it) => it.id);

@@ -19,8 +19,14 @@ export function Couch({ us, close }: { us: Us; close: () => void }) {
 
   const countdownRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const timerRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  const anchorRef = useRef<number | null>(null);
+  const elapsedRef = useRef(0);
   const seqRef = useRef(0);
   const floatTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  useEffect(() => {
+    elapsedRef.current = elapsed;
+  }, [elapsed]);
 
   useEffect(() => {
     return () => {
@@ -41,6 +47,7 @@ export function Couch({ us, close }: { us: Us; close: () => void }) {
 
   const launch = () => {
     clearInterval(countdownRef.current);
+    anchorRef.current = null;
     setCount(3);
     setRunning(false);
     setPaused(false);
@@ -51,6 +58,7 @@ export function Couch({ us, close }: { us: Us; close: () => void }) {
       vibrate("tick");
       if (n <= 0) {
         clearInterval(countdownRef.current);
+        anchorRef.current = Date.now();
         setCount(null);
         setRunning(true);
         setPaused(false);
@@ -64,17 +72,31 @@ export function Couch({ us, close }: { us: Us; close: () => void }) {
     if (p.go) launch();
     if (typeof p.pause === "boolean") setPaused(p.pause);
     if (typeof p.elapsed === "number" && Number.isFinite(p.elapsed)) {
+      const next = Math.max(0, Math.round(p.elapsed));
+      anchorRef.current = Date.now() - next * 1000;
       setRunning(true);
-      setElapsed(Math.max(0, Math.round(p.elapsed)));
+      setElapsed(next);
     }
     if (typeof p.rx === "string") pushRx(p.rx);
   }), []);
 
   useEffect(() => {
     clearInterval(timerRef.current);
-    if (!running || paused) return;
-    timerRef.current = setInterval(() => setElapsed((s) => s + 1), 1000);
-    return () => clearInterval(timerRef.current);
+    if (!running || paused) {
+      anchorRef.current = null;
+      return;
+    }
+    anchorRef.current = Date.now() - elapsedRef.current * 1000;
+    const sync = () => {
+      if (anchorRef.current === null) return;
+      setElapsed(Math.max(0, Math.floor((Date.now() - anchorRef.current) / 1000)));
+    };
+    timerRef.current = setInterval(sync, 500);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      clearInterval(timerRef.current);
+      document.removeEventListener("visibilitychange", sync);
+    };
   }, [running, paused]);
 
   const togglePause = () => {
@@ -86,6 +108,7 @@ export function Couch({ us, close }: { us: Us; close: () => void }) {
 
   const seek = (delta: number) => {
     const next = Math.max(0, elapsed + delta);
+    anchorRef.current = Date.now() - next * 1000;
     vibrate("tick");
     setElapsed(next);
     sendLive("couch", { elapsed: next });
@@ -109,23 +132,23 @@ export function Couch({ us, close }: { us: Us; close: () => void }) {
           )}
         </div>
 
-        <button className="u-btn" onClick={() => { vibrate("confirm"); sendLive("couch", { go: 1 }); launch(); }}>
+        <button data-paper className="u-btn" onClick={() => { vibrate("confirm"); sendLive("couch", { go: 1 }); launch(); }}>
           {running ? (ar ? "إعادة 3-2-1" : "Restart 3-2-1") : (ar ? "ابدأ 3-2-1 سوا" : "Sync 3-2-1 Play")}
         </button>
 
         {running && (
           <div style={{ display: "flex", gap: 8 }}>
-            <button type="button" className="st-chip-btn" onClick={() => seek(-10)}>-10s</button>
-            <button type="button" className="st-chip-btn" data-primary onClick={togglePause}>
+            <button type="button" data-paper className="st-chip-btn" onClick={() => seek(-10)}>-10s</button>
+            <button type="button" data-paper className="st-chip-btn" data-primary onClick={togglePause}>
               {paused ? (ar ? "تشغيل" : "Resume") : (ar ? "إيقاف مؤقت" : "Pause")}
             </button>
-            <button type="button" className="st-chip-btn" onClick={() => seek(10)}>+10s</button>
+            <button type="button" data-paper className="st-chip-btn" onClick={() => seek(10)}>+10s</button>
           </div>
         )}
 
         <div className="up-qchips" style={{ justifyContent: "center" }}>
           {["😂", "😭", "❤️", "🍿", "😱"].map((rx) => (
-            <button key={rx} type="button" style={{ fontSize: "1.4rem" }} onClick={() => { vibrate("tap"); sendLive("couch", { rx }); pushRx(rx); }}>{rx}</button>
+            <button key={rx} type="button" data-paper style={{ fontSize: "1.4rem" }} onClick={() => { vibrate("tap"); sendLive("couch", { rx }); pushRx(rx); }}>{rx}</button>
           ))}
         </div>
       </div>
