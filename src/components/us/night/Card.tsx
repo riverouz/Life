@@ -11,7 +11,7 @@ export function NightLead({ us, n }: { us: Us; n: NightView }) {
   const { wt, theirRole, myRole, dir } = us;
   const X = (x: number) => (dir === "rtl" ? 390 - x : x);
   return (
-    <button className="n-lead nt-lead" onClick={open}>
+    <button data-paper className="n-lead nt-lead" onClick={open}>
       <svg viewBox="0 0 390 214" aria-hidden>
         <Moon x={195} y={50} r={21} />
         <path d="M0 176Q120 140 230 162T390 152V214H0Z" fill="#2f6b5c" />
@@ -28,7 +28,7 @@ export function NightLead({ us, n }: { us: Us; n: NightView }) {
 export function NightTile({ us, n }: { us: Us; n: NightView }) {
   const { w, wt, myRole, theirRole } = us;
   return (
-    <button className="u-tile n-tile nt-tile" onClick={open} data-news={n.waits || undefined}>
+    <button data-paper className="u-tile n-tile nt-tile" onClick={open} data-news={n.waits || undefined}>
       <span className="n-art"><svg viewBox="0 0 64 52" width={64} height={52} aria-hidden><Moon x={26} y={26} r={21} /><circle cx={52} cy={12} r={2.500} fill="#fff1c2" /><circle cx={56} cy={34} r={2} fill="#fff1c2" /></svg></span>
       <h2 className="u-h2">{n.mine ? w("night.said") : wt("night")}</h2>
       {n.waits ? <span className="nt-mail n-corner"><Letter role={theirRole} size={44} /></span> : <Bean role={n.theirs ? theirRole : myRole} face={n.theirs || n.mine ? "sleep" : "wink"} look={-3} size={58} bust className="n-corner" />}

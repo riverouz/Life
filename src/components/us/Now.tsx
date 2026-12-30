@@ -4,7 +4,7 @@ import { show } from "@/lib/duo/overlay";
 import { questionText, type Question } from "@/lib/duo/questions";
 import { partOf, revealState } from "@/lib/duo/rules";
 import type { MealSlot, Reveal, Role } from "@/lib/duo/types";
-import { useDayCheckin } from "@/lib/hooks";
+import { useDayCheckin, usePrefs } from "@/lib/hooks";
 import { clock, openLog } from "@/lib/log";
 import { Icon } from "../Icon";
 import { Bean, Cloche, type Face } from "./Bean";
@@ -28,7 +28,7 @@ export function PlateLead({ us, day, slot, r }: { us: Us; day: string; slot: Mea
   const theirIn = st === "theirs" || st === "open";
   return (
     <section data-card className="n-lead n-plates" aria-label={w(`slot.${slot}`)}>
-      <button className={`n-half ${toneOf(theirRole)}`} onClick={go}>
+      <button data-paper className={`n-half ${toneOf(theirRole)}`} onClick={go}>
         {st === "eaten" && !theirs ? <span className="n-dish"><CrumbArt size={96} /></span> : st === "open" || st === "eaten" ? <Photo path={theirs?.photo} className="n-photo" /> : (
           <span className="n-dish">
             {theirIn && <Bean role={theirRole} face="happy" look={3} size={68} bust className="u-over-lid" />}
@@ -43,7 +43,7 @@ export function PlateLead({ us, day, slot, r }: { us: Us; day: string; slot: Mea
           <b>{w("now.yours")}</b>
         </PickPhoto>
       ) : (
-        <button className={`n-half ${toneOf(myRole)}`} onClick={go}>
+        <button data-paper className={`n-half ${toneOf(myRole)}`} onClick={go}>
           {st === "eaten" && !mine ? <span className="n-dish"><CrumbArt size={96} /></span> : st === "open" || st === "eaten" ? <Photo path={mine?.photo} className="n-photo" /> : (
             <span className="n-dish"><Bean role={myRole} face="wink" look={-3} size={68} bust className="u-over-lid" /><Cloche role={myRole} size={108} /></span>
           )}
@@ -59,7 +59,7 @@ export function PlateTile({ us, day, slot, r }: { us: Us; day: string; slot: Mea
   const { s, w, wt, theirRole, myRole } = us;
   const st = revealState(r, s.me);
   return (
-    <button className="u-tile u-sun n-tile" onClick={() => show({ k: "plate", day, slot })} data-news={st === "theirs" || undefined}>
+    <button data-paper className="u-tile u-sun n-tile" onClick={() => show({ k: "plate", day, slot })} data-news={st === "theirs" || undefined}>
       <span className="n-art">
         {st === "eaten" ? <CrumbArt size={92} /> : st === "open"
           ? <span className="n-duo"><Photo path={partOf(s.parts, r, us.them?.user_id)?.photo} /><Photo path={partOf(s.parts, r, s.me)?.photo} /></span>
@@ -75,18 +75,19 @@ export function PlateTile({ us, day, slot, r }: { us: Us; day: string; slot: Mea
 /** Both nights as bars. Mine is a plus until it's noted, in the one place where things are noted. */
 export function SleepLead({ us }: { us: Us }) {
   const { s, w, today, theirRole, myRole } = us;
+  const sleepGoal = usePrefs().goals.sleep || 7;
   const mine = useDayCheckin(today)?.sleep;
   const theirs = Number(s.days.find((d) => d.user_id !== s.me && d.day === today)?.data.sleep) / 60 || null;
   const row = (role: Role, h: number | null | undefined, me: boolean) => (
     <span className="n-night">
-      <Bean role={role} face={h ? (h >= 7 ? "happy" : "calm") : "sleep"} size={60} bust />
+      <Bean role={role} face={h ? (h >= sleepGoal ? "happy" : "calm") : "sleep"} size={60} bust />
       <span className="n-track" data-role={role}>
         {h ? <i style={{ width: `${Math.max(34, Math.min(100, h * 10))}%` }}><b className="u-num" dir="ltr">{clock(h)}</b></i> : me ? <i className="n-add"><Icon name="plus" className="size-8" /></i> : null}
       </span>
     </span>
   );
   return (
-    <button className="n-lead n-sleep u-mist" onClick={() => openLog("sleep")}>
+    <button data-paper className="n-lead n-sleep u-mist" onClick={() => openLog("sleep")}>
       <h2 className="u-h">{w("now.slept")}</h2>
       {row(myRole, mine, true)}
       {(theirs || s.phase === "paired") && row(theirRole, theirs, false)}
@@ -114,7 +115,7 @@ export function QuestionLead({ us, q, r }: { us: Us; q: Question; r?: Reveal }) 
     );
   };
   return (
-    <button className="n-lead n-ask u-coral" onClick={() => show({ k: "question", day: today })}>
+    <button data-paper className="n-lead n-ask u-coral" onClick={() => show({ k: "question", day: today })}>
       <h2 className="u-h">{questionText(q, lang)}</h2>
       {st === "empty" || st === "theirs" || st === "open" || st === "mine" ? <>{(st === "theirs" || st === "open") && line(theirRole, false)}{line(myRole, true)}</> : null}
       <span className="n-hidden">{st === "open" ? w("q.open") : st === "mine" ? w("q.waiting") : st === "theirs" ? wt("q.theirs") : w("q.short")}</span>
@@ -126,7 +127,7 @@ export function QuestionTile({ us, q, r }: { us: Us; q: Question; r?: Reveal }) 
   const { s, w, wt, lang, today, theirRole, myRole } = us;
   const st = revealState(r, s.me);
   return (
-    <button className="u-tile u-coral n-tile" onClick={() => show({ k: "question", day: today })} data-news={st === "theirs" || undefined}>
+    <button data-paper className="u-tile u-coral n-tile" onClick={() => show({ k: "question", day: today })} data-news={st === "theirs" || undefined}>
       <h2 className="u-h2 n-q">{questionText(q, lang)}</h2>
       <small>{st === "open" ? w("q.open") : st === "mine" ? w("q.waiting") : st === "theirs" ? wt("q.theirs") : w("q.short")}</small>
       <Bean role={st === "theirs" ? theirRole : myRole} face={st === "theirs" ? "wink" : st === "empty" ? "look" : "happy"} look={-3} size={58} bust className="n-corner" />
@@ -140,7 +141,7 @@ export function GameTile({ us }: { us: Us }) {
   const turn = myMoves(us)[0];
   const open = turn ?? s.games.find((g) => !g.over_at);
   return (
-    <Link href={open ? `/play?g=${open.kind}` : "/play"} data-mine={!!turn} data-news={!!turn || undefined} className="u-tile u-blue n-tile">
+    <Link href={open ? `/play?g=${open.kind}` : "/play"} data-paper data-mine={!!turn} data-news={!!turn || undefined} className="u-tile u-blue n-tile">
       <span className="n-art"><GameArt kind={open?.kind ?? "four"} size={62} /></span>
       <h2 className="u-h2">{open ? w(`game.${open.kind}`) : w("tab.play")}</h2>
       <small>{open ? (turn ? w(turn.over_at ? "lines.read" : "play.yours") : wt("play.theirs")) : w("play.start")}</small>
