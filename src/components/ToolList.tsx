@@ -30,16 +30,16 @@ export function ToolList({ title, tools, grid, groups }: { title?: string; tools
   if (groups) return (
     <>
       {groups.map((g) => (
-        <section key={g.title} className={`u lk-group ${g.tone}`}>
+        <section key={g.title} className={`u lk-group st-paper ${g.tone}`}>
           <h2 className="u-h2">{g.title}</h2>
-          <ul>{g.ids.flatMap((id) => { const x = tools.find((y) => y.id === id); return x ? [<li key={id}><button type="button" onClick={() => go(x)}><i aria-hidden>{x.emoji}</i><b>{x.title}</b></button></li>] : []; })}</ul>
+          <ul>{g.ids.flatMap((id) => { const x = tools.find((y) => y.id === id); return x ? [<li key={id}><button type="button" data-paper onClick={() => go(x)}><i aria-hidden>{x.emoji}</i><b>{x.title}</b></button></li>] : []; })}</ul>
         </section>
       ))}
       {sheet}
     </>
   );
   return (
-    <section className={grid ? "tool-grid" : "card tool-list px-4 py-1"} aria-label={title}>
+    <section className={grid ? "tool-grid" : "card tool-list st-paper px-4 py-1"} aria-label={title}>
       {title && <h2 className="pt-3 pb-1 text-[0.8125rem] font-semibold text-ink-3">{title}</h2>}
       <ul>
         {tools.map((x, i) => {
@@ -48,6 +48,7 @@ export function ToolList({ title, tools, grid, groups }: { title?: string; tools
           <li key={x.id}>
             <button
               type="button"
+              data-paper
               className={`tool-row press ${x.tone ?? ""}`}
               data-pic={x.pic ? "1" : undefined}
               onClick={() => go(x)}

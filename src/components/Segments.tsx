@@ -2,7 +2,22 @@
 
 import { useEffect, useState } from "react";
 import { vibrate } from "@/lib/haptics";
+import { useI18n } from "@/lib/useI18n";
 import { Icon, iconFor } from "./Icon";
+
+export function nextTabId<T extends string>(ids: readonly T[], current: T, key: string, rtl: boolean): T | null {
+  if (ids.length < 2) return null;
+  if (key === "Home") return ids[0] !== current ? ids[0] : null;
+  if (key === "End") {
+    const last = ids[ids.length - 1];
+    return last !== current ? last : null;
+  }
+  if (key !== "ArrowLeft" && key !== "ArrowRight") return null;
+  const delta = (key === "ArrowRight" ? 1 : -1) * (rtl ? -1 : 1);
+  const idx = Math.max(0, ids.indexOf(current));
+  const next = ids[(idx + delta + ids.length) % ids.length];
+  return next !== current ? next : null;
+}
 
 /** A sliding segmented control. The choice is remembered per page. */
 export function Segments<T extends string>({
@@ -14,13 +29,28 @@ export function Segments<T extends string>({
   value: T;
   onChange: (v: T) => void;
 }) {
+  const { dir } = useI18n();
   const i = Math.max(0, items.findIndex((x) => x.id === value));
   return (
-    <div className="seg card" role="tablist" style={{ ["--n" as string]: items.length, ["--i" as string]: i }}>
+    <div
+      className="seg card"
+      role="tablist"
+      style={{ ["--n" as string]: items.length, ["--i" as string]: i }}
+      onKeyDown={(e) => {
+        const ids = items.map((x) => x.id);
+        const next = nextTabId(ids, value, e.key, dir === "rtl");
+        if (next === null) return;
+        e.preventDefault();
+        vibrate("tick");
+        onChange(next);
+        e.currentTarget.querySelectorAll<HTMLButtonElement>("[role='tab']")[ids.indexOf(next)]?.focus();
+      }}
+    >
       <span className="seg-pill" aria-hidden />
       {items.map((it) => (
         <button
           key={it.id}
+          data-paper
           role="tab"
           aria-selected={it.id === value}
           onClick={() => {

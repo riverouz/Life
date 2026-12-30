@@ -19,11 +19,18 @@ export function Toaster() {
     return () => window.clearTimeout(id);
   }, [t, shown]);
 
+  useEffect(() => {
+    if (!t) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") dismissToast(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [t]);
+
   // A dark pill, like the bar it rises from.
   return (
     <div aria-live="polite" className="u above-dock pointer-events-none fixed inset-x-0 z-[80] flex justify-center px-4">
       {shown && (
-        <button key={shown.id} onClick={dismissToast} className={`lower-third pointer-events-auto text-start font-semibold ${leaving ? "lt-out" : "lt-in"}`}>
+        <button key={shown.id} data-paper onClick={dismissToast} className={`lower-third pointer-events-auto text-start font-semibold ${leaving ? "lt-out" : "lt-in"}`}>
           {shown.emoji && <span className="lt-emoji" aria-hidden>{shown.emoji}</span>}
           <span>{shown.text}</span>
         </button>
