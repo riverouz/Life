@@ -1,9 +1,18 @@
 "use client";
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { vibrate } from "@/lib/haptics";
+import { readNum } from "@/lib/num";
 import { Icon, type IconName } from "../../Icon";
 import { Roll } from "../parts";
 import { useUs } from "../useUs";
+
+export function parseSlideInput(raw: string, min: number, max: number): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const parsed = readNum(trimmed);
+  if (!Number.isFinite(parsed)) return null;
+  return Math.min(max, Math.max(min, parsed));
+}
 
 /** Tap for one step, hold to run, and it runs faster the longer it's held. A finger that starts to scroll never counts. */
 export function useHold(go: (() => void) | null) {
@@ -121,15 +130,19 @@ export function Num(p: NumProps) {
   const [was, setWas] = useState(p.slide?.at);
   const [typing, setTyping] = useState(false);
   const [raw, setRaw] = useState("");
+  const canceledRef = useRef(false);
   if (was !== p.slide?.at) { setWas(p.slide?.at); setLive(null); }
   const value = live !== null && p.slide ? p.slide.show(live) : p.value;
   const commitType = () => {
+    if (canceledRef.current) {
+      canceledRef.current = false;
+      setTyping(false);
+      return;
+    }
     setTyping(false);
     if (!p.slide) return;
-    const cleaned = raw.trim().replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٫,]/g, ".");
-    const parsed = Number(cleaned);
-    if (Number.isFinite(parsed)) {
-      const clamped = Math.min(p.slide.max, Math.max(p.slide.min, parsed));
+    const clamped = parseSlideInput(raw, p.slide.min, p.slide.max);
+    if (clamped !== null) {
       vibrate("confirm");
       p.slide.put(clamped);
     }
@@ -143,10 +156,25 @@ export function Num(p: NumProps) {
   return (
     <section id={p.id} className={`l-tile ${p.tone}`} data-wide={p.wide || undefined} data-main={p.main || undefined} data-art={p.art ? "" : undefined} data-slide={p.slide ? "" : undefined} data-lit={p.lit || undefined} aria-label={p.title}>
       {p.art && <span className="l-art">{p.art}</span>}
-      <h2 className="l-name">{!p.art && <Icon name={p.icon} className="size-6" />}<span>{p.title}</span>{p.fromWatch && <span className="l-watch" role="img" aria-label={w("log.watch")}><Icon name="watch" className="size-5" /></span>}{p.onWhen && <button className="dd-when" aria-label={w("night.when")} onClick={p.onWhen}><Icon name="clock" className="size-5" /></button>}</h2>
+      <h2 className="l-name">{!p.art && <Icon name={p.icon} className="size-6" />}<span>{p.title}</span>{p.fromWatch && <span className="l-watch" role="img" aria-label={w("log.watch")}><Icon name="watch" className="size-5" /></span>}{p.onWhen && <button data-paper className="dd-when" aria-label={w("night.when")} onClick={p.onWhen}><Icon name="clock" className="size-5" /></button>}</h2>
       {typing && p.slide ? (
         <form className="up-inline-num" onSubmit={(e) => { e.preventDefault(); commitType(); }}>
-          <input inputMode="decimal" autoFocus value={raw} onChange={(e) => setRaw(e.target.value)} onBlur={commitType} aria-label={p.title} />
+          <input
+            inputMode="decimal"
+            autoFocus
+            value={raw}
+            onChange={(e) => setRaw(e.target.value)}
+            onBlur={commitType}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.preventDefault();
+                e.stopPropagation();
+                canceledRef.current = true;
+                setTyping(false);
+              }
+            }}
+            aria-label={p.title}
+          />
         </form>
       ) : p.carried && live === null ? (
         <button className="l-value" data-carried onClick={p.onKeep} aria-label={`${w("log.keep")}: ${p.value}`}>{number}</button>
@@ -183,7 +211,7 @@ export function Cup({ id, art, title, n, lit, onMinus, onPlus }: { id: string; a
 export function Mini({ id, icon, art, title, value, unit, wide, onOpen }: { id: string; icon?: IconName; art?: ReactNode; title: string; value?: string; unit?: ReactNode; wide?: boolean; onOpen: () => void }) {
   const { myRole } = useUs();
   return (
-    <button id={id} className="l-mini u-mist" data-wide={wide || undefined} aria-label={value ? `${title}: ${value}` : title} onClick={() => { vibrate("tap"); onOpen(); }}>
+    <button id={id} data-paper className="l-mini u-mist" data-wide={wide || undefined} aria-label={value ? `${title}: ${value}` : title} onClick={() => { vibrate("tap"); onOpen(); }}>
       {art ?? (icon && <Icon name={icon} className="size-6" />)}
       {wide && <span>{title}</span>}
       <span className="u-grow">{value && <b className="u-num" dir="ltr">{value}</b>}{unit != null && <small> {unit}</small>}</span>

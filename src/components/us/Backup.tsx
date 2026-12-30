@@ -3,9 +3,11 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { addDays } from "@/lib/dates";
+import { vibrate } from "@/lib/haptics";
 import { pendingCount } from "@/lib/sync";
 import { useSyncState } from "@/lib/syncStatus";
 import { toast } from "@/lib/toast";
+import { offerUndo } from "@/lib/undo";
 import { SignIn } from "../settings/AccountSection";
 import { Icon } from "../Icon";
 import { Pan } from "./parts";
@@ -39,7 +41,7 @@ export function Backup({ us }: { us: ReturnType<typeof useUs> }) {
   if (!sync.configured || !sync.checked) return null;
   if (sync.email) {
     if (sync.phase !== "error" && !sync.refused && !sync.missing.length) return null;
-    return <Link href="/settings" className="u-row" onClick={() => { try { sessionStorage.setItem("seg-settings", "data"); } catch { /* opens on its first tab */ } }}><Icon name="cloud" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{w("bk.stuck")}</span><Icon name="chevronRight" className="size-5" /></Link>;
+    return <Link href="/settings" data-paper className="u-row" onClick={() => { try { sessionStorage.setItem("seg-settings", "data"); } catch { /* opens on its first tab */ } }}><Icon name="cloud" className="size-6" /><span className="u-grow" style={{ fontWeight: 700 }}>{w("bk.stuck")}</span><Icon name="chevronRight" className="size-5" /></Link>;
   }
   return (
     <>
@@ -48,8 +50,21 @@ export function Backup({ us }: { us: ReturnType<typeof useUs> }) {
           <p style={{ fontWeight: 800, fontSize: "calc(1.25rem * var(--zh))", lineHeight: 1.25, marginBottom: 6 }}>{w("bk.title")}</p>
           <p style={{ fontSize: "calc(1rem * var(--zb))", marginBottom: 14 }}>{w("bk.sub")}</p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            <button className="u-btn u-btn-sm" onClick={() => setOpen(true)}>{w("bk.go")}</button>
-            <button className="u-btn u-btn-sm u-paperchip" onClick={() => { const day = addDays(today, 7); try { localStorage.setItem(LATER, day); } catch { /* it asks again next time */ } setLater(day); }}>{w("bk.later")}</button>
+            <button data-paper className="u-btn u-btn-sm" onClick={() => setOpen(true)}>{w("bk.go")}</button>
+            <button data-paper className="u-btn u-btn-sm u-paperchip" onClick={() => {
+              const prev = later;
+              const day = addDays(today, 7);
+              vibrate("off");
+              try { localStorage.setItem(LATER, day); } catch { /* it asks again next time */ }
+              setLater(day);
+              offerUndo("", async () => {
+                try {
+                  if (prev) localStorage.setItem(LATER, prev);
+                  else localStorage.removeItem(LATER);
+                } catch {}
+                setLater(prev);
+              });
+            }}>{w("bk.later")}</button>
           </div>
         </section>
       )}

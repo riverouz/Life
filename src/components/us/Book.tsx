@@ -4,6 +4,7 @@ import { numberShows } from "@/lib/i18n";
 import { formatDay } from "@/lib/dates";
 import { reachBack, type AlbumDay } from "@/lib/duo/album";
 import { drawBook, type BookBlock, type BookDay } from "@/lib/duo/book";
+import { fold } from "@/lib/duo/chat";
 import { photoUrl } from "@/lib/duo/store";
 import { questionFor, questionText } from "@/lib/duo/questions";
 import { canSaveFile, saveFile } from "@/lib/saveFile";
@@ -41,8 +42,15 @@ function bookDay(us: Us, d: AlbumDay): BookDay {
     hearts: s.marks.filter((m) => m.day === d.day && m.heart).map((m) => role(m.seat)), blocks,
   };
 }
-/** Days on which both gave the same answer. */
-const sameOf = (days: readonly AlbumDay[]) => days.filter((d) => d.answer?.parts.length === 2 && d.answer.parts[0].body?.trim().toLowerCase() === d.answer.parts[1].body?.trim().toLowerCase()).length;
+/** Days on which both gave the same answer (ignoring case, whitespace, and Arabic diacritics/hamza/taa-marbuta). */
+export function sameAnswerCount(days: readonly AlbumDay[]): number {
+  return days.filter((d) => {
+    if (d.answer?.parts.length !== 2) return false;
+    const a = fold((d.answer.parts[0].body ?? "").trim()).text;
+    const b = fold((d.answer.parts[1].body ?? "").trim()).text;
+    return a.length > 0 && a === b;
+  }).length;
+}
 
 /** The album as one file to print. Its pages are drawn here, on the phone, and turn up as they're ready. */
 export function Book({ us, close }: { us: Us; close: () => void }) {
@@ -66,7 +74,7 @@ export function Book({ us, close }: { us: Us; close: () => void }) {
       const { s, w, lang, wedding } = us;
       const list = [...days].reverse().map((d) => bookDay(us, d));
       const plates = days.reduce((n, d) => n + d.meals.reduce((k, m) => k + m.parts.filter((p) => p.photo).length, 0), 0);
-      const same = sameOf(days);
+      const same = sameAnswerCount(days);
       const end = ([["flower", s.blooms.length], ["dish", plates], ["same", same]] as const).filter(([, n]) => n > 0).map(([k, n]): [string, string] => [numberShows(n, lang) ? String(n) : "", w(`${k}.${enForm(n, lang)}`)]);
       const names = [...s.members].sort((a) => (a.role === "bride" ? -1 : 1)).map((m) => m.name);
       const made = await drawBook(
@@ -109,13 +117,13 @@ export function Book({ us, close }: { us: Us; close: () => void }) {
         {file ? (
           <>
             <p className="u-h2">{numberShows(n, lang) && n} {w(`book.pages.${enForm(n, lang)}`)}</p>
-            {canSaveFile() ? <button className="u-btn" disabled={busy} onClick={() => void save()}><Icon name="share" className="size-6" />{w("book.save")}</button> : <p>{w("book.app")}</p>}
+            {canSaveFile() ? <button data-paper className="u-btn" disabled={busy} onClick={() => void save()}><Icon name="share" className="size-6" />{w("book.save")}</button> : <p>{w("book.app")}</p>}
             {read === false && <p>{w("book.short")}</p>}
           </>
         ) : (
           <>
             <p className="u-h2">{n ? w("book.making", { n }) : w("book.reading")}</p>
-            <div className="a-bar"><i style={{ width: `${of ? (100 * n) / of : 4}%` }} /></div>
+            <div className="a-bar" role="progressbar" aria-valuenow={n} aria-valuemin={0} aria-valuemax={Math.max(1, of)}><i style={{ width: `${of ? (100 * n) / of : 4}%` }} /></div>
           </>
         )}
       </div>

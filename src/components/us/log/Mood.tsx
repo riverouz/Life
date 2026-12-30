@@ -21,7 +21,7 @@ export function WhyChips({ us, day, wrap, lead }: { us: Us; day: Day; /** Lines 
   const mine = whysOf(rows.find((e) => e.id === whyId(day)));
   return (
     <div className={`dd-whys${wrap ? "" : " no-scrollbar"}`} data-wrap={wrap || undefined} role="group" aria-label={us.w("why")}>
-      {lead}{order.map((id) => { const on = mine.includes(id); return <button key={id} aria-pressed={on} onClick={() => { vibrate(on ? "off" : "on"); void toggleWhy(day, mine, id); }}><i aria-hidden>{WHYS.find((x) => x.id === id)!.art}</i>{us.w(`why.${id}`)}</button>; })}
+      {lead}{order.map((id) => { const on = mine.includes(id); return <button key={id} data-paper aria-pressed={on} onClick={() => { vibrate(on ? "off" : "on"); void toggleWhy(day, mine, id); }}><i aria-hidden>{WHYS.find((x) => x.id === id)!.art}</i>{us.w(`why.${id}`)}</button>; })}
     </div>
   );
 }
@@ -34,14 +34,14 @@ export function MoodCard({ us, day, mood, lit, onPick }: { us: Us; day: Day; moo
   useEffect(() => { if (!soon) return; const id = setTimeout(() => setFaces(false), 420); return () => clearTimeout(id); }, [soon]);
   if (mood && !faces) return (
     <div id="log-mood" className="l-moods u-mist dd-about" data-lit={lit || undefined}>
-      <button className="dd-face" aria-label={`${w("log.mood")}: ${t(us.lang, MOOD_KEYS[mood - 1])}`} onClick={() => { vibrate("tap"); setFaces(true); }}><Bean role={myRole} face={MOOD_FACES[mood - 1]} size={52} bust act={{ key: mood, do: "nod" }} /></button>
-      <WhyChips us={us} day={day} lead={<><b>{w("why.short")}</b>{heavy(mood) && <button className="dd-min" onClick={() => { vibrate("tap"); closeLog(); show({ k: "calm", go: 1 }); }}><Icon name="wind" className="size-5" />{w("calm.min")}</button>}</>} />
+      <button data-paper className="dd-face" aria-label={`${w("log.mood")}: ${t(us.lang, MOOD_KEYS[mood - 1])}`} onClick={() => { vibrate("tap"); setFaces(true); }}><Bean role={myRole} face={MOOD_FACES[mood - 1]} size={52} bust act={{ key: mood, do: "nod" }} /></button>
+      <WhyChips us={us} day={day} lead={<><b>{w("why.short")}</b>{heavy(mood) && <button data-paper className="dd-min" onClick={() => { vibrate("tap"); closeLog(); show({ k: "calm", go: 1 }); }}><Icon name="wind" className="size-5" />{w("calm.min")}</button>}</>} />
     </div>
   );
   return (
     <div id="log-mood" className="l-moods u-mist" role="group" aria-label={w("log.mood")} data-set={mood || undefined} data-lit={lit || undefined}>
       {MOOD_FACES.map((f, i) => (
-        <button key={f} aria-label={t(us.lang, MOOD_KEYS[i])} aria-pressed={mood === i + 1} onClick={() => {
+        <button key={f} data-paper aria-label={t(us.lang, MOOD_KEYS[i])} aria-pressed={mood === i + 1} onClick={() => {
           vibrate("tap");
           const next = mood === i + 1 ? null : ((i + 1) as Mood);
           onPick(next);

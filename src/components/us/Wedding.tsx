@@ -12,10 +12,12 @@ export function useBuilt(left: number | null): number | null | undefined {
   useEffect(() => {
     if (left === null) return;
     const id = setTimeout(() => {
-      const was = localStorage.getItem(SEEN);
+      let was: string | null = null;
+      try { was = localStorage.getItem(SEEN); } catch {}
+      const num = was === null ? NaN : Number(was);
       // A wedding moved to a later date starts again from what stands there now.
-      setSeen(was === null ? null : Math.max(Number(was), left));
-      localStorage.setItem(SEEN, String(left));
+      setSeen(!Number.isFinite(num) ? null : Math.max(num, left));
+      try { localStorage.setItem(SEEN, String(left)); } catch {}
     }, 0);
     return () => clearTimeout(id);
   }, [left]);
