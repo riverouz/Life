@@ -22,6 +22,7 @@ export function Nav() {
   /** Where the next page should stand, set by a step back or a tab. Null means at its top. */
   const next = useRef<Record<string, number> | null>(null);
   const settling = useRef(false);
+  const stopSettle = useRef<(() => void) | null>(null);
   const here = useRef(path);
 
   // ---- back
@@ -47,10 +48,12 @@ export function Nav() {
   useEffect(() => {
     const segs = () => {
       const out: Record<string, string> = {};
-      for (let i = 0; i < sessionStorage.length; i++) {
-        const k = sessionStorage.key(i);
-        if (k?.startsWith("seg-")) out[k.slice(4)] = sessionStorage.getItem(k) ?? "";
-      }
+      try {
+        for (let i = 0; i < sessionStorage.length; i++) {
+          const k = sessionStorage.key(i);
+          if (k?.startsWith("seg-")) out[k.slice(4)] = sessionStorage.getItem(k) ?? "";
+        }
+      } catch {}
       return out;
     };
     const save = () => {
@@ -60,12 +63,16 @@ export function Nav() {
       savePlace(p);
     };
     // A fresh start at home, soon after leaving: open what was open. `life-placed` marks one start.
-    const first = !sessionStorage.getItem("life-placed");
+    let first = false;
+    let reloaded = false;
+    try {
+      first = !sessionStorage.getItem("life-placed");
+      sessionStorage.setItem("life-placed", "1");
+      reloaded = sessionStorage.getItem("life-reloaded") === "1";
+      sessionStorage.removeItem("life-reloaded");
+    } catch {}
     const was = readPlace();
     const asked = /[?&](go|open|join|demo)=/.test(window.location.search);
-    sessionStorage.setItem("life-placed", "1");
-    const reloaded = sessionStorage.getItem("life-reloaded") === "1";
-    sessionStorage.removeItem("life-reloaded");
     if (was && !asked && (first || reloaded)) {
       y.current = was.y;
       if (first) for (const [k, v] of Object.entries(was.segs)) setSegment(k, v);
@@ -75,7 +82,10 @@ export function Nav() {
       if (was.path !== window.location.pathname) {
         next.current = was.y;
         if (window.location.pathname === "/") router.push(was.path);
-      } else settle(was.y[was.path] ?? 0, settling);
+      } else {
+        stopSettle.current?.();
+        stopSettle.current = settle(was.y[was.path] ?? 0, settling);
+      }
     }
     let id: ReturnType<typeof setTimeout> | undefined;
     const onScroll = () => {
@@ -112,6 +122,7 @@ export function Nav() {
     window.addEventListener("life-save-place", save);
     return () => {
       clearTimeout(id);
+      stopSettle.current?.();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("popstate", onPop);
       window.removeEventListener("click", onEarly, true);
@@ -130,30 +141,48 @@ export function Nav() {
     const id = setTimeout(() => window.dispatchEvent(new Event("life-save-place")), 700);
     const to = next.current?.[path];
     next.current = null;
-    if (to && path !== "/chat") settle(to, settling);
-    return () => clearTimeout(id);
+    if (to && path !== "/chat") {
+      stopSettle.current?.();
+      stopSettle.current = settle(to, settling);
+    }
+    return () => {
+      clearTimeout(id);
+      stopSettle.current?.();
+    };
   }, [path]);
   return null;
 }
 
+const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
+
 /** Scrolls to a spot on a page that is still filling in, until it's there or a finger takes over. */
-function settle(to: number, settling: { current: boolean }): void {
-  if (!to) return;
+function settle(to: number, settling: { current: boolean }): () => void {
+  if (!to) return () => {};
   settling.current = true;
   const t0 = performance.now();
+  let frame = 0;
   const stop = () => {
     settling.current = false;
+    cancelAnimationFrame(frame);
     window.removeEventListener("touchstart", stop);
     window.removeEventListener("wheel", stop);
+    window.removeEventListener("mousedown", stop);
+    window.removeEventListener("keydown", onKey);
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (SCROLL_KEYS.has(e.key)) stop();
   };
   window.addEventListener("touchstart", stop, { passive: true });
   window.addEventListener("wheel", stop, { passive: true });
+  window.addEventListener("mousedown", stop, { passive: true });
+  window.addEventListener("keydown", onKey);
   const step = () => {
     if (!settling.current) return;
     window.scrollTo({ top: to, behavior: "instant" });
     const there = Math.abs(window.scrollY - to) < 2;
     if ((there && performance.now() - t0 > 160) || performance.now() - t0 > 1500) return stop();
-    requestAnimationFrame(step);
+    frame = requestAnimationFrame(step);
   };
-  requestAnimationFrame(step);
+  frame = requestAnimationFrame(step);
+  return stop;
 }

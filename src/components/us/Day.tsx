@@ -136,7 +136,9 @@ export function DayPage({ us, day: first, close }: { us: Us; day: Day; close: ()
 // ------------------------------------------------------------------ chat photos, once both agree
 const LATER = "life-duo-pics-later";
 const heard = new Set<() => void>();
-const useLater = () => useSyncExternalStore((f) => (heard.add(f), () => void heard.delete(f)), () => localStorage.getItem(LATER) === "1", () => false);
+const useLater = () => useSyncExternalStore((f) => (heard.add(f), () => void heard.delete(f)), () => {
+  try { return localStorage.getItem(LATER) === "1"; } catch { return false; }
+}, () => false);
 const sayPics = (us: Us, on: boolean) => us.tryIt(async () => { await rpc("chat_photos", { p_on: on }); refresh(["chatYes"], 0); });
 
 /** The one question about chat photos, until it's settled or put off. */
@@ -152,8 +154,8 @@ export function PicsAsk({ us }: { us: Us }) {
       <h2 className="u-h2">{theirs ? wt("pics.theirs") : w("pics.ask")}</h2>
       <p>{theirs ? w("pics.ask") : w("pics.rule")}</p>
       <div>
-        <button className="u-btn" onClick={() => void sayPics(us, true).then((ok) => ok && !theirs && toast("", w("pics.wait"), 3500))}>{w("yes")}</button>
-        {!theirs && <button className="u-btn u-btn-soft" onClick={() => { localStorage.setItem(LATER, "1"); heard.forEach((f) => f()); }}>{w("duel.no")}</button>}
+        <button data-paper className="u-btn" onClick={() => void sayPics(us, true).then((ok) => ok && !theirs && toast("", w("pics.wait"), 3500))}>{w("yes")}</button>
+        {!theirs && <button data-paper className="u-btn u-btn-soft" onClick={() => { try { localStorage.setItem(LATER, "1"); } catch {} heard.forEach((f) => f()); }}>{w("duel.no")}</button>}
       </div>
     </section>
   );
@@ -163,7 +165,7 @@ export function PicsRow({ us }: { us: Us }) {
   const { s, w, me } = us;
   const mine = !!me && s.chatYes.includes(me.seat);
   return (
-    <button className="u-row a-picsrow" role="switch" aria-checked={mine} onClick={() => void sayPics(us, !mine)}>
+    <button data-paper className="u-row a-picsrow" role="switch" aria-checked={mine} onClick={() => void sayPics(us, !mine)}>
       <span className="u-grow"><b>{w("pics")}</b>{mine && !chatJoined() ? <small>{w("pics.wait")}</small> : null}</span>
       <i className="u-switch" data-on={mine || undefined} aria-hidden />
     </button>

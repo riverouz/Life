@@ -23,6 +23,13 @@ import { setWorn } from "@/lib/duo/wear";
 import { isKind, waitsOf } from "./games/view";
 import { useUs } from "./useUs";
 
+const safeLocalGet = (k: string): string | null => {
+  try { return localStorage.getItem(k); } catch { return null; }
+};
+const safeLocalSet = (k: string, v: string): void => {
+  try { localStorage.setItem(k, v); } catch {}
+};
+
 /** Runs behind every page: sends what's shared, keeps the wording right, and follows a tapped notification. */
 export function DuoSync() {
   const us = useUs();
@@ -99,14 +106,14 @@ export function DuoSync() {
   useEffect(() => {
     if (!paired || !local) return;
     const KEY = "life-duo-wedding";
-    const last = localStorage.getItem(KEY);
+    const last = safeLocalGet(KEY);
     if (together && local !== together && (last === null || last === local)) {
-      localStorage.setItem(KEY, together);
+      safeLocalSet(KEY, together);
       void updateSettings({ weddingDate: together });
     } else if (local !== together && (last !== null || !together)) {
-      localStorage.setItem(KEY, local);
-      void rpc("me_set", { p: { wedding_on: local } }).then(() => refresh(["couple"], 0)).catch(() => localStorage.setItem(KEY, last ?? ""));
-    } else if (last !== local) localStorage.setItem(KEY, local);
+      safeLocalSet(KEY, local);
+      void rpc("me_set", { p: { wedding_on: local } }).then(() => refresh(["couple"], 0)).catch(() => safeLocalSet(KEY, last ?? ""));
+    } else if (last !== local) safeLocalSet(KEY, local);
   }, [paired, local, together]);
 
   // The list each phone kept for itself becomes one, the first time the two are together here.
@@ -122,10 +129,10 @@ export function DuoSync() {
     if (!paired || !settings || !me || !s.couple) return;
     const id = setTimeout(() => {
       const KEY = "life-duo-day", old = JSON.parse(own) as { id: string; time: string; label: string }[];
-      if (localStorage.getItem(KEY) !== s.couple!.id) {
+      if (safeLocalGet(KEY) !== s.couple!.id) {
         // Only with a signal: by then this phone knows what the other one has put in already.
         if (!s.online) return;
-        localStorage.setItem(KEY, s.couple!.id);
+        safeLocalSet(KEY, s.couple!.id);
         const have = new Set(peekDuo().things.filter((t) => t.list === "day").flatMap((t) => [t.id, t.title.trim().toLowerCase()]));
         for (const x of old) {
           const key = /^[A-Za-z0-9-]{1,58}$/.test(x.id) ? (x.id.startsWith("t-") ? x.id : `t-${x.id}`) : undefined;
@@ -205,8 +212,8 @@ export function DuoSync() {
   useEffect(() => {
     if (!paired || !s.online || !settings) return;
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone, KEY = "life-duo-nudge", now = [s.couple?.id, nudged, zone, from, to].join();
-    if (localStorage.getItem(KEY) === now) return;
-    const id = setTimeout(() => void rpc("nudge_set", { p_on: nudged, p_zone: zone, p_from: from, p_to: to }).then(() => localStorage.setItem(KEY, now)).catch(() => {}), 1500);
+    if (safeLocalGet(KEY) === now) return;
+    const id = setTimeout(() => void rpc("nudge_set", { p_on: nudged, p_zone: zone, p_from: from, p_to: to }).then(() => safeLocalSet(KEY, now)).catch(() => {}), 1500);
     return () => clearTimeout(id);
   }, [paired, s.online, settings, s.couple?.id, nudged, from, to]);
 
@@ -215,9 +222,10 @@ export function DuoSync() {
   useEffect(() => {
     const take = (search: string) => new URLSearchParams(search).get("go") && setGo(search);
     const url = new URL(window.location.href);
+    let initTimer: ReturnType<typeof setTimeout> | undefined;
     if (url.searchParams.get("go")) {
       window.history.replaceState(window.history.state, "", url.pathname);
-      setTimeout(() => take(url.search), 0);
+      initTimer = setTimeout(() => take(url.search), 0);
     }
     let off: (() => void) | undefined;
     let gone = false;
@@ -231,6 +239,7 @@ export function DuoSync() {
     });
     return () => {
       gone = true;
+      clearTimeout(initTimer);
       off?.();
     };
   }, []);
@@ -242,6 +251,7 @@ export function DuoSync() {
     const r = s.reveals.find((x) => x.id === id);
     // A sealed plate can be tapped before this phone has read about it: wait for it.
     if (q.get("go") === "reveal" && id && !r) return;
+    let landTimer: ReturnType<typeof setTimeout> | undefined;
     const next = setTimeout(() => {
       setGo(null);
       // Whatever was open makes room first, so back from here leads home and not through old screens.
@@ -268,9 +278,12 @@ export function DuoSync() {
       };
       // A browser takes the closed screens off its history first.
       if (shellBack()) land();
-      else setTimeout(land, layerCount() ? 350 : 0);
+      else landTimer = setTimeout(land, layerCount() ? 350 : 0);
     }, 0);
-    return () => clearTimeout(next);
+    return () => {
+      clearTimeout(next);
+      clearTimeout(landTimer);
+    };
   }, [paired, router, s.reveals, go]);
 
   // The Android widget: the partner's latest post, the days left, day or night.

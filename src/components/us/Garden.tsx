@@ -3,6 +3,7 @@ import { memo, useEffect, useState } from "react";
 import { BLOOM_EVENT, toldDays } from "@/lib/duo/bloom";
 import { headOf } from "@/lib/duo/flower";
 import { flowerAt, gardenOf, isSpecial, lookOf, spotFor, type Bloom, type Flower, type Look } from "@/lib/duo/garden";
+import { vibrate } from "@/lib/haptics";
 import type { Us } from "./useUs";
 
 const Head = ({ look }: { look: Look }) => <g dangerouslySetInnerHTML={{ __html: headOf(look) }} />;
@@ -68,7 +69,9 @@ export function useGarden(us: Us): { days: string; fresh: string | null; bud: st
   useEffect(() => {
     const look = () => setMine(toldDays().includes(`${couple}:${today}`));
     const id = setTimeout(() => {
-      setSeen(localStorage.getItem(SEEN) ?? "");
+      let last = "";
+      try { last = localStorage.getItem(SEEN) ?? ""; } catch {}
+      setSeen(last);
       look();
     }, 0);
     window.addEventListener(BLOOM_EVENT, look);
@@ -78,7 +81,9 @@ export function useGarden(us: Us): { days: string; fresh: string | null; bud: st
     };
   }, [couple, today]);
   useEffect(() => {
-    if (seen !== null && newest) localStorage.setItem(SEEN, newest);
+    if (seen !== null && newest) {
+      try { localStorage.setItem(SEEN, newest); } catch {}
+    }
   }, [seen, newest]);
   return { days, fresh: seen !== null && newest > seen ? newest : null, bud: mine && !s.blooms.some((b) => b.day === today) ? today : null };
 }
@@ -86,6 +91,7 @@ export function useGarden(us: Us): { days: string; fresh: string | null; bud: st
 /** Where a tap landed in the scene's grid, whatever part of it the drawing shows. */
 export function gridPoint(svg: SVGSVGElement, clientX: number, clientY: number): [number, number] {
   const box = svg.getBoundingClientRect(), v = svg.viewBox.baseVal;
+  if (!box.width || !box.height) return [v.x, v.y];
   return [v.x + ((clientX - box.left) / box.width) * v.width, v.y + ((clientY - box.top) / box.height) * v.height];
 }
 
@@ -95,7 +101,7 @@ export function Meadow({ us, onDay }: { us: Us; onDay: (day: string) => void }) 
   return (
     <svg
       viewBox="0 214 390 206" aria-hidden className="g-meadow"
-      onClick={(e) => { const f = flowerAt(gardenOf(unpack(days), us.wedding), ...gridPoint(e.currentTarget, e.clientX, e.clientY)); if (f) onDay(f.day); }}
+      onClick={(e) => { const f = flowerAt(gardenOf(unpack(days), us.wedding), ...gridPoint(e.currentTarget, e.clientX, e.clientY)); if (f) { vibrate("tap"); onDay(f.day); } }}
     >
       <path d="M0 330Q100 262 210 306T390 284V452H0Z" fill="var(--u-grass-2)" />
       <ArchArt />
