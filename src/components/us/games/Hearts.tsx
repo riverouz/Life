@@ -31,12 +31,13 @@ export function HeartsBoard({ us, setup, moves, myTurn, play, over }: { us: Us; 
         <div className="up-grid6 st-grid-paper">
           {Array.from({ length: HEART_SIZE * HEART_SIZE }, (_, i) => {
             const on = picks.includes(i);
-            return <button key={i} type="button" data-on={on || undefined} onClick={() => { vibrate("tick"); setPicks((p) => (on ? p.filter((x) => x !== i) : p.length < HEART_TILES ? [...p, i] : p)); }}>{on ? <span className="st-flip-pop">❤️</span> : ""}</button>;
+            return <button key={i} type="button" data-paper aria-pressed={on} aria-label={`R${Math.floor(i / HEART_SIZE) + 1}C${(i % HEART_SIZE) + 1}`} data-on={on || undefined} onClick={() => { vibrate("tick"); setPicks((p) => (on ? p.filter((x) => x !== i) : p.length < HEART_TILES ? [...p, i] : p)); }}>{on ? <span className="st-flip-pop">❤️</span> : ""}</button>;
           })}
         </div>
         <div style={{ display: "flex", gap: 8, width: "100%" }}>
-          <button type="button" className="u-btn u-btn-soft" onClick={randomize}>🎲 {ar ? "عشوائي" : "Randomize"}</button>
-          <button className="u-btn u-grow" disabled={picks.length !== HEART_TILES} onClick={() => { vibrate("done"); play({ place: picks }); }}>{ar ? "إخفاء القلوب" : "Hide hearts"}</button>
+          {picks.length > 0 && <button type="button" data-paper className="u-btn u-btn-soft" onClick={() => { vibrate("off"); setPicks([]); }}>{ar ? "مسح" : "Clear"}</button>}
+          <button type="button" data-paper className="u-btn u-btn-soft" onClick={randomize}>🎲 {ar ? "عشوائي" : "Randomize"}</button>
+          <button data-paper className="u-btn u-grow" disabled={picks.length !== HEART_TILES} onClick={() => { vibrate("done"); play({ place: picks }); }}>{ar ? "إخفاء القلوب" : "Hide hearts"}</button>
         </div>
       </div>
     );
@@ -52,7 +53,7 @@ export function HeartsBoard({ us, setup, moves, myTurn, play, over }: { us: Us; 
           const shot = st.shots[mySide].includes(i);
           const hit = st.hits[mySide].includes(i);
           return (
-            <button key={i} type="button" disabled={over || !myTurn || shot} data-hit={hit || undefined} data-miss={(shot && !hit) || undefined}
+            <button key={i} type="button" data-paper aria-label={`R${Math.floor(i / HEART_SIZE) + 1}C${(i % HEART_SIZE) + 1}`} disabled={over || !myTurn || shot} data-hit={hit || undefined} data-miss={(shot && !hit) || undefined}
               onClick={() => { vibrate("tap"); play({ shot: i }); }}>
               {hit ? <span className="st-flip-pop">❤️</span> : shot ? "·" : ""}
             </button>

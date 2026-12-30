@@ -21,14 +21,14 @@ export function FlipBoard({ us, setup, moves, myTurn, play, over }: { us: Us; se
         {st.cells.map((c, i) => {
           const can = myTurn && !over && st.legal.includes(i);
           return (
-            <button key={i} type="button" disabled={!can} data-legal={can || undefined} data-last={st.last === i || undefined}
+            <button key={i} type="button" data-paper={can || undefined} aria-label={`R${Math.floor(i / 6) + 1}C${(i % 6) + 1}`} disabled={!can} data-legal={can || undefined} data-last={st.last === i || undefined}
               onClick={() => { vibrate("tap"); play({ i }); }}>
               {c !== null ? <span key={c} className="up-disc st-flip-pop" style={{ background: roleColor(c) }} /> : can ? <span className="up-dot" /> : null}
             </button>
           );
         })}
       </div>
-      {!over && <p className="u-quiet">{myTurn ? (ar ? "دورك!" : "Your move") : (ar ? "دور الطرف الثاني" : "Partner's move")}</p>}
+      {!over && <p className="u-quiet">{myTurn ? (ar ? `دورك! (${st.legal.length})` : `Your move (${st.legal.length})`) : (ar ? "دور الطرف الثاني" : "Partner's move")}</p>}
     </div>
   );
 }

@@ -1,7 +1,9 @@
 "use client";
 import { useState } from "react";
 import { playSnap, SNAP_ROUNDS } from "@/lib/duo/games/snap";
+import { post } from "@/lib/duo/store";
 import type { MoveRow, Setup, Side } from "@/lib/duo/games/types";
+import { toast } from "@/lib/toast";
 import { vibrate } from "../../ui";
 import type { Us } from "../useUs";
 
@@ -26,6 +28,24 @@ export function SnapBoard({ us, setup, moves, play, over }: { us: Us; setup: Set
             <p className="u-quiet">{name}: {r.entries[foe]?.emoji} <span dir="auto">{r.entries[foe]?.note}</span></p>
           </div>
         ))}
+        {s.phase === "paired" && (
+          <button
+            type="button"
+            data-paper
+            className="st-chip-btn"
+            style={{ justifySelf: "center" }}
+            onClick={() => {
+              vibrate("confirm");
+              const summary = st.rounds
+                .map((r) => `• ${r.prompt[lang]}: ${r.entries[mySide]?.emoji ?? ""} ${r.entries[mySide]?.note ?? ""} / ${r.entries[foe]?.emoji ?? ""} ${r.entries[foe]?.note ?? ""}`)
+                .join("\n");
+              void post({ kind: "text", body: `📸 ${summary}` });
+              toast("💌", ar ? "انرسلت للشات" : "Sent to chat");
+            }}
+          >
+            {ar ? "أرسلها للشات" : "Send to chat"}
+          </button>
+        )}
       </div>
     );
   }
@@ -44,10 +64,10 @@ export function SnapBoard({ us, setup, moves, play, over }: { us: Us; setup: Set
       ) : (
         <form className="st-paper u-stack" style={{ width: "100%", padding: "1rem" }} onSubmit={(e) => { e.preventDefault(); if (!note.trim()) return; vibrate("done"); play({ note: note.trim(), emoji }); setNote(""); }}>
           <div className="up-qchips" style={{ justifyContent: "center" }}>
-            {EMOJIS.map((em) => <button key={em} type="button" style={emoji === em ? { background: "var(--u-ink)", color: "#fff" } : undefined} onClick={() => setEmoji(em)}>{em}</button>)}
+            {EMOJIS.map((em) => <button key={em} type="button" data-paper aria-pressed={emoji === em} style={emoji === em ? { background: "var(--u-ink)", color: "#fff" } : undefined} onClick={() => { vibrate("tick"); setEmoji(em); }}>{em}</button>)}
           </div>
           <input className="u-field" maxLength={120} dir="auto" value={note} placeholder={ar ? "اوصف شنو شفت..." : "Describe your snap..."} onChange={(e) => setNote(e.target.value)} />
-          <button className="u-btn" disabled={!note.trim()}>{ar ? "إرسال" : "Lock in"}</button>
+          <button data-paper className="u-btn" disabled={!note.trim()}>{ar ? "إرسال" : "Lock in"}</button>
         </form>
       )}
     </div>

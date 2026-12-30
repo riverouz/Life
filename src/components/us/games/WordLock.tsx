@@ -1,12 +1,20 @@
 "use client";
 import { useState } from "react";
 import { playWordLock, scoreGuess, WORDLOCK_TRIES } from "@/lib/duo/games/wordlock";
+import { post } from "@/lib/duo/store";
 import type { MoveRow, Setup, Side } from "@/lib/duo/games/types";
+import { toast } from "@/lib/toast";
 import { vibrate } from "../../ui";
 import type { Us } from "../useUs";
 
 const BG = { hit: "#35b679", near: "#ffc531", miss: "#8c93a8" } as const;
 const RANK = { miss: 1, near: 2, hit: 3 } as const;
+
+export function formatWordLockGrid(target: string, guesses: readonly string[]): string {
+  return guesses
+    .map((g) => scoreGuess(target, g).map((m) => (m === "hit" ? "🟩" : m === "near" ? "🟨" : "⬜")).join(""))
+    .join("\n");
+}
 
 export function WordLockBoard({ us, setup, moves, play, over }: { us: Us; setup: Setup; moves: MoveRow[]; myTurn: boolean; play: (m: Record<string, unknown>) => void; over: boolean }) {
   const { s, lang } = us;
@@ -16,6 +24,10 @@ export function WordLockBoard({ us, setup, moves, play, over }: { us: Us; setup:
   const foe: Side = mySide === 0 ? 1 : 0;
   const [val, setVal] = useState("");
   const myDone = st.solvedAt[mySide] !== null || st.guesses[mySide].length >= WORDLOCK_TRIES;
+  const cleanDraft = val.trim();
+  const isArDraft = /[\u0600-\u06FF]/.test(cleanDraft);
+  const activeLang = moves.length === 0 ? (isArDraft ? "ar" : "en") : st.lang;
+  const needLen = activeLang === "ar" ? 4 : 5;
   const cols = st.lang === "ar" ? 4 : 5;
 
   const letterStatus = new Map<string, "hit" | "near" | "miss">();
@@ -39,11 +51,12 @@ export function WordLockBoard({ us, setup, moves, play, over }: { us: Us; setup:
       <div className="st-wl-grid" dir={st.lang === "ar" ? "rtl" : "ltr"}>
         {Array.from({ length: WORDLOCK_TRIES }, (_, ri) => {
           const g = st.guesses[mySide][ri];
+          const isActiveRow = ri === st.guesses[mySide].length && !over && !myDone;
           const marks = g ? scoreGuess(st.target, g) : null;
           return (
             <div key={ri} style={{ display: "flex", gap: 6, justifyContent: "center" }}>
               {Array.from({ length: cols }, (__, ci) => {
-                const ch = g ? [...g][ci] ?? "" : "";
+                const ch = g ? [...g][ci] ?? "" : isActiveRow ? [...cleanDraft][ci] ?? "" : "";
                 const mark = marks ? marks[ci] : null;
                 return (
                   <span
@@ -72,20 +85,35 @@ export function WordLockBoard({ us, setup, moves, play, over }: { us: Us; setup:
       {!over && !myDone && (
         <form className="u-stack" style={{ width: "100%" }} onSubmit={(e) => {
           e.preventDefault();
-          const clean = val.trim();
-          const isArWord = /[\u0600-\u06FF]/.test(clean);
-          const pickLang = moves.length === 0 ? (isArWord ? "ar" : "en") : st.lang;
-          const needLen = pickLang === "ar" ? 4 : 5;
-          if ([...clean].length !== needLen) return;
+          if ([...cleanDraft].length !== needLen) return;
           vibrate("tap");
-          play(moves.length === 0 ? { word: clean, lang: pickLang } : { word: clean });
+          play(moves.length === 0 ? { word: cleanDraft, lang: activeLang } : { word: cleanDraft });
           setVal("");
         }}>
-          <input className="u-field" value={val} dir="auto" maxLength={8} placeholder={moves.length === 0 ? (ar ? "كلمة 4 حروف أو 5 إنكليزي" : "5 letters (EN) or 4 (AR)") : (st.lang === "ar" ? "4 حروف" : "5 letters")} onChange={(e) => setVal(e.target.value)} />
-          <button className="u-btn" disabled={[...val.trim()].length < 4}>{ar ? "تخمين" : "Guess"}</button>
+          <input className="u-field" value={val} dir="auto" maxLength={needLen} placeholder={moves.length === 0 ? (ar ? "كلمة 4 حروف أو 5 إنكليزي" : "5 letters (EN) or 4 (AR)") : (st.lang === "ar" ? "4 حروف" : "5 letters")} onChange={(e) => setVal(e.target.value)} />
+          <button data-paper className="u-btn" disabled={[...cleanDraft].length !== needLen}>{ar ? "تخمين" : "Guess"}</button>
         </form>
       )}
-      {over && <p className="u-h2">{ar ? `الكلمة: ${st.target}` : `Word: ${st.target}`}</p>}
+      {over && (
+        <div className="u-stack" style={{ alignItems: "center", gap: 8 }}>
+          <p className="u-h2">{ar ? `الكلمة: ${st.target}` : `Word: ${st.target}`}</p>
+          {s.phase === "paired" && (
+            <button
+              type="button"
+              data-paper
+              className="st-chip-btn"
+              onClick={() => {
+                vibrate("confirm");
+                const grid = formatWordLockGrid(st.target, st.guesses[mySide]);
+                void post({ kind: "text", body: `🔐 ${st.guesses[mySide].length}/${WORDLOCK_TRIES}\n${grid}` });
+                toast("💌", ar ? "انرسلت للشات" : "Sent to chat");
+              }}
+            >
+              {ar ? "أرسل النتيجة للشات" : "Send grid to chat"}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -20,6 +20,7 @@ export function CorpseBoard({ us, setup, moves, myTurn, play, over }: { us: Us; 
   const [ink, setInk] = useState<string>(INKS[0]);
   const [strokes, setStrokes] = useState<DoodleStroke[]>([]);
   const cur = useRef<[number, number][] | null>(null);
+  const clearedRef = useRef<DoodleStroke[] | null>(null);
 
   const paint = useCallback((list: DoodleStroke[]) => {
     const ctx = cv.current?.getContext("2d");
@@ -53,7 +54,11 @@ export function CorpseBoard({ us, setup, moves, myTurn, play, over }: { us: Us; 
 
   const pt = (e: React.PointerEvent<HTMLCanvasElement>): [number, number] => {
     const r = e.currentTarget.getBoundingClientRect();
-    return [((e.clientX - r.left) / r.width) * 300, ((e.clientY - r.top) / r.height) * 180];
+    if (!r.width || !r.height) return [150, 90];
+    return [
+      Math.max(0, Math.min(300, ((e.clientX - r.left) / r.width) * 300)),
+      Math.max(0, Math.min(180, ((e.clientY - r.top) / r.height) * 180)),
+    ];
   };
 
   if (over && st.top && st.bottom) {
@@ -73,6 +78,7 @@ export function CorpseBoard({ us, setup, moves, myTurn, play, over }: { us: Us; 
         {s.phase === "paired" && (
           <button
             type="button"
+            data-paper
             className="st-chip-btn"
             data-primary
             onClick={() => {
@@ -99,24 +105,49 @@ export function CorpseBoard({ us, setup, moves, myTurn, play, over }: { us: Us; 
   return (
     <div className="u-stack" style={{ alignItems: "center", width: "100%", gap: 10 }}>
       <p style={{ fontWeight: 700 }}>{isTop ? (ar ? "ارسم القسم الفوك (الراس/فوك)" : "Draw the top half") : (ar ? "كمّل الرسمة من النقطتين الحمر" : "Continue down from the red seam dots")}</p>
-      <canvas ref={cv} width={300} height={180} className="up-doodle-cv st-paper"
+      <canvas
+        ref={cv}
+        width={300}
+        height={180}
+        data-firm
+        data-no-pull
+        style={{ touchAction: "none" }}
+        className="up-doodle-cv st-paper"
         onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); cur.current = [pt(e)]; }}
         onPointerMove={(e) => { if (!cur.current) return; cur.current.push(pt(e)); paint([...strokes, { c: ink, pts: cur.current }]); }}
-        onPointerUp={() => { if (!cur.current) return; const next = [...strokes, { c: ink, pts: cur.current }]; cur.current = null; setStrokes(next); paint(next); }} />
+        onPointerUp={() => { if (!cur.current) return; clearedRef.current = null; const next = [...strokes, { c: ink, pts: cur.current }]; cur.current = null; setStrokes(next); paint(next); }}
+        onPointerCancel={() => { cur.current = null; paint(strokes); }}
+      />
       <div className="up-qchips" style={{ alignItems: "center" }}>
         {INKS.map((c) => (
           <button
             key={c}
             type="button"
+            data-paper
             aria-label={c}
             onClick={() => { vibrate("tick"); setInk(c); }}
             style={{ background: c, width: 30, height: 30, borderRadius: "50%", padding: 0, border: ink === c ? "3px solid var(--u-ink)" : "2px solid #fff" }}
           />
         ))}
-        <button type="button" onClick={() => { const next = strokes.slice(0, -1); setStrokes(next); paint(next); }}>{ar ? "تراجع" : "Undo"}</button>
-        <button type="button" onClick={() => { setStrokes([]); paint([]); }}>{ar ? "مسح" : "Clear"}</button>
+        <button type="button" data-paper onClick={() => {
+          if (!strokes.length && clearedRef.current?.length) {
+            const restored = clearedRef.current;
+            clearedRef.current = null;
+            setStrokes(restored);
+            paint(restored);
+            return;
+          }
+          const next = strokes.slice(0, -1);
+          setStrokes(next);
+          paint(next);
+        }}>{ar ? "تراجع" : "Undo"}</button>
+        <button type="button" data-paper onClick={() => {
+          if (strokes.length) clearedRef.current = strokes;
+          setStrokes([]);
+          paint([]);
+        }}>{ar ? "مسح" : "Clear"}</button>
       </div>
-      <button className="u-btn" disabled={!strokes.length} onClick={() => {
+      <button data-paper className="u-btn" disabled={!strokes.length} onClick={() => {
         const packed = compactDoodle(strokes, 1800);
         const low = packed.flatMap((sk) => sk.pts).filter((p) => p[1] > 140).map((p) => p[0]);
         const seam: [number, number] = low.length >= 2 ? [Math.min(...low), Math.max(...low)] : [110, 190];

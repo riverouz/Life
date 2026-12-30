@@ -1,9 +1,16 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { playWave, WAVE_ROUNDS, WAVE_WIN } from "@/lib/duo/games/wave";
 import type { MoveRow, Setup, Side } from "@/lib/duo/games/types";
 import { vibrate } from "../../ui";
 import type { Us } from "../useUs";
+
+export function dialPercentFromPoint(x: number, y: number): number {
+  const dx = x - 130;
+  const dy = Math.max(0, 130 - y);
+  const deg = (Math.atan2(dy, -dx) * 180) / Math.PI; // 0 (left) .. 90 (top) .. 180 (right)
+  return Math.max(0, Math.min(100, Math.round((deg / 180) * 100)));
+}
 
 export function WaveBoard({ us, setup, moves, myTurn, play, over }: { us: Us; setup: Setup; moves: MoveRow[]; myTurn: boolean; play: (m: Record<string, unknown>) => void; over: boolean }) {
   const { s, lang } = us;
@@ -14,9 +21,22 @@ export function WaveBoard({ us, setup, moves, myTurn, play, over }: { us: Us; se
   const iGive = r.clueGiver === mySide;
   const [clue, setClue] = useState("");
   const [dial, setDial] = useState(50);
+  const scrubbing = useRef(false);
 
   const angle = (v: number) => -90 + (v / 100) * 180;
   const showTarget = over || iGive || r.guess !== null;
+  const canScrub = !over && myTurn && !iGive && r.clue !== null;
+  const scrubFrom = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const x = ((e.clientX - box.left) / box.width) * 260;
+    const y = ((e.clientY - box.top) / box.height) * 148;
+    const next = dialPercentFromPoint(x, y);
+    if (next !== dial) {
+      if (Math.abs(next - dial) >= 5) vibrate("tick");
+      setDial(next);
+    }
+  };
   const arcPt = (pct: number, radius: number): [number, number] => {
     const rad = ((pct / 100) * 180 - 180) * (Math.PI / 180);
     return [130 + radius * Math.cos(rad), 130 + radius * Math.sin(rad)];
@@ -39,14 +59,32 @@ export function WaveBoard({ us, setup, moves, myTurn, play, over }: { us: Us; se
           <span>{r.pair[lang][0]}</span>
           <span>{r.pair[lang][1]}</span>
         </div>
-        <svg viewBox="0 0 260 148" style={{ width: "100%", maxWidth: 300 }} aria-label="Spectrum dial">
+        <svg
+          viewBox="0 0 260 148"
+          data-firm
+          data-no-pull
+          style={{ width: "100%", maxWidth: 300, touchAction: canScrub ? "none" : undefined, cursor: canScrub ? "pointer" : undefined }}
+          aria-label="Spectrum dial"
+          onPointerDown={(e) => {
+            if (!canScrub) return;
+            scrubbing.current = true;
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+            scrubFrom(e);
+          }}
+          onPointerMove={(e) => {
+            if (!canScrub || !scrubbing.current) return;
+            scrubFrom(e);
+          }}
+          onPointerUp={() => { scrubbing.current = false; }}
+          onPointerCancel={() => { scrubbing.current = false; }}
+        >
           <path d="M22 130A108 108 0 0 1 238 130" fill="none" stroke="var(--st-edge)" strokeWidth={28} strokeLinecap="round" />
           <path d="M22 130A108 108 0 0 1 238 130" fill="none" stroke="var(--st-paper-3)" strokeWidth={22} strokeLinecap="round" />
           {showTarget && (
             <>
-              {wedge(r.target - 18, r.target + 18, "#72b6ff")}
-              {wedge(r.target - 10, r.target + 10, "#35b679")}
-              {wedge(r.target - 4, r.target + 4, "#ffc531")}
+              {wedge(r.target - 22, r.target + 22, "#72b6ff")}
+              {wedge(r.target - 12, r.target + 12, "#35b679")}
+              {wedge(r.target - 5, r.target + 5, "#ffc531")}
             </>
           )}
           {[0, 25, 50, 75, 100].map((t) => {
@@ -74,17 +112,17 @@ export function WaveBoard({ us, setup, moves, myTurn, play, over }: { us: Us; se
         <form className="u-stack" style={{ width: "100%" }} onSubmit={(e) => { e.preventDefault(); if (clue.trim()) { vibrate("done"); play({ clue: clue.trim() }); setClue(""); } }}>
           <p style={{ textAlign: "center", fontWeight: 700 }}>{ar ? `الهدف: ${r.target}% — اكتب تلميح واحد` : `Target: ${r.target}% — give one clue`}</p>
           <input className="u-field" maxLength={60} dir="auto" value={clue} placeholder={ar ? "اكتب تلميح..." : "Type a clue..."} onChange={(e) => setClue(e.target.value)} />
-          <button className="u-btn" disabled={!clue.trim()}>{ar ? "إرسال التلميح" : "Send clue"}</button>
+          <button data-paper className="u-btn" disabled={!clue.trim()}>{ar ? "إرسال التلميح" : "Send clue"}</button>
         </form>
       )}
       {!over && myTurn && !iGive && r.clue !== null && (
         <div className="u-stack" style={{ width: "100%", gap: 10 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <button type="button" className="st-chip-btn" onClick={() => { vibrate("tick"); setDial((d) => Math.max(0, d - 5)); }}>-5</button>
+            <button type="button" data-paper className="st-chip-btn" onClick={() => { vibrate("tick"); setDial((d) => Math.max(0, d - 5)); }}>-5</button>
             <input type="range" className="st-wave-range u-grow" min={0} max={100} value={dial} onChange={(e) => setDial(Number(e.target.value))} aria-label={ar ? "المؤشر" : "Dial"} />
-            <button type="button" className="st-chip-btn" onClick={() => { vibrate("tick"); setDial((d) => Math.min(100, d + 5)); }}>+5</button>
+            <button type="button" data-paper className="st-chip-btn" onClick={() => { vibrate("tick"); setDial((d) => Math.min(100, d + 5)); }}>+5</button>
           </div>
-          <button className="u-btn" onClick={() => { vibrate("done"); play({ guess: dial }); }}>{ar ? `تثبيت (${dial}%)` : `Lock in (${dial}%)`}</button>
+          <button data-paper className="u-btn" onClick={() => { vibrate("done"); play({ guess: dial }); }}>{ar ? `تثبيت (${dial}%)` : `Lock in (${dial}%)`}</button>
         </div>
       )}
       {!over && !myTurn && <p className="u-quiet">{ar ? "بانتظار الطرف الثاني..." : "Waiting for partner..."}</p>}
