@@ -19,7 +19,7 @@ export function Way({ start, wedding, today }: { start: Day; wedding: Day; today
     const el = pair.current;
     if (!seen || !el || holdStill()) return;
     // They come the last stretch on foot, along the bends of the road.
-    const from = Math.max(0, p - 0.22), k = el.parentElement!.clientWidth / W, there = flightPoint(p);
+    const from = Math.max(0, p - 0.22), k = (el.parentElement?.clientWidth ?? W) / W, there = flightPoint(p);
     const steps = Array.from({ length: 13 }, (_, i) => { const pt = flightPoint(from + ((p - from) * i) / 12), x = (pt.x - there.x) * k * (rtl ? -1 : 1), y = (pt.y - there.y) * k; return { transform: `translate(${x.toFixed(1)}px, ${(y - (i % 2 ? 4 : 0)).toFixed(1)}px)` }; });
     const run = el.animate(steps, { duration: 1000, easing: "cubic-bezier(0.3, 0.6, 0.4, 1)" });
     return () => run.cancel();

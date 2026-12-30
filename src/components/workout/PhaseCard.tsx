@@ -13,7 +13,7 @@ export function PhaseCard({ left, ramadan = false }: { left: number; ramadan?: b
   const p = trainingPhase(left);
   const at = STEPS.indexOf(p.phase as (typeof STEPS)[number]);
   return (
-    <Card>
+    <Card className="st-paper">
       <CardTitle
         icon="🗓️"
         tone="move"
@@ -24,7 +24,7 @@ export function PhaseCard({ left, ramadan = false }: { left: number; ramadan?: b
       {p.phase !== "after" && (
         <ol className="phase-track mb-3 grid grid-cols-3 gap-1.5" aria-label={t("phase.title")}>
           {STEPS.map((s, i) => (
-            <li key={s} className={`phase-step rounded-xl px-2 py-2 text-center ${i < at ? "phase-past" : i === at ? "phase-now" : ""}`}>
+            <li key={s} aria-current={i === at ? "step" : undefined} className={`phase-step rounded-xl px-2 py-2 text-center ${i < at ? "phase-past" : i === at ? "phase-now" : ""}`}>
               <span className="block text-[0.75rem] font-bold">{t(`phase.${s}` as Key)}</span>
             </li>
           ))}

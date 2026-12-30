@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { vibrate } from "@/lib/haptics";
 import { DAY_KEYS } from "@/lib/i18n";
 import { cleanGymDays } from "@/lib/workouts";
 import { useI18n } from "@/lib/useI18n";
@@ -37,8 +38,9 @@ export function GymDays({ value, onChange }: { value: string; onChange: (days: s
           <button
             key={digit}
             type="button"
+            data-paper
             aria-pressed={on}
-            onClick={() => toggle(digit)}
+            onClick={() => { vibrate(on ? "off" : "on"); toggle(digit); }}
             className={`press grid h-11 flex-1 place-items-center rounded-xl text-xs font-semibold ${on ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2"}`}
           >
             {t(DAY_KEYS[digit])}
