@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { openLog, useLog } from "@/lib/log";
 import { vibrate } from "@/lib/haptics";
 import { spotOf } from "@/lib/tabs";
@@ -25,6 +25,7 @@ export function Dock() {
   const held = useRef(false);
   const origin = useRef<{ x: number; y: number } | null>(null);
   const runner = useRef<((i: number) => void) | null>(null);
+  useEffect(() => () => clearTimeout(holdTimer.current), []);
   // The mark leaves for the new tab under the finger, not once its page is in.
   const [aim, setAim] = useState<{ to: string; from: string } | null>(null);
   if (aim && aim.from !== path) setAim(null);
@@ -60,6 +61,7 @@ export function Dock() {
         <button
           className="u-shot"
           data-open={logging || radial || undefined}
+          aria-expanded={logging || radial}
           aria-label={w("log")}
           onPointerDown={(e) => {
             held.current = false;
@@ -79,6 +81,13 @@ export function Dock() {
           }}
           onPointerUp={endHold}
           onPointerCancel={endHold}
+          onKeyDown={(e) => {
+            if (e.shiftKey && (e.key === "Enter" || e.key === " ")) {
+              e.preventDefault();
+              vibrate("confirm");
+              setRadial(true);
+            }
+          }}
           onContextMenu={(e) => e.preventDefault()}
           onClick={() => { if (held.current) { held.current = false; return; } vibrate("tap"); openLog(); }}
         ><Icon name="plus" className="size-9" /></button>
