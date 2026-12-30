@@ -141,7 +141,7 @@ function PinToggle() {
   };
   const savePin = async () => {
     if (draftPin.length !== 4) return;
-    await enablePin(draftPin, "app");
+    if (!(await enablePin(draftPin, "app"))) return;
     vibrate("done");
     setOn(true);
     setAsking(false);

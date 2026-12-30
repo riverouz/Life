@@ -887,9 +887,7 @@ html[data-theme="amoled"] .st-energy-row button {
   padding: 0;
   border-radius: 1rem;
   flex-shrink: 0;
-  transition: transform 0.24s var(--st-spring-snappy);
 }
-.st-vessel-btn:active { transform: scale(0.94); }
 .st-pace-pill {
   display: inline-flex;
   align-items: center;

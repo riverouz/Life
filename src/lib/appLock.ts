@@ -17,12 +17,17 @@ async function hashPin(pin: string, salt: string): Promise<string> {
   return toHex(new Uint8Array(buf));
 }
 
-export async function enablePin(pin: string, scope: "app" | "vault" = "app"): Promise<void> {
+export async function enablePin(pin: string, scope: "app" | "vault" = "app"): Promise<boolean> {
   const clean = normalizePinDigits(pin);
   if (!/^\d{4}$/.test(clean)) throw new Error("PIN must be 4 digits");
   const salt = toHex(globalThis.crypto.getRandomValues(new Uint8Array(12)));
   const hash = await hashPin(clean, salt);
-  localStorage.setItem(PIN_KEY, JSON.stringify({ salt, hash, scope } satisfies StoredPin));
+  try {
+    localStorage.setItem(PIN_KEY, JSON.stringify({ salt, hash, scope } satisfies StoredPin));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function getPinConfig(): StoredPin | null {

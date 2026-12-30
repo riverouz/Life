@@ -51,7 +51,9 @@ export async function tellBlooms(): Promise<void> {
       const mark = `${s.couple.id.slice(0, 8)}:${day}`;
       if (toldDays().includes(mark) || !(await loggedByHand(day))) continue;
       await rpc("bloom", { p_day: day });
-      localStorage.setItem(KEY, JSON.stringify([mark, ...toldDays()].slice(0, 12)));
+      try {
+        localStorage.setItem(KEY, JSON.stringify([mark, ...toldDays()].slice(0, 12)));
+      } catch {}
       window.dispatchEvent(new Event(BLOOM_EVENT));
       refresh(["blooms"], 0);
     }
@@ -89,6 +91,8 @@ export async function tellDishes(): Promise<void> {
     }
   }
   if (!moved) return;
-  localStorage.setItem(DISH, JSON.stringify(sent));
+  try {
+    localStorage.setItem(DISH, JSON.stringify(sent));
+  } catch {}
   refresh(["parts", "blooms"], 0);
 }

@@ -63,6 +63,13 @@ async function address(): Promise<Keys | null> {
   return j.endpoint && j.keys?.p256dh && j.keys.auth ? { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth } : null;
 }
 
+const safeGet = (k: string): string | null => {
+  try { return localStorage.getItem(k); } catch { return null; }
+};
+const safeSet = (k: string, v: string): void => {
+  try { localStorage.setItem(k, v); } catch {}
+};
+
 const KEPT = "life-duo-push";
 /** Tells the server where this phone's pushes go. Quiet when nothing changed. */
 export async function savePush(): Promise<boolean> {
@@ -70,9 +77,9 @@ export async function savePush(): Promise<boolean> {
   const a = await address().catch(() => null);
   if (!a) return false;
   const key = `${peekDuo().me}|${a.endpoint}`;
-  if (localStorage.getItem(KEPT) !== key) {
+  if (safeGet(KEPT) !== key) {
     await rpc("push_set", { p_endpoint: a.endpoint, p_p256dh: a.p256dh, p_auth: a.auth });
-    localStorage.setItem(KEPT, key);
+    safeSet(KEPT, key);
   }
   return true;
 }
@@ -115,7 +122,7 @@ export function usePush(): { can: boolean; on: boolean; ask: AskPush } {
       const granted = native ? (await native.ask()).granted : (await Notification.requestPermission()) === "granted";
       if (!granted) {
         // Android asks twice at most and then stays silent, so the button leads to its settings.
-        if (!byHand || !native?.settings || !localStorage.getItem(ASKED)) return "no";
+        if (!byHand || !native?.settings || !safeGet(ASKED)) return "no";
         await native.settings().catch(() => {});
         return "settings";
       }
@@ -134,10 +141,10 @@ export function useAskOnce({ can, on, ask }: ReturnType<typeof usePush>): void {
     now.current = ask;
   });
   useEffect(() => {
-    if (!can || on || !isNativeApp() || localStorage.getItem(ASKED)) return;
+    if (!can || on || !isNativeApp() || safeGet(ASKED)) return;
     const id = setTimeout(() => {
       if (document.visibilityState !== "visible" || layerCount() > 0) return;
-      localStorage.setItem(ASKED, "1");
+      safeSet(ASKED, "1");
       void now.current(false);
     }, 1800);
     return () => clearTimeout(id);
