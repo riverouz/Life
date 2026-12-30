@@ -241,6 +241,7 @@ describe("Schema & policy gate", () => {
       "src/lib/duo/homeRoom.ts",
       "src/lib/duo/bloom.ts",
       "src/lib/duo/usePush.ts",
+      "src/lib/actions.ts",
     ]) {
       const text = readFileSync(join(ROOT, rel), "utf8");
       expect(bad.test(text), `Disallowed digit or Persian letter in ${rel}`).toBe(false);
@@ -253,6 +254,29 @@ describe("Schema & policy gate", () => {
     for (const file of [...walkTsx(join(ROOT, "src/components")), ...walkTsx(join(ROOT, "src/app"))]) {
       const text = readFileSync(file, "utf8");
       expect(bad.test(text), `Disallowed digit or Persian letter in ${file}`).toBe(false);
+    }
+  });
+
+  it("wraps all localStorage and sessionStorage accesses in try/catch across src/", () => {
+    const walkSrc = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = join(dir, entry.name);
+        return entry.isDirectory()
+          ? walkSrc(full)
+          : /\.(ts|tsx)$/.test(entry.name) && !/\.test\./.test(entry.name)
+            ? [full]
+            : [];
+      });
+    for (const file of walkSrc(join(ROOT, "src"))) {
+      const lines = readFileSync(file, "utf8").split("\n");
+      lines.forEach((line, idx) => {
+        const trimmed = line.trim();
+        if (trimmed.startsWith("//") || trimmed.startsWith("*")) return;
+        if (!/\b(localStorage|sessionStorage)\./.test(line)) return;
+        if (/SCRIPT\s*=/.test(line) && /try\s*\{/.test(line)) return;
+        const windowText = lines.slice(Math.max(0, idx - 14), idx + 1).join("\n");
+        expect(windowText, `Unguarded storage access in ${file}:${idx + 1}: ${trimmed}`).toMatch(/\btry\s*\{/);
+      });
     }
   });
 
