@@ -2,7 +2,8 @@
 import { useRouter } from "next/navigation";
 import { memo, useEffect, useRef, type ReactNode } from "react";
 import { burst } from "@/lib/burst";
-import { localDay } from "@/lib/dates";
+import { nowMinIn } from "@/lib/care";
+import { DEFAULT_TZ, localDay } from "@/lib/dates";
 import { houseOf, markOf } from "@/lib/duo/marks";
 import { missionFor, missionState, missionText } from "@/lib/duo/mission";
 import { show } from "@/lib/duo/overlay";
@@ -10,6 +11,7 @@ import { mealNow } from "@/lib/duo/rules";
 import { post } from "@/lib/duo/store";
 import { thingsOf } from "@/lib/duo/things";
 import { votesFor } from "@/lib/duo/vote";
+import { useSettings } from "@/lib/hooks";
 import { Icon } from "../../Icon";
 import { vibrate } from "../../ui";
 import { Bean } from "../Bean";
@@ -18,29 +20,44 @@ import { HouseArt, SailArt, TimeArt, VoteArt } from "./art";
 import { daysToTrip, tripState } from "./Things";
 import { VoteRow } from "./Votes";
 
+function readMissionSeen(key: string): boolean {
+  try {
+    return !!localStorage.getItem(key);
+  } catch {
+    return false;
+  }
+}
+
+function writeMissionSeen(key: string): void {
+  try {
+    localStorage.setItem(key, "1");
+  } catch {}
+}
+
 /** One small thing for today that takes both of them. */
 export function MissionCard({ us }: { us: Us }) {
   const { s, lang, today, me, them, myRole, theirRole } = us;
   const router = useRouter();
+  const tz = useSettings()?.timezone ?? DEFAULT_TZ;
   const box = useRef<HTMLButtonElement>(null);
   const m = s.couple ? missionFor(s.couple.id, today) : null;
   const mine = !!m && missionState(m, s, today, me), theirs = !!m && missionState(m, s, today, them), both = mine && theirs;
   const key = `life-mission:${today}`;
   useEffect(() => {
-    if (!both || localStorage.getItem(key)) return;
-    const id = setTimeout(() => { localStorage.setItem(key, "1"); vibrate("done"); burst(box.current, myRole, 24); }, 700);
+    if (!both || readMissionSeen(key)) return;
+    const id = setTimeout(() => { writeMissionSeen(key); vibrate("done"); burst(box.current, myRole, 24); }, 700);
     return () => clearTimeout(id);
   }, [both, key, myRole]);
   if (!m || !them) return null;
   const go = () => {
     vibrate("tap");
     if (m.go === "question") show({ k: "question", day: today });
-    else if (m.go === "plate") show({ k: "plate", ...mealNow(today, new Date().getHours()) });
+    else if (m.go === "plate") show({ k: "plate", ...mealNow(today, Math.floor(nowMinIn(tz) / 60)) });
     else if (m.go === "night") show({ k: "night" });
     else router.push("/chat");
   };
   return (
-    <button ref={box} className="o-mission" data-done={both || undefined} onClick={go}>
+    <button ref={box} data-paper className="o-mission" data-done={both || undefined} onClick={go}>
       <span className="o-art" aria-hidden>{m.art}</span>
       <span className="u-grow"><b>{missionText(m, lang, myRole === "bride")}</b></span>
       <span className="o-two">
@@ -54,6 +71,8 @@ export function MissionCard({ us }: { us: Us }) {
 export function MarkCard({ us }: { us: Us }) {
   const { s, w, today, wedding, myRole, theirRole } = us;
   const router = useRouter();
+  const navTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => { clearTimeout(navTimer.current); }, []);
   const m = markOf(today, wedding);
   if (!m || m.k === "days.wed") return null;
   const text = w(m.k, { n: m.n ?? 0 }), body = `${text} 🎉`;
@@ -62,7 +81,7 @@ export function MarkCard({ us }: { us: Us }) {
     <section className="o-mark u-coral">
       <span className="o-pair" aria-hidden><Bean role={theirRole} face="laugh" size={84} bust act={{ key: 1, do: ["party", "cheer"] }} /><Bean role={myRole} face="love" size={84} bust act={{ key: 1, do: ["cheer", "dance"] }} /></span>
       <h2 className="u-h">{text}</h2>
-      {!sent && <button className="u-btn u-btn-sun" onClick={(e) => { vibrate("done"); burst(e.currentTarget, myRole, 20, "party"); void post({ kind: "text", body }); setTimeout(() => router.push("/chat"), 450); }}>{w("mark.card")}</button>}
+      {!sent && <button data-paper className="u-btn u-btn-sun" onClick={(e) => { vibrate("done"); burst(e.currentTarget, myRole, 20, "party"); void post({ kind: "text", body }); clearTimeout(navTimer.current); navTimer.current = setTimeout(() => router.push("/chat"), 450); }}>{w("mark.card")}</button>}
     </section>
   );
 }
@@ -87,7 +106,7 @@ export function Shelf({ us }: { us: Us }) {
   // After the wedding the home comes first; the trip leads while it is near.
   const first = t.on || (t.left !== null && t.left >= 0 && t.left <= 21) ? "trip" : wed ? "house" : "vote";
   list.sort((a, b) => +(b.id === first) - +(a.id === first));
-  return <nav className="o-shelf" aria-label={w("me.two")}>{list.map((x) => <button key={x.id} onClick={() => { vibrate("tap"); x.go(); }}><i>{x.art}{!!x.n && <b className="u-num">{x.n}</b>}</i><span>{x.label}</span></button>)}</nav>;
+  return <nav className="o-shelf" aria-label={w("me.two")}>{list.map((x) => <button key={x.id} data-paper onClick={() => { vibrate("tap"); x.go(); }}><i>{x.art}{!!x.n && <b className="u-num">{x.n}</b>}</i><span>{x.label}</span></button>)}</nav>;
 }
 
 /** The honeymoon as a card, from two months before it until they are home. */
@@ -98,7 +117,7 @@ export function TripCard({ us }: { us: Us }) {
   const near = t.left <= 10;
   const pack = thingsOf(s.things, "pack"), left = pack.filter((x) => !x.done_at).length;
   return (
-    <button className="o-trip u-skybg" onClick={() => show({ k: "trip", list: near && left ? "pack" : undefined })}>
+    <button data-paper className="o-trip u-skybg" onClick={() => show({ k: "trip", list: near && left ? "pack" : undefined })}>
       <SailArt size={56} />
       <span className="u-grow"><b dir="auto">{t.to ?? w("trip")}</b><small>{t.on ? w("trip.on") : <><span className="u-num">{t.left}</span> {daysToTrip(us, t.left ?? 0)}</>}</small></span>
       {pack.length > 0 && <span className="u-num o-left" dir="ltr">{pack.length - left}/{pack.length}</span>}
