@@ -29,8 +29,8 @@ export function Road({ us }: { us: Us }) {
   const X = (x: number) => (rtl ? 340 - x : x), d = `M${X(24)} 30C${X(120)} 24 ${X(180)} 104 ${X(316)} 104`;
   const x = X(at(v, 0)), y = at(v, 1);
   return (
-    <section className="v-box k-road">
-      <header><h2 className="u-h2">{w("st.road")}</h2>{left > 0 ? <p><b className="u-num" dir="ltr">{left.toFixed(1)}</b> {w("kg")} {w("st.togo")}</p> : <p><b>{w("st.there")}</b></p>}</header>
+    <section className="v-box k-road st-paper">
+      <header><h2 className="u-h2">{w("st.road")}</h2>{left > 0 ? <p><b className="u-num" dir="ltr">{left.toFixed(1)}</b> {w("kg")} {w("st.togo")}<span className="u-num u-quiet" dir="ltr"> · {Math.round(v * 100)}%</span></p> : <p><b>{w("st.there")}</b></p>}</header>
       <div className="k-way">
         <svg viewBox="0 0 340 128" aria-hidden>
           <path d={d} fill="none" stroke="var(--u-paper)" strokeWidth={20} strokeLinecap="round" />
@@ -51,9 +51,9 @@ export function Lately({ us, id, days }: { us: Us; id: StatId; days: ReadonlyMap
   const all = [...days].filter(([d]) => d <= us.today).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 6), good = GOOD[id];
   if (all.length < 2) return null;
   return (
-    <section className="v-box k-late"><h2 className="u-h2">{us.w("st.recent")}</h2>
+    <section className="v-box k-late st-paper"><h2 className="u-h2">{us.w("st.recent")}</h2>
       <ul>{all.slice(0, 5).map(([d, v], i) => { const was = all[i + 1]?.[1], by = was === undefined ? 0 : v - was, still = was === undefined || told(id, Math.abs(by)) === told(id, 0); return (
-        <li key={d}><button className="hh-late" disabled={!LOOK[id].at} onClick={() => { vibrate("tap"); openLog(LOOK[id].at!, d); }}><span className="u-grow">{d === us.today ? us.w("me.today") : formatDay(d, d > addDays(us.today, -7) ? { weekday: "long" } : { day: "numeric", month: "long" })}</span>{!still && <em className="u-num" dir="ltr" data-good={good ? by * good > 0 : undefined}>{by > 0 ? "+" : "−"}{told(id, Math.abs(by))}</em>}<b className="u-num" dir="ltr">{told(id, v)}</b>{LOOK[id].at && <Icon name="pen" className="size-4" />}</button></li>); })}</ul>
+        <li key={d}><button data-paper className="hh-late" disabled={!LOOK[id].at} onClick={() => { vibrate("tap"); openLog(LOOK[id].at!, d); }}><span className="u-grow">{d === us.today ? us.w("me.today") : formatDay(d, d > addDays(us.today, -7) ? { weekday: "long" } : { day: "numeric", month: "long" })}</span>{!still && <em className="u-num" dir="ltr" data-good={good ? by * good > 0 : undefined}>{by > 0 ? "+" : "−"}{told(id, Math.abs(by))}</em>}<b className="u-num" dir="ltr">{told(id, v)}</b>{LOOK[id].at && <Icon name="pen" className="size-4" />}</button></li>); })}</ul>
     </section>
   );
 }

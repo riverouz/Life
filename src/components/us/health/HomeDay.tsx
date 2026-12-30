@@ -11,6 +11,7 @@ import { holdStill } from "@/lib/feel";
 import { useEntries } from "@/lib/hooks";
 import { displayName } from "@/lib/i18n";
 import { openLog } from "@/lib/log";
+import { offerUndo } from "@/lib/undo";
 import { Icon } from "../../Icon";
 import { vibrate } from "../../ui";
 import { Bean } from "../Bean";
@@ -35,21 +36,21 @@ export function HomeDay({ us }: { us: Us }) {
   // The countdown widget on the phone's own home screen shows the same numbers.
   useEffect(() => { if (day && us.wedding) updateWidget({ wedding: us.wedding, lang: us.lang, done: day.did, total: day.due.length, water: Number(day.rings[2].big), waterGoal: day.settings.waterGoal ?? 0 }); }, [all, us.wedding, us.lang]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!day) return <section className="v-day" aria-busy style={{ minHeight: "18.875rem" }} />;
-  if (day.away) return <Away us={us} until={day.settings.awayUntil} />;
+  if (day.away) return <Away us={us} from={day.settings.awayFrom} until={day.settings.awayUntil} />;
   return (
     <section className="v-day" data-card>
       <Peek day={day} watch=".v-day-top" />
-      <Link href="/me" className="v-day-top" onClick={() => vibrate("tick")}>
+      <Link href="/me" data-paper className="v-day-top" onClick={() => vibrate("tick")}>
         <Rings size={112} width={13} gap={3} parts={day.rings.map((r) => ({ id: r.id, v: r.v, hue: LOOK[r.id].hue }))} />
         <span className="v-facts">
           {day.rings.map((r) => <span key={r.id} style={{ color: LOOK[r.id].hue }}><i><Icon name={LOOK[r.id].icon} className="size-5" /></i><b className="u-num" dir="ltr">{r.big}{r.id !== "steps" && <small>/{r.of}</small>}</b><span className="n-hidden">{us.w(`st.${r.id}`)}</span></span>)}
         </span>
         <Icon name="chevronRight" className="size-6" />
       </Link>
-      {day.pile.length > 0 ? <Pile us={us} day={day} boxes={box!.boxes} rest={all!.pile.some((h) => two.includes(h.id) && !day.isDone(h))} /> : !two.length && <button className="v-next v-add" onClick={() => { vibrate("tap"); show({ k: "habits", id: "new" }); }}><i aria-hidden>🌱</i><b className="u-grow">{us.w("hab.add")}</b><span className="v-do"><Icon name="plus" className="size-7" /></span></button>}
+      {day.pile.length > 0 ? <Pile us={us} day={day} boxes={box!.boxes} rest={all!.pile.some((h) => two.includes(h.id) && !day.isDone(h))} /> : !two.length && <button data-paper className="v-next v-add" onClick={() => { vibrate("tap"); show({ k: "habits", id: "new" }); }}><i aria-hidden>🌱</i><b className="u-grow">{us.w("hab.add")}</b><span className="v-do"><Icon name="plus" className="size-7" /></span></button>}
       <TwoStrip us={us} />
       {day.missed.length > 0 && day.now < RESCUE_UNTIL && (
-        <button className="v-yday" onClick={() => { vibrate("tap"); openLog("habits", addDays(us.today, -1)); }}>
+        <button data-paper className="v-yday" onClick={() => { vibrate("tap"); openLog("habits", addDays(us.today, -1)); }}>
           <span className="u-grow">{us.w("hd.yday")}</span>
           <span aria-hidden>{day.missed.slice(0, 4).map((h) => <i key={h.id}>{h.emoji}</i>)}</span>
           <b className="u-num">{day.missed.length}</b>
@@ -66,7 +67,7 @@ function EveningDoor({ us, day }: { us: Us; day: MyDay }) {
   if (!of || !rows || rows.some((e) => e.day === of)) return null;
   const left = of === us.today ? day.pile.filter((h) => !day.isDone(h)).length : day.missed.length;
   return (
-    <button className="k-door" onClick={() => { vibrate("tap"); show({ k: "evening" }); }}>
+    <button data-paper className="k-door" onClick={() => { vibrate("tap"); show({ k: "evening" }); }}>
       <svg viewBox="0 0 64 52" width={56} aria-hidden><Moon x={26} y={26} r={19} /><circle cx={52} cy={12} r={2.5} fill="#fff1c2" /><circle cx={56} cy={34} r={2} fill="#fff1c2" /></svg>
       <b className="u-grow">{us.w("eve")}</b>{left > 0 && <span className="u-num">{left}</span>}<Icon name="chevronRight" className="size-6" />
     </button>
@@ -74,9 +75,9 @@ function EveningDoor({ us, day }: { us: Us; day: MyDay }) {
 }
 
 /** Nothing is asked for while away. The way back is here, not in the settings. */
-export function Away({ us, until }: { us: Us; until: string | null }) {
+export function Away({ us, from = null, until }: { us: Us; from?: string | null; until: string | null }) {
   return (
-    <section className="v-day k-away"><Bean role={us.myRole} face="cool" size={76} bust touch /><b className="u-grow">{us.w("away.on", { day: until ? formatDay(until, { weekday: "long", day: "numeric", month: "long" }) : "" })}</b><button className="u-btn u-btn-sm" onClick={() => { vibrate("done"); void updateSettings({ awayFrom: null, awayUntil: null }); }}>{us.w("away.back")}</button></section>
+    <section className="v-day k-away"><Bean role={us.myRole} face="cool" size={76} bust touch /><b className="u-grow">{us.w("away.on", { day: until ? formatDay(until, { weekday: "long", day: "numeric", month: "long" }) : "" })}</b><button data-paper className="u-btn u-btn-sm" onClick={() => { vibrate("done"); void updateSettings({ awayFrom: null, awayUntil: null }); offerUndo("", async () => { await updateSettings({ awayFrom: from ?? null, awayUntil: until }); }); }}>{us.w("away.back")}</button></section>
   );
 }
 
@@ -114,13 +115,13 @@ function Pile({ us, day, boxes, rest }: { us: Us; day: MyDay; /** Several under 
   return (
     <>
       <div className="v-pile" ref={card} data-left={Math.min(3, open.length)}>
-        {top ? <button key={top.id} className="v-next" role="checkbox" aria-checked={day.isDone(top)} aria-label={name(top)} onClick={() => press(top)}>{face(top, day.isDone(top))}</button> : rest ? null : (
-          <button className="v-next v-all" onClick={() => { vibrate("tap"); show({ k: "habits" }); }}><b className="u-grow">{w("hab.alldone")}</b><Bean role={myRole} face="star" size={84} bust act={{ key: 1, do: ["party", "dance"] }} /></button>
+        {top ? <button key={top.id} data-paper className="v-next" role="checkbox" aria-checked={day.isDone(top)} aria-label={name(top)} onClick={() => press(top)}>{face(top, day.isDone(top))}</button> : rest ? null : (
+          <button data-paper className="v-next v-all" onClick={() => { vibrate("tap"); show({ k: "habits" }); }}><b className="u-grow">{w("hab.alldone")}</b><Bean role={myRole} face="star" size={84} bust act={{ key: 1, do: ["party", "dance"] }} /></button>
         )}
         {gone && <div key={gone.n} className="v-next v-gone" aria-hidden>{face(gone.h, true)}</div>}
       </div>
       <div className="v-strip no-scrollbar">
-        {day.pile.map((h) => { const on = day.isDone(h); return <button key={h.id} aria-label={name(h)} data-on={on || undefined} aria-pressed={top?.id === h.id} data-first={day.first === h.id || undefined} onClick={() => { vibrate("tick"); setPick(h.id); }}><i aria-hidden>{h.emoji}</i>{on && <span className="u-pop"><Icon name="check" className="size-4" /></span>}</button>; })}
+        {day.pile.map((h) => { const on = day.isDone(h); return <button key={h.id} data-paper aria-label={name(h)} data-on={on || undefined} aria-pressed={top?.id === h.id} data-first={day.first === h.id || undefined} onClick={() => { vibrate("tick"); setPick(h.id); }}><i aria-hidden>{h.emoji}</i>{on && <span className="u-pop"><Icon name="check" className="size-4" /></span>}</button>; })}
       </div>
     </>
   );

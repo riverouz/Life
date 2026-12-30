@@ -9,5 +9,5 @@ import { useShelf } from "./Shelf";
 export function ShelfDoor() {
   const us = useUs(), jars = useShelf(us.today);
   if (!jars?.length) return null;
-  return <div className="u"><button className="dd-door" onClick={() => { vibrate("tap"); show({ k: "shelf" }); }}><b className="u-grow">{us.w("shelf")}</b><span aria-hidden>{jars.slice(0, 4).map((x) => <i key={x.h.id}>{x.h.emoji}</i>)}</span><Icon name="chevronRight" className="size-6" /></button></div>;
+  return <div className="u"><button data-paper className="dd-door" onClick={() => { vibrate("tap"); show({ k: "shelf" }); }}><b className="u-grow">{us.w("shelf")}</b><span aria-hidden>{jars.slice(0, 4).map((x) => <i key={x.h.id}>{x.h.emoji}</i>)}</span><Icon name="chevronRight" className="size-6" /></button></div>;
 }
