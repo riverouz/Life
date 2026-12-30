@@ -224,9 +224,32 @@ describe("Schema & policy gate", () => {
       "src/components/us/health/Rings.tsx",
       "src/components/us/games/Preview.tsx",
       "src/components/workout/Kit.tsx",
+      "src/lib/brainDump.ts",
+      "src/lib/back.ts",
+      "src/components/Nav.tsx",
+      "src/components/us/DuoSync.tsx",
+      "src/components/us/Garden.tsx",
+      "src/components/ui.tsx",
+      "src/components/us/parts.tsx",
+      "src/components/care/PlanHub.tsx",
+      "src/components/care/CareScreen.tsx",
+      "src/components/SegRing.tsx",
+      "src/components/us/health/AutoTicks.tsx",
+      "src/components/QuickLaunch.tsx",
+      "src/app/error.tsx",
+      "src/app/not-found.tsx",
     ]) {
       const text = readFileSync(join(ROOT, rel), "utf8");
       expect(bad.test(text), `Disallowed digit or Persian letter in ${rel}`).toBe(false);
+    }
+    const walkTsx = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = join(dir, entry.name);
+        return entry.isDirectory() ? walkTsx(full) : full.endsWith(".tsx") && !full.endsWith(".test.tsx") ? [full] : [];
+      });
+    for (const file of [...walkTsx(join(ROOT, "src/components")), ...walkTsx(join(ROOT, "src/app"))]) {
+      const text = readFileSync(file, "utf8");
+      expect(bad.test(text), `Disallowed digit or Persian letter in ${file}`).toBe(false);
     }
   });
 

@@ -12,8 +12,23 @@ import { putEntry } from "@/lib/entries";
 import { closeLog, logFromLink, openLog } from "@/lib/log";
 import { cleanQuick, mergeQuick, takeSwQueue, type QuickLog } from "@/lib/quick";
 import { listen } from "@/lib/shell";
+import type { Key } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
+
+export function summarizeQuickDrain(
+  counts: { water: number; habits: number; replies: number },
+  t: (k: Key, vars?: Record<string, string | number>) => string,
+): { icon: string; text: string } | null {
+  const { water, habits, replies } = counts;
+  if (water <= 0 && habits <= 0 && replies <= 0) return null;
+  const parts: string[] = [];
+  if (water > 0) parts.push(t(water === 1 ? "quick.added1" : "quick.addedN", { n: water }));
+  if (habits > 0) parts.push(t("quick.done", { n: habits }));
+  if (replies > 0) parts.push(water > 0 || habits > 0 ? "💬 ✓" : "✓");
+  const icon = water > 0 ? "💧" : habits > 0 ? "✓" : "💬";
+  return { icon, text: parts.join(" · ") };
+}
 
 // Ways into Life from outside: long-press shortcuts and the quick-log widget (Android),
 // buttons on a reminder, and links like /?open=checkin. Taps that log without opening
@@ -79,10 +94,12 @@ export function QuickLaunch() {
       // Taking them empties the queue, so what was taken is always applied, even when this effect has ended
       // meanwhile: it does that once at every start, when the language is known. Dropped here, the tap was lost.
       if (!fromApp.length && !fromSw.length) return;
-      const { water, habits, replies } = await applyQuick([...fromApp, ...fromSw]);
-      if (water) toast("💧", t(water === 1 ? "quick.added1" : "quick.addedN", { n: water }));
-      else if (habits) toast("✓", t("quick.done", { n: habits }));
-      else if (replies) toast("💬", "✓");
+      const counts = await applyQuick([...fromApp, ...fromSw]);
+      const msg = summarizeQuickDrain(counts, t);
+      if (msg) {
+        vibrate("done");
+        toast(msg.icon, msg.text);
+      }
     };
 
     const open = (q: string | null | undefined) => {

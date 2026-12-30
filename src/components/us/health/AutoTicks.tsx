@@ -3,11 +3,19 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect } from "react";
 import { settleAuto } from "@/lib/autoRun";
 import { addDays } from "@/lib/dates";
+import type { Habit } from "@/lib/db";
 import { db } from "@/lib/db";
 import { vibrate } from "@/lib/haptics";
 import { useSettings, useToday } from "@/lib/hooks";
 import { displayName } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
+
+export function formatAutoTickToast(habits: readonly Pick<Habit, "emoji" | "name">[], lang: "en" | "ar"): { icon: string; text: string } | null {
+  const h = habits[0];
+  if (!h) return null;
+  const label = displayName(h.name, lang);
+  return { icon: h.emoji, text: habits.length > 1 ? `${label} +${habits.length - 1} ✓` : `${label} ✓` };
+}
 
 /** Watches what is noted, and ticks the habits that asked to be ticked by it. Draws nothing. */
 export function AutoTicks() {
@@ -28,10 +36,10 @@ export function AutoTicks() {
     if (!today || !seen) return;
     // A moment later, so a glass tapped by mistake and taken back never ticks anything.
     const id = setTimeout(() => void settleAuto(today).then((list) => {
-      const h = list[0];
-      if (!h) return;
+      const msg = formatAutoTickToast(list, lang);
+      if (!msg) return;
       vibrate("done");
-      toast(h.emoji, `${displayName(h.name, lang)} ✓`);
+      toast(msg.icon, msg.text);
     }), 900);
     return () => clearTimeout(id);
   }, [seen, today, lang]);
