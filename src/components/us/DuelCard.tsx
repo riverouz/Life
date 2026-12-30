@@ -8,8 +8,9 @@ import { show } from "@/lib/duo/overlay";
 import { amount, lastWeek } from "@/lib/duo/rules";
 import { refresh } from "@/lib/duo/store";
 import type { Duel, Metric } from "@/lib/duo/types";
-import { markSeen } from "@/lib/entries";
+import { markSeen, updatePrefs } from "@/lib/entries";
 import { usePrefs, usePrefsRead } from "@/lib/hooks";
+import { offerUndo } from "@/lib/undo";
 import { vibrate } from "../ui";
 import { Icon, type IconName } from "../Icon";
 import { Bean, type Face } from "./Bean";
@@ -65,7 +66,7 @@ export function DuelCard({ us }: { us: Us }) {
   );
   return (
     <section className="dw-card" data-card>
-      <button className="dw-top" aria-label={w("duel")} onClick={() => { vibrate("tap"); show({ k: "duel" }); }}>
+      <button data-paper className="dw-top" aria-label={w("duel")} onClick={() => { vibrate("tap"); show({ k: "duel" }); }}>
         {side(0)}{side(1)}
         <span className="dw-mid"><span><Icon name={METRICS.find((m) => m.id === x.metric)!.icon} className="size-6" /><b>{w(`m.${x.metric}`)}</b></span>{was && <small>{w("duel.lastweek")}</small>}</span>
       </button>
@@ -75,8 +76,21 @@ export function DuelCard({ us }: { us: Us }) {
       </div>
       {!me?.share[x.metric] && <p className="u-quiet dw-tell">{wt("duel.shares", { metric: w(`m.${x.metric}`) })}</p>}
       <div className="dw-go">
-        <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={busy} onClick={(e) => void act(e.currentTarget, () => (asked ? rpc("duel_answer", { p_id: asked.id, p_yes: true }) : rpc("duel_ask", { p_metric: x.metric, p_stake: x.stake, p_starts: starts })), true)}>{asked ? w("duel.yes") : w("duel.ask")}</button>
-        <button className="u-btn dw-no" disabled={busy} onClick={(e) => { vibrate("off"); const no = async () => { if (asked) await rpc("duel_answer", { p_id: asked.id, p_yes: false }); await markSeen(offerId(fridayOf(today))); }; void act(e.currentTarget, no, false); }}>{asked ? w("duel.no") : w("duel.pass")}</button>
+        <button data-paper className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={busy} onClick={(e) => void act(e.currentTarget, () => (asked ? rpc("duel_answer", { p_id: asked.id, p_yes: true }) : rpc("duel_ask", { p_metric: x.metric, p_stake: x.stake, p_starts: starts })), true)}>{asked ? w("duel.yes") : w("duel.ask")}</button>
+        <button data-paper className="u-btn dw-no" disabled={busy} onClick={(e) => {
+          vibrate("off");
+          const id = offerId(fridayOf(today));
+          const no = async () => {
+            if (asked) await rpc("duel_answer", { p_id: asked.id, p_yes: false });
+            await markSeen(id);
+            if (!asked) {
+              offerUndo("", async () => {
+                await updatePrefs((p) => ({ seen: p.seen.filter((k) => k !== id) }));
+              });
+            }
+          };
+          void act(e.currentTarget, no, false);
+        }}>{asked ? w("duel.no") : w("duel.pass")}</button>
       </div>
     </section>
   );
@@ -88,7 +102,7 @@ const fridayOf = (today: string) => addDays(today, -((new Date(`${today}T00:00:0
 function Sent({ us, d }: { us: Us; d: Duel }) {
   const { w, theirRole } = us;
   return (
-    <button className="dw-sent" data-card onClick={() => { vibrate("tap"); show({ k: "duel" }); }}>
+    <button data-paper className="dw-sent" data-card onClick={() => { vibrate("tap"); show({ k: "duel" }); }}>
       <Bean role={theirRole} face="look" size={62} bust />
       <span className="u-grow"><b>{w("duel.sent")}</b><small>{w(`m.${d.metric}`)}{us.lang === "ar" ? "،" : ","} <bdi>{formatDay(d.starts, { weekday: "long" })}</bdi></small></span>
       <Icon name={METRICS.find((m) => m.id === d.metric)!.icon} className="size-7" />

@@ -1,5 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { nowMinIn } from "@/lib/care";
+import { DEFAULT_TZ } from "@/lib/dates";
 import { holdHug, hugging, letGo, onClap, putHandUp, useMeet } from "@/lib/duo/meet";
 import { markOpen, sawOpen } from "@/lib/duo/lifted";
 import { openGame, show } from "@/lib/duo/overlay";
@@ -7,6 +9,7 @@ import { mealNow } from "@/lib/duo/rules";
 import { waitingFor } from "@/lib/duo/waiting";
 import type { MealSlot } from "@/lib/duo/types";
 import { rpc } from "@/lib/duo/client";
+import { useSettings } from "@/lib/hooks";
 import { toast } from "@/lib/toast";
 import { useRouter } from "next/navigation";
 import { Icon } from "../Icon";
@@ -46,6 +49,7 @@ export function HereButtons({ us, hugOnly }: { us: Us; /** In the chat there is 
   const { s, w, wt, myRole, theirRole } = us;
   const meet = useMeet();
   const [t, setT] = useState(0);
+  const keyHugTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // Reads the clock when something changed, not while drawing.
   useEffect(() => { const id = setTimeout(() => setT(Date.now()), 0); return () => clearTimeout(id); }, [meet]);
   const hug = t > 0 && hugging(meet, t);
@@ -56,18 +60,34 @@ export function HereButtons({ us, hugOnly }: { us: Us; /** In the chat there is 
     const id = setInterval(() => vibrate("confirm"), 800);
     return () => clearInterval(id);
   }, [hug]);
-  useEffect(() => letGo, []);
+  useEffect(() => () => {
+    if (keyHugTimer.current) {
+      clearTimeout(keyHugTimer.current);
+      keyHugTimer.current = undefined;
+    }
+    letGo();
+  }, []);
   if (!s.here.on) return null;
   const theirs = meet.theirs > t, mine = meet.mine > t, streak = meet.n > 1 && t - meet.last < 2500;
   return (
     <>
       <div className="mt-two" data-one={hugOnly || undefined}>
         <button
-          className="u-live" data-on={hug || undefined} aria-label={w("meet.hug")}
+          data-paper className="u-live" data-on={hug || undefined} aria-label={w("meet.hug")}
           onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); holdHug(); }} onPointerUp={letGo} onPointerCancel={letGo} onContextMenu={(e) => e.preventDefault()}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.repeat) { holdHug(); setTimeout(letGo, 900); } }}
+          onKeyDown={(e) => {
+            if ((e.key === "Enter" || e.key === " ") && !e.repeat) {
+              e.preventDefault();
+              clearTimeout(keyHugTimer.current);
+              holdHug();
+              keyHugTimer.current = setTimeout(() => {
+                keyHugTimer.current = undefined;
+                letGo();
+              }, 900);
+            }
+          }}
         >{HEART}</button>
-        {!hugOnly && <button className="u-live" data-role={theirs ? theirRole : myRole} data-up={mine || undefined} data-call={theirs || undefined} aria-label={theirs ? wt("meet.up") : w("meet.hand")} onClick={() => { vibrate("tap"); putHandUp(); }}>{HAND}</button>}
+        {!hugOnly && <button data-paper className="u-live" data-role={theirs ? theirRole : myRole} data-up={mine || undefined} data-call={theirs || undefined} aria-label={theirs ? wt("meet.up") : w("meet.hand")} onClick={() => { vibrate("tap"); putHandUp(); }}>{HAND}</button>}
       </div>
       {streak && !hugOnly && <b key={meet.n} className="mt-n u-big u-num u-live" dir="ltr">×{meet.n}</b>}
     </>
@@ -77,16 +97,21 @@ export function HereButtons({ us, hugOnly }: { us: Us; /** In the chat there is 
 /** What has waited for me for a while, held up by the two of them. A picture, no words. */
 export function WaitsBubble({ us }: { us: Us }) {
   const { s, w, wt, today, theirRole, dir } = us;
+  const tz = useSettings()?.timezone ?? DEFAULT_TZ;
   const router = useRouter();
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     const tick = () => setNow(Date.now());
     tick();
     const id = setInterval(tick, 60_000);
-    return () => clearInterval(id);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
   }, []);
   if (now === null || s.phase !== "paired") return null;
-  const list = waitingFor(s, myMoves(us), now, { seen: sawOpen, on: mealNow(today, new Date(now).getHours()) });
+  const list = waitingFor(s, myMoves(us), now, { seen: sawOpen, on: mealNow(today, Math.floor(nowMinIn(tz) / 60)) });
   const x = list[0];
   if (!x) return null;
   const go = () => {
@@ -97,7 +122,7 @@ export function WaitsBubble({ us }: { us: Us }) {
   };
   const label = x.k === "game" ? `${w(`game.${x.g.kind}`)}: ${w(x.g.over_at ? "lines.read" : "play.yours")}` : x.k === "cake" ? w("cake.theirs") : x.k === "eaten" ? w("plate.eaten") : wt("plate.theirs");
   return (
-    <button className="u-say u-pop mt-waits" onClick={go} aria-label={label} style={{ insetInlineStart: "7%", bottom: "63.5%", ["--tail" as string]: dir === "rtl" ? "calc(100% - 48px)" : "30px" }}>
+    <button data-paper className="u-say u-pop mt-waits" onClick={go} aria-label={label} style={{ insetInlineStart: "7%", bottom: "63.5%", ["--tail" as string]: dir === "rtl" ? "calc(100% - 48px)" : "30px" }}>
       {x.k === "game" ? <GameArt kind={x.g.kind} size={44} /> : x.k === "cake" ? <CakeArt size={48} /> : x.k === "eaten" ? <CrumbArt size={60} /> : <LidArt role={theirRole} size={60} />}
       {list.length > 1 && <b className="u-more u-num">{list.length}</b>}
     </button>
@@ -108,8 +133,9 @@ export function WaitsBubble({ us }: { us: Us }) {
 export function PokeButton({ us, id }: { us: Us; id: string }) {
   const { w, wt, tryIt } = us;
   const [done, setDone] = useState(false);
+  useEffect(() => { setDone(false); }, [id]);
   return (
-    <button className="u-round mt-poke" aria-label={w("poke")} disabled={done} onClick={() => void tryIt(async () => {
+    <button data-paper className="u-round mt-poke" aria-label={w("poke")} disabled={done} onClick={() => void tryIt(async () => {
       const ok = await rpc<boolean>("poke", { p_game: id });
       vibrate(ok ? "confirm" : "tick");
       if (ok) setDone(true);

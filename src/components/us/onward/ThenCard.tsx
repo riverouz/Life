@@ -25,7 +25,7 @@ export function ThenCard({ us }: { us: Us }) {
   if (!then || !p) return null;
   const mine = p.author === s.me;
   return (
-    <button className="th-card" data-pic={!!p.photo || undefined} onClick={() => { vibrate("tap"); askJump(p); router.push("/chat"); }}>
+    <button data-paper className="th-card" data-pic={!!p.photo || undefined} onClick={() => { vibrate("tap"); askJump(p); router.push("/chat"); }}>
       {p.photo && <Photo path={p.photo} alt={w("chat.photo")} />}
       <span className="th-say"><small><Icon name="clock" className="size-5" />{w(then.k, { n: then.n })}</small>
         {p.body && <b dir="auto">{p.body}</b>}

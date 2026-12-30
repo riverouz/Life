@@ -139,21 +139,41 @@ export function useRecorder(us: Us, onTake: (t: Take) => void) {
 }
 export type Rec = ReturnType<typeof useRecorder>;
 
+export function stepVoiceSeek(current: number, secs: number, key: string, rtl: boolean, step = 3): number | null {
+  const end = Math.max(0, secs * 0.98);
+  if (key === "Home") return 0;
+  if (key === "End") return end;
+  if (key !== "ArrowLeft" && key !== "ArrowRight") return null;
+  const delta = (key === "ArrowRight" ? 1 : -1) * (rtl ? -1 : 1) * step;
+  return Math.min(end, Math.max(0, current + delta));
+}
+
 /** In place of the text field while something is being said. */
 export function RecordBar({ us, rec }: { us: Us; rec: Rec }) {
   const { w, myRole, lang } = us;
   const near = Math.min(1, rec.slide / SLIDE);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        rec.drop();
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [rec]);
   return (
     <div className={`v-bar ${myRole === "bride" ? "u-sun" : "u-blue"}`} role="status" aria-label={w("voice")}>
-      <button className="v-bin" style={{ transform: `scale(${1 + near * 0.35})`, color: near > 0.45 ? "var(--u-coral)" : undefined }} aria-label={w("voice.drop")} onClick={rec.drop}><Icon name="trash" className="size-6" /></button>
+      <button data-paper className="v-bin" style={{ transform: `scale(${1 + near * 0.35})`, color: near > 0.45 ? "var(--u-coral)" : undefined }} aria-label={w("voice.drop")} onClick={rec.drop}><Icon name="trash" className="size-6" /></button>
       {rec.phase === "held" && <Icon name="chevronLeft" className="size-5 v-way" />}
       <span className="v-live" aria-hidden>{Array.from({ length: 24 }, (_, i) => rec.levels[rec.levels.length - 24 + i] ?? 0).map((l, i) => <i key={i} style={{ transform: `scaleY(${Math.min(1, 0.1 + Math.sqrt(l) * 1.7)})` }} />)}</span>
       <b className="u-num" dir="ltr">{clockOf(rec.secs)}</b>
       {rec.phase === "open" && (
-        <button type="button" className="u-round" aria-label={lang === "ar" ? "إيقاف مؤقت" : "Pause preview"} onClick={() => { vibrate("tick"); void rec.hold(); }}><Icon name="clock" className="size-5" /></button>
+        <button type="button" data-paper className="u-round" aria-label={lang === "ar" ? "إيقاف مؤقت" : "Pause preview"} onClick={() => { vibrate("tick"); void rec.hold(); }}><Icon name="clock" className="size-5" /></button>
       )}
       {rec.phase === "ready" && (
-        <button type="button" className="u-round u-go" aria-label={w("send")} onClick={rec.send}><Icon name="send" className="size-5" /></button>
+        <button type="button" data-paper className="u-round u-go" aria-label={w("send")} onClick={rec.send}><Icon name="send" className="size-5" /></button>
       )}
       <Bean role={myRole} face="calm" size={46} bust talking={rec.phase !== "ready" && (rec.levels.at(-1) ?? 0) > 0.03} />
     </div>
@@ -180,19 +200,26 @@ export function VoiceBody({ us, p, held }: { us: Us; p: Post; /** The finger sta
   };
   return (
     <span className="v-body">
-      <button className="v-play" aria-label={w(here && v.on ? "voice.stop" : "voice.play")} onClick={() => { if (here && v.on) pauseVoice(); else void go(); }}>
+      <button data-paper className="v-play" aria-label={w(here && v.on ? "voice.stop" : "voice.play")} onClick={() => { if (here && v.on) pauseVoice(); else void go(); }}>
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>{here && v.on ? <path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z" /> : <path d="M8 5.200v13.600a1 1 0 0 0 1.500.850l11-6.800a1 1 0 0 0 0-1.700l-11-6.800A1 1 0 0 0 8 5.200Z" />}</svg>
       </button>
       <span className="v-side">
-        <span className="v-wave" aria-hidden style={{ touchAction: "none" }}
+        <span className="v-wave" role="slider" tabIndex={0} aria-label={w("voice")} aria-valuemin={0} aria-valuemax={Math.max(1, Math.round(secs))} aria-valuenow={Math.round(at)} aria-valuetext={clockOf(here ? at : secs)} style={{ touchAction: "none" }}
           onPointerDown={(e) => { e.stopPropagation(); scrubbing.current = true; e.currentTarget.setPointerCapture?.(e.pointerId); scrubAt(e); }}
           onPointerMove={(e) => { if (scrubbing.current) scrubAt(e); }}
           onPointerUp={() => { scrubbing.current = false; }}
-          onPointerCancel={() => { scrubbing.current = false; }}>
+          onPointerCancel={() => { scrubbing.current = false; }}
+          onKeyDown={(e) => {
+            const next = stepVoiceSeek(at, secs, e.key, dir === "rtl");
+            if (next === null) return;
+            e.preventDefault();
+            e.stopPropagation();
+            void go(next);
+          }}>
           {bars.map((b, i) => <i key={i} data-on={!here || i / bars.length <= at / Math.max(0.1, secs)} style={{ height: `${b}%` }} />)}
         </span>
         <span className="v-foot"><small className="u-num" dir="ltr">{clockOf(here ? at : secs)}</small>
-          {here && <button className="v-rate u-num" dir="ltr" aria-label={w("voice.speed")} onPointerDown={(e) => e.stopPropagation()} onClick={() => { vibrate("tick"); nextRate(); }}>{v.rate}×</button>}</span>
+          {here && <button data-paper className="v-rate u-num" dir="ltr" aria-label={w("voice.speed")} onPointerDown={(e) => e.stopPropagation()} onClick={() => { vibrate("tick"); nextRate(); }}>{v.rate}×</button>}</span>
       </span>
     </span>
   );
