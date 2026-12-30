@@ -94,6 +94,8 @@ const SYNC_EVERY_MS = 5 * 60_000;
 
 /** The sync loop: on open, on changes, when back online or visible, and every few minutes. Returns its teardown. */
 function startSync(sb: SupabaseClient): () => void {
+  let stopped = false;
+  const authTimers = new Set<ReturnType<typeof setTimeout>>();
   // One queue so a sign-out wipe always finishes before the next upload.
   let chain: Promise<void> = Promise.resolve();
   const enqueue = (job: () => Promise<void>) => {
@@ -105,24 +107,31 @@ function startSync(sb: SupabaseClient): () => void {
     return run;
   };
 
-  const run = () =>
-    enqueue(async () => {
+  const run = () => {
+    if (stopped) return Promise.resolve();
+    return enqueue(async () => {
+      if (stopped) return;
       const { data } = await sb.auth.getSession();
       const session = data.session;
       setSyncState({ email: session?.user.email ?? null, checked: true });
-      if (!session) return;
+      if (!session || stopped) return;
       await claimDevice(session.user.id);
+      if (stopped) return;
       if (!navigator.onLine) return setSyncState({ phase: "offline" });
       setSyncState({ phase: "syncing" });
       const { missing, refused } = await syncOnce(sb);
+      if (stopped) return;
       setSyncState({ phase: "idle", lastSyncedAt: new Date().toISOString(), error: null, missing, refused });
     }).catch((e: unknown) => {
+      if (stopped) return;
       setSyncState({ phase: navigator.onLine ? "error" : "offline", error: e instanceof Error ? e.message : String(e) });
     });
+  };
   setSyncRunner(run);
 
   let debounce: ReturnType<typeof setTimeout> | undefined;
   const onDirty = () => {
+    if (stopped) return;
     clearTimeout(debounce);
     debounce = setTimeout(run, 1500);
   };
@@ -134,25 +143,33 @@ function startSync(sb: SupabaseClient): () => void {
 
   const { data: auth } = sb.auth.onAuthStateChange((event, session) => {
     // Supabase advises against awaiting its own calls inside this callback.
-    setTimeout(() => {
+    const tid = setTimeout(() => {
+      authTimers.delete(tid);
+      if (stopped) return;
       if (event === "SIGNED_OUT") {
         const empty = leftOnPurpose();
         void enqueue(async () => {
+          if (stopped) return;
           if (empty) await clearLocalBook();
+          if (stopped) return;
           setSyncState({ email: null, phase: "idle" });
         });
         return;
       }
       if (event === "SIGNED_IN" && session) void run();
     }, 0);
+    authTimers.add(tid);
   });
 
   void run();
 
   return () => {
+    stopped = true;
     setSyncRunner(null);
     clearTimeout(debounce);
     clearInterval(interval);
+    authTimers.forEach(clearTimeout);
+    authTimers.clear();
     window.removeEventListener(DIRTY_EVENT, onDirty);
     window.removeEventListener("online", run);
     document.removeEventListener("visibilitychange", onVisible);

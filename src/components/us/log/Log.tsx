@@ -110,15 +110,24 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
   }, [ready, at]);
 
   // A new low or the goal gets its cheer once the number has settled, not on every tenth on the way.
+  const alive = useRef(true);
   const cheer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => {
+    alive.current = false;
+    clearTimeout(cheer.current);
+  }, []);
   const settle = (kg: number) => {
     clearTimeout(cheer.current);
-    cheer.current = setTimeout(async () => {
-      const [s, all] = await Promise.all([getSettings(), db.weights.toArray()]);
-      if (all.find((x) => x.day === day && !x.deleted)?.weightKg !== kg) return;
-      const others = all.filter((x) => !x.deleted && x.day !== day).map((x) => x.weightKg);
-      const win = kgMilestone(s.startWeightKg, others.length ? Math.min(...others) : null, kg, s.goalWeightKg);
-      if (win) toast(win.kind === "goal" ? "🏆" : "🎉", win.kind === "goal" ? t("kgwin.goal") : t("kgwin.five", { n: win.down }), 4200);
+    cheer.current = setTimeout(() => {
+      void (async () => {
+        try {
+          const [s, all] = await Promise.all([getSettings(), db.weights.toArray()]);
+          if (!alive.current || all.find((x) => x.day === day && !x.deleted)?.weightKg !== kg) return;
+          const others = all.filter((x) => !x.deleted && x.day !== day).map((x) => x.weightKg);
+          const win = kgMilestone(s.startWeightKg, others.length ? Math.min(...others) : null, kg, s.goalWeightKg);
+          if (win) toast(win.kind === "goal" ? "🏆" : "🎉", win.kind === "goal" ? t("kgwin.goal") : t("kgwin.five", { n: win.down }), 4200);
+        } catch {}
+      })();
     }, 1600);
   };
 
@@ -258,8 +267,8 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
           <>
           <Num id="log-water" wide main lit={lit("water")} icon="drop" art={<Glass full={glasses / goal} drop={poured} />} title={w("log.water")} value={String(glasses)} unit={`/ ${goal}`} tone="u-skybg" onMinus={glasses ? glass(-1) : null} onPlus={glass(1)} />
           <div className="up-qchips" style={{ marginTop: "-0.25rem", justifyContent: "center" }}>
-            <button type="button" onClick={glassBy(2)}>+2</button>
-            <button type="button" onClick={glassBy(3)}>+3 {lang === "ar" ? "بطل" : "bottle"}</button>
+            <button data-paper type="button" onClick={glassBy(2)}>+2</button>
+            <button data-paper type="button" onClick={glassBy(3)}>+3 {lang === "ar" ? "بطل" : "bottle"}</button>
           </div>
           </>
         )}
@@ -272,7 +281,7 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
         )}
 
         {day === today && settings.gymDays?.includes(String(weekday(day))) && (
-          <button className="u-btn u-btn-soft" style={{ width: "100%", marginBottom: "0.75rem" }} onClick={() => { vibrate("tap"); setRare("workout"); }}>
+          <button data-paper className="u-btn u-btn-soft" style={{ width: "100%", marginBottom: "0.75rem" }} onClick={() => { vibrate("tap"); setRare("workout"); }}>
             <Icon name="dumbbell" className="size-6" />{lang === "ar" ? "اليوم يوم تمرين — سجّل" : "Gym day — log sets"}
           </button>
         )}
@@ -298,7 +307,7 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
           {nums.length > 0 && <div className="l-pair">{nums.map(restNum)}</div>}
           <div className="l-more">
             {rest.filter((r) => !nums.includes(r)).map((r) => (
-              <button key={r} onClick={() => { vibrate("tap"); if (r === "waist" || r === "energy" || r === "stand") grow(r); else setRare(r); }}><i><Icon name={REST_ICON[r]} className="size-7" /></i>{w(r === "drinks2" ? "log.other" : `log.${r}`)}</button>
+              <button data-paper key={r} onClick={() => { vibrate("tap"); if (r === "waist" || r === "energy" || r === "stand") grow(r); else setRare(r); }}><i><Icon name={REST_ICON[r]} className="size-7" /></i>{w(r === "drinks2" ? "log.other" : `log.${r}`)}</button>
             ))}
           </div>
         </section>
@@ -313,13 +322,13 @@ function Log({ open, today }: { open: LogOpen; today: Day }) {
       title=""
       head={(leave) => (
         <header className="l-head">
-          <button className="u-round u-mist" onClick={leave} aria-label={w("close")}><Icon name="close" className="size-6" /></button>
+          <button data-paper className="u-round u-mist" onClick={leave} aria-label={w("close")}><Icon name="close" className="size-6" /></button>
           <div className="l-day">
-            <button className="u-round" onClick={() => move(-1)} aria-label={w("log.before")}><Icon name="chevronLeft" className="size-6" /></button>
+            <button data-paper className="u-round" onClick={() => move(-1)} aria-label={w("log.before")}><Icon name="chevronLeft" className="size-6" /></button>
             <h1 className="u-h">{name}</h1>
-            <button className="u-round" disabled={day === today} onClick={() => move(1)} aria-label={w("log.after")} style={day === today ? { opacity: 0.25 } : undefined}><Icon name="chevronRight" className="size-6" /></button>
+            <button data-paper className="u-round" disabled={day === today} onClick={() => move(1)} aria-label={w("log.after")} style={day === today ? { opacity: 0.25 } : undefined}><Icon name="chevronRight" className="size-6" /></button>
           </div>
-          {undo ? <button className="u-round l-undo" aria-label={w("log.undo")} onClick={() => { vibrate("tap"); last = null; void runUndo(); }}><Icon name="undo" className="size-6" /></button> : <span />}
+          {undo ? <button data-paper className="u-round l-undo" aria-label={w("log.undo")} onClick={() => { vibrate("tap"); last = null; void runUndo(); }}><Icon name="undo" className="size-6" /></button> : <span />}
         </header>
       )}
     >
@@ -347,19 +356,19 @@ function QuickBar({ lang, onApply }: { lang: "en" | "ar"; onApply: (a: ParsedAct
     <>
       <form className="up-qbar" onSubmit={(e) => { e.preventDefault(); if (parsed.length) { void onApply(parsed); setText(""); } }}>
         <input ref={inputRef} value={text} dir="auto" placeholder={ar ? "سريع: كاسين ماي، هدوء 5، وقفة، ملاحظة: ..." : "Quick: 2 water, calm 5, 1 stand, note: ..."} onChange={(e) => setText(e.target.value)} />
-        {parsed.length > 0 && <button type="submit" className="u-round u-go" aria-label={ar ? "سجّل" : "Log"}><Icon name="check" className="size-5" /></button>}
+        {parsed.length > 0 && <button data-paper type="submit" className="u-round u-go" aria-label={ar ? "سجّل" : "Log"}><Icon name="check" className="size-5" /></button>}
       </form>
       {parsed.length > 0 ? (
         <div className="up-qchips">
-          {parsed.map((a, i) => <button key={i} type="button" onClick={() => { void onApply([a]); setText(""); }}>{a.label[lang]}</button>)}
+          {parsed.map((a, i) => <button data-paper key={i} type="button" onClick={() => { void onApply([a]); setText(""); }}>{a.label[lang]}</button>)}
         </div>
       ) : !text.trim() ? (
         <div className="up-qchips">
-          <button type="button" onClick={() => quickTap("2 water")}>+2 💧</button>
-          <button type="button" onClick={() => quickTap("tea")}>🍵</button>
-          <button type="button" onClick={() => quickTap("calm 5")}>🧘 5m</button>
-          <button type="button" onClick={() => quickTap("1 stand")}>🧍 +1</button>
-          <button type="button" onClick={() => { setText(ar ? "ملاحظة: " : "note: "); inputRef.current?.focus(); }}>{ar ? "📓 ملاحظة" : "📓 Note"}</button>
+          <button data-paper type="button" onClick={() => quickTap("2 water")}>+2 💧</button>
+          <button data-paper type="button" onClick={() => quickTap("tea")}>🍵</button>
+          <button data-paper type="button" onClick={() => quickTap("calm 5")}>🧘 5m</button>
+          <button data-paper type="button" onClick={() => quickTap("1 stand")}>🧍 +1</button>
+          <button data-paper type="button" onClick={() => { setText(ar ? "ملاحظة: " : "note: "); inputRef.current?.focus(); }}>{ar ? "📓 ملاحظة" : "📓 Note"}</button>
         </div>
       ) : null}
     </>

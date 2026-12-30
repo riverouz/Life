@@ -14,6 +14,14 @@ import type { Us } from "../us/useUs";
 
 const W = 340, H = 180, MID = 170, TOP = 116, ARM = 112;
 
+function isMonthAgoHidden(key: string): boolean {
+  try {
+    return typeof window !== "undefined" && localStorage.getItem(key) === "1";
+  } catch {
+    return false;
+  }
+}
+
 /** A month ago today: me then and me now on a seesaw, the lighter one up in the air, and what I wrote. Only when there's something kind to show. */
 export function MonthAgoCard({ us }: { us: Us }) {
   const { w, lang, dir, today, myRole } = us;
@@ -24,7 +32,7 @@ export function MonthAgoCard({ us }: { us: Us }) {
   const [gone, setGone] = useState(false);
   const r = useMemo(() => (weights && journal && notes ? lookBack(weights, journalLines(journal, notes), today) : null), [weights, journal, notes, today]);
   if (!r || gone) return null;
-  if (typeof window !== "undefined" && localStorage.getItem(key) === "1") return null;
+  if (isMonthAgoHidden(key)) return null;
   const hide = () => {
     vibrate("off");
     try {
@@ -44,7 +52,7 @@ export function MonthAgoCard({ us }: { us: Us }) {
   const [tx, nx] = [MID + then * (x + 14), MID - then * (x + 14)], k = (x + 14) / x;
   return (
     <section className="u ag-card st-paper" data-paper data-note={r.lostKg === null || undefined}>
-      <header><h2 className="u-h2">{w("ago")}</h2><button className="u-round" onClick={hide} aria-label={w("close")}><Icon name="close" className="size-5" /></button></header>
+      <header><h2 className="u-h2">{w("ago")}</h2><button data-paper className="u-round" onClick={hide} aria-label={w("close")}><Icon name="close" className="size-5" /></button></header>
       {r.lostKg !== null && (
         <>
           <p className="ag-less u-h">{w("ago.less", { n: r.lostKg.toFixed(1) })}</p>

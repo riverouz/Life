@@ -51,7 +51,7 @@ export function Reminders() {
 
     const next = due.filter((item) => item.when.getTime() > now).sort((a, b) => a.when.getTime() - b.when.getTime())[0];
     const timer = next ? window.setTimeout(() => void ping(next.habit, today), Math.min(next.when.getTime() - now, 2_147_000_000)) : 0;
-    void armAhead(habits, tz, today, doneDays);
+    void armAhead(habits, tz, today, doneDays).catch(() => {});
     void savePushSubscription().catch(() => {});
     return () => window.clearTimeout(timer);
   }, [today, settings, lists, doneDays]);
@@ -123,7 +123,7 @@ export function Reminders() {
               actions: [{ action: "water", title: t("ping.waterBtn") }],
               data: { day: today },
             });
-        });
+        }).catch(() => {});
       }
     }, 60_000);
     return () => window.clearInterval(id);
@@ -189,7 +189,12 @@ async function armAhead(
 ) {
   const Trigger = (globalThis as { TimestampTrigger?: new (when: number) => unknown }).TimestampTrigger;
   if (!Trigger || !navigator.serviceWorker) return;
-  const reg = await navigator.serviceWorker.getRegistration();
+  let reg: ServiceWorkerRegistration | undefined;
+  try {
+    reg = await navigator.serviceWorker.getRegistration();
+  } catch {
+    return;
+  }
   if (!reg) return;
   const jobs: { habit: Habit; day: Day; when: Date }[] = [];
   for (let i = 0; i < AHEAD_DAYS; i++) {
@@ -248,18 +253,5 @@ async function ping(habit: Habit, day: Day) {
     return;
   }
   const title = `${habit.emoji} ${displayName(habit.name, getStoredLang())}`.trim();
-  try {
-    const reg = await navigator.serviceWorker?.getRegistration();
-    if (reg) {
-      await reg.showNotification(title, { body: tr(getStoredLang(), "rem.due"), tag, ...habitButtons(habit.id, day) } as NotificationOptions);
-      return;
-    }
-  } catch {
-    // Fall through to the page notification.
-  }
-  try {
-    new Notification(title, { body: tr(getStoredLang(), "rem.due"), tag });
-  } catch {
-    // Permission can change between the check and the call.
-  }
+  await notify(title, tr(getStoredLang(), "rem.due"), tag, habitButtons(habit.id, day));
 }
