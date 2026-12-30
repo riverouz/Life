@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- pictures already on this phone */
 import { useLiveQuery } from "dexie-react-hooks";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { setMeal } from "@/lib/actions";
 import { addDays, type Day } from "@/lib/dates";
 import { db, MEAL_SLOTS, type MealQuality, type MealSlot as CoreSlot, type Photo as Row } from "@/lib/db";
@@ -151,8 +151,22 @@ function MealPan({ us, day, slot, pick, label, row, sent, take, close }: { us: U
     const next = tags.includes(tag) ? tags.filter((x) => x !== tag) : [...tags, tag];
     await setMealTags(day, slot, next);
   };
+  const [sureRemove, setSureRemove] = useState(false);
+  useEffect(() => { setSureRemove(false); }, [day, slot, row?.id]);
+  useEffect(() => {
+    if (!sureRemove) return;
+    const id = setTimeout(() => setSureRemove(false), 3500);
+    return () => clearTimeout(id);
+  }, [sureRemove]);
+
   const removeWithUndo = async () => {
     if (!row) return;
+    if (!sureRemove) {
+      vibrate("tick");
+      setSureRemove(true);
+      return;
+    }
+    setSureRemove(false);
     const saved = row;
     vibrate("warn");
     await removePhoto(saved.id);
@@ -165,7 +179,14 @@ function MealPan({ us, day, slot, pick, label, row, sent, take, close }: { us: U
       <div className="u-stack">
         {!row && !sent && <div className="u-chips">{SLOTS.map((x) => <button key={x} className="u-chip" aria-pressed={x === slot} onClick={() => pick(x)}>{label(x)}</button>)}</div>}
         {(url || sent) && <div className="u-frame" style={{ margin: "0 auto", borderColor: "var(--u-mist)" }}>{url ? <img src={url} alt="" /> : <Photo path={sent} />}</div>}
-        <PickPhoto camera className={`u-btn ${row || sent ? "u-btn-soft" : "u-btn-sun"}`} onPick={(b) => void take(slot, b)}><Icon name="camera" className="size-6" />{row || sent ? w("plate.again") : w("log.shoot")}</PickPhoto>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+          <PickPhoto camera className={`u-btn ${row || sent ? "u-btn-soft" : "u-btn-sun"}`} onPick={(b) => void take(slot, b)}>
+            <Icon name="camera" className="size-6" />{row || sent ? w("plate.again") : w("log.shoot")}
+          </PickPhoto>
+          <PickPhoto className="u-btn u-btn-soft" label={lang === "ar" ? "من المعرض" : "From gallery"} onPick={(b) => void take(slot, b)}>
+            <Icon name="image" className="size-6" />{lang === "ar" ? "من المعرض" : "From gallery"}
+          </PickPhoto>
+        </div>
         <div className="u-chips" role="group">
           {MARKS.map((m) => (
             <button key={m.q} className="u-chip" aria-pressed={mark === m.q} onClick={() => void setQuality(mark === m.q ? null : m.q)}>{t(m.label)}</button>
@@ -200,7 +221,7 @@ function MealPan({ us, day, slot, pick, label, row, sent, take, close }: { us: U
         ) : core && (
           <DishChips day={day} slot={core} first={yesterday && !name && !mark ? <button className="u-chip" onClick={() => { vibrate("done"); void copyMeals(memory!.before, day, [core]); }}>{w("log.again")}</button> : null} />
         )}
-        {row && <button className="u-btn u-btn-soft" style={{ color: "var(--u-coral)" }} onClick={() => void removeWithUndo()}><Icon name="trash" className="size-6" />{w("log.remove")}</button>}
+        {row && <button data-paper className="u-btn u-btn-soft" style={{ color: "var(--u-coral)", ...(sureRemove ? { fontWeight: 800 } : {}) }} onClick={() => void removeWithUndo()}><Icon name="trash" className="size-6" />{sureRemove ? (lang === "ar" ? "أكيد الحذف؟" : "Tap again to remove") : w("log.remove")}</button>}
       </div>
     </Pan>
   );
@@ -236,5 +257,27 @@ export function DishChips({ day, slot, first }: { day: Day; slot: CoreSlot; firs
 function NameField({ name, hint, save }: { name: string; hint: string; save: (v: string) => void }) {
   const [text, setText] = useState(name);
   const put = () => text.trim() !== name && save(text.trim());
-  return <input className="u-field" dir="auto" maxLength={60} value={text} placeholder={hint} aria-label={hint} enterKeyHint="done" onChange={(e) => setText(e.target.value)} onBlur={put} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />;
+  return (
+    <input
+      className="u-field"
+      dir="auto"
+      maxLength={60}
+      value={text}
+      placeholder={hint}
+      aria-label={hint}
+      enterKeyHint="done"
+      onChange={(e) => setText(e.target.value)}
+      onBlur={put}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          setText(name);
+          e.currentTarget.blur();
+        } else if (e.key === "Enter") {
+          e.currentTarget.blur();
+        }
+      }}
+    />
+  );
 }

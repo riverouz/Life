@@ -34,3 +34,31 @@ export function latestMeasureLog(
     .sort((a, b) => a.day.localeCompare(b.day));
   return valid.at(-1) ?? null;
 }
+
+export const VITAL_DEFAULTS = { bf: 20, rhr: 65, spo2: 98, sys: 120, dia: 80 } as const;
+export type VitalKey = keyof typeof VITAL_DEFAULTS;
+
+/** Chronologically latest value logged strictly before `day`, or `fallback` when never measured before. */
+export function carryMeasureValue(
+  logs: readonly { day?: string | null; data: Record<string, unknown> }[],
+  day: string,
+  key: Measure,
+  fallback: number,
+): number {
+  const prev = logs
+    .filter((l) => !!l.day && l.day < day && typeof l.data[key] === "number" && Number.isFinite(l.data[key] as number))
+    .sort((a, b) => a.day!.localeCompare(b.day!));
+  return (prev.at(-1)?.data[key] as number | undefined) ?? fallback;
+}
+
+/** Chronologically latest vital logged strictly before `day`, or `VITAL_DEFAULTS[key]`. */
+export function carryVitalValue(
+  logs: readonly { day?: string | null; data: Record<string, unknown> }[],
+  day: string,
+  key: VitalKey,
+): number {
+  const prev = logs
+    .filter((l) => !!l.day && l.day < day && typeof l.data[key] === "number" && Number.isFinite(l.data[key] as number))
+    .sort((a, b) => a.day!.localeCompare(b.day!));
+  return (prev.at(-1)?.data[key] as number | undefined) ?? VITAL_DEFAULTS[key];
+}

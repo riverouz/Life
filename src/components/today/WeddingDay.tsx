@@ -19,14 +19,26 @@ export function WeddingDayCard({ tz }: { tz: string }) {
     const tick = () => setNow(hhmm(nowMinIn(tz)));
     tick();
     const id = window.setInterval(tick, 30_000);
-    return () => window.clearInterval(id);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
   }, [tz]);
   const { sorted, current, next } = planNow(prefs.timeline, now ?? "00:00");
+  const reached = current < 0 ? 0 : Math.min(sorted.length, current + 1);
   return (
-    <Card className="overflow-hidden">
-      <CardTitle icon="💍" tone="gold">
-        {t("wd.title")}
-      </CardTitle>
+    <Card className="st-paper overflow-hidden">
+      <div className="mb-3 flex items-center gap-2">
+        <CardTitle icon="💍" tone="gold">
+          {t("wd.title")}
+        </CardTitle>
+        {sorted.length > 0 && (
+          <span className="chip ms-auto bg-sunken text-xs font-bold text-ink-2 tabular" dir="ltr">
+            {reached}/{sorted.length}
+          </span>
+        )}
+      </div>
       {sorted.length === 0 ? (
         <p className="text-[0.9375rem] text-ink-2">{t("wd.empty")}</p>
       ) : (

@@ -67,9 +67,12 @@ export function AppUpdateCard() {
     phase === "permission" ? t("update.allow") : phase === "installer" ? t("update.tapInstall") : phase === "notYet" ? t("update.notYet") : phase === "failed" ? t("update.failed") : oneTap ? t("update.body") : t("update.once");
 
   return (
-    <Card>
+    <Card className="st-paper">
       <CardTitle icon="✨" tone="accent">{t("update.title", { n: served! })}</CardTitle>
       <p className="text-[0.9375rem] text-ink-2" aria-live="polite">{line}</p>
+      {phase === "loading" && (
+        <progress className="st-prog mt-2.5 w-full" value={pct} max={100} />
+      )}
       {oneTap && (
         <Button className="btn-gold mt-3 w-full" disabled={phase === "loading"} onClick={() => void go()}>
           {phase === "loading" ? t("update.loading", { pct }) : t(phase === "permission" || phase === "failed" || phase === "notYet" ? "update.again" : "update.go")}

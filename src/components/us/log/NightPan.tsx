@@ -53,17 +53,24 @@ export function NightPan({ us, day, hours, close }: { us: Us; day: Day; hours: n
   };
   // From eight in the evening to noon, as wide as the panel.
   const at = (m: number) => Math.min(1, Math.max(0, (m - 1200) / 960));
+  const sleepGoal = prefs.goals.sleep || 7;
+  const goalBed = Math.max(1020, Math.min(wake - 30, near(wake - sleepGoal * 60)));
   return (
     <Pan title={w("night.when")} onClose={close}>
       <div className="hh-aim dd-night">
         <div className="dd-bar" aria-hidden><s style={{ "--a": at(now.bed), "--b": at(wake) } as CSSProperties}><b className="u-num" dir="ltr">{clock(long)}</b></s></div>
         <Num wide icon="moon" title={w("bed.from")} value={hhmm(now.bed)} tone="u-mist" slide={{ at: now.bed, by: 5, min: 1020, max: wake - 30, long: 12, show: hhmm, put: (v) => move({ bed: v }) }} onMinus={() => move({ bed: now.bed - 5 })} onPlus={() => move({ bed: now.bed + 5 })} />
         <Num wide icon="sunrise" title={w("bed.to")} value={now.wake} tone="u-mist" slide={{ at: wake, by: 5, min: now.bed + 30, max: 2280, long: 12, show: hhmm, put: (v) => move({ wake: v }) }} onMinus={() => move({ wake: wake - 5 })} onPlus={() => move({ wake: wake + 5 })} />
+        <div className="up-qchips">
+          <button type="button" data-paper aria-pressed={Math.abs(long - sleepGoal) < 0.09} onClick={() => { vibrate("tick"); move({ bed: goalBed }); }}>
+            {lang === "ar" ? `هدف ${sleepGoal} س` : `Goal ${sleepGoal}h`}
+          </button>
+        </div>
         <div className="u-stack" style={{ gap: 6 }}>
           <small className="u-quiet" style={{ fontWeight: 700 }}>{lang === "ar" ? `قيلولة اليوم${napMins ? `: ${napMins} د` : ""}` : `Daytime nap${napMins ? `: ${napMins}m` : ""}`}</small>
           <div className="up-qchips">
-            {[20, 45, 90].map((m) => <button key={m} type="button" onClick={() => void setNap(m)}>+{m}m</button>)}
-            {napMins > 0 && <button type="button" onClick={() => void setNap(0)}>{lang === "ar" ? "مسح" : "Clear"}</button>}
+            {[20, 45, 90].map((m) => <button key={m} type="button" data-paper aria-pressed={napMins === m} onClick={() => void setNap(m)}>+{m}m</button>)}
+            {napMins > 0 && <button type="button" data-paper onClick={() => void setNap(0)}>{lang === "ar" ? "مسح" : "Clear"}</button>}
           </div>
         </div>
         <button className="u-btn" onClick={() => void keep()}>{w("save")}</button>

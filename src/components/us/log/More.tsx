@@ -5,9 +5,10 @@ import { VITAL_KIND } from "@/lib/routines";
 import { useEntries, useDayCheckin, useNotes } from "@/lib/hooks";
 import { putEntry, removeEntry } from "@/lib/entries";
 import type { LogAt } from "@/lib/log";
-import { MEASURES, type Measure } from "@/lib/measures";
+import { carryMeasureValue, carryVitalValue, MEASURES, type Measure } from "@/lib/measures";
 import { step } from "@/lib/log";
 import type { Key } from "@/lib/i18n";
+import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
 import { vibrate } from "@/lib/haptics";
 import { Craving } from "../../care/Craving";
@@ -53,21 +54,26 @@ function Tape({ day }: { day: Day }) {
   const START: Record<Measure, number> = { chest: 100, shoulders: 115, hips: 98, arm: 32, thigh: 56, neck: 38 };
   const put = (m: Measure, v: number) => void putEntry({ id: `measure-${day}`, kind: "measure", day, data: { ...mine, [m]: v } });
   const putV = (p: Record<string, number>) => void putEntry({ id: `vital-${day}`, kind: VITAL_KIND, day, data: { ...vMine, ...p } });
+  const bfVal = vMine?.bf ?? carryVitalValue(vitals, day, "bf");
+  const rhrVal = vMine?.rhr ?? carryVitalValue(vitals, day, "rhr");
+  const spo2Val = vMine?.spo2 ?? carryVitalValue(vitals, day, "spo2");
+  const sysVal = vMine?.sys ?? carryVitalValue(vitals, day, "sys");
+  const diaVal = vMine?.dia ?? carryVitalValue(vitals, day, "dia");
   const ar = lang === "ar";
   return (
     <div className="u-stack" style={{ gap: 10 }}>
       {MEASURES.map((m) => {
         const now = mine?.[m];
-        const v = now ?? (rows.filter((r) => (r.day ?? "") < day && typeof r.data[m] === "number")[0]?.data[m] as number | undefined) ?? START[m];
+        const v = now ?? carryMeasureValue(rows, day, m, START[m]);
         return <Num key={m} icon="ruler" title={t(`measure.${m}` as Key)} value={v % 1 ? v.toFixed(1) : String(v)} unit={w("cm")} tone="u-mist" wide carried={now == null} onKeep={() => { vibrate("done"); put(m, v); }} onMinus={() => put(m, step(v, 0.5, -1, 10, 250))} onPlus={() => put(m, step(v, 0.5, 1, 10, 250))} />;
       })}
       <h3 className="u-h2" style={{ marginTop: 10 }}>{ar ? "المؤشرات الحيوية" : "Vitals"}</h3>
-      <Num icon="scale" title={ar ? "نسبة الدهون" : "Body fat"} value={String(vMine?.bf ?? 20)} unit="%" tone="u-mist" wide carried={vMine?.bf == null} onKeep={() => putV({ bf: vMine?.bf ?? 20 })} onMinus={() => putV({ bf: step(vMine?.bf ?? 20, 0.5, -1, 3, 65) })} onPlus={() => putV({ bf: step(vMine?.bf ?? 20, 0.5, 1, 3, 65) })} />
-      <Num icon="heart" title={ar ? "نبض الراحة" : "Resting HR"} value={String(vMine?.rhr ?? 65)} unit="bpm" tone="u-mist" wide carried={vMine?.rhr == null} onKeep={() => putV({ rhr: vMine?.rhr ?? 65 })} onMinus={() => putV({ rhr: step(vMine?.rhr ?? 65, 1, -1, 35, 140) })} onPlus={() => putV({ rhr: step(vMine?.rhr ?? 65, 1, 1, 35, 140) })} />
-      <Num icon="wind" title="SpO2" value={String(vMine?.spo2 ?? 98)} unit="%" tone="u-mist" wide carried={vMine?.spo2 == null} onKeep={() => putV({ spo2: vMine?.spo2 ?? 98 })} onMinus={() => putV({ spo2: step(vMine?.spo2 ?? 98, 1, -1, 80, 100) })} onPlus={() => putV({ spo2: step(vMine?.spo2 ?? 98, 1, 1, 80, 100) })} />
+      <Num icon="scale" title={ar ? "نسبة الدهون" : "Body fat"} value={bfVal % 1 ? bfVal.toFixed(1) : String(bfVal)} unit="%" tone="u-mist" wide carried={vMine?.bf == null} onKeep={() => { vibrate("done"); putV({ bf: bfVal }); }} onMinus={() => putV({ bf: step(bfVal, 0.5, -1, 3, 65) })} onPlus={() => putV({ bf: step(bfVal, 0.5, 1, 3, 65) })} />
+      <Num icon="heart" title={ar ? "نبض الراحة" : "Resting HR"} value={String(rhrVal)} unit="bpm" tone="u-mist" wide carried={vMine?.rhr == null} onKeep={() => { vibrate("done"); putV({ rhr: rhrVal }); }} onMinus={() => putV({ rhr: step(rhrVal, 1, -1, 35, 140) })} onPlus={() => putV({ rhr: step(rhrVal, 1, 1, 35, 140) })} />
+      <Num icon="wind" title="SpO2" value={String(spo2Val)} unit="%" tone="u-mist" wide carried={vMine?.spo2 == null} onKeep={() => { vibrate("done"); putV({ spo2: spo2Val }); }} onMinus={() => putV({ spo2: step(spo2Val, 1, -1, 80, 100) })} onPlus={() => putV({ spo2: step(spo2Val, 1, 1, 80, 100) })} />
       <div className="l-pair">
-        <Num icon="heart" title={ar ? "ضغط أعلى" : "BP sys"} value={String(vMine?.sys ?? 120)} tone="u-mist" carried={vMine?.sys == null} onKeep={() => putV({ sys: vMine?.sys ?? 120 })} onMinus={() => putV({ sys: step(vMine?.sys ?? 120, 1, -1, 70, 220) })} onPlus={() => putV({ sys: step(vMine?.sys ?? 120, 1, 1, 70, 220) })} />
-        <Num icon="heart" title={ar ? "ضغط أدنى" : "BP dia"} value={String(vMine?.dia ?? 80)} tone="u-mist" carried={vMine?.dia == null} onKeep={() => putV({ dia: vMine?.dia ?? 80 })} onMinus={() => putV({ dia: step(vMine?.dia ?? 80, 1, -1, 40, 140) })} onPlus={() => putV({ dia: step(vMine?.dia ?? 80, 1, 1, 40, 140) })} />
+        <Num icon="heart" title={ar ? "ضغط أعلى" : "BP sys"} value={String(sysVal)} tone="u-mist" carried={vMine?.sys == null} onKeep={() => { vibrate("done"); putV({ sys: sysVal }); }} onMinus={() => putV({ sys: step(sysVal, 1, -1, 70, 220) })} onPlus={() => putV({ sys: step(sysVal, 1, 1, 70, 220) })} />
+        <Num icon="heart" title={ar ? "ضغط أدنى" : "BP dia"} value={String(diaVal)} tone="u-mist" carried={vMine?.dia == null} onKeep={() => { vibrate("done"); putV({ dia: diaVal }); }} onMinus={() => putV({ dia: step(diaVal, 1, -1, 40, 140) })} onPlus={() => putV({ dia: step(diaVal, 1, 1, 40, 140) })} />
       </div>
     </div>
   );
@@ -80,7 +86,28 @@ function OtherDrinks({ day }: { day: Day }) {
     <div className="u-stack" style={{ gap: 10 }}>
       {DRINKS.filter((d) => d !== "tea" && d !== "coffee").map((d: Drink) => {
         const mine = all.filter((e) => e.day === day && e.data.type === d);
-        return <Num key={d} icon={d === "energy" ? "flame" : "box"} title={t(`drink.${d}` as Key)} value={String(mine.length)} tone="u-mist" wide onMinus={mine.length ? () => void removeEntry(mine[0].id) : null} onPlus={() => void putEntry({ kind: "drink", day, data: { type: d } })} />;
+        return (
+          <Num
+            key={d}
+            icon={d === "energy" ? "flame" : "box"}
+            title={t(`drink.${d}` as Key)}
+            value={String(mine.length)}
+            tone="u-mist"
+            wide
+            onMinus={mine.length ? () => {
+              const target = mine[0];
+              vibrate("off");
+              void (async () => {
+                await removeEntry(target.id);
+                offerUndo("", async () => { await putEntry({ id: target.id, kind: "drink", day, data: target.data }); });
+              })();
+            } : null}
+            onPlus={() => {
+              vibrate("tap");
+              void putEntry({ kind: "drink", day, data: { type: d } });
+            }}
+          />
+        );
       })}
     </div>
   );
