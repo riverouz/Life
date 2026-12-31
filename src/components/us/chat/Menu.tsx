@@ -25,7 +25,9 @@ export async function savePhoto(us: Us, p: Post): Promise<void> {
   try {
     const url = p.photo ? await photoUrl(p.photo) : null;
     if (!url) throw 0;
-    const blob = await (await fetch(url)).blob();
+    const res = await fetch(url);
+    if (!res.ok) throw 0;
+    const blob = await res.blob();
     const did = await saveFile(new File([blob], "", { type: blob.type || "image/jpeg" }), `life-${localDay(p.created_at)}-${p.id.slice(0, 4)}.jpg`);
     if (did === "failed") throw 0;
     if (did === "saved") toast("", us.w("chat.saved"));
@@ -44,6 +46,11 @@ export function Menu({ us, p, quick, onClose, onReply, onEdit }: { us: Us; p: Po
   const [row] = useState(() => [...new Set([...recentEmoji().slice(0, 3), ...HEARTS])].slice(0, 6));
   /** Taking a message back can't be undone, so it takes two taps. */
   const [sure, setSure] = useState(false);
+  useEffect(() => {
+    if (!sure) return;
+    const id = setTimeout(() => setSure(false), 3500);
+    return () => clearTimeout(id);
+  }, [sure]);
   const [now, setNow] = useState(0);
   useEffect(() => { setNow(Date.now()); }, []);
   const mine = p.author === s.me, kept = !!p.meta.kept, pinned = !!p.meta.pinned;
@@ -90,17 +97,17 @@ export function Menu({ us, p, quick, onClose, onReply, onEdit }: { us: Us; p: Po
   return (
     <Pan onClose={onClose}>
       <div className="e-row">
-        {row.map((e) => <button key={e} aria-pressed={face === e} onClick={() => { usedEmoji(e); react(e); }}>{e}</button>)}
-        <button className="c-more" aria-label={w("chat.emoji")} onClick={() => { vibrate("tick"); setPad(true); }}><Icon name="plus" className="size-6" /></button>
+        {row.map((e) => <button key={e} data-paper aria-pressed={face === e} onClick={() => { usedEmoji(e); react(e); }}>{e}</button>)}
+        <button data-paper className="c-more" aria-label={w("chat.emoji")} onClick={() => { vibrate("tick"); setPad(true); }}><Icon name="plus" className="size-6" /></button>
       </div>
       <div className="c-faces" data-all={all || undefined}>
         {(all ? FACES : quick).map((f) => (
-          <button key={f} aria-label={f} aria-pressed={face === f} onClick={() => react(f)}><Bean role={myRole} face={f} size={52} bust /></button>
+          <button key={f} data-paper aria-label={f} aria-pressed={face === f} onClick={() => react(f)}><Bean role={myRole} face={f} size={52} bust /></button>
         ))}
-        {!all && <button className="c-more" aria-label={w("chat.faces")} onClick={() => { vibrate("tick"); setAll(true); }}><Icon name="plus" className="size-6" /></button>}
+        {!all && <button data-paper className="c-more" aria-label={w("chat.faces")} onClick={() => { vibrate("tick"); setAll(true); }}><Icon name="plus" className="size-6" /></button>}
       </div>
       <div className="c-does">
-        {does.map((d) => <button key={d.icon} data-bad={d.bad} data-on={d.on} onClick={() => { if (d.bad) vibrate("warn"); if (d.bad && !sure) return setSure(true); onClose(); d.go(); }}><i><Icon name={d.icon} className="size-6" /></i><b>{d.label}</b></button>)}
+        {does.map((d) => <button key={d.icon} data-paper data-bad={d.bad} data-on={d.on} onClick={() => { if (d.bad) vibrate("warn"); if (d.bad && !sure) return setSure(true); onClose(); d.go(); }}><i><Icon name={d.icon} className="size-6" /></i><b>{d.label}</b></button>)}
       </div>
       <p className="c-when">{timeOf(us, p.created_at)}{mine && !p.waiting && ` · ${w(read ? "chat.read" : "chat.sent")}`}</p>
     </Pan>

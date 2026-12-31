@@ -5,7 +5,7 @@ import { applyQuickActions } from "@/lib/applyQuickActions";
 import { jobName } from "@/lib/duo/jobs";
 import { openGame, show } from "@/lib/duo/overlay";
 import type { GameKind } from "@/lib/duo/types";
-import { useEntries, useHabits, useMachines } from "@/lib/hooks";
+import { useEntries, useHabits, useMachines, useSettings } from "@/lib/hooks";
 import { displayName } from "@/lib/i18n";
 import { openLog } from "@/lib/log";
 import { parseQuickLog, type ParsedAction } from "@/lib/quickParse";
@@ -35,6 +35,7 @@ export function Spotlight({ us, close }: { us: Us; close: () => void }) {
   const [cat, setCat] = useState<SpotlightCategory>("all");
   const [cursor, setCursor] = useState(-1);
   const habits = useHabits();
+  const settings = useSettings();
   const machines = useMachines();
   const journal = useEntries("journal");
   const tasks = useEntries("task");
@@ -55,6 +56,12 @@ export function Spotlight({ us, close }: { us: Us; close: () => void }) {
     for (const h of habits?.habits ?? []) {
       if (h.archived) continue;
       out.push({ id: `h:${h.id}`, cat: "habits", icon: h.emoji, title: displayName(h.name, lang), sub: ar ? "عادة" : "Habit", run: () => { close(); show({ k: "habits", id: h.id }); } });
+    }
+    if (settings?.supplementsEnabled !== false) {
+      for (const s of habits?.supplements ?? []) {
+        if (s.archived) continue;
+        out.push({ id: `sup:${s.id}`, cat: "habits", icon: s.emoji, title: displayName(s.name, lang), sub: ar ? "مكمل" : "Supplement", run: () => { close(); show({ k: "shelf" }); } });
+      }
     }
     for (const m of machines ?? []) {
       if (m.archived) continue;
@@ -98,7 +105,7 @@ export function Spotlight({ us, close }: { us: Us; close: () => void }) {
     ];
     for (const [id, icon, title, run] of doors) out.push({ id: `d:${id}`, cat: "places", icon, title, sub: ar ? "انتقال" : "Go to", run });
     return out;
-  }, [habits, machines, journal, tasks, jobs, lang, ar, w, t, close, router]);
+  }, [habits, settings?.supplementsEnabled, machines, journal, tasks, jobs, lang, ar, w, t, close, router]);
 
   const hits = useMemo(() => filterSpotlightHits(all, q, cat), [all, q, cat]);
   const activeHit = cursor >= 0 && cursor < hits.length ? cursor : quickActions.length > 0 ? -1 : hits.length > 0 ? 0 : -1;
@@ -115,6 +122,11 @@ export function Spotlight({ us, close }: { us: Us; close: () => void }) {
       e.preventDefault();
       if (activeHit === -1 && quickActions.length > 0) void runQuick(quickActions);
       else if (activeHit >= 0 && hits[activeHit]) hits[activeHit].run();
+    } else if (e.key === "Escape" && q.length > 0) {
+      e.preventDefault();
+      e.stopPropagation();
+      setQ("");
+      setCursor(-1);
     }
   };
 

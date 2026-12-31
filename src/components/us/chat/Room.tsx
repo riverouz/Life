@@ -6,6 +6,7 @@ import { isLinkPost } from "@/lib/duo/chatExtras";
 import { loadBackTo, peekDuo, pickPosts } from "@/lib/duo/store";
 import type { Post } from "@/lib/duo/types";
 import { Icon } from "../../Icon";
+import { nextTabId } from "../../Segments";
 import { Bean, isFace } from "../Bean";
 import { Over, Photo } from "../parts";
 import type { Us } from "../useUs";
@@ -62,8 +63,9 @@ export function Room({ us, onClose, onJump }: { us: Us; onClose: () => void; onJ
     if (hit) onJump(hit);
   };
 
-  const row = (p: Post, part?: [number, number] | null) => {
+  const row = (p: Post, query?: string) => {
     const who = s.members.find((m) => m.user_id === p.author), text = gist(us, p);
+    const part = query ? findIn(text, query) : null;
     const from = part && part[0] > 40 ? part[0] - 24 : 0;
     return (
       <button key={p.id} className="c-row st-paper" data-paper onClick={() => onJump(p)}>
@@ -88,27 +90,39 @@ export function Room({ us, onClose, onJump }: { us: Us; onClose: () => void; onJ
     <Over title={name} onClose={onClose}>
       <div className="c-room">
         <label className="c-find"><Icon name="search" className="size-6" /><input type="search" enterKeyHint="search" value={q} dir={q ? "auto" : undefined} placeholder={w("chat.search")} aria-label={w("chat.search")} onChange={(e) => setQ(e.target.value)} />
-          {q && <button aria-label={w("cancel")} onClick={() => { setQ(""); setSender("all"); }}><Icon name="close" className="size-5" /></button>}</label>
+          {q && <button data-paper aria-label={w("cancel")} onClick={() => { setQ(""); setSender("all"); }}><Icon name="close" className="size-5" /></button>}</label>
         {want.length > 1 ? (
           <section aria-busy={found.busy}>
             <div className="st-room-filter" role="group" aria-label={ar ? "تصفية المرسل" : "Filter by sender"}>
               {([["all", ar ? "الكل" : "All"], ["mine", ar ? "مني" : "Mine"], ["theirs", ar ? "منه" : "Theirs"]] as const).map(([k, lbl]) => (
-                <button key={k} type="button" aria-pressed={sender === k} onClick={() => { vibrate("tick"); setSender(k); }}>{lbl}</button>
+                <button key={k} type="button" data-paper aria-pressed={sender === k} onClick={() => { vibrate("tick"); setSender(k); }}>{lbl}</button>
               ))}
             </div>
-            {filteredFound.map((p) => row(p, findIn(p.body ?? "", want)))}
+            {filteredFound.map((p) => row(p, want))}
             {!filteredFound.length && !found.busy && <div className="c-nil"><Bean role={us.myRole} face="look" size={112} touch /><p className="u-h2">{w("chat.none")}</p></div>}
           </section>
         ) : (
           <>
-            <button className="nm-door u-coral" onClick={() => { vibrate("tap"); setNums(true); }}><NumsArt size={44} /><b className="u-grow">{w("nums")}</b><Icon name="chevronRight" className="size-6" /></button>
+            <button data-paper className="nm-door u-coral" onClick={() => { vibrate("tap"); setNums(true); }}><NumsArt size={44} /><b className="u-grow">{w("nums")}</b><Icon name="chevronRight" className="size-6" /></button>
             <label className="c-find" style={{ marginTop: 6 }}>
               <Icon name="calendar" className="size-5" />
               <input type="date" aria-label={ar ? "اذهب إلى تاريخ" : "Jump to date"} onChange={(e) => e.target.value && void jumpToDate(e.target.value)} />
             </label>
-            <div className="up-qchips" role="tablist" style={{ marginBlock: 8 }}>
+            <div
+              className="up-qchips"
+              role="tablist"
+              style={{ marginBlock: 8 }}
+              onKeyDown={(e) => {
+                const next = nextTabId(tabs.map((x) => x[0]), tab, e.key, us.dir === "rtl");
+                if (!next) return;
+                e.preventDefault();
+                vibrate("tick");
+                setTab(next);
+                e.currentTarget.querySelector<HTMLButtonElement>(`[data-tab="${next}"]`)?.focus();
+              }}
+            >
               {tabs.map(([k, lbl, count]) => (
-                <button key={k} type="button" role="tab" aria-selected={tab === k} style={tab === k ? { background: "var(--u-ink)", color: "var(--u-bg)" } : undefined} onClick={() => { vibrate("tick"); setTab(k); }}>
+                <button key={k} data-tab={k} data-paper type="button" role="tab" aria-selected={tab === k} style={tab === k ? { background: "var(--u-ink)", color: "var(--u-bg)" } : undefined} onClick={() => { vibrate("tick"); setTab(k); }}>
                   {lbl}{count > 0 && <span className="st-tab-count u-num">{count}</span>}
                 </button>
               ))}
@@ -118,9 +132,9 @@ export function Room({ us, onClose, onJump }: { us: Us; onClose: () => void; onJ
             )}
             {tab === "photos" && (
               <section>
-                <div className="c-grid">{photos.posts.map((p) => <button key={p.id} aria-label={`${w("chat.photo")}, ${when(us, p.created_at)}`} onClick={() => setZoom(p)}><Photo path={p.photo} /></button>)}</div>
+                <div className="c-grid">{photos.posts.map((p) => <button key={p.id} data-paper aria-label={`${w("chat.photo")}, ${when(us, p.created_at)}`} onClick={() => setZoom(p)}><Photo path={p.photo} /></button>)}</div>
                 {photos.posts.length >= photoLimit && (
-                  <button className="u-btn u-btn-soft u-btn-sm" style={{ marginTop: 12, width: "100%" }} onClick={() => setPhotoLimit((n) => n + 90)}>{ar ? "تحميل المزيد" : "Load more"}</button>
+                  <button data-paper className="u-btn u-btn-soft u-btn-sm" style={{ marginTop: 12, width: "100%" }} onClick={() => setPhotoLimit((n) => n + 90)}>{ar ? "تحميل المزيد" : "Load more"}</button>
                 )}
               </section>
             )}

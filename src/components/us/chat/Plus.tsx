@@ -89,6 +89,7 @@ function DoodleSheet({ ar, onClose, onSend }: { ar: boolean; onClose: () => void
   const [width, setWidth] = useState<number>(DOODLE_WIDTHS[1]);
   const [strokes, setStrokes] = useState<DoodleStroke[]>([]);
   const cur = useRef<[number, number][] | null>(null);
+  const clearedRef = useRef<DoodleStroke[] | null>(null);
   const drawAll = (list: DoodleStroke[]) => {
     const ctx = cv.current?.getContext("2d");
     if (!ctx) return;
@@ -107,30 +108,46 @@ function DoodleSheet({ ar, onClose, onSend }: { ar: boolean; onClose: () => void
   };
   const pt = (e: React.PointerEvent<HTMLCanvasElement>): [number, number] => {
     const r = e.currentTarget.getBoundingClientRect();
-    return [((e.clientX - r.left) / r.width) * 300, ((e.clientY - r.top) / r.height) * 240];
+    if (r.width <= 0 || r.height <= 0) return [150, 120];
+    const x = Math.min(300, Math.max(0, ((e.clientX - r.left) / r.width) * 300));
+    const y = Math.min(240, Math.max(0, ((e.clientY - r.top) / r.height) * 240));
+    return [x, y];
   };
+  const canUndo = strokes.length > 0 || (clearedRef.current?.length ?? 0) > 0;
   return (
     <Pan title={ar ? "رسمة سريعة" : "Mini doodle"} onClose={onClose}>
       <div className="u-stack" style={{ gap: 10, justifyItems: "center" }}>
-        <canvas ref={cv} width={300} height={240} className="up-doodle-cv st-paper"
+        <canvas ref={cv} width={300} height={240} className="up-doodle-cv st-paper" data-firm data-no-pull style={{ touchAction: "none" }}
           onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); cur.current = [pt(e)]; }}
           onPointerMove={(e) => { if (!cur.current) return; cur.current.push(pt(e)); drawAll([...strokes, { c: color, w: width, pts: cur.current }]); }}
-          onPointerUp={() => { if (!cur.current) return; const next = [...strokes, { c: color, w: width, pts: cur.current }]; cur.current = null; setStrokes(next); drawAll(next); }} />
+          onPointerUp={() => { if (!cur.current) return; const next = [...strokes, { c: color, w: width, pts: cur.current }]; cur.current = null; clearedRef.current = null; setStrokes(next); drawAll(next); }}
+          onPointerCancel={() => { cur.current = null; drawAll(strokes); }} />
         <div className="up-qchips" style={{ alignItems: "center", justifyContent: "center" }}>
           {DOODLE_COLORS.map((c) => (
-            <button key={c} type="button" aria-label={c} onClick={() => { vibrate("tick"); setColor(c); }} style={{ background: c, width: 30, height: 30, borderRadius: "50%", padding: 0, border: color === c ? "3px solid var(--u-ink)" : "2px solid #fff" }} />
+            <button key={c} type="button" data-paper aria-label={c} aria-pressed={color === c} onClick={() => { vibrate("tick"); setColor(c); }} style={{ background: c, width: 30, height: 30, borderRadius: "50%", padding: 0, border: color === c ? "3px solid var(--u-ink)" : "2px solid #fff" }} />
           ))}
         </div>
         <div className="up-qchips" style={{ alignItems: "center", justifyContent: "center" }}>
           {DOODLE_WIDTHS.map((bw) => (
-            <button key={bw} type="button" aria-pressed={width === bw} style={width === bw ? { background: "var(--u-ink)", color: "var(--u-bg)" } : undefined} onClick={() => { vibrate("tick"); setWidth(bw); }}>
+            <button key={bw} type="button" data-paper aria-pressed={width === bw} style={width === bw ? { background: "var(--u-ink)", color: "var(--u-bg)" } : undefined} onClick={() => { vibrate("tick"); setWidth(bw); }}>
               <span style={{ display: "inline-block", width: bw + 6, height: bw + 2, borderRadius: 999, background: "currentColor", verticalAlign: "middle" }} />
             </button>
           ))}
-          <button type="button" onClick={() => { const next = strokes.slice(0, -1); setStrokes(next); drawAll(next); }}>{ar ? "تراجع" : "Undo"}</button>
-          <button type="button" onClick={() => { setStrokes([]); drawAll([]); }}>{ar ? "مسح" : "Clear"}</button>
+          <button type="button" data-paper disabled={!canUndo} onClick={() => {
+            if (strokes.length === 0 && clearedRef.current?.length) {
+              const restored = clearedRef.current;
+              clearedRef.current = null;
+              setStrokes(restored);
+              drawAll(restored);
+              return;
+            }
+            const next = strokes.slice(0, -1);
+            setStrokes(next);
+            drawAll(next);
+          }}>{ar ? "تراجع" : "Undo"}</button>
+          <button type="button" data-paper disabled={!strokes.length} onClick={() => { if (strokes.length) clearedRef.current = strokes; setStrokes([]); drawAll([]); }}>{ar ? "مسح" : "Clear"}</button>
         </div>
-        <button className="u-btn" disabled={!strokes.length} onClick={() => { vibrate("done"); onSend(compactDoodle(strokes)); }}>{ar ? "إرسال" : "Send"}</button>
+        <button data-paper className="u-btn" disabled={!strokes.length} onClick={() => { vibrate("done"); onSend(compactDoodle(strokes)); }}>{ar ? "إرسال" : "Send"}</button>
       </div>
     </Pan>
   );
@@ -147,6 +164,7 @@ function EtaSheet({ ar, onClose }: { ar: boolean; onClose: () => void }) {
             <button
               key={mins}
               type="button"
+              data-paper
               className="st-chip-btn"
               onClick={() => {
                 vibrate("done");
@@ -171,12 +189,30 @@ function ChecklistSheet({ ar, onClose, onSend }: { ar: boolean; onClose: () => v
   const [title, setTitle] = useState("");
   const [lines, setLines] = useState("");
   const items = lines.split("\n").map((s) => s.trim()).filter(Boolean).slice(0, 8).map((t) => ({ t, done: false }));
+  const submit = () => {
+    if (!items.length) return;
+    vibrate("done");
+    onSend(title.trim() || (ar ? "قائمة" : "Checklist"), items);
+  };
   return (
     <Pan title={ar ? "قائمة مشتركة" : "Shared checklist"} onClose={onClose}>
-      <form className="u-stack" onSubmit={(e) => { e.preventDefault(); if (!items.length) return; vibrate("done"); onSend(title.trim() || (ar ? "قائمة" : "Checklist"), items); }}>
+      <form className="u-stack" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <input className="u-field" maxLength={60} value={title} dir="auto" placeholder={ar ? "العنوان (مثلاً: مسواك)" : "Title (e.g. Groceries)"} onChange={(e) => setTitle(e.target.value)} />
-        <textarea className="u-field" rows={4} value={lines} dir="auto" placeholder={ar ? "عنصر بكل سطر..." : "One item per line..."} onChange={(e) => setLines(e.target.value)} />
-        <button className="u-btn" disabled={!items.length}>{ar ? `إرسال (${items.length})` : `Send (${items.length})`}</button>
+        <textarea
+          className="u-field"
+          rows={4}
+          value={lines}
+          dir="auto"
+          placeholder={ar ? "عنصر بكل سطر..." : "One item per line..."}
+          onChange={(e) => setLines(e.target.value)}
+          onKeyDown={(e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && items.length) {
+              e.preventDefault();
+              submit();
+            }
+          }}
+        />
+        <button data-paper className="u-btn" disabled={!items.length}>{ar ? `إرسال (${items.length})` : `Send (${items.length})`}</button>
       </form>
     </Pan>
   );
@@ -184,6 +220,7 @@ function ChecklistSheet({ ar, onClose, onSend }: { ar: boolean; onClose: () => v
 
 function QuickLaterSheet({ ar, initial, onClose }: { ar: boolean; initial: string; onClose: () => void }) {
   const [body, setBody] = useState(initial);
+  const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000);
   const tonight = () => { const d = new Date(); d.setHours(22, 0, 0, 0); if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1); return d; };
   const morning = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); return d; };
   const schedule = (at: Date) => {
@@ -197,9 +234,11 @@ function QuickLaterSheet({ ar, initial, onClose }: { ar: boolean; initial: strin
     <Pan title={ar ? "إرسال لاحقا" : "Send later"} onClose={onClose}>
       <div className="u-stack">
         <textarea className="u-field" rows={3} maxLength={2000} value={body} dir="auto" placeholder={ar ? "اكتب رسالتك..." : "Write message..."} onChange={(e) => setBody(e.target.value)} />
-        <div className="up-qchips" style={{ justifyContent: "center" }}>
-          <button type="button" disabled={!body.trim()} onClick={() => schedule(tonight())}>{ar ? "الليلة 22:00" : "Tonight 22:00"}</button>
-          <button type="button" disabled={!body.trim()} onClick={() => schedule(morning())}>{ar ? "الصبح 08:00" : "Tomorrow 08:00"}</button>
+        <div className="up-qchips" style={{ justifyContent: "center", flexWrap: "wrap" }}>
+          <button type="button" data-paper disabled={!body.trim()} onClick={() => schedule(inHours(1))}>{ar ? "بعد ساعة" : "In 1h"}</button>
+          <button type="button" data-paper disabled={!body.trim()} onClick={() => schedule(inHours(3))}>{ar ? "بعد 3 ساعات" : "In 3h"}</button>
+          <button type="button" data-paper disabled={!body.trim()} onClick={() => schedule(tonight())}>{ar ? "الليلة 22:00" : "Tonight 22:00"}</button>
+          <button type="button" data-paper disabled={!body.trim()} onClick={() => schedule(morning())}>{ar ? "الصبح 08:00" : "Tomorrow 08:00"}</button>
         </div>
       </div>
     </Pan>
