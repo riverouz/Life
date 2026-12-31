@@ -1,5 +1,5 @@
 "use client";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { cutPlan } from "@/lib/bigDay";
 import { addDays, daysBetween, formatDay } from "@/lib/dates";
 import { useDraft } from "@/lib/drafts";
@@ -18,6 +18,7 @@ import { useI18n } from "@/lib/useI18n";
 import { burst } from "@/lib/burst";
 import { vibrate } from "../ui";
 import { Icon } from "../Icon";
+import { nextTabId } from "../Segments";
 import { cakeOf, playable } from "@/lib/duo/cake";
 import { Bean } from "./Bean";
 import { CakeArt } from "./cake/art";
@@ -54,7 +55,7 @@ export function tickJob(j: Job): void {
 export function Tick({ us, j, onTick }: { us: Us; j: Job; onTick?: () => void }) {
   const by = us.s.members.find((m) => m.seat === j.doneBy)?.role ?? us.myRole;
   return (
-    <button className="j-tick" role="checkbox" aria-checked={j.done} aria-label={jobName(j, us.lang)} onClick={(e) => { onTick?.(); if (!j.done) burst(e.currentTarget, us.myRole, 14); tickJob(j); }}>
+    <button data-paper className="j-tick" role="checkbox" aria-checked={j.done} aria-label={jobName(j, us.lang)} onClick={(e) => { onTick?.(); if (!j.done) burst(e.currentTarget, us.myRole, 14); tickJob(j); }}>
       <span key={String(j.done)} className={j.done ? "u-pop" : ""} data-on={j.done} data-role={by}>{j.done && <Icon name="check" className="size-5" />}</span>
     </button>
   );
@@ -86,14 +87,14 @@ export function Jobs({ us, close }: { us: Us; close: () => void }) {
   const line = (j: Job, full: boolean) => (
     <li key={j.id} className="j-row st-paper" data-paper data-done={j.done}>
       <Tick us={us} j={j} onTick={() => setHeld((h) => new Set(h).add(j.id))} />
-      <button className="j-what" onClick={() => setEdit(j)} aria-label={`${jobName(j, lang)}, ${whoName(us, j.who)}`}>
+      <button data-paper className="j-what" onClick={() => setEdit(j)} aria-label={`${jobName(j, lang)}, ${whoName(us, j.who)}`}>
         <span className="u-grow"><b><bdi>{jobName(j, lang)}</bdi></b><small data-late={!j.done && j.day < today}>{formatDay(j.day, full ? { day: "numeric", month: "short" } : { weekday: "long", day: "numeric" })}</small></span>
         <Faces us={us} who={j.done && j.doneBy !== null ? j.doneBy : j.who} happy={j.done} />
       </button>
     </li>
   );
   return (
-    <Over title={<span className="j-title">{w("jobs")}</span>} right={<button className="u-round u-go" aria-label={w("jobs.add")} onClick={() => setEdit("new")}><Icon name="plus" className="size-7" /></button>} onClose={close}>
+    <Over title={<span className="j-title">{w("jobs")}</span>} right={<button data-paper className="u-round u-go" aria-label={w("jobs.add")} onClick={() => setEdit("new")}><Icon name="plus" className="size-7" /></button>} onClose={close}>
       <div className="j">
         <div className="j-sum st-paper" data-paper>
           <p><b className="u-big u-num">{left.length}</b> <span className="u-h2">{w("jobs.left")}</span></p>
@@ -109,6 +110,13 @@ export function Jobs({ us, close }: { us: Us; close: () => void }) {
             placeholder={lang === "ar" ? "ابحث بالمهام…" : "Search wedding checklist…"}
             aria-label={lang === "ar" ? "ابحث بالمهام" : "Search wedding checklist"}
             onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && q.length > 0) {
+                e.preventDefault();
+                e.stopPropagation();
+                setQ("");
+              }
+            }}
           />
         )}
 
@@ -119,22 +127,33 @@ export function Jobs({ us, close }: { us: Us; close: () => void }) {
             {/* The one to do now, with everything it needs under the thumb. */}
             {next && only === null && (
               <section className="j-now st-paper" data-paper key={next.id}>
-                <button className="j-nowtop" onClick={() => setEdit(next)}>
+                <button data-paper className="j-nowtop" onClick={() => setEdit(next)}>
                   <span className="u-grow"><h2 className="u-h"><bdi>{jobName(next, lang)}</bdi></h2><small data-late={next.day < today}>{soon(today, next.day, lang)}</small></span>
                   <Faces us={us} who={next.who} size={64} />
                 </button>
                 <div className="j-do">
-                  <button className={`u-btn ${us.myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={(e) => { burst(e.currentTarget, us.myRole, 18); tickJob(next); offerUndo(jobName(next, lang), () => putJob(next, { done: false }, true)); }}><Icon name="check" className="size-6" />{w("jobs.did")}</button>
-                  <button className="u-btn u-btn-soft" onClick={() => { vibrate("tick"); const was = next.day; void putJob(next, { day: addDays(next.day < today ? today : next.day, 7) }); offerUndo(jobName(next, lang), () => putJob(next, { day: was }, true)); }}>{w("jobs.later")}</button>
+                  <button data-paper className={`u-btn ${us.myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={(e) => { burst(e.currentTarget, us.myRole, 18); tickJob(next); offerUndo(jobName(next, lang), () => putJob(next, { done: false }, true)); }}><Icon name="check" className="size-6" />{w("jobs.did")}</button>
+                  <button data-paper className="u-btn u-btn-soft" onClick={() => { vibrate("tick"); const was = next.day; void putJob(next, { day: addDays(next.day < today ? today : next.day, 7) }); offerUndo(jobName(next, lang), () => putJob(next, { day: was }, true)); }}>{w("jobs.later")}</button>
                 </div>
                 {them && playable(next, s.cakes) && <CakeBar us={us} job={next.id} />}
               </section>
             )}
 
             {/* The months as one row: each with what is left in it. */}
-            {groups.length > 1 && (
-              <div className="j-months no-scrollbar" role="tablist">
-                {groups.map((g) => <button key={g.key} role="tab" aria-selected={g === on} data-late={g.late || undefined} onClick={() => { vibrate("tick"); setMonth(g.key); }}><b>{g.late ? w("jobs.late") : formatDay(`${g.key}-01`, { month: "long" })}</b><i className="u-num">{g.jobs.filter((j) => !j.done).length}</i></button>)}
+            {groups.length > 1 && on && (
+              <div
+                className="j-months no-scrollbar"
+                role="tablist"
+                onKeyDown={(e) => {
+                  const nextKey = nextTabId(groups.map((g) => g.key), on.key, e.key, us.dir === "rtl");
+                  if (!nextKey) return;
+                  e.preventDefault();
+                  vibrate("tick");
+                  setMonth(nextKey);
+                  e.currentTarget.querySelector<HTMLButtonElement>(`[data-tab="${nextKey}"]`)?.focus();
+                }}
+              >
+                {groups.map((g) => <button key={g.key} data-tab={g.key} data-paper role="tab" aria-selected={g === on} data-late={g.late || undefined} onClick={() => { vibrate("tick"); setMonth(g.key); }}><b>{g.late ? w("jobs.late") : formatDay(`${g.key}-01`, { month: "long" })}</b><i className="u-num">{g.jobs.filter((j) => !j.done).length}</i></button>)}
               </div>
             )}
             {on && <ul key={on.key} className="j-list j-in">{on.jobs.filter((j) => j !== next || only !== null).map((j) => line(j, on.late))}</ul>}
@@ -144,7 +163,7 @@ export function Jobs({ us, close }: { us: Us; close: () => void }) {
         {/* What's left, split by whose it is. The three add up, and each one shows only its own. */}
         <div className="j-who j-split" style={sides(us)}>
           {([them?.seat, "both", me?.seat] as const).map((x) => x !== undefined && (
-            <button key={String(x)} data-who={roleOf(us, x)} aria-pressed={only === x} aria-label={whoName(us, x)} onClick={() => { vibrate("tap"); setOnly(only === x ? null : x); setMonth(null); }}>
+            <button key={String(x)} data-paper data-who={roleOf(us, x)} aria-pressed={only === x} aria-label={whoName(us, x)} onClick={() => { vibrate("tap"); setOnly(only === x ? null : x); setMonth(null); }}>
               <Faces us={us} who={x} size={x === "both" ? 44 : 48} happy={only === x} />
               <Count className="u-big u-num" n={left.filter((j) => j.who === x).length} />
             </button>
@@ -152,7 +171,7 @@ export function Jobs({ us, close }: { us: Us; close: () => void }) {
         </div>
         {done.length > 0 && (
           <section>
-            <button className="j-past" aria-expanded={past} onClick={() => setPast(!past)}><span className="u-h2 u-grow">{w("jobs.done")}</span><b className="u-num">{done.length}</b><Icon name={past ? "up" : "down"} className="size-6" /></button>
+            <button data-paper className="j-past" aria-expanded={past} onClick={() => setPast(!past)}><span className="u-h2 u-grow">{w("jobs.done")}</span><b className="u-num">{done.length}</b><Icon name={past ? "up" : "down"} className="size-6" /></button>
             {past && <ul className="j-list">{done.map((j) => line(j, true))}</ul>}
           </section>
         )}
@@ -212,21 +231,21 @@ function Edit({ us, job, close, hold }: { us: Us; job: Job | null; close: () => 
         {named && <input className="u-field" dir="auto" maxLength={80} autoFocus={!job} value={job ? title : draft} placeholder={w("jobs.what")} aria-label={w("jobs.what")} onChange={(e) => (job ? setTitle : setDraft)(e.target.value)} />}
         <div className="j-who" style={sides(us)} role="radiogroup" aria-label={w("jobs.who")}>
           {seats.map((x) => (
-            <button key={String(x)} type="button" role="radio" aria-checked={who === x} data-who={roleOf(us, x)} onClick={() => { vibrate("tick"); setWho(x); }}>
+            <button key={String(x)} data-paper type="button" role="radio" aria-checked={who === x} data-who={roleOf(us, x)} onClick={() => { vibrate("tick"); setWho(x); }}>
               <Faces us={us} who={x} size={x === "both" ? 46 : 60} happy={who === x} /><b dir="auto">{whoName(us, x)}</b>
             </button>
           ))}
         </div>
         <div className="u-chips" role="group" aria-label={w("jobs.when")}>
-          {([["jobs.week", 7], ["jobs.two", 14], ["jobs.month", 30]] as const).map(([k, n]) => <button key={k} type="button" className="u-chip" aria-pressed={day === addDays(today, n)} onClick={() => { vibrate("tick"); setDay(addDays(today, n)); }}>{w(k)}</button>)}
+          {([["jobs.week", 7], ["jobs.two", 14], ["jobs.month", 30]] as const).map(([k, n]) => <button key={k} data-paper type="button" className="u-chip" aria-pressed={day === addDays(today, n)} onClick={() => { vibrate("tick"); setDay(addDays(today, n)); }}>{w(k)}</button>)}
         </div>
         <label className="j-day"><Icon name="calendar" className="size-6" /><span className="u-grow">{day ? date(day) : ""}</span><input type="date" value={day} aria-label={w("jobs.when")} onChange={(e) => e.target.value && setDay(e.target.value)} /></label>
-        <button className="u-btn" disabled={named && !name}>{w("save")}</button>
+        <button data-paper className="u-btn" disabled={named && !name}>{w("save")}</button>
         {job && (
           <div className="j-acts">
-            {theirs && <button type="button" className="u-btn u-btn-soft u-btn-sm" onClick={() => { void post({ kind: "todo", body: jobName(job, them.lang) }); toast("", w("me.told")); close(); }}>{wt("jobs.nudge")}</button>}
-            {job.done && <button type="button" className="u-btn u-btn-soft u-btn-sm" onClick={() => { hold(job.id); void putJob(job, { done: false }); close(); }}>{w("jobs.again")}</button>}
-            <button type="button" className="u-btn u-btn-soft u-btn-sm" style={{ color: "var(--u-coral)" }} onClick={() => {
+            {theirs && <button type="button" data-paper className="u-btn u-btn-soft u-btn-sm" onClick={() => { void post({ kind: "todo", body: jobName(job, them.lang) }); toast("", w("me.told")); close(); }}>{wt("jobs.nudge")}</button>}
+            {job.done && <button type="button" data-paper className="u-btn u-btn-soft u-btn-sm" onClick={() => { hold(job.id); void putJob(job, { done: false }); close(); }}>{w("jobs.again")}</button>}
+            <button type="button" data-paper className="u-btn u-btn-soft u-btn-sm" style={{ color: "var(--u-coral)" }} onClick={() => {
               void putJob(job, { gone: true });
               offerUndo(jobName(job, lang), () => putJob(job, { gone: false }, true));
               close();
@@ -243,7 +262,7 @@ function CakeBar({ us, job }: { us: Us; job: string }) {
   const { s, w, wt, theirRole } = us;
   const k = cakeOf(s.cakes, job), theirs = !!k?.theirs_in, mine = !!k?.mine;
   return (
-    <button className="ck-bar" style={sides(us)} data-news={(theirs && !mine) || undefined} onClick={() => show({ k: "cake", job })}>
+    <button data-paper className="ck-bar" style={sides(us)} data-news={(theirs && !mine) || undefined} onClick={() => show({ k: "cake", job })}>
       <span>{theirs || mine ? <Bean role={theirRole} face={theirs ? "cool" : "look"} look={3} size={44} bust /> : null}<CakeArt size={36} /><b>{mine ? w("plate.wait") : theirs ? wt("cake.theirs") : w("cake.play")}</b></span>
     </button>
   );
@@ -254,6 +273,8 @@ export function NextJob({ us }: { us: Us }) {
   const { today, lang, w } = us;
   const list = useJobs();
   const [held, setHeld] = useState<string | null>(null);
+  const heldTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (heldTimer.current) clearTimeout(heldTimer.current); }, []);
   if (!list?.shared) return null;
   const j = list.all.find((x) => x.id === held && x.done) ?? list.mine.find((x) => !x.done) ?? list.all.find((x) => !x.done);
   const n = list.all.filter((x) => x.done).length;
@@ -262,11 +283,11 @@ export function NextJob({ us }: { us: Us }) {
     <div className="j-next">
       {j ? (
         <>
-          <Tick us={us} j={j} onTick={() => { setHeld(j.id); setTimeout(() => setHeld(null), 1400); }} />
-          <button className="u-grow" onClick={go}><b className="u-h2"><bdi>{jobName(j, lang)}</bdi></b><small data-late={j.day < today}><bdi>{whoName(us, j.who)}</bdi> · {soon(today, j.day, lang)}</small></button>
+          <Tick us={us} j={j} onTick={() => { setHeld(j.id); if (heldTimer.current) clearTimeout(heldTimer.current); heldTimer.current = setTimeout(() => { heldTimer.current = null; setHeld(null); }, 1400); }} />
+          <button data-paper className="u-grow" onClick={go}><b className="u-h2"><bdi>{jobName(j, lang)}</bdi></b><small data-late={j.day < today}><bdi>{whoName(us, j.who)}</bdi> · {soon(today, j.day, lang)}</small></button>
         </>
-      ) : <button className="u-grow" onClick={go}><b className="u-h2">{w("jobs.all")}</b></button>}
-      <button className="j-more" onClick={go} aria-label={w("jobs")}>{j && <Faces us={us} who={j.who} size={56} happy={j.done} />}</button>
+      ) : <button data-paper className="u-grow" onClick={go}><b className="u-h2">{w("jobs.all")}</b></button>}
+      <button data-paper className="j-more" onClick={go} aria-label={w("jobs")}>{j && <Faces us={us} who={j.who} size={56} happy={j.done} />}</button>
       {j && us.them && playable(j, us.s.cakes) && <CakeBar us={us} job={j.id} />}
       <span className="j-line" aria-hidden><i style={{ width: `${(100 * n) / Math.max(1, list.all.length)}%` }} /></span>
     </div>

@@ -15,6 +15,7 @@ import { readNum } from "@/lib/num";
 import { toast } from "@/lib/toast";
 import { vibrate } from "../ui";
 import { Icon, type IconName } from "../Icon";
+import { nextTabId } from "../Segments";
 import { Bean } from "./Bean";
 import { addToGoal, Fill, useFill } from "./GoalCard";
 import { GOALS, goalText } from "./goals";
@@ -50,10 +51,23 @@ export function Goals({ us, id, close }: { us: Us; id?: string; close: () => voi
   if (reached) return <StampPage us={us} g={reached} land={stamp.land} close={close} again={(to) => { setPicked(to); setStamp(null); }} />;
   if (adding || !g) return <NewGoal us={us} close={() => (all.length ? setAdding(false) : close())} then={() => { setPicked(null); setAdding(false); }} />;
   return (
-    <Over title={w("goals")} tone="u-skybg" onClose={close} right={<button className="u-round u-paperchip" aria-label={w("goal.new")} onClick={() => setAdding(true)}><Icon name="plus" className="size-6" /></button>}>
+    <Over title={w("goals")} tone="u-skybg" onClose={close} right={<button data-paper className="u-round u-paperchip" aria-label={w("goal.new")} onClick={() => setAdding(true)}><Icon name="plus" className="size-6" /></button>}>
       {all.length > 1 && (
-        <div className="u p-tabs no-scrollbar g-goals" role="tablist">
-          {all.map((x) => <button key={x.id} role="tab" aria-selected={x.id === g.id} className="u-chip" onClick={(e) => { e.currentTarget.scrollIntoView({ block: "nearest", inline: "center" }); setPicked(x.id); }}><bdi>{goalText(us, x.title)}</bdi></button>)}
+        <div
+          className="u p-tabs no-scrollbar g-goals"
+          role="tablist"
+          onKeyDown={(e) => {
+            const next = nextTabId(all.map((x) => x.id), g.id, e.key, us.dir === "rtl");
+            if (!next) return;
+            e.preventDefault();
+            vibrate("tick");
+            setPicked(next);
+            const btn = e.currentTarget.querySelector<HTMLButtonElement>(`[data-tab="${next}"]`);
+            btn?.scrollIntoView({ block: "nearest", inline: "center" });
+            btn?.focus();
+          }}
+        >
+          {all.map((x) => <button key={x.id} data-tab={x.id} data-paper role="tab" aria-selected={x.id === g.id} className="u-chip" onClick={(e) => { e.currentTarget.scrollIntoView({ block: "nearest", inline: "center" }); setPicked(x.id); }}><bdi>{goalText(us, x.title)}</bdi></button>)}
         </div>
       )}
       <Road key={g.id} us={us} g={g} fill={fill(g)} />
@@ -87,10 +101,10 @@ function Road({ us, g, fill }: { us: Us; g: Goal; fill: number }) {
     if (shared) return;
     const total = Math.max(0, sum.mine) + Math.max(0, sum.theirs);
     const body = `🎯 ${goalText(us, g.title)}: ${total.toLocaleString("en-US")} / ${g.target.toLocaleString("en-US")} ${goalText(us, g.unit)}`;
-    void post({ kind: "text", body });
     setShared(true);
     vibrate("done");
     toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+    void post({ kind: "text", body }).catch(() => setShared(false));
   };
   // Walking, they stand side by side on the road; the arch is wide enough for both.
   const x = Math.max(112, Math.min(266, here.x));
@@ -126,7 +140,7 @@ function Road({ us, g, fill }: { us: Us; g: Goal; fill: number }) {
             </div>
           </foreignObject>
         </svg>
-        <button className="u-round u-paperchip r-drop" data-sure={sure || undefined} aria-label={w("goal.drop")} onClick={() => (sure ? void tryIt(async () => { await rpc("goal_drop", { p_goal: g.id }); refresh(["goals"], 0); }) : setSure(true))}>{sure ? <b>{w("delete")}</b> : <Icon name="trash" className="size-6" />}</button>
+        <button data-paper className="u-round u-paperchip r-drop" data-sure={sure || undefined} aria-label={w("goal.drop")} onClick={() => (sure ? void tryIt(async () => { await rpc("goal_drop", { p_goal: g.id }); refresh(["goals"], 0); }) : setSure(true))}>{sure ? <b>{w("delete")}</b> : <Icon name="trash" className="size-6" />}</button>
         <div className="r-each">
           <span><i style={{ background: ink(theirRole) }} /><b className="u-num">{sum.theirs.toLocaleString("en-US")}</b></span>
           <span><i style={{ background: ink(myRole) }} /><b className="u-num">{sum.mine.toLocaleString("en-US")}</b></span>
@@ -134,8 +148,8 @@ function Road({ us, g, fill }: { us: Us; g: Goal; fill: number }) {
       </div>
       <div className="r-add">
         {!done && fill > 0 && <Fill us={us} g={g} n={fill} />}
-        {!done && steps.map((n) => <button key={n} className={`u-btn ${fill > 0 ? "u-paperchip" : myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={(e) => { burst(e.currentTarget, myRole, 10); add(n); }}><bdi dir="ltr">+{n.toLocaleString("en-US")}</bdi></button>)}
-        {!done && sum.mine > 0 && <button className="u-round u-paperchip" aria-label={`−${back}`} onClick={() => add(-back)}><Icon name="undo" className="size-6" /></button>}
+        {!done && steps.map((n) => <button key={n} data-paper className={`u-btn ${fill > 0 ? "u-paperchip" : myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={(e) => { burst(e.currentTarget, myRole, 10); add(n); }}><bdi dir="ltr">+{n.toLocaleString("en-US")}</bdi></button>)}
+        {!done && sum.mine > 0 && <button data-paper className="u-round u-paperchip" aria-label={`−${back}`} onClick={() => add(-back)}><Icon name="undo" className="size-6" /></button>}
       </div>
     </div>
   );
@@ -160,18 +174,18 @@ function NewGoal({ us, close, then }: { us: Us; close: () => void; then: () => v
       }}>
         <h2 className="u-h">{w("goal.what")}</h2>
         <div className="r-kinds" role="radiogroup" aria-label={w("goal.what")}>
-          {GOALS.map((x) => <button key={x.title} type="button" role="radio" aria-checked={ready === x} className={ART[x.title].tone} onClick={() => { vibrate("tick"); setReady(x); setTarget(String(x.target)); }}><Icon name={ART[x.title].icon} className="size-9" /><b>{w(x.title)}</b></button>)}
-          <button type="button" role="radio" aria-checked={ready === "own"} className="u-mist r-own" onClick={() => { vibrate("tick"); setReady("own"); setTarget(""); }}><Icon name="pen" className="size-6" /><b>{w("goal.own")}</b></button>
+          {GOALS.map((x) => <button key={x.title} data-paper type="button" role="radio" aria-checked={ready === x} className={ART[x.title].tone} onClick={() => { vibrate("tick"); setReady(x); setTarget(String(x.target)); }}><Icon name={ART[x.title].icon} className="size-9" /><b>{w(x.title)}</b></button>)}
+          <button data-paper type="button" role="radio" aria-checked={ready === "own"} className="u-mist r-own" onClick={() => { vibrate("tick"); setReady("own"); setTarget(""); }}><Icon name="pen" className="size-6" /><b>{w("goal.own")}</b></button>
         </div>
         {ready === "own" && <input className="u-field" autoFocus maxLength={60} value={title} aria-label={w("goal.what")} placeholder={w("goal.what")} onChange={(e) => setTitle(e.target.value)} />}
         {ready && (
           <div className="r-much">
-            {known && <button type="button" className="u-round u-mist" aria-label={`−${jump}`} onClick={() => setTarget(String(Math.max(jump, (n || 0) - jump)))}><Icon name="minus" className="size-7" /></button>}
+            {known && <button data-paper type="button" className="u-round u-mist" aria-label={`−${jump}`} onClick={() => setTarget(String(Math.max(jump, (n || 0) - jump)))}><Icon name="minus" className="size-7" /></button>}
             <label><input className="u-big u-num" inputMode="numeric" maxLength={6} value={target} placeholder="100" aria-label={w("goal.target")} onChange={(e) => setTarget(e.target.value)} />{known ? <b>{w(known.unit)}</b> : <input className="u-field" maxLength={16} value={unit} placeholder={w("goal.unit")} aria-label={w("goal.unit")} onChange={(e) => setUnit(e.target.value)} />}</label>
-            {known && <button type="button" className="u-round u-mist" aria-label={`+${jump}`} onClick={() => setTarget(String((n || 0) + jump))}><Icon name="plus" className="size-7" /></button>}
+            {known && <button data-paper type="button" className="u-round u-mist" aria-label={`+${jump}`} onClick={() => setTarget(String((n || 0) + jump))}><Icon name="plus" className="size-7" /></button>}
           </div>
         )}
-        <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={!name || !(n > 0 && n <= 1_000_000)}>{w("goal.new")}</button>
+        <button data-paper className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={!name || !(n > 0 && n <= 1_000_000)}>{w("goal.new")}</button>
       </form>
     </Over>
   );

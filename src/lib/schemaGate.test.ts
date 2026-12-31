@@ -248,6 +248,11 @@ describe("Schema & policy gate", () => {
       "src/lib/nativeReminders.ts",
       "src/lib/healthBridge.ts",
       "src/lib/routines.ts",
+      "src/lib/duo/album.ts",
+      "src/lib/duo/thumbs.ts",
+      "src/lib/backup.ts",
+      "src/lib/touch.ts",
+      "src/lib/updates.ts",
     ]) {
       const text = readFileSync(join(ROOT, rel), "utf8");
       expect(bad.test(text), `Disallowed digit or Persian letter in ${rel}`).toBe(false);
