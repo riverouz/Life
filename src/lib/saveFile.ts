@@ -21,14 +21,25 @@ export async function saveFile(file: Blob, name: string): Promise<ShareResult> {
     const p = plugin();
     if (!p?.shareFile) return "failed";
     try {
-      for (let at = 0; at < file.size; at += PIECE) await p.shareFile({ name, mime: file.type, data: await base64(file.slice(at, at + PIECE)), first: at === 0, last: at + PIECE >= file.size });
+      let at = 0;
+      do {
+        const end = Math.min(file.size, at + PIECE);
+        await p.shareFile({
+          name,
+          mime: file.type,
+          data: file.size > 0 ? await base64(file.slice(at, end)) : "",
+          first: at === 0,
+          last: end >= file.size,
+        });
+        at += PIECE;
+      } while (at < file.size);
       return "shared";
     } catch {
       return "failed";
     }
   }
   const it = new File([file], name, { type: file.type });
-  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [it] })) {
+  if (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [it] })) {
     try {
       await navigator.share({ files: [it] });
       return "shared";
@@ -39,7 +50,10 @@ export async function saveFile(file: Blob, name: string): Promise<ShareResult> {
   const url = URL.createObjectURL(it), a = document.createElement("a");
   a.href = url;
   a.download = name;
+  a.style.display = "none";
+  document.body?.appendChild(a);
   a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
   return "saved";
 }

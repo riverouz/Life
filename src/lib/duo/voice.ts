@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { installedAndroid } from "../appUpdate";
-import { photoUrl } from "./store";
+import { onPhotoCleanup, photoUrl } from "./store";
 
 /** Voice messages: recording one, and playing one at a time. */
 export const MAX_SECS = 300;
@@ -17,11 +17,18 @@ export function toBars(levels: readonly number[], n = BARS): number[] {
     return Math.max(4, Math.min(99, Math.round(99 * Math.sqrt(Math.max(...levels.slice(from, to)) / top))));
   });
 }
-export const clockOf = (secs: number): string => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, "0")}`;
+export const clockOf = (secs: number): string => {
+  const s = Number.isFinite(secs) && secs > 0 ? secs : 0;
+  return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+};
 /** What a post says about its recording, whatever else might be in there. */
-export function readMeta(meta: Record<string, unknown>): { secs: number; bars: number[] } {
-  const secs = Number(meta.secs), bars = Array.isArray(meta.bars) ? meta.bars.map(Number).filter((x) => x >= 0 && x <= 100).slice(0, 60) : [];
-  return { secs: secs > 0 ? Math.min(secs, MAX_SECS + 5) : 0, bars: bars.length ? bars : toBars([]) };
+export function readMeta(meta: Record<string, unknown> | null | undefined): { secs: number; bars: number[] } {
+  const m = meta ?? {};
+  const secs = Number(m.secs);
+  const bars = Array.isArray(m.bars)
+    ? m.bars.map(Number).filter((x) => Number.isFinite(x) && x >= 0 && x <= 100).slice(0, 60)
+    : [];
+  return { secs: Number.isFinite(secs) && secs > 0 ? Math.min(secs, MAX_SECS + 5) : 0, bars: bars.length ? bars : toBars([]) };
 }
 
 /** Why there is no recording: the shell on this phone is too old to ask for the microphone, or the answer was no. */
@@ -38,16 +45,30 @@ export async function record(onLevel: (level: number) => void): Promise<Recordin
   }
   stopVoice();
   const type = ["audio/mp4", "audio/webm;codecs=opus", "audio/ogg;codecs=opus"].find((t) => MediaRecorder.isTypeSupported(t));
-  const rec = new MediaRecorder(mic, { ...(type ? { mimeType: type } : null), audioBitsPerSecond: 32_000 });
+  let rec: MediaRecorder;
+  try {
+    rec = new MediaRecorder(mic, { ...(type ? { mimeType: type } : null), audioBitsPerSecond: 32_000 });
+  } catch {
+    mic.getTracks().forEach((t) => t.stop());
+    return "no";
+  }
   const parts: Blob[] = [];
   rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
   const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  const ear = AudioCtx ? new AudioCtx() : null;
-  if (ear?.state === "suspended") void ear.resume().catch(() => {});
-  const hear = ear ? ear.createAnalyser() : null;
-  if (ear && hear) {
-    hear.fftSize = 1024;
-    ear.createMediaStreamSource(mic).connect(hear);
+  let ear: AudioContext | null = null;
+  let hear: AnalyserNode | null = null;
+  try {
+    ear = AudioCtx ? new AudioCtx() : null;
+    if (ear?.state === "suspended") void ear.resume().catch(() => {});
+    hear = ear ? ear.createAnalyser() : null;
+    if (ear && hear) {
+      hear.fftSize = 1024;
+      ear.createMediaStreamSource(mic).connect(hear);
+    }
+  } catch {
+    void ear?.close().catch(() => {});
+    ear = null;
+    hear = null;
   }
   const wave = hear ? new Float32Array(hear.fftSize) : null;
   const levels: number[] = [];
@@ -59,7 +80,14 @@ export async function record(onLevel: (level: number) => void): Promise<Recordin
     onLevel(level);
   }, 80);
   const from = performance.now();
-  rec.start();
+  try {
+    rec.start();
+  } catch {
+    clearInterval(watch);
+    mic.getTracks().forEach((t) => t.stop());
+    void ear?.close().catch(() => {});
+    return "no";
+  }
   // Lets go of the microphone at once, so the phone's own light goes out.
   const end = () => {
     clearInterval(watch);
@@ -191,6 +219,9 @@ export function stopVoice(): void {
   audio?.pause();
   tell(REST);
 }
+onPhotoCleanup((path) => {
+  if (!path || (now.path && now.path === path)) stopVoice();
+});
 export const peekVoice = (): Playing => now;
 const SERVER_STATE: VoiceState = { id: null, on: false, rate: 1, path: null };
 /** Subscribes only to active id, play/pause state, and speed (does NOT tick at 10Hz). */

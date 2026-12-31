@@ -36,18 +36,36 @@ export async function encryptBackup(plainJson: string, passphrase: string): Prom
 }
 
 export async function decryptBackup(raw: string, passphrase: string): Promise<string> {
-  const p = JSON.parse(raw) as EncryptedPayload;
-  if (p?.v !== 1 || p?.alg !== "AES-GCM" || !p.salt || !p.iv || !p.data) throw new Error("Invalid backup format");
-  const key = await deriveKey(passphrase, fromB64(p.salt), ["decrypt"]);
-  const plain = await globalThis.crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(p.iv) as BufferSource }, key, fromB64(p.data) as BufferSource);
+  if (typeof raw !== "string") throw new Error("Invalid backup format");
+  let p: EncryptedPayload;
+  let saltBytes: Uint8Array;
+  let ivBytes: Uint8Array;
+  let cipherBytes: Uint8Array;
+  try {
+    p = JSON.parse(raw) as EncryptedPayload;
+    if (p?.v !== 1 || p?.alg !== "AES-GCM" || typeof p.salt !== "string" || typeof p.iv !== "string" || typeof p.data !== "string") {
+      throw new Error("Invalid backup format");
+    }
+    saltBytes = fromB64(p.salt);
+    ivBytes = fromB64(p.iv);
+    cipherBytes = fromB64(p.data);
+  } catch {
+    throw new Error("Invalid backup format");
+  }
+  if (saltBytes.length !== 16 || ivBytes.length !== 12 || !cipherBytes.length) {
+    throw new Error("Invalid backup format");
+  }
+  const key = await deriveKey(passphrase, saltBytes, ["decrypt"]);
+  const plain = await globalThis.crypto.subtle.decrypt({ name: "AES-GCM", iv: ivBytes as BufferSource }, key, cipherBytes as BufferSource);
   return dec.decode(plain);
 }
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const esc = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 /** Builds a clean offline self-contained HTML keepsake memory archive. */
 export function buildMemoryArchiveHtml(input: { title: string; date: string; summary: string; notes: { day: string; text: string }[] }): string {
-  const items = input.notes.map((n) => `<article><small>${esc(n.day)}</small><p>${esc(n.text)}</p></article>`).join("\n");
+  const items = input.notes.map((n) => `<article dir="auto"><small dir="ltr">${esc(n.day)}</small><p dir="auto">${esc(n.text)}</p></article>`).join("\n");
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -64,8 +82,8 @@ p{margin:6px 0 0;white-space:pre-wrap}
 </style>
 </head>
 <body>
-<h1>${esc(input.title)}</h1>
-<p class="sub">${esc(input.date)} · ${esc(input.summary)}</p>
+<h1 dir="auto">${esc(input.title)}</h1>
+<p class="sub" dir="auto">${esc(input.date)} · ${esc(input.summary)}</p>
 ${items || "<p>No kept notes yet.</p>"}
 </body>
 </html>`;

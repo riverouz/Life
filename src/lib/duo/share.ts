@@ -4,7 +4,7 @@ import { readImported } from "../healthImport";
 import { isDue, scheduleOf } from "../schedule";
 import { rpc } from "./client";
 import { duelScore } from "./rules";
-import { peekDuo, refresh } from "./store";
+import { onPhotoCleanup, peekDuo, refresh } from "./store";
 import type { DayData, ShareKey } from "./types";
 
 /** One day's numbers as this phone knows them. */
@@ -39,13 +39,19 @@ const SINCE = "life-share-since";
 function since(today: string): string {
   try {
     const from = localStorage.getItem(SINCE);
-    if (from) return from;
+    if (from && /^\d{4}-\d{2}-\d{2}$/.test(from)) return from;
     localStorage.setItem(SINCE, today);
   } catch {}
   return today;
 }
 
 const sent = new Map<string, string>();
+export function clearShareSentCache(): void {
+  sent.clear();
+}
+onPhotoCleanup((path) => {
+  if (!path) sent.clear();
+});
 /** Sends today, and during a duel the days since it began, but only what is shared or counted. */
 export async function shareNow(force = false, share?: Partial<Record<ShareKey, true>>): Promise<void> {
   const s = peekDuo();

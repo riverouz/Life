@@ -1,8 +1,10 @@
 /** The size that fits within `max` on the long side, never upscaling. */
 export function fitSize(width: number, height: number, max: number): { w: number; h: number } {
-  if (width <= 0 || height <= 0) return { w: 0, h: 0 };
+  if (!Number.isFinite(width) || !Number.isFinite(height) || !Number.isFinite(max) || width <= 0 || height <= 0 || max <= 0) {
+    return { w: 0, h: 0 };
+  }
   const scale = Math.min(1, max / Math.max(width, height));
-  return { w: Math.round(width * scale), h: Math.round(height * scale) };
+  return { w: Math.max(1, Math.round(width * scale)), h: Math.max(1, Math.round(height * scale)) };
 }
 
 /** First and latest photo of each pose, for a before and after. */

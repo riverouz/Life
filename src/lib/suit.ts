@@ -36,7 +36,7 @@ export interface Fitting {
   waist: number | null;
 }
 
-const cm = (v: unknown) => (typeof v === "number" && v > 30 && v < 250 ? Math.round(v * 10) / 10 : null);
+const cm = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 20 && v <= 250 ? Math.round(v * 10) / 10 : null);
 
 /** Fittings from the "suit" entries, oldest first. */
 export function fittingsOf(rows: { id: string; day: Day | null; data: Record<string, unknown>; deleted?: boolean }[]): Fitting[] {
