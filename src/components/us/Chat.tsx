@@ -13,6 +13,7 @@ import { noteHeight, onKeyboardGone } from "@/lib/keyboard";
 import { toast } from "@/lib/toast";
 import { vibrate } from "../ui";
 import { Icon } from "../Icon";
+import { nextTabId } from "../Segments";
 import { Bean, FACES, isFace, type Face } from "./Bean";
 import { EmojiPad } from "./chat/Emoji";
 import { DayMark, gist, Line, when } from "./chat/Line";
@@ -62,6 +63,9 @@ export function Chat() {
   const [typing, setTyping] = useState(false);
   /** A tap on a message takes the keyboard away first. The bar below grows back only once that tap has landed, or it would push the message out from under it. */
   const left = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const alive = useRef(true);
+  const hitTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const jumpTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [more, setMore] = useState(true);
   /** Scrolled up to read: when that began, so what comes in meanwhile can be counted. */
   const [away, setAway] = useState<number | null>(null);
@@ -78,9 +82,15 @@ export function Chat() {
     setPlace("chat");
     return () => setPlace(null);
   }, []);
-  useEffect(() => () => {
-    clearTimeout(left.current);
-    picsRef.current.forEach((x) => URL.revokeObjectURL(x.url));
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      clearTimeout(left.current);
+      clearTimeout(hitTimer.current);
+      clearTimeout(jumpTimer.current);
+      picsRef.current.forEach((x) => URL.revokeObjectURL(x.url));
+    };
   }, []);
   // Where I had read to when the chat opened. Taken before anything here is marked as read.
   const [from, setFrom] = useState("");
@@ -202,7 +212,8 @@ export function Chat() {
     el.scrollIntoView({ block: "center", behavior: holdStill() || Math.abs(el.getBoundingClientRect().top) > 4000 ? "instant" : "smooth" });
     vibrate("tick");
     el.dataset.hit = "";
-    setTimeout(() => delete el.dataset.hit, 1800);
+    clearTimeout(hitTimer.current);
+    hitTimer.current = setTimeout(() => delete el.dataset.hit, 1800);
   }, [w]);
   // Sent here from a card about something said back then. Not before the page has found its way to the end (above).
   useEffect(() => {
@@ -237,18 +248,31 @@ export function Chat() {
       void postBatch(pics.map((x, i) => ({ kind: "photo", photo: x.blob, body: i ? undefined : body || undefined, meta: { w: x.w, h: x.h }, reply: i ? null : reply?.id })));
     } else void post({ kind: "text", body, ...(whisper ? { meta: { whisper: true } } : {}), reply: reply?.id });
     pics.forEach((x) => URL.revokeObjectURL(x.url));
+    picsRef.current = [];
     setPics([]);
     setText("");
     setReply(null);
     setWhisper(false);
   };
   const addPic = async (blob: Blob) => {
+    if (picsRef.current.length >= 10) return;
     const size = await createImageBitmap(blob).catch(() => null);
-    vibrate("tick");
-    setPics((a) => (a.length < 10 ? [...a, { id: crypto.randomUUID(), blob, url: URL.createObjectURL(blob), w: size?.width ?? 0, h: size?.height ?? 0 }] : a));
+    const w = size?.width ?? 0, h = size?.height ?? 0;
     size?.close();
+    if (!alive.current || picsRef.current.length >= 10) return;
+    const item: Pic = { id: crypto.randomUUID(), blob, url: URL.createObjectURL(blob), w, h };
+    const next = [...picsRef.current, item];
+    picsRef.current = next;
+    vibrate("tick");
+    setPics(next);
   };
-  const dropPic = (x: Pic) => { vibrate("tick"); URL.revokeObjectURL(x.url); setPics((a) => a.filter((y) => y.id !== x.id)); };
+  const dropPic = (x: Pic) => {
+    vibrate("tick");
+    URL.revokeObjectURL(x.url);
+    const next = picsRef.current.filter((y) => y.id !== x.id);
+    picsRef.current = next;
+    setPics(next);
+  };
   const face = (f: Face) => { near.current = true; void post({ kind: "sticker", meta: { face: f }, reply: reply?.id }); setReply(null); };
   const rec = useRecorder(us, (t) => {
     near.current = true;
@@ -303,9 +327,9 @@ export function Chat() {
     <div className={`u u-chat ${typing ? "u-kb" : ""}`}>
       <header className={`u-chat-head ${theirRole === "bride" ? "u-sun" : "u-blue"}`}>
         <Bean role={theirRole} face={s.here.typing ? "look" : s.here.on ? "happy" : "calm"} size={64} bust touch talking={s.here.typing || speaks} act={heard ? { key: heard, do: heardFrom === s.me ? "nod" : "hop" } : undefined} />
-        <button className="c-who" onClick={() => setOpen("room")}><h1 className="u-h" data-long={name.length > 5 || undefined}>{name}</h1><p data-here={s.here.on || undefined}>{status}</p></button>
-        {inGame ? <button key="game" className="u-round c-look c-join u-pop" aria-label={w("chat.join")} onClick={() => { vibrate("tap"); openGame(inGame); router.push("/play"); }}><GameArt kind={inGame} size={30} /></button> : <>{s.here.on && <PulsePad us={us} />}<HereButtons us={us} hugOnly /></>}
-        <button className="u-round c-look" aria-label={w("chat.search")} onClick={() => setOpen("room")}><Icon name="search" className="size-6" /></button>
+        <button data-paper className="c-who" onClick={() => setOpen("room")}><h1 className="u-h" data-long={name.length > 5 || undefined}>{name}</h1><p data-here={s.here.on || undefined}>{status}</p></button>
+        {inGame ? <button key="game" data-paper className="u-round c-look c-join u-pop" aria-label={w("chat.join")} onClick={() => { vibrate("tap"); openGame(inGame); router.push("/play"); }}><GameArt kind={inGame} size={30} /></button> : <>{s.here.on && <PulsePad us={us} />}<HereButtons us={us} hugOnly /></>}
+        <button data-paper className="u-round c-look" aria-label={w("chat.search")} onClick={() => setOpen("room")}><Icon name="search" className="size-6" /></button>
       </header>
       {(() => {
         const pinned = s.posts.filter(isPinned).slice(-3).reverse();
@@ -315,7 +339,7 @@ export function Chat() {
             {pinned.map((p) => (
               <div key={p.id} className="up-pin-item">
                 <button type="button" data-paper className="u-grow" onClick={() => void jump(p)}>📌 <span dir="auto">{gist(us, p)}</span></button>
-                <button type="button" aria-label={w("chat.remove")} onClick={() => { vibrate("off"); void pinPost(p.id, false); }}>×</button>
+                <button type="button" data-paper aria-label={w("chat.remove")} onClick={() => { vibrate("off"); void pinPost(p.id, false); }}>×</button>
               </div>
             ))}
           </div>
@@ -323,7 +347,7 @@ export function Chat() {
       })()}
 
       <div className="u-feed" ref={feed} aria-live="polite">
-        {long && <button ref={older} className="u-btn u-btn-soft u-btn-sm" style={{ alignSelf: "center" }} onClick={back}>{w("chat.older")}</button>}
+        {long && <button ref={older} data-paper className="u-btn u-btn-soft u-btn-sm" style={{ alignSelf: "center" }} onClick={back}>{w("chat.older")}</button>}
         {!s.posts.length && (
           <div style={{ margin: "auto", display: "grid", justifyItems: "center", gap: 14, paddingBlock: 48 }}><Bean role={theirRole} face="look" size={132} touch act={{ key: 1, do: "wave" }} /><p className="u-h2">{w("chat.empty")}</p></div>
         )}
@@ -333,31 +357,31 @@ export function Chat() {
 
       {/* A tap on a button here must not take the keyboard away first: the line would move and the tap land beside it. */}
       <div className="c-foot" data-far={(far && !typing) || undefined} onPointerDown={(e) => { if ((e.target as Element).closest("button:not(.v-mic)")) e.preventDefault(); }}>
-      {away !== null && <button className="c-down u-pop" aria-label={w("chat.down")} onClick={() => { vibrate("tap"); near.current = true; toEnd(holdStill() ? "instant" : "smooth"); }}><Icon name="down" className="size-6" />{missed > 0 && <b className="u-num">{missed}</b>}</button>}
+      {away !== null && <button data-paper className="c-down u-pop" aria-label={w("chat.down")} onClick={() => { vibrate("tap"); near.current = true; toEnd(holdStill() ? "instant" : "smooth"); }}><Icon name="down" className="size-6" />{missed > 0 && <b className="u-num">{missed}</b>}</button>}
       {!typing && !write && !rec.busy && !reply && !edit && !pics.length && (
         <div className="c-quick">
-          {quick.map((f) => <button key={f} aria-label={f} onClick={() => { vibrate("tap"); face(f); }}><Bean role={us.myRole} face={f} size={50} bust /></button>)}
-          <button className="c-all c-emo-all" aria-label={w("chat.emoji")} onClick={() => setOpen("emoji")}>😊</button>
-          <button className="c-all" aria-label={w("chat.stickers")} onClick={() => setOpen("stickers")}><Icon name="smile" className="size-6" /></button>
+          {quick.map((f) => <button key={f} data-paper aria-label={f} onClick={() => { vibrate("tap"); face(f); }}><Bean role={us.myRole} face={f} size={50} bust /></button>)}
+          <button data-paper className="c-all c-emo-all" aria-label={w("chat.emoji")} onClick={() => setOpen("emoji")}>😊</button>
+          <button data-paper className="c-all" aria-label={w("chat.stickers")} onClick={() => setOpen("stickers")}><Icon name="smile" className="size-6" /></button>
         </div>
       )}
       <div className="u-compose">
         {rec.busy ? <RecordBar us={us} rec={rec} /> : (
         <div className="u-grow u-write">
           {edit ? (
-            <div key="edit" className="u-note u-mist c-reply"><Icon name="pen" className="size-5" /><span className="u-grow c-one">{w("chat.editing")}</span><button aria-label={w("cancel")} onClick={() => setEdit(null)}><Icon name="close" className="size-5" /></button></div>
+            <div key="edit" className="u-note u-mist c-reply"><Icon name="pen" className="size-5" /><span className="u-grow c-one">{w("chat.editing")}</span><button data-paper aria-label={w("cancel")} onClick={() => setEdit(null)}><Icon name="close" className="size-5" /></button></div>
           ) : reply && (
-            <div key={reply.id} className="u-note u-mist c-reply"><Icon name="reply" className="size-5" /><span className="u-grow c-one" dir="auto">{gist(us, reply)}</span><button aria-label={w("cancel")} onClick={() => setReply(null)}><Icon name="close" className="size-5" /></button></div>
+            <div key={reply.id} className="u-note u-mist c-reply"><Icon name="reply" className="size-5" /><span className="u-grow c-one" dir="auto">{gist(us, reply)}</span><button data-paper aria-label={w("cancel")} onClick={() => setReply(null)}><Icon name="close" className="size-5" /></button></div>
           )}
           {!edit && pics.length > 0 && (
             <div className="c-pics">{pics.map((x) => (
               // A picture that is still only on this phone.
               // eslint-disable-next-line @next/next/no-img-element
-              <span key={x.id} className="u-pop"><img src={x.url} alt="" /><button aria-label={w("chat.remove")} onClick={() => dropPic(x)}><Icon name="close" className="size-4" /></button></span>
+              <span key={x.id} className="u-pop"><img src={x.url} alt="" /><button data-paper aria-label={w("chat.remove")} onClick={() => dropPic(x)}><Icon name="close" className="size-4" /></button></span>
             ))}</div>
           )}
           {whisper && !edit && (
-            <div className="u-note u-mist c-reply"><Icon name="eye" className="size-5" /><span className="u-grow c-one">{us.lang === "ar" ? "همسة (تنفتح بضغطة)" : "Whisper (tap to reveal)"}</span><button aria-label={w("cancel")} onClick={() => setWhisper(false)}><Icon name="close" className="size-5" /></button></div>
+            <div className="u-note u-mist c-reply"><Icon name="eye" className="size-5" /><span className="u-grow c-one">{us.lang === "ar" ? "همسة (تنفتح بضغطة)" : "Whisper (tap to reveal)"}</span><button data-paper aria-label={w("cancel")} onClick={() => setWhisper(false)}><Icon name="close" className="size-5" /></button></div>
           )}
           <div className="c-type">
             <textarea
@@ -386,7 +410,7 @@ export function Chat() {
               }}
             />
             {!write && !edit && <PickPhoto many className="u-in u-in-2" label={w("chat.camera")} onPick={(b) => void addPic(b)}><Icon name="camera" className="size-6" /></PickPhoto>}
-            {!write && !edit && <button className="u-in" aria-label={w("chat.plus")} onClick={() => setOpen("plus")}><Icon name="plus" className="size-6" /></button>}
+            {!write && !edit && <button data-paper className="u-in" aria-label={w("chat.plus")} onClick={() => setOpen("plus")}><Icon name="plus" className="size-6" /></button>}
           </div>
           {composerCounterText(write.length) && (
             <small className="u-num u-quiet" dir="ltr" style={{ alignSelf: "flex-end", paddingInline: 10 }}>
@@ -396,7 +420,7 @@ export function Chat() {
         </div>
         )}
         {(ready || edit) && !rec.busy
-          ? <button key="send" className="u-round u-go c-send" disabled={!ready} aria-label={w(edit ? "save" : "send")} onClick={send} onContextMenu={(e) => { e.preventDefault(); setOpen("plus"); }}><Icon name={edit ? "check" : "send"} className="size-6" /></button>
+          ? <button key="send" data-paper className="u-round u-go c-send" disabled={!ready} aria-label={w(edit ? "save" : "send")} onClick={send} onContextMenu={(e) => { e.preventDefault(); setOpen("plus"); }}><Icon name={edit ? "check" : "send"} className="size-6" /></button>
           : <button key="mic" data-firm className="u-round u-go v-mic" data-on={rec.phase} aria-label={w(rec.phase === "open" || rec.phase === "ready" ? "send" : "voice.rec")} style={rec.slide ? { translate: `${rec.slide * (us.dir === "rtl" ? 1 : -1)}px 0` } : undefined} {...rec.button}><Icon name={rec.phase === "open" || rec.phase === "ready" ? "send" : "mic"} className="size-7" /></button>}
       </div>
 
@@ -404,16 +428,29 @@ export function Chat() {
 
       {(open === "stickers" || open === "emoji") && (
         <Pan onClose={() => setOpen(null)}>
-          <div className="w-tabs" role="tablist">{(["stickers", "emoji"] as const).map((k) => <button key={k} role="tab" aria-selected={open === k} onClick={() => { vibrate("tick"); setOpen(k); }}>{w(`chat.${k}`)}</button>)}</div>
+          <div
+            className="w-tabs"
+            role="tablist"
+            onKeyDown={(e) => {
+              const next = nextTabId(["stickers", "emoji"] as const, open, e.key, us.dir === "rtl");
+              if (!next) return;
+              e.preventDefault();
+              vibrate("tick");
+              setOpen(next);
+              e.currentTarget.querySelector<HTMLButtonElement>(`[data-tab="${next}"]`)?.focus();
+            }}
+          >
+            {(["stickers", "emoji"] as const).map((k) => <button key={k} data-tab={k} data-paper role="tab" aria-selected={open === k} onClick={() => { vibrate("tick"); setOpen(k); }}>{w(`chat.${k}`)}</button>)}
+          </div>
           {open === "emoji" && <><EmojiPad us={us} onPick={(e) => (edit ? setEdit({ ...edit, text: edit.text + e }) : setText(text + e))} />
-            <div className="e-write"><p dir="auto" data-empty={!write || undefined}>{write || w("chat.write")}</p><button className="u-round" aria-label={w("chat.remove")} disabled={!write} onClick={() => { const cut = cutLast(write); vibrate("tick"); if (edit) setEdit({ ...edit, text: cut }); else setText(cut); }}><Icon name="undo" className="size-6" /></button><button className="u-round u-go" aria-label={w("send")} disabled={!ready} onClick={() => { send(); setOpen(null); }}><Icon name="send" className="size-6" /></button></div></>}
+            <div className="e-write"><p dir="auto" data-empty={!write || undefined}>{write || w("chat.write")}</p><button data-paper className="u-round" aria-label={w("chat.remove")} disabled={!write} onClick={() => { const cut = cutLast(write); vibrate("tick"); if (edit) setEdit({ ...edit, text: cut }); else setText(cut); }}><Icon name="undo" className="size-6" /></button><button data-paper className="u-round u-go" aria-label={w("send")} disabled={!ready} onClick={() => { send(); setOpen(null); }}><Icon name="send" className="size-6" /></button></div></>}
           {open === "stickers" && <div className="u-stickers">
-            {FACES.map((f) => <button key={f} aria-label={f} onClick={() => { vibrate("tap"); face(f); setOpen(null); }}><Bean role={us.myRole} face={f} size={76} bust /></button>)}
+            {FACES.map((f) => <button key={f} data-paper aria-label={f} onClick={() => { vibrate("tap"); face(f); setOpen(null); }}><Bean role={us.myRole} face={f} size={76} bust /></button>)}
           </div>}
         </Pan>
       )}
       {open === "plus" && <Plus us={us} draft={text} whisper={whisper} onWhisper={() => setWhisper((v) => !v)} onClose={() => setOpen(null)} onPick={(b) => void addPic(b)} onFaces={() => setOpen("stickers")} />}
-      {open === "room" && <Room us={us} onClose={() => setOpen(null)} onJump={(p) => { setOpen(null); setTimeout(() => void jump(p), 60); }} />}
+      {open === "room" && <Room us={us} onClose={() => setOpen(null)} onJump={(p) => { setOpen(null); clearTimeout(jumpTimer.current); jumpTimer.current = setTimeout(() => void jump(p), 60); }} />}
       {menu && <Menu us={us} p={menu} quick={quick} onClose={() => setMenu(null)} onReply={() => { setEdit(null); setReply(menu); focus(); }} onEdit={() => { setEdit({ p: menu, text: menu.body ?? "" }); focus(); }} />}
       {zoom && <Viewer us={us} all={s.posts} at={zoom} onClose={() => setZoom(null)} />}
     </div>

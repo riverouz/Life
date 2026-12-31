@@ -34,12 +34,16 @@ export function Viewer({ us, all, at, onClose, onShow }: { us: Us; all: readonly
   useEffect(() => {
     if (pics.length < 2) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
       const el = e.target as HTMLElement | null;
       if (el?.closest("input, textarea, [contenteditable]")) return;
-      const step = (e.key === "ArrowRight" ? 1 : -1) * (dir === "rtl" ? -1 : 1);
-      const next = pics[i + step];
-      if (!next) return;
+      let next: Post | undefined;
+      if (e.key === "Home") next = pics[0];
+      else if (e.key === "End") next = pics[pics.length - 1];
+      else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        const step = (e.key === "ArrowRight" ? 1 : -1) * (dir === "rtl" ? -1 : 1);
+        next = pics[i + step];
+      } else return;
+      if (!next || next.id === p.id) return;
       e.preventDefault();
       vibrate("tick");
       setId(next.id);
@@ -47,7 +51,7 @@ export function Viewer({ us, all, at, onClose, onShow }: { us: Us; all: readonly
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [pics, i, dir]);
+  }, [pics, i, dir, p.id]);
   const loved = s.reacts.some((r) => r.post_id === p.id && r.user_id === s.me && r.face === LOVE);
   const theirs = s.reacts.some((r) => r.post_id === p.id && r.user_id !== s.me);
   const saved = savedIds.has(p.id);
@@ -73,13 +77,13 @@ export function Viewer({ us, all, at, onClose, onShow }: { us: Us; all: readonly
   return (
     <Over title="" tone="vw" onClose={onClose} head={(leave) => (
       <header className="vw-top">
-        <button className="u-round" onClick={leave} aria-label={w("back")}><BackArrow /></button>
+        <button data-paper className="u-round" onClick={leave} aria-label={w("back")}><BackArrow /></button>
         <p><b>{p.author === s.me ? w("you") : name}</b><span className="u-num">{when(us, p.created_at)}</span></p>
         {pics.length > 1 && <span className="vw-n u-num" dir="ltr">{i + 1}/{pics.length}</span>}
       </header>
     )}>
       <div className="vw-strip" ref={strip} data-no-pull onScroll={(e) => {
-        const el = e.currentTarget, n = Math.round(Math.abs(el.scrollLeft) / Math.max(1, el.clientWidth)), now = pics[n];
+        const el = e.currentTarget, n = Math.min(pics.length - 1, Math.max(0, Math.round(Math.abs(el.scrollLeft) / Math.max(1, el.clientWidth)))), now = pics[n];
         if (now && now.id !== id) { vibrate("tick"); setId(now.id); }
       }}>
         {pics.map((x, n) => <figure key={x.id} data-id={x.id}>{Math.abs(n - i) < 3 && <Closer on={x.id === p.id}><Photo path={x.photo} /></Closer>}</figure>)}
@@ -87,14 +91,14 @@ export function Viewer({ us, all, at, onClose, onShow }: { us: Us; all: readonly
       <div className="vw-foot">
         {p.body && <p key={p.id} dir="auto">{p.body}</p>}
         <div>
-          {!p.waiting && <button className="u-round" data-on={loved || undefined} aria-pressed={loved} aria-label={w("chat.heart")} onClick={heart}>{HEART}{theirs && <i data-role={us.theirRole} />}</button>}
+          {!p.waiting && <button data-paper className="u-round" data-on={loved || undefined} aria-pressed={loved} aria-label={w("chat.heart")} onClick={heart}>{HEART}{theirs && <i data-role={us.theirRole} />}</button>}
           {p.body?.trim() && (
-            <button className="u-round" disabled={saved} aria-label={lang === "ar" ? "حفظ بجرة الحب" : "Save to Love Jar"} onClick={saveCaptionToJar}>
+            <button data-paper className="u-round" disabled={saved} aria-label={lang === "ar" ? "حفظ بجرة الحب" : "Save to Love Jar"} onClick={saveCaptionToJar}>
               <span aria-hidden>{saved ? "✓" : "🫙"}</span>
             </button>
           )}
-          {canSaveFile() && <button className="u-round" aria-label={w("chat.save")} onClick={() => void savePhoto(us, p)}><Icon name="save" className="size-6" /></button>}
-          {onShow && <button className="u-round" aria-label={w("chat.show")} onClick={() => { onClose(); onShow(p); }}><Icon name="chat" className="size-6" /></button>}
+          {canSaveFile() && <button data-paper className="u-round" aria-label={w("chat.save")} onClick={() => void savePhoto(us, p)}><Icon name="save" className="size-6" /></button>}
+          {onShow && <button data-paper className="u-round" aria-label={w("chat.show")} onClick={() => { onClose(); onShow(p); }}><Icon name="chat" className="size-6" /></button>}
         </div>
       </div>
     </Over>
@@ -120,7 +124,16 @@ function Closer({ on, children }: { on: boolean; children: React.ReactNode }) {
       n.y = Math.max(-my, Math.min(my, n.y));
     };
     if (!on) { now.current = { k: 1, x: 0, y: 0 }; show(); return; }
-    const mid = (e: TouchEvent) => { const r = el.parentElement!.getBoundingClientRect(), t = [...e.touches]; return { x: t.reduce((a, b) => a + b.clientX, 0) / t.length - r.left - r.width / 2, y: t.reduce((a, b) => a + b.clientY, 0) / t.length - r.top - r.height / 2, d: t.length > 1 ? Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) : 0 }; };
+    const mid = (e: TouchEvent) => {
+      const r = (el.parentElement ?? el).getBoundingClientRect();
+      const t = [...e.touches];
+      if (!t.length) return { x: 0, y: 0, d: 0 };
+      return {
+        x: t.reduce((a, b) => a + b.clientX, 0) / t.length - r.left - r.width / 2,
+        y: t.reduce((a, b) => a + b.clientY, 0) / t.length - r.top - r.height / 2,
+        d: t.length > 1 ? Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) : 0,
+      };
+    };
     let from: { k: number; x: number; y: number; at: ReturnType<typeof mid> } | null = null, last = 0, moved = false;
     const start = (e: TouchEvent) => { from = { ...now.current, at: mid(e) }; if (e.touches.length === 1) moved = false; };
     const move = (e: TouchEvent) => {
@@ -149,13 +162,19 @@ function Closer({ on, children }: { on: boolean; children: React.ReactNode }) {
         show(true);
       } else last = t;
     };
+    const cancel = () => {
+      from = null;
+      if (now.current.k < 1.08) { now.current = { k: 1, x: 0, y: 0 }; show(true); }
+    };
     el.addEventListener("touchstart", start, { passive: true });
     el.addEventListener("touchmove", move, { passive: false });
     el.addEventListener("touchend", end);
+    el.addEventListener("touchcancel", cancel);
     return () => {
       el.removeEventListener("touchstart", start);
       el.removeEventListener("touchmove", move);
       el.removeEventListener("touchend", end);
+      el.removeEventListener("touchcancel", cancel);
     };
   }, [on]);
   return <div className="vw-pic" ref={box}>{children}</div>;
