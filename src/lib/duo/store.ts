@@ -708,6 +708,12 @@ function putLocalPhoto(id: string, blob: Blob): void {
   if (prev?.startsWith("blob:")) URL.revokeObjectURL(prev);
   localPhotos.set(id, URL.createObjectURL(blob));
 }
+const photoCleanups = new Set<(path?: string) => void>();
+/** Register a cleanup hook invoked with a photo path on unsend, or no path on leave. */
+export function onPhotoCleanup(fn: (path?: string) => void): () => void {
+  photoCleanups.add(fn);
+  return () => void photoCleanups.delete(fn);
+}
 function clearDuoRuntime(): void {
   clearTimeout(timer);
   timer = undefined;
@@ -726,6 +732,7 @@ function clearDuoRuntime(): void {
     void job.then((u) => { if (u?.startsWith("blob:")) URL.revokeObjectURL(u); }).catch(() => {});
   }
   urls.clear();
+  photoCleanups.forEach((fn) => fn());
 }
 function putBlobUrl(path: string, job: Promise<string | null>): void {
   if (urls.has(path)) urls.delete(path);
@@ -751,6 +758,7 @@ async function forget(was: Post[], now: Post[]): Promise<void> {
     const prev = urls.get(path);
     urls.delete(path);
     void prev?.then((u) => { if (u?.startsWith("blob:")) URL.revokeObjectURL(u); }).catch(() => {});
+    photoCleanups.forEach((fn) => fn(path));
     await box?.delete(`/duo/${path}`).catch(() => {});
     await box?.delete(smallKey(path)).catch(() => {});
   }

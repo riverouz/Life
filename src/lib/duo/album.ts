@@ -20,6 +20,26 @@ export type Extra = { chat?: readonly ChatPhoto[]; marks?: readonly Mark[]; stam
 
 const ORDER: Record<string, number> = { breakfast: 0, lunch: 1, dinner: 2, snack: 3 };
 
+/** Parse an ISO timestamp into a local Day safely, returning null when invalid. */
+export function safeAlbumDay(tz: string, at: string): Day | null {
+  const ms = Date.parse(at);
+  if (!Number.isFinite(ms)) return null;
+  try { return todayIn(tz, new Date(ms)); }
+  catch { return null; }
+}
+
+/** Keep the first entry per id while preserving order. */
+export function dedupeById<T extends { id: string }>(items: readonly T[]): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const item of items) {
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+    out.push(item);
+  }
+  return out;
+}
+
 export function albumDays(reveals: readonly Reveal[], parts: readonly Part[], drawings: readonly Drawing[], tz: string, { chat = [], marks = [], stamps = [] }: Extra = {}): AlbumDay[] {
   const by = new Map<Day, AlbumDay>();
   const on = (day: Day) => {
@@ -37,8 +57,14 @@ export function albumDays(reveals: readonly Reveal[], parts: readonly Part[], dr
     if (r.kind === "meal" && two.some((p) => p.photo)) on(r.day).meals.push({ id: r.id, day: r.day, slot: r.slot as MealSlot, parts: two });
     if (r.kind === "question" && two.some((p) => p.body)) on(r.day).answer = { id: r.id, day: r.day, parts: two };
   }
-  for (const d of drawings) on(todayIn(tz, new Date(d.at))).drawings.push(d);
-  for (const p of chat) on(todayIn(tz, new Date(p.at))).photos.push(p);
+  for (const d of drawings) {
+    const day = safeAlbumDay(tz, d.at);
+    if (day) on(day).drawings.push(d);
+  }
+  for (const p of chat) {
+    const day = safeAlbumDay(tz, p.at);
+    if (day) on(day).photos.push(p);
+  }
   for (const m of marks) {
     if (m.line) on(m.day).lines.push(m);
     if (m.heart) on(m.day).hearts++;
@@ -167,9 +193,13 @@ export function olderAlbum(): Promise<void> {
       if (parts?.error) throw parts.error;
       if (ink?.oldest) inkFrom = ink.oldest;
       put({
-        reveals: [...more.reveals, ...rows], parts: [...more.parts, ...((parts?.data ?? []) as Part[])], end: more.end || rows.length < PAGE,
-        drawings: [...more.drawings, ...(ink?.list ?? [])], inkEnd: more.inkEnd || !ink || ink.rows < INK_PAGE,
-        chat: [...more.chat, ...(pics ?? [])], chatEnd: more.chatEnd || !pics || pics.length < CHAT_PAGE,
+        reveals: dedupeById([...more.reveals, ...rows]),
+        parts: [...more.parts, ...((parts?.data ?? []) as Part[])],
+        end: more.end || rows.length < PAGE,
+        drawings: dedupeById([...more.drawings, ...(ink?.list ?? [])]),
+        inkEnd: more.inkEnd || !ink || ink.rows < INK_PAGE,
+        chat: dedupeById([...more.chat, ...(pics ?? [])]),
+        chatEnd: more.chatEnd || !pics || pics.length < CHAT_PAGE,
       });
     } catch {
       // No signal: scrolling back again tries again.

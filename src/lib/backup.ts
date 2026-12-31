@@ -107,13 +107,18 @@ export async function importBackup(data: unknown): Promise<ImportResult> {
       const t = table(name);
       const keyPath = t.schema.primKey.keyPath as string;
       for (const row of rows) {
-        const key = row?.[keyPath];
+        if (!row || typeof row !== "object") {
+          result.invalid++;
+          continue;
+        }
+        const key = row[keyPath];
         if (typeof key !== "string" || typeof row.updatedAt !== "string" || Number.isNaN(Date.parse(row.updatedAt))) {
           result.invalid++;
           continue;
         }
         const mine = await t.get(key);
-        if (mine && Date.parse(mine.updatedAt) >= Date.parse(row.updatedAt)) {
+        const mineMs = mine && typeof mine.updatedAt === "string" ? Date.parse(mine.updatedAt) : Number.NaN;
+        if (Number.isFinite(mineMs) && mineMs >= Date.parse(row.updatedAt)) {
           result.unchanged++;
           continue;
         }
@@ -166,7 +171,10 @@ export function backupDue(o: { lastDay: string | null; startDay: string; today: 
   if (o.synced) return false;
   if (o.snoozedUntil && o.today < o.snoozedUntil) return false;
   const from = o.lastDay ?? o.startDay;
-  const days = Math.round((Date.parse(`${o.today}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+  const fromMs = Date.parse(`${from}T00:00:00Z`);
+  const todayMs = Date.parse(`${o.today}T00:00:00Z`);
+  if (!Number.isFinite(fromMs) || !Number.isFinite(todayMs)) return false;
+  const days = Math.round((todayMs - fromMs) / 86_400_000);
   return days >= BACKUP_EVERY;
 }
 

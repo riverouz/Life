@@ -40,7 +40,7 @@ const target = (e: Event): HTMLElement | null => {
 
 function sink(p: Press): void {
   clearTimeout(p.timer);
-  if (p.shown || holdStill()) return;
+  if (p.shown || holdStill() || typeof p.el.animate !== "function") return;
   p.shown = performance.now();
   const isPaper = p.el.hasAttribute("data-paper");
   if (isPaper) {
@@ -58,6 +58,10 @@ function rise(p: Press): void {
   const down = p.run;
   if (!down) return;
   p.run = undefined;
+  if (typeof p.el.animate !== "function") {
+    down.cancel();
+    return;
+  }
   if (p.paper) {
     const from = getComputedStyle(p.el).transform;
     p.el.animate({ transform: [from === "none" ? "translateY(0) scale(1)" : from, "translateY(0) scale(1)"] }, { duration: 320, easing: SPRING_SNAPPY() });
@@ -113,6 +117,7 @@ export function watchTouches(): () => void {
   window.addEventListener("input", slide, quietly);
   document.documentElement.toggleAttribute("data-moves", feels("moves"));
   return () => {
+    if (now) { clearTimeout(now.timer); rise(now); now = null; }
     window.removeEventListener("pointerdown", down, true);
     window.removeEventListener("pointermove", move, true);
     window.removeEventListener("pointerup", up, true);
