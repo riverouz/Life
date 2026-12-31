@@ -34,7 +34,7 @@ function Two({ us, title, close, top, bottom, open, bite = null, lid = null, fac
   const half = (s: Side, at: "top" | "bottom") => (
     <section className="t-half" data-role={s.role} data-photo={!!s.photo || undefined}>
       {s.photo && (open
-        ? <button className="t-photo u-live" data-bite={(bite === s.role && big !== at) || undefined} aria-pressed={big === at} aria-label={at === "top" ? us.name : w("you")} onClick={() => { vibrate("tick"); setBig(big === at ? null : at); }}>{s.photo}</button>
+        ? <button data-paper className="t-photo u-live" data-bite={(bite === s.role && big !== at) || undefined} aria-pressed={big === at} aria-label={at === "top" ? us.name : w("you")} onClick={() => { vibrate("tick"); setBig(big === at ? null : at); }}>{s.photo}</button>
         : <div className="t-photo u-live" data-under={s.under || undefined}>{s.photo}</div>)}
       {lid && <span className="t-lid u-live" aria-hidden><Cloche role={s.role} size={330} /></span>}
       {s.children}
@@ -44,7 +44,7 @@ function Two({ us, title, close, top, bottom, open, bite = null, lid = null, fac
   return (
     <Over
       title={title} tone={`t-over t-${top.role}`} onClose={close}
-      head={(leave) => <header className="t-head"><button className="u-round" onClick={leave} aria-label={w("back")}><BackArrow /></button><h1 className="u-h2">{title}</h1></header>}
+      head={(leave) => <header className="t-head"><button data-paper className="u-round" onClick={leave} aria-label={w("back")}><BackArrow /></button><h1 className="u-h2">{title}</h1></header>}
     >
       <Shrink on={!!big} back={() => setBig(null)} />
       <div className="t-two u-live" data-big={big ?? undefined} data-lid={lid ?? undefined}>
@@ -170,7 +170,7 @@ export function Plate({ us, day, slot, first, close }: { us: Us; day: string; sl
       bottom={{
         role: myRole, name: mine?.body, photo: myPhoto, under: under && !peek,
         children: eaten ? !mine && <Crumbs say={w("plate.eaten")} /> : under ? (
-          <button className="t-mine u-live" aria-pressed={peek} aria-label={w("plate.peek")} onClick={() => { vibrate("tap"); setPeek(!peek); }}><Cloche role={myRole} size={270} up={peek} /></button>
+          <button data-paper className="t-mine u-live" aria-pressed={peek} aria-label={w("plate.peek")} onClick={() => { vibrate("tap"); setPeek(!peek); }}><Cloche role={myRole} size={270} up={peek} /></button>
         ) : !open && !file && still && (
           <div className="t-shoot">
             <PickPhoto camera className="t-cam" label={w("plate.shoot")} onPick={setFile}><Icon name="camera" className="size-14" /></PickPhoto>
@@ -182,7 +182,7 @@ export function Plate({ us, day, slot, first, close }: { us: Us; day: string; sl
         <div className="t-foot">
           {file ? (
             <>
-              <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={busy} onClick={() => void seal()}>{st === "theirs" ? w("plate.lift") : w("plate.seal")}</button>
+              <button data-paper className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={busy} onClick={() => void seal()}>{st === "theirs" ? w("plate.lift") : w("plate.seal")}</button>
               <PickPhoto camera className="u-round t-redo" label={w("plate.again")} onPick={setFile}><Icon name="camera" className="size-7" /></PickPhoto>
             </>
           ) : core ? (

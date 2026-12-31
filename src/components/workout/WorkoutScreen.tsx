@@ -4,9 +4,10 @@ import { useState } from "react";
 import { openLog } from "@/lib/log";
 import type { Machine, WorkoutSet } from "@/lib/db";
 import { daysBetween, formatDay, weekday } from "@/lib/dates";
-import { repeatSession, updateSettings } from "@/lib/actions";
+import { deleteSet, repeatSession, updateSettings } from "@/lib/actions";
 import { useEntries, useMachines, usePrefs, useSets, useSettings, useToday } from "@/lib/hooks";
-import { deleteRoutine, parseRoutines, ROUTINE_KIND, saveRoutine } from "@/lib/routines";
+import { deleteRoutine, parseRoutines, restoreRoutine, ROUTINE_KIND, saveRoutine } from "@/lib/routines";
+import { offerUndo } from "@/lib/undo";
 import { isRecordToday, kg, lastSessionBefore, sessionsFor, summarize, topWeight, volumeKg, weekGym, workoutDays } from "@/lib/workouts";
 import { GymDays } from "../GymDays";
 import { Icon } from "../Icon";
@@ -125,6 +126,7 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
         <div className="mt-4 flex items-center gap-2">
           <span className="text-sm text-ink-2">{t("work.aim")}</span>
           <button
+            data-paper
             aria-label={t("work.fewer")}
             onClick={() => updateSettings({ workoutGoalDays: Math.max(1, goal - 1) })}
             className="press grid size-11 place-items-center rounded-xl bg-sunken text-lg font-bold"
@@ -133,6 +135,7 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
           </button>
           <span className="tabular min-w-6 text-center text-lg font-bold">{goal}</span>
           <button
+            data-paper
             aria-label={t("work.more")}
             onClick={() => updateSettings({ workoutGoalDays: Math.min(7, goal + 1) })}
             className="press grid size-11 place-items-center rounded-xl bg-sunken text-lg font-bold"
@@ -154,7 +157,15 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
             })}
           </p>
           <Button
-            onClick={() => void repeatSession(today, previousSets, liveIds)}
+            data-paper
+            onClick={() => {
+              void repeatSession(today, previousSets, liveIds).then((ids) => {
+                if (!ids.length) return;
+                offerUndo(t("work.again"), async () => {
+                  for (const id of ids) await deleteSet(id);
+                });
+              });
+            }}
             className="w-full"
           >
             {t("work.again")}
@@ -187,11 +198,20 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
       {active.length > 0 && (
         <Card>
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <button type="button" data-paper onClick={() => setActiveRoutine(null)} className={`press rounded-full px-3 py-1.5 text-sm font-bold ${!activeRoutine ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2"}`}>{lang === "ar" ? "الكل" : "All"}</button>
+            <button type="button" data-paper aria-pressed={!activeRoutine} onClick={() => setActiveRoutine(null)} className={`press rounded-full px-3 py-1.5 text-sm font-bold ${!activeRoutine ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2"}`}>{lang === "ar" ? "الكل" : "All"}</button>
             {routines.map((r) => (
               <span key={r.id} className="inline-flex items-center gap-1 rounded-full bg-sunken">
-                <button type="button" data-paper onClick={() => setActiveRoutine(r.id)} className={`press rounded-full px-3 py-1.5 text-sm font-bold ${activeRoutine === r.id ? "bg-accent text-accent-ink" : "text-ink-2"}`}>{r.name}</button>
-                {!logging && <button type="button" aria-label={lang === "ar" ? "حذف الروتين" : "Delete routine"} onClick={() => { if (activeRoutine === r.id) setActiveRoutine(null); void deleteRoutine(r.id); }} className="pe-2 text-xs text-ink-3">×</button>}
+                <button type="button" data-paper aria-pressed={activeRoutine === r.id} onClick={() => setActiveRoutine(r.id)} className={`press rounded-full px-3 py-1.5 text-sm font-bold ${activeRoutine === r.id ? "bg-accent text-accent-ink" : "text-ink-2"}`}>{r.name}</button>
+                {!logging && <button type="button" data-paper aria-label={lang === "ar" ? "حذف الروتين" : "Delete routine"} onClick={() => {
+                  const wasActive = activeRoutine === r.id;
+                  if (wasActive) setActiveRoutine(null);
+                  void deleteRoutine(r.id).then(() => {
+                    offerUndo(r.name, async () => {
+                      await restoreRoutine(r.id);
+                      if (wasActive) setActiveRoutine(r.id);
+                    });
+                  });
+                }} className="pe-2 text-xs text-ink-3">×</button>}
               </span>
             ))}
           </div>
@@ -230,6 +250,7 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
             ))}
             <li>
               <button
+                data-paper
                 onClick={() => setMachineSheet({ mode: "add" })}
                 className="i-new"
               >

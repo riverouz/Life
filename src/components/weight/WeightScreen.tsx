@@ -4,6 +4,7 @@ import { Safe } from "../Safe";
 import { useState } from "react";
 import { addDays, formatDay, type Day } from "@/lib/dates";
 import { useEntries, useSettings, useToday, useWaists, useWeights } from "@/lib/hooks";
+import { openLog } from "@/lib/log";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle, Skeleton } from "../ui";
 import type { Key } from "@/lib/i18n";
@@ -64,7 +65,17 @@ export function BodyPanel() {
   return (
     <div className="space-y-4">
           <Card>
-            <CardTitle icon="⚖️" tone="body">{t("bodyTab.weight")}</CardTitle>
+            <CardTitle
+              icon="⚖️"
+              tone="body"
+              right={
+                <button type="button" data-paper onClick={() => openLog("weight")} className="st-chip-btn">
+                  {ar ? "+ سجّل وزن" : "+ Log weight"}
+                </button>
+              }
+            >
+              {t("bodyTab.weight")}
+            </CardTitle>
             {latest ? (
               <>
                 <p className="figure mb-3 text-5xl font-extrabold tracking-tight">
@@ -175,9 +186,9 @@ export function BodyPanel() {
                   );
                 })}
               </ul>
-              {all.length > 4 && !showAll && (
-                <Button variant="ghost" className="w-full" onClick={() => setShowAll(true)}>
-                  {t("wt.showAll")} {all.length}
+              {all.length > 4 && (
+                <Button data-paper variant="ghost" className="w-full" onClick={() => setShowAll((v) => !v)}>
+                  {showAll ? (ar ? "عرض أقل" : "Show less") : `${t("wt.showAll")} ${all.length}`}
                 </Button>
               )}
             </Card>

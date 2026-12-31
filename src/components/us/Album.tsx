@@ -95,7 +95,7 @@ export function Album({ us, close }: { us: Us; close: () => void }) {
   ];
   return (
     <>
-      <Over title={w("album")} tone="u-skybg a-over" onClose={close} right={worthABook(days) && <button className="u-round" onClick={() => setBook(true)} aria-label={w("book")}><Icon name="book" className="size-7" /></button>}>
+      <Over title={w("album")} tone="u-skybg a-over" onClose={close} right={worthABook(days) && <button data-paper className="u-round" onClick={() => setBook(true)} aria-label={w("book")}><Icon name="book" className="size-7" /></button>}>
         <div className="a-top">
           {n > 0 && <p>{numberShows(n, lang) && <Count className="u-big u-num" n={n} />}<b className="u-h2">{w(`flower.${enForm(n, lang)}`)}</b></p>}
           <span>{w("garden.rule")}</span>
@@ -116,7 +116,7 @@ export function Album({ us, close }: { us: Us; close: () => void }) {
           {newest && (
             <section className="a-day">
               <h2>
-                <button onClick={() => setDay(newest.day)}>
+                <button data-paper onClick={() => setDay(newest.day)}>
                   {bloom ? <DayFlower day={newest.day} kind={bloom.kind} size={48} /> : null}
                   <span><b className="u-h2">{newest.day === today ? w("me.today") : formatDay(newest.day, { weekday: "long" })}</b><small>{formatDay(newest.day, { day: "numeric", month: "long" })}</small></span>
                 </button>
@@ -131,7 +131,7 @@ export function Album({ us, close }: { us: Us; close: () => void }) {
               <h2 className="u-h2">{w("best")}</h2>
               <div className="a-best">
                 {best.map((d) => (
-                  <button key={d.day} onClick={() => setDay(d.day)}>
+                  <button key={d.day} data-paper onClick={() => setDay(d.day)}>
                     <Cover us={us} d={d} />
                     <Heart us={us} day={d.day} size={36} still /><b>{formatDay(d.day, { day: "numeric", month: "long" })}</b>
                   </button>
@@ -144,7 +144,7 @@ export function Album({ us, close }: { us: Us; close: () => void }) {
           {!end && <div ref={foot} style={{ height: 1 }} />}
           {end && worthABook(days) && (
             <section className="a-foot">
-              <button className="u-btn u-btn-sun" onClick={() => setBook(true)}><Icon name="book" className="size-6" />{w("book")}</button>
+              <button data-paper className="u-btn u-btn-sun" onClick={() => setBook(true)}><Icon name="book" className="size-6" />{w("book")}</button>
               <PicsRow us={us} />
             </section>
           )}
@@ -173,7 +173,7 @@ export function Spread({ us, d, open }: { us: Us; d: AlbumDay; open: (l: Look) =
   return (
     <div className="a-spread">
       {d.meals.map((m, i) => (
-        <button key={m.id} className="a-plates" data-wide={i < d.meals.length - small || undefined} onClick={() => open({ k: "meal", it: m })} aria-label={w("post.reveal.meal", { slot: w(`slot.${m.slot}`) })}>
+        <button key={m.id} data-paper className="a-plates" data-wide={i < d.meals.length - small || undefined} onClick={() => open({ k: "meal", it: m })} aria-label={w("post.reveal.meal", { slot: w(`slot.${m.slot}`) })}>
           {theirsFirst(us, m.parts).map((p, k) => <Photo key={k} path={p?.photo} />)}
           <em>{w(m.slot === "snack" ? "log.snack" : `slot.${m.slot}`)}</em>
         </button>
@@ -181,14 +181,14 @@ export function Spread({ us, d, open }: { us: Us; d: AlbumDay; open: (l: Look) =
       {d.stamps.map((g) => <StampLine key={g.id} us={us} g={g} open={(it) => open({ k: "stamp", it })} />)}
       {d.answer && <Said us={us} a={d.answer} />}
       {d.drawings.map((x, i) => (
-        <button key={x.id} className="a-draw" data-wide={(d.drawings.length % 2 === 1 && i === 0) || undefined} onClick={() => open({ k: "draw", it: x })}>
+        <button key={x.id} data-paper className="a-draw" data-wide={(d.drawings.length % 2 === 1 && i === 0) || undefined} onClick={() => open({ k: "draw", it: x })}>
           <svg viewBox="0 0 1000 1000" aria-hidden><Strokes list={x.strokes} /></svg>
           <span><Bean role={roleOf(us, x.by)} face="happy" size={40} bust className="a-by" /><b>{wordOf(us, x)}</b></span>
         </button>
       ))}
       {d.photos.length > 0 && (
         <div className="a-pics" data-n={Math.min(3, d.photos.length)}>
-          {d.photos.map((p) => <button key={p.id} onClick={() => open({ k: "pic", it: p })} aria-label={w("chat.photo")}><Photo path={p.path} /></button>)}
+          {d.photos.map((p) => <button key={p.id} data-paper onClick={() => open({ k: "pic", it: p })} aria-label={w("chat.photo")}><Photo path={p.path} /></button>)}
         </div>
       )}
     </div>
@@ -256,7 +256,7 @@ function Pic({ us, p, close }: { us: Us; p: ChatPhoto; close: () => void }) {
   return (
     <Over title={w("chat.photo")} tone={by === "bride" ? "u-sun" : "u-blue"} onClose={close}>
       <div className="a-one a-pic"><Bean role={by} face={out ? "calm" : "love"} size={110} bust touch /><div className="u-frame" data-out={out || undefined}><Photo path={p.path} /></div></div>
-      <div className="u-foot"><button className="u-btn u-btn-soft a-paperbtn" onClick={() => void take()}>{w(out ? "pics.back" : "pics.out")}</button></div>
+      <div className="u-foot"><button data-paper className="u-btn u-btn-soft a-paperbtn" onClick={() => void take()}>{w(out ? "pics.back" : "pics.out")}</button></div>
     </Over>
   );
 }
@@ -336,7 +336,7 @@ export function Week({ us, close }: { us: Us; close: () => void }) {
         )}
       </div>
       <div className="u-foot">
-        <button className="u-btn" onClick={() => (last ? show({ k: "album" }) : go(at + 1))}>{last ? w("album") : w("pair.next")}</button>
+        <button data-paper className="u-btn" onClick={() => (last ? show({ k: "album" }) : go(at + 1))}>{last ? w("album") : w("pair.next")}</button>
       </div>
     </Over>
   );
@@ -354,7 +354,7 @@ export function AlbumTile({ us }: { us: Us }) {
   const pic = days.flatMap((d) => d.drawings)[0];
   if (!days.length && !us.s.blooms.length) return null;
   return (
-    <button className={`u-tile a-tile ${told ? "u-sun" : "u-mist"}`} onClick={() => show({ k: told ? "week" : "album" })}>
+    <button data-paper className={`u-tile a-tile ${told ? "u-sun" : "u-mist"}`} onClick={() => show({ k: told ? "week" : "album" })}>
       <span className="u-grow"><h2 className="u-h2">{w(told ? "week" : "album")}</h2></span>
       <span className="a-stack" aria-hidden>
         {pics.length ? pics.map((p) => <span key={p}><Photo path={p} /></span>) : pic ? <span><svg viewBox="0 0 1000 1000"><Strokes list={pic.strokes} /></svg></span> : <Icon name="heart" className="size-8" />}

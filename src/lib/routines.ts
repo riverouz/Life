@@ -1,5 +1,5 @@
 import { db, type Entry } from "./db";
-import { putEntry, removeEntry } from "./entries";
+import { putEntry, removeEntry, restoreEntry } from "./entries";
 
 export const ROUTINE_KIND = "routine";
 export const RPE_KIND = "rpe";
@@ -40,6 +40,10 @@ export async function saveRoutine(name: string, machineIds: string[], id?: strin
 
 export async function deleteRoutine(id: string): Promise<void> {
   await removeEntry(id);
+}
+
+export async function restoreRoutine(id: string): Promise<void> {
+  await restoreEntry(id);
 }
 
 export async function setSetRpe(setId: string, level: RpeLevel): Promise<void> {
