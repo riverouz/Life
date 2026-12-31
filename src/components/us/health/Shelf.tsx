@@ -41,7 +41,7 @@ function Tub({ v, low, art }: { v: number | null; low: boolean; art: string }) {
 /** All of them on one shelf: the week's ticks, how full each tub is, and when it runs out. */
 export function Shelf({ us, close }: { us: Us; close: () => void }) {
   const { w, lang, today } = us, ar = lang === "ar", jars = useShelf(today), [open, setOpen] = useState<string | null>(null);
-  const right = <button className="u-round u-go" aria-label={w("hab.add")} onClick={() => { vibrate("tap"); show({ k: "habits", id: "new" }); }}><Icon name="plus" className="size-7" /></button>;
+  const right = <button data-paper className="u-round u-go" aria-label={w("hab.add")} onClick={() => { vibrate("tap"); show({ k: "habits", id: "new" }); }}><Icon name="plus" className="size-7" /></button>;
   const one = jars?.find((x) => x.h.id === open), days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const dueToday = (jars ?? []).filter((x) => isDue(scheduleOf(x.h), today));
   const untickedDue = dueToday.filter((x) => !x.took.has(today));
@@ -51,7 +51,7 @@ export function Shelf({ us, close }: { us: Us; close: () => void }) {
     if (!ids.length) return;
     vibrate("done");
     for (const id of ids) await toggleHabit(id, today);
-    offerUndo("", async () => {
+    offerUndo(ar ? "مكملات اليوم" : "Today's supplements", async () => {
       for (const id of ids) await toggleHabit(id, today);
     });
     toast("💊", ar ? `تم أخذ ${ids.length} مكملات` : `Took ${ids.length} due today`);
@@ -66,7 +66,7 @@ export function Shelf({ us, close }: { us: Us; close: () => void }) {
               <b className="u-num" style={{ display: "block" }}>{takenCount} / {dueToday.length}</b>
             </span>
             {untickedDue.length >= 2 && (
-              <button type="button" className="st-chip-btn" data-primary onClick={() => void takeAllDue()}>
+              <button type="button" data-paper className="st-chip-btn" data-primary onClick={() => void takeAllDue()}>
                 {ar ? "خذ مكملات اليوم" : "Take due today"}
               </button>
             )}
@@ -74,9 +74,9 @@ export function Shelf({ us, close }: { us: Us; close: () => void }) {
         )}
         {jars?.map((x) => { const plan = scheduleOf(x.h), tip = suppTip(x.h.name), low = x.left !== null && x.left <= LOW; return (
           <article key={x.h.id} className="st-paper">
-            <header><button aria-label={`${w("shelf.count")} ${displayName(x.h.name, lang)}`} onClick={() => { vibrate("tap"); setOpen(x.h.id); }}><Tub v={x.left === null ? null : Math.min(1, x.left / Math.max(30, x.of))} low={low} art={x.h.emoji} /></button>
-              <button className="u-grow" onClick={() => { vibrate("tap"); setOpen(x.h.id); }}><h2 className="u-h2" dir="auto">{displayName(x.h.name, lang)}</h2><small data-low={low || undefined}>{x.left === null ? w("shelf.set") : !x.left ? w("shelf.none") : <><b className="u-num">{x.left}</b> {w("shelf.left")}{x.till && <> · {w("shelf.till", { d: formatDay(x.till, { day: "numeric", month: "short" }) })}</>}</>}</small></button></header>
-            <div className="hb-seven">{days.map((d) => { const on = x.took.has(d), due = isDue(plan, d); return <button key={d} data-is={on ? "done" : due ? "open" : "off"} data-today={d === today || undefined} aria-pressed={on} aria-label={`${displayName(x.h.name, lang)}, ${formatDay(d, { weekday: "long", day: "numeric", month: "long" })}`} onClick={() => { vibrate(on ? "off" : "done"); void toggleHabit(x.h.id, d); }}><span>{formatDay(d, { weekday: "narrow" })}</span><i>{on && <Icon name="check" className="size-5" />}</i></button>; })}</div>
+            <header><button data-paper aria-label={`${w("shelf.count")} ${displayName(x.h.name, lang)}`} onClick={() => { vibrate("tap"); setOpen(x.h.id); }}><Tub v={x.left === null ? null : Math.min(1, x.left / Math.max(30, x.of))} low={low} art={x.h.emoji} /></button>
+              <button data-paper className="u-grow" onClick={() => { vibrate("tap"); setOpen(x.h.id); }}><h2 className="u-h2" dir="auto">{displayName(x.h.name, lang)}</h2><small data-low={low || undefined}>{x.left === null ? w("shelf.set") : !x.left ? w("shelf.none") : <><b className="u-num">{x.left}</b> {w("shelf.left")}{x.till && <> · {w("shelf.till", { d: formatDay(x.till, { day: "numeric", month: "short" }) })}</>}</>}</small></button></header>
+            <div className="hb-seven">{days.map((d) => { const on = x.took.has(d), due = isDue(plan, d); return <button key={d} data-paper data-is={on ? "done" : due ? "open" : "off"} data-today={d === today || undefined} aria-pressed={on} aria-label={`${displayName(x.h.name, lang)}, ${formatDay(d, { weekday: "long", day: "numeric", month: "long" })}`} onClick={() => { vibrate(on ? "off" : "done"); void toggleHabit(x.h.id, d); }}><span>{formatDay(d, { weekday: "narrow" })}</span><i>{on && <Icon name="check" className="size-5" />}</i></button>; })}</div>
             {tip && <p>{lang === "ar" ? tip.ar : tip.en}</p>}
           </article>); })}
         {jars?.some((x) => suppTip(x.h.name)) && <p className="hh-note"><Icon name="spark" className="size-6" />{w("shelf.ask")}</p>}
@@ -92,11 +92,36 @@ export function Refill({ us, jar, close }: { us: Us; jar: Jar; close: () => void
   return (
     <Pan title={<bdi>{displayName(jar.h.name, lang)}</bdi>} onClose={close}>
       <div className="hh-aim">
-        <Num wide icon="box" title={w("shelf.count")} value={String(left)} tone="u-mist" onMinus={left > 0 ? () => put(left - 1) : null} onPlus={() => put(left + 1)} />
+        <Num
+          wide
+          icon="box"
+          title={w("shelf.count")}
+          value={String(left)}
+          tone="u-mist"
+          onMinus={left > 0 ? () => put(left - 1) : null}
+          onPlus={() => put(left + 1)}
+          slide={{ at: left, by: 5, min: 0, max: 360, long: 6, show: (v) => String(Math.round(v)), put: (v) => put(Math.round(v)) }}
+        />
         <h3 className="u-h2">{w("shelf.add")}</h3>
-        <div className="dd-tubs">{[30, 60, 90].map((n) => <button key={n} className="u-chip" onClick={() => { vibrate("done"); put(left + n); }}><b className="u-num" dir="ltr">+{n}</b></button>)}</div>
+        <div className="dd-tubs">{[30, 60, 90].map((n) => (
+          <button
+            key={n}
+            data-paper
+            className="u-chip"
+            onClick={() => {
+              const prev = left;
+              vibrate("done");
+              put(left + n);
+              offerUndo(displayName(jar.h.name, lang), async () => {
+                await count(jar.h, prev, jar.took, today);
+              });
+            }}
+          >
+            <b className="u-num" dir="ltr">+{n}</b>
+          </button>
+        ))}</div>
         {jar.till && <p><Icon name="calendar" className="size-6" /><span className="u-grow">{w("shelf.till", { d: formatDay(jar.till, { weekday: "long", day: "numeric", month: "long" }) })}</span></p>}
-        <button className="u-btn" onClick={close}>{w("done")}</button>
+        <button data-paper className="u-btn" onClick={close}>{w("done")}</button>
       </div>
     </Pan>
   );
@@ -108,7 +133,7 @@ export function LowTubs({ us }: { us: Us }) {
   const low = (jars ?? []).filter((x) => x.left !== null && x.left <= LOW), one = jars?.find((x) => x.h.id === open);
   return (
     <>
-      {low.map((x) => <button key={x.h.id} className="dd-low" onClick={() => { vibrate("tap"); setOpen(x.h.id); }}><Tub v={x.left! / Math.max(30, x.of)} low art={x.h.emoji} /><span className="u-grow"><b dir="auto">{displayName(x.h.name, lang)}</b><small>{!x.left || !x.till ? w("shelf.none") : w("shelf.till", { d: formatDay(x.till, { weekday: "long", day: "numeric", month: "long" }) })}</small></span><Icon name="plus" className="size-6" /></button>)}
+      {low.map((x) => <button key={x.h.id} data-paper className="dd-low" onClick={() => { vibrate("tap"); setOpen(x.h.id); }}><Tub v={x.left! / Math.max(30, x.of)} low art={x.h.emoji} /><span className="u-grow"><b dir="auto">{displayName(x.h.name, lang)}</b><small>{!x.left || !x.till ? w("shelf.none") : w("shelf.till", { d: formatDay(x.till, { weekday: "long", day: "numeric", month: "long" }) })}</small></span><Icon name="plus" className="size-6" /></button>)}
       {one && <Refill us={us} jar={one} close={() => setOpen(null)} />}
     </>
   );

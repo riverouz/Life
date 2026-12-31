@@ -22,6 +22,7 @@ import { dayIsAway, habitStats } from "@/lib/streaks";
 import { suppPart } from "@/lib/suppTips";
 import { offerUndo } from "@/lib/undo";
 import { Icon } from "../../Icon";
+import { nextTabId } from "../../Segments";
 import { vibrate } from "../../ui";
 import { Bean } from "../Bean";
 import { EmojiPad } from "../chat/Emoji";
@@ -55,6 +56,11 @@ export function Habits({ us, id, close }: { us: Us; id?: string; close: () => vo
     vibrate(on ? "off" : "done");
     if (!on) burst(el, myRole, 8);
     void toggleHabit(h.id, day);
+    if (day !== today) {
+      offerUndo(displayName(h.name, lang), async () => {
+        await toggleHabit(h.id, day);
+      });
+    }
     if (on || day >= h.startDay) return;
     const from = trueStart(scheduleOf(h), new Set([...days(h), day]), away);
     if (from < h.startDay) void updateHabit(h.id, { startDay: from });
@@ -78,25 +84,25 @@ export function Habits({ us, id, close }: { us: Us; id?: string; close: () => vo
     return (
       <li key={h.id} className="hb-row hb-roomy st-paper" data-paper data-done={on || undefined}>
         <div className="hb-line">
-          <button className="hb-tick" role="checkbox" aria-checked={on} disabled={!now && !on} aria-label={displayName(h.name, lang)} onClick={(e) => tick(h, today, e.currentTarget)}><i aria-hidden>{h.emoji}</i>{on && <span className="u-pop"><Icon name="check" className="size-4" /></span>}</button>
-          <button className="hb-what" onClick={() => { vibrate("tap"); setOpen(h.id); }}>
+          <button data-paper className="hb-tick" role="checkbox" aria-checked={on} disabled={!now && !on} aria-label={displayName(h.name, lang)} onClick={(e) => tick(h, today, e.currentTarget)}><i aria-hidden>{h.emoji}</i>{on && <span className="u-pop"><Icon name="check" className="size-4" /></span>}</button>
+          <button data-paper className="hb-what" onClick={() => { vibrate("tap"); setOpen(h.id); }}>
             <span className="u-grow"><b dir="auto">{displayName(h.name, lang)}</b><small>{prefs.auto[h.id] && <Icon name="spark" className="size-4" />}{formatSchedule(h, lang) ?? w("hab.daily")}</small></span>
             {!sort && <span className="hb-run u-num" data-on={stats.current > 1 || undefined}>{stats.current > 1 ? <>🔥{stats.current}</> : <Icon name="chevronRight" className="size-5" />}</span>}
           </button>
           {sort && <span className="hb-move">
-            <button disabled={i === 0} aria-label={w("hab.up")} onClick={() => { vibrate("tick"); void moveHabit(h.id, -1); }}><Icon name="up" className="size-6" /></button>
-            <button disabled={i === list.length - 1} aria-label={w("hab.down")} onClick={() => { vibrate("tick"); void moveHabit(h.id, 1); }}><Icon name="down" className="size-6" /></button>
+            <button data-paper disabled={i === 0} aria-label={w("hab.up")} onClick={() => { vibrate("tick"); void moveHabit(h.id, -1); }}><Icon name="up" className="size-6" /></button>
+            <button data-paper disabled={i === list.length - 1} aria-label={w("hab.down")} onClick={() => { vibrate("tick"); void moveHabit(h.id, 1); }}><Icon name="down" className="size-6" /></button>
           </span>}
         </div>
         {!sort && <div className="hb-seven">{Array.from({ length: 7 }, (_, k) => addDays(today, k - 6)).map((d) => {
           const is = stateOf(d, s, mine, today, away);
-          return <button key={d} data-is={is} data-spare={stats.spares.has(d) || undefined} data-today={d === today || undefined} aria-pressed={is === "done"} aria-label={`${displayName(h.name, lang)}, ${formatDay(d, { weekday: "long", day: "numeric", month: "long" })}`} onClick={(e) => tick(h, d, e.currentTarget)}><span>{formatDay(d, { weekday: "narrow" })}</span><i>{is === "done" && <Icon name="check" className="size-5" />}</i></button>;
+          return <button key={d} data-paper data-is={is} data-spare={stats.spares.has(d) || undefined} data-today={d === today || undefined} aria-pressed={is === "done"} aria-label={`${displayName(h.name, lang)}, ${formatDay(d, { weekday: "long", day: "numeric", month: "long" })}`} onClick={(e) => tick(h, d, e.currentTarget)}><span>{formatDay(d, { weekday: "narrow" })}</span><i>{is === "done" && <Icon name="check" className="size-5" />}</i></button>;
         })}</div>}
       </li>
     );
   };
   return (
-    <Over title={w("me.habits")} onClose={close} right={<button className="u-round u-go" aria-label={w("hab.add")} onClick={() => { vibrate("tap"); setAdding(true); }}><Icon name="plus" className="size-7" /></button>}>
+    <Over title={w("me.habits")} onClose={close} right={<button data-paper className="u-round u-go" aria-label={w("hab.add")} onClick={() => { vibrate("tap"); setAdding(true); }}><Icon name="plus" className="size-7" /></button>}>
       <div className="hb-one">
         {due.length > 0 && (
           <div className={`hb-top st-paper ${myRole === "bride" ? "u-sun" : "u-blue"}`} data-paper>
@@ -105,12 +111,12 @@ export function Habits({ us, id, close }: { us: Us; id?: string; close: () => vo
           </div>
         )}
         <TwoHabits us={us} />
-        {habits.some((h) => !two.has(h.id)) ? <ul className="hb-list">{habits.filter((h) => !two.has(h.id)).map(row)}</ul> : habits.length === 0 && <button className="u-btn" onClick={() => setAdding(true)}><Icon name="plus" className="size-6" />{w("hab.add")}</button>}
-        {supps.length > 0 && <section><button className="dd-link" onClick={() => { vibrate("tap"); show({ k: "shelf" }); }}><h2 className="u-h2">{w("hab.supp")}</h2><Icon name="box" className="size-5" /></button><ul className="hb-list">{supps.map(row)}</ul></section>}
-        {habits.length + supps.length > 1 && <button className="u-btn u-btn-soft u-btn-sm hb-sort" aria-pressed={sort} onClick={() => { vibrate("tick"); setSort(!sort); }}>{w(sort ? "done" : "hab.sort")}</button>}
+        {habits.some((h) => !two.has(h.id)) ? <ul className="hb-list">{habits.filter((h) => !two.has(h.id)).map(row)}</ul> : habits.length === 0 && <button data-paper className="u-btn" onClick={() => setAdding(true)}><Icon name="plus" className="size-6" />{w("hab.add")}</button>}
+        {supps.length > 0 && <section><button data-paper className="dd-link" onClick={() => { vibrate("tap"); show({ k: "shelf" }); }}><h2 className="u-h2">{w("hab.supp")}</h2><Icon name="box" className="size-5" /></button><ul className="hb-list">{supps.map(row)}</ul></section>}
+        {habits.length + supps.length > 1 && <button data-paper className="u-btn u-btn-soft u-btn-sm hb-sort" aria-pressed={sort} onClick={() => { vibrate("tick"); setSort(!sort); }}>{w(sort ? "done" : "hab.sort")}</button>}
         {shut.length > 0 && (
           <section><h2 className="u-h2">{w("hab.away")}</h2>
-            <ul className="hb-list">{shut.map((h) => <li key={h.id} className="hb-row hb-shut st-paper" data-paper><span className="hb-tick"><i aria-hidden>{h.emoji}</i></span><button className="hb-what" onClick={() => setOpen(h.id)}><b className="u-grow" dir="auto">{displayName(h.name, lang)}</b></button><button className="u-chip" onClick={() => { vibrate("on"); void updateHabit(h.id, { archived: false }); }}>{w("hab.back")}</button></li>)}</ul>
+            <ul className="hb-list">{shut.map((h) => <li key={h.id} className="hb-row hb-shut st-paper" data-paper><span className="hb-tick"><i aria-hidden>{h.emoji}</i></span><button data-paper className="hb-what" onClick={() => setOpen(h.id)}><b className="u-grow" dir="auto">{displayName(h.name, lang)}</b></button><button data-paper className="u-chip" onClick={() => { vibrate("on"); void updateHabit(h.id, { archived: false }); }}>{w("hab.back")}</button></li>)}</ul>
           </section>
         )}
       </div>
@@ -135,7 +141,7 @@ function Library({ us, have, onPick, onClose }: { us: Us; have: Habit[]; onPick:
     : ideasFor(group, have);
   return (
     <Pan title={w("hab.add")} onClose={onClose}>
-      <button className="u-btn" onClick={() => { vibrate("tap"); onPick(blank(at === "supp" ? "supplement" : "habit")); }}><Icon name="pen" className="size-6" />{w("hab.own")}</button>
+      <button data-paper className="u-btn" onClick={() => { vibrate("tap"); onPick(blank(at === "supp" ? "supplement" : "habit")); }}><Icon name="pen" className="size-6" />{w("hab.own")}</button>
       <input
         className="u-field"
         type="search"
@@ -144,9 +150,37 @@ function Library({ us, have, onPick, onClose }: { us: Us; have: Habit[]; onPick:
         placeholder={lang === "ar" ? "ابحث بالمكتبة…" : "Search habit library…"}
         aria-label={lang === "ar" ? "ابحث بالمكتبة" : "Search habit library"}
         onChange={(e) => setQ(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && q.length > 0) {
+            e.preventDefault();
+            e.stopPropagation();
+            setQ("");
+          }
+        }}
       />
-      {!needle && <div className="hb-groups" role="tablist">{IDEAS.map((g) => <button key={g.id} role="tab" aria-selected={g.id === at} onClick={() => { vibrate("tick"); setAt(g.id); }}><i aria-hidden>{g.art}</i>{nameOfIdea(g, lang)}</button>)}</div>}
-      <div className="hb-ideas" key={needle ? "search" : at}>{left.map((i) => <button key={i.name[0]} onClick={() => { vibrate("tap"); onPick(fromIdea(i, nameOfIdea(i, lang))); }}><i aria-hidden>{i.art}</i><b>{nameOfIdea(i, lang)}</b></button>)}</div>
+      {!needle && (
+        <div
+          className="hb-groups"
+          role="tablist"
+          onKeyDown={(e) => {
+            const next = nextTabId(IDEAS.map((g) => g.id), at, e.key, us.dir === "rtl");
+            if (!next) return;
+            e.preventDefault();
+            vibrate("tick");
+            setAt(next);
+            e.currentTarget.querySelector<HTMLButtonElement>(`[data-tab="${next}"]`)?.focus();
+          }}
+        >
+          {IDEAS.map((g) => <button key={g.id} data-tab={g.id} data-paper role="tab" aria-selected={g.id === at} onClick={() => { vibrate("tick"); setAt(g.id); }}><i aria-hidden>{g.art}</i>{nameOfIdea(g, lang)}</button>)}
+        </div>
+      )}
+      {needle && left.length === 0 ? (
+        <p className="u-quiet" style={{ textAlign: "center", paddingBlock: 12 }}>
+          {lang === "ar" ? "ماكو عادة مطابقة بالمكتبة" : "No matching habits in library"}
+        </p>
+      ) : (
+        <div className="hb-ideas" key={needle ? "search" : at}>{left.map((i) => <button key={i.name[0]} data-paper onClick={() => { vibrate("tap"); onPick(fromIdea(i, nameOfIdea(i, lang))); }}><i aria-hidden>{i.art}</i><b>{nameOfIdea(i, lang)}</b></button>)}</div>
+      )}
     </Pan>
   );
 }
@@ -189,26 +223,26 @@ function Form({ us, draft, onClose }: { us: Us; draft: Draft; onClose: () => voi
     <Pan title={w(d.id ? "hab.edit" : "hab.add")} onClose={onClose}>
       <form className="u-stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <div className="hb-name">
-          <button type="button" className="hb-emo" aria-label={w("chat.emoji")} onClick={() => { vibrate("tap"); setPad(true); }}>{d.emoji}<span><Icon name="pen" className="size-4" /></span></button>
+          <button type="button" data-paper className="hb-emo" aria-label={w("chat.emoji")} onClick={() => { vibrate("tap"); setPad(true); }}>{d.emoji}<span><Icon name="pen" className="size-4" /></span></button>
           <input className="u-field" dir="auto" maxLength={80} autoFocus={!d.name} value={d.name} placeholder={w("hab.name")} aria-label={w("hab.name")} onChange={(e) => set({ name: e.target.value, ...(d.kind === "supplement" && !timed ? { at: e.target.value.trim() ? partTime(suppPart(e.target.value)) : "" } : null) })} />
         </div>
-        {!isTwo && <div className="w-tabs" role="radiogroup">{(["daily", "days", "interval"] as const).map((k) => <button key={k} type="button" role="radio" aria-checked={d.frequency === k} aria-selected={d.frequency === k} onClick={() => { vibrate("tick"); set({ frequency: k }); }}>{w(`hab.${k}`)}</button>)}</div>}
-        {!isTwo && d.frequency === "days" && <div className="hb-days">{WEEK.map(({ n, day }) => <button key={n} type="button" aria-pressed={d.days.includes(String(n))} aria-label={formatDay(day, { weekday: "long" })} onClick={() => { vibrate("tick"); set({ days: (d.days.includes(String(n)) ? d.days.replace(String(n), "") : [...d.days, String(n)].sort().join("")) }); }}>{formatDay(day, { weekday: "narrow" })}</button>)}</div>}
-        {!isTwo && d.frequency === "interval" && <div className="hb-every"><button type="button" className="u-round u-mist" aria-label="−1" disabled={d.everyN <= 2} onClick={() => { vibrate("tick"); set({ everyN: d.everyN - 1 }); }}><Icon name="minus" className="size-6" /></button><span className="u-h2 u-num">{formatSchedule({ frequency: "interval", everyN: d.everyN, startDay: today } as Habit, lang)}</span><button type="button" className="u-round u-mist" aria-label="+1" disabled={d.everyN >= 14} onClick={() => { vibrate("tick"); set({ everyN: d.everyN + 1 }); }}><Icon name="plus" className="size-6" /></button></div>}
+        {!isTwo && <div className="w-tabs" role="radiogroup">{(["daily", "days", "interval"] as const).map((k) => <button key={k} data-paper type="button" role="radio" aria-checked={d.frequency === k} aria-selected={d.frequency === k} onClick={() => { vibrate("tick"); set({ frequency: k }); }}>{w(`hab.${k}`)}</button>)}</div>}
+        {!isTwo && d.frequency === "days" && <div className="hb-days">{WEEK.map(({ n, day }) => <button key={n} data-paper type="button" aria-pressed={d.days.includes(String(n))} aria-label={formatDay(day, { weekday: "long" })} onClick={() => { vibrate("tick"); set({ days: (d.days.includes(String(n)) ? d.days.replace(String(n), "") : [...d.days, String(n)].sort().join("")) }); }}>{formatDay(day, { weekday: "narrow" })}</button>)}</div>}
+        {!isTwo && d.frequency === "interval" && <div className="hb-every"><button type="button" data-paper className="u-round u-mist" aria-label="−1" disabled={d.everyN <= 2} onClick={() => { vibrate("tick"); set({ everyN: d.everyN - 1 }); }}><Icon name="minus" className="size-6" /></button><span className="u-h2 u-num">{formatSchedule({ frequency: "interval", everyN: d.everyN, startDay: today } as Habit, lang)}</span><button type="button" data-paper className="u-round u-mist" aria-label="+1" disabled={d.everyN >= 14} onClick={() => { vibrate("tick"); set({ everyN: d.everyN + 1 }); }}><Icon name="plus" className="size-6" /></button></div>}
         <div className="hb-time">
           <label className="j-day u-grow"><Icon name="bell" className="size-6" /><span className="u-grow">{d.at ? <span className="u-num" dir="ltr">{d.at}</span> : w("hab.time")}</span><input type="time" value={d.at} aria-label={w("hab.time")} onChange={(e) => { setTimed(true); set({ at: e.target.value }); }} /></label>
-          {d.at && <button type="button" className="u-round u-mist" aria-label={w("delete")} onClick={() => { setTimed(true); vibrate("off"); set({ at: "" }); }}><Icon name="close" className="size-5" /></button>}
+          {d.at && <button type="button" data-paper className="u-round u-mist" aria-label={w("delete")} onClick={() => { setTimed(true); vibrate("off"); set({ at: "" }); }}><Icon name="close" className="size-5" /></button>}
         </div>
-        {canTwo && <button type="button" className="q-share" role="switch" aria-checked={!!d.two} onClick={() => { vibrate(d.two ? "off" : "on"); set({ two: !d.two }); }}><Bean role={us.theirRole} face={d.two ? "laugh" : "calm"} size={52} bust /><span className="u-grow"><b>{us.wt("two.ask")}</b><small>{us.wt("two.sees")}</small></span><i className="q-switch" data-on={d.two || undefined} aria-hidden /></button>}
+        {canTwo && <button type="button" data-paper className="q-share" role="switch" aria-checked={!!d.two} onClick={() => { vibrate(d.two ? "off" : "on"); set({ two: !d.two }); }}><Bean role={us.theirRole} face={d.two ? "laugh" : "calm"} size={52} bust /><span className="u-grow"><b>{us.wt("two.ask")}</b><small>{us.wt("two.sees")}</small></span><i className="q-switch" data-on={d.two || undefined} aria-hidden /></button>}
         {d.kind === "habit" && <div className="hb-auto">
           <b className="u-label">{w("auto")}</b>
           <div className="no-scrollbar" role="radiogroup" aria-label={w("auto")}>
-            <button type="button" className="u-chip" role="radio" aria-checked={!d.auto} aria-pressed={!d.auto} onClick={() => { vibrate("tick"); set({ auto: undefined }); }}>{w("auto.none")}</button>
-            {AUTO_KINDS.map((k) => <button key={k} type="button" className="u-chip" role="radio" aria-checked={d.auto?.by === k} aria-pressed={d.auto?.by === k} onClick={() => { vibrate("tick"); set({ auto: { by: k, ...(AUTO_STEP[k] ? { n: AUTO_STEP[k].from } : {}) } }); }}>{w(autoName(k))}</button>)}
+            <button type="button" data-paper className="u-chip" role="radio" aria-checked={!d.auto} aria-pressed={!d.auto} onClick={() => { vibrate("tick"); set({ auto: undefined }); }}>{w("auto.none")}</button>
+            {AUTO_KINDS.map((k) => <button key={k} data-paper type="button" className="u-chip" role="radio" aria-checked={d.auto?.by === k} aria-pressed={d.auto?.by === k} onClick={() => { vibrate("tick"); set({ auto: { by: k, ...(AUTO_STEP[k] ? { n: AUTO_STEP[k].from } : {}) } }); }}>{w(autoName(k))}</button>)}
           </div>
-          {d.auto && lim && <div className="hb-every"><button type="button" className="u-round u-mist" aria-label={w("log.less")} disabled={(d.auto.n ?? lim.from) <= lim.min} onClick={() => more(-1)}><Icon name="minus" className="size-6" /></button><span className="u-h2 u-num" dir="ltr">{d.auto.by === "sleep" ? clock(d.auto.n ?? lim.from) : (d.auto.n ?? lim.from).toLocaleString("en-US")}+</span><button type="button" className="u-round u-mist" aria-label={w("log.plus")} disabled={(d.auto.n ?? lim.from) >= lim.max} onClick={() => more(1)}><Icon name="plus" className="size-6" /></button></div>}
+          {d.auto && lim && <div className="hb-every"><button type="button" data-paper className="u-round u-mist" aria-label={w("log.less")} disabled={(d.auto.n ?? lim.from) <= lim.min} onClick={() => more(-1)}><Icon name="minus" className="size-6" /></button><span className="u-h2 u-num" dir="ltr">{d.auto.by === "sleep" ? clock(d.auto.n ?? lim.from) : (d.auto.n ?? lim.from).toLocaleString("en-US")}+</span><button type="button" data-paper className="u-round u-mist" aria-label={w("log.plus")} disabled={(d.auto.n ?? lim.from) >= lim.max} onClick={() => more(1)}><Icon name="plus" className="size-6" /></button></div>}
         </div>}
-        <button className="u-btn" disabled={!ok}>{w("save")}</button>
+        <button data-paper className="u-btn" disabled={!ok}>{w("save")}</button>
       </form>
     </Pan>
   );
@@ -225,7 +259,7 @@ function One({ us, h, done, away, onTick, onEdit, close }: { us: Us; h: Habit; d
   const go = (by: number) => { vibrate("tick"); setMonth(moveMonth(month, by)); };
   const two = sharedNow(us.s).find((x) => x.id === h.id), waits = waitingFor(us.s, h.id), canAsk = us.s.phase === "paired" && h.kind === "habit" && !h.archived && !two && !waits;
   return (
-    <Over title={name} onClose={close} right={<button className="u-round u-mist" aria-label={w("hab.edit")} onClick={() => { vibrate("tap"); onEdit(); }}><Icon name="pen" className="size-5" /></button>}>
+    <Over title={name} onClose={close} right={<button data-paper className="u-round u-mist" aria-label={w("hab.edit")} onClick={() => { vibrate("tap"); onEdit(); }}><Icon name="pen" className="size-5" /></button>}>
       <div className="hb-one">
         <div className={`hb-hero ${myRole === "bride" ? "u-sun" : "u-blue"}`}>
           <i aria-hidden>{h.emoji}</i>
@@ -234,17 +268,24 @@ function One({ us, h, done, away, onTick, onEdit, close }: { us: Us; h: Habit; d
         </div>
         {two && <TwoCard us={us} h={two} bare />}
         {two && <TwoMonths us={us} h={two} editing={cal} onEdit={() => { vibrate("tap"); setCal(!cal); }} />}
-        {canAsk && <button className="q-share" onClick={() => { vibrate("done"); void askHabit(h, today); }}><Bean role={us.theirRole} face="look" size={52} bust /><span className="u-grow"><b>{us.wt("two.ask")}</b><small>{us.wt("two.sees")}</small></span><Icon name="plus" className="size-6" /></button>}
-        {waits && <div className="q-share"><Bean role={us.theirRole} face="look" size={52} bust /><b className="u-grow">{us.wt("two.wait")}</b><button className="u-chip" onClick={() => { vibrate("off"); void endShared(h.id); }}>{w("cancel")}</button></div>}
+        {canAsk && <button data-paper className="q-share" onClick={() => { vibrate("done"); void askHabit(h, today); }}><Bean role={us.theirRole} face="look" size={52} bust /><span className="u-grow"><b>{us.wt("two.ask")}</b><small>{us.wt("two.sees")}</small></span><Icon name="plus" className="size-6" /></button>}
+        {waits && <div className="q-share"><Bean role={us.theirRole} face="look" size={52} bust /><b className="u-grow">{us.wt("two.wait")}</b><button data-paper className="u-chip" onClick={() => { vibrate("off"); void endShared(h.id); }}>{w("cancel")}</button></div>}
         <div className="hb-nums"><span><b className="u-num">{st.best}</b><small>{w("hab.best")}</small></span><span><b className="u-num" dir="ltr">{Math.round(st.last30 * 100)}%</b><small>{w("hab.rate")}</small></span><span><b className="u-num">{done.size}</b><small>{w("hab.total")}</small></span></div>
         {(!two || cal) && <section className="hb-cal">
-          <header><button className="u-round" aria-label={w("hab.before")} disabled={month <= first} onClick={() => go(-1)}><Icon name="chevronLeft" className="size-6" /></button><h2 className="u-h2">{formatDay(`${month}-15`, { month: "long", year: "numeric" })}<small className="u-num">{inMonth}</small></h2><button className="u-round" aria-label={w("hab.after")} disabled={month >= today.slice(0, 7)} onClick={() => go(1)}><Icon name="chevronRight" className="size-6" /></button></header>
+          <header><button data-paper className="u-round" aria-label={w("hab.before")} disabled={month <= first} onClick={() => go(-1)}><Icon name="chevronLeft" className="size-6" /></button><h2 className="u-h2">{formatDay(`${month}-15`, { month: "long", year: "numeric" })}<small className="u-num">{inMonth}</small></h2><button data-paper className="u-round" aria-label={w("hab.after")} disabled={month >= today.slice(0, 7)} onClick={() => go(1)}><Icon name="chevronRight" className="size-6" /></button></header>
+          {month !== today.slice(0, 7) && (
+            <div style={{ display: "flex", justifyContent: "center", marginBottom: 8 }}>
+              <button type="button" data-paper className="st-chip-btn" onClick={() => { vibrate("tick"); setMonth(today.slice(0, 7)); }}>
+                {lang === "ar" ? "هذا الشهر" : "This month"}
+              </button>
+            </div>
+          )}
           <div className="hb-grid" key={month}>
             {WEEK.map(({ n, day }) => <b key={n} aria-hidden>{formatDay(day, { weekday: "narrow" })}</b>)}
             {cells.map((d, i) => {
               if (!d) return <span key={`x${i}`} />;
               const is = stateOf(d, s, done, today, away);
-              return <button key={d} data-is={is} data-spare={st.spares.has(d) || undefined} data-today={d === today || undefined} disabled={is === "ahead"} aria-pressed={is === "done"} aria-label={formatDay(d, { weekday: "long", day: "numeric", month: "long" })} onClick={(e) => onTick(h, d, e.currentTarget)}>{Number(d.slice(8))}</button>;
+              return <button key={d} data-paper data-is={is} data-spare={st.spares.has(d) || undefined} data-today={d === today || undefined} disabled={is === "ahead"} aria-pressed={is === "done"} aria-label={formatDay(d, { weekday: "long", day: "numeric", month: "long" })} onClick={(e) => onTick(h, d, e.currentTarget)}>{Number(d.slice(8))}</button>;
             })}
           </div>
         </section>}
@@ -252,8 +293,8 @@ function One({ us, h, done, away, onTick, onEdit, close }: { us: Us; h: Habit; d
         {week.filter((x) => x !== null).length > 1 && (
           <section className="hb-days7"><h2 className="u-h2">{w("hab.weekdays")}</h2><div>{WEEK.map(({ n, day }) => <span key={n}><span className="hb-pole"><i data-none={week[n] === null || undefined} style={{ "--v": week[n] ?? 0 } as CSSProperties} /></span><b>{formatDay(day, { weekday: "narrow" })}</b></span>)}</div></section>
         )}
-        {two && <button className="u-btn u-btn-soft" onClick={() => { vibrate("off"); void endShared(h.id); }}>{w("two.end")}</button>}
-        <button className="u-btn u-btn-soft" onClick={() => { vibrate(h.archived ? "on" : "off"); void updateHabit(h.id, { archived: !h.archived }); if (!h.archived) { offerUndo(name, () => updateHabit(h.id, { archived: false })); close(); } }}>{w(h.archived ? "hab.back" : "hab.rest")}</button>
+        {two && <button data-paper className="u-btn u-btn-soft" onClick={() => { vibrate("off"); void endShared(h.id); }}>{w("two.end")}</button>}
+        <button data-paper className="u-btn u-btn-soft" onClick={() => { vibrate(h.archived ? "on" : "off"); void updateHabit(h.id, { archived: !h.archived }); if (!h.archived) { offerUndo(name, () => updateHabit(h.id, { archived: false })); close(); } }}>{w(h.archived ? "hab.back" : "hab.rest")}</button>
       </div>
     </Over>
   );

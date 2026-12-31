@@ -55,7 +55,7 @@ function Piles({ us }: { us: Us }) {
   const n = eaten(plates).length;
   return (
     <>
-      <button className="lk-cover" aria-label={`${w("table")}: ${w("table.meals", { n })}`} onClick={() => { vibrate("tap"); if (n) show({ k: "table" }); else openLog("food"); }} />
+      <button data-paper className="lk-cover" aria-label={`${w("table")}: ${w("table.meals", { n })}`} onClick={() => { vibrate("tap"); if (n) show({ k: "table" }); else openLog("food"); }} />
       <div className="lk-head"><span className="v-name"><i><Icon name="fork" className="size-5" /></i>{w("table")}</span></div>
       {n ? <div className="dd-piles" aria-hidden>{days.map((d) => { const mine = eaten(plates).filter((p) => p.day === d).slice(-3); return <span key={d}>{mine.length ? mine.map((p) => <Dish key={p.slot} photo={p.photo} name={p.name} />) : <Dish none />}</span>; })}</div> : <span className="v-plus"><Icon name="plus" className="size-7" /></span>}
       {n > 0 && <p className="v-letters" aria-hidden>{days.map((d) => <span key={d} data-today={d === today || undefined}>{formatDay(d, { weekday: "narrow" })}</span>)}</p>}
@@ -78,7 +78,7 @@ export function Table({ us, close }: { us: Us; close: () => void }) {
   const key = (p: Plate) => `${p.day}|${p.slot}`, todo = sums?.blank.filter((p) => !passed.has(key(p))) ?? [], ask = late?.find((p) => key(p) === naming && p.photo) ?? todo[0];
   if (ask && naming !== key(ask)) setNaming(key(ask));
   const go = (by: number) => { vibrate("tick"); setEnd(addDays(end, by * 7)); };
-  const right = <button className="u-round u-go" aria-label={w("log")} onClick={() => { vibrate("tap"); openLog("food"); }}><Icon name="plus" className="size-7" /></button>;
+  const right = <button data-paper className="u-round u-go" aria-label={w("log")} onClick={() => { vibrate("tap"); openLog("food"); }}><Icon name="plus" className="size-7" /></button>;
   if (!sums || !shown) return <Over title={w("table")} onClose={close} right={right}><span /></Over>;
   const at = new Map(shown.map((p) => [key(p), p])), eatenShown = eaten(shown), n = eatenShown.length, activeDays = new Set(eatenShown.map((p) => p.day)).size, days = Array.from({ length: 7 }, (_, i) => addDays(from, i)), last = end >= today;
   const label = (x: MealSlot) => w(x === "snack" ? "log.snack" : `slot.${x}`);
@@ -86,12 +86,19 @@ export function Table({ us, close }: { us: Us; close: () => void }) {
     <Over title={w("table")} onClose={close} right={right}>
       <div className="v-page dd-table" style={{ "--hue": "var(--v-food)" } as CSSProperties}>
         <section className="v-hero dd-week st-paper">
-          <header><button className="u-round" aria-label={w("table.week")} disabled={end < addDays(today, -365)} onClick={() => go(-1)}><Icon name="chevronLeft" className="size-6" /></button><h2 className="u-h2">{formatDay(from, from.slice(0, 7) === end.slice(0, 7) ? { day: "numeric" } : { day: "numeric", month: "short" })} – {formatDay(end, { day: "numeric", month: "short" })}<small>{n ? `${w("table.meals", { n })} · ${activeDays}/7` : w("st.none")}</small></h2><button className="u-round" aria-label={w("table.next")} disabled={last} onClick={() => go(1)}><Icon name="chevronRight" className="size-6" /></button></header>
+          <header><button data-paper className="u-round" aria-label={w("table.week")} disabled={end < addDays(today, -365)} onClick={() => go(-1)}><Icon name="chevronLeft" className="size-6" /></button><h2 className="u-h2">{formatDay(from, from.slice(0, 7) === end.slice(0, 7) ? { day: "numeric" } : { day: "numeric", month: "short" })} – {formatDay(end, { day: "numeric", month: "short" })}<small>{n ? `${w("table.meals", { n })} · ${activeDays}/7` : w("st.none")}</small></h2><button data-paper className="u-round" aria-label={w("table.next")} disabled={last} onClick={() => go(1)}><Icon name="chevronRight" className="size-6" /></button></header>
+          {!last && (
+            <div style={{ display: "flex", justifyContent: "center", marginBottom: 8 }}>
+              <button type="button" data-paper className="st-chip-btn" onClick={() => { vibrate("tick"); setEnd(addDays(weekStartOf(today), 6)); }}>
+                {us.lang === "ar" ? "هذا الأسبوع" : "This week"}
+              </button>
+            </div>
+          )}
           <div className="dd-grid" key={end}>
             <span />{TABLE_SLOTS.map((x) => <small key={x}>{label(x)}</small>)}
             {days.map((d, i) => [
               <b key={d} data-today={d === today || undefined}>{formatDay(d, { weekday: "narrow" })}</b>,
-              ...TABLE_SLOTS.map((x) => { const p = at.get(`${d}|${x}`); return <button key={d + x} disabled={d > today} style={{ "--i": i } as CSSProperties} aria-label={`${formatDay(d, { weekday: "long" })}, ${label(x)}${p?.name ? `: ${dishShown(p.name, us.lang)}` : ""}`} onClick={() => { vibrate("tap"); setOpen({ day: d, slot: x }); }}><Dish photo={p?.photo} name={p?.name} skipped={p?.skipped} none={!p} /></button>; }),
+              ...TABLE_SLOTS.map((x) => { const p = at.get(`${d}|${x}`); return <button key={d + x} data-paper disabled={d > today} style={{ "--i": i } as CSSProperties} aria-label={`${formatDay(d, { weekday: "long" })}, ${label(x)}${p?.name ? `: ${dishShown(p.name, us.lang)}` : ""}`} onClick={() => { vibrate("tap"); setOpen({ day: d, slot: x }); }}><Dish photo={p?.photo} name={p?.name} skipped={p?.skipped} none={!p} /></button>; }),
             ])}
           </div>
         </section>
@@ -100,7 +107,7 @@ export function Table({ us, close }: { us: Us; close: () => void }) {
           <section className="v-box dd-ask st-paper" key={key(ask)}>
             <Dish photo={ask.photo} />
             <div><h2 className="u-h2">{w("table.name")}</h2><small>{formatDay(ask.day, { weekday: "long" })} · {label(ask.slot)}</small></div>
-            <button className="u-round u-paper" aria-label={w(ask.name ? "done" : "table.skip")} onClick={() => { vibrate("tick"); setPassed((x) => new Set(x).add(key(ask))); setNaming(null); }}><Icon name={ask.name ? "check" : "close"} className="size-5" /></button>
+            <button data-paper className="u-round u-paper" aria-label={w(ask.name ? "done" : "table.skip")} onClick={() => { vibrate("tick"); setPassed((x) => new Set(x).add(key(ask))); setNaming(null); }}><Icon name={ask.name ? "check" : "close"} className="size-5" /></button>
             <DishChips day={ask.day} slot={ask.slot as (typeof MEAL_SLOTS)[number]} />
           </section>
         )}
