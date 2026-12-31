@@ -54,9 +54,12 @@ const hhmm = (min: number) => `${pad(Math.floor(min / 60) % 24)}:${pad(min % 60)
 
 /** The night after a moment: when they go to bed, and when they get up. A moment past bedtime is in that night already. */
 export function nightAfter(at: number, day: Day, bed: string, wake: string, tz: string): { bed: number; wake: number } {
-  const on = (time: string, n: number) => zonedTime(addDays(day, n), time, tz).getTime();
-  const up = [0, 1, 2].map((n) => on(wake, n)).find((x) => x > at)!;
-  const down = [2, 1, 0, -1, -2].map((n) => on(bed, n)).find((x) => x < up)!;
+  const on = (time: string, n: number) => {
+    try { return zonedTime(addDays(day, n), time, tz).getTime(); }
+    catch { return Number.NaN; }
+  };
+  const up = [0, 1, 2].map((n) => on(wake, n)).find((x) => Number.isFinite(x) && x > at) ?? (at + 8 * 3_600_000);
+  const down = [2, 1, 0, -1, -2].map((n) => on(bed, n)).find((x) => Number.isFinite(x) && x < up) ?? (up - 8 * 3_600_000);
   return { bed: down, wake: up };
 }
 

@@ -456,6 +456,11 @@ function ahead(p: Live): void {
   } else if (p.e === "react") set({ reacts: reactLive(p, p.from, state.reacts) });
 }
 
+/** Pick the newest presence entry without crashing on an empty array. */
+export function newestPresence<T extends { t: number }>(items: readonly T[] | undefined): T | undefined {
+  return items && items.length > 0 ? items.reduce((a, b) => (b.t > a.t ? b : a)) : undefined;
+}
+
 async function listen(): Promise<void> {
   const couple = state.couple?.id;
   if (!couple || (channel && channelFor === couple)) return;
@@ -481,7 +486,7 @@ async function listen(): Promise<void> {
       const all = channel?.presenceState<{ user: string; place: string | null; t: number }>() ?? {};
       const them = Object.entries(all).find(([k]) => k !== state.me)?.[1];
       // A page that was just left can linger for a moment, so the newest word counts.
-      const newest = them?.reduce((a, b) => (b.t > a.t ? b : a));
+      const newest = newestPresence(them);
       set({ here: { ...state.here, on: !!newest, place: newest?.place ?? null } });
     })
     .subscribe((status) => {
@@ -507,7 +512,7 @@ export function startDuo(): void {
       const out = (await disk().outbox.orderBy("at").toArray().catch(() => [])).filter((o) => !o.fn);
       const known = new Set((kept.posts ?? []).map((p) => p.id));
       const unsent = out.filter((o) => !known.has(o.id)).map((o): Post => {
-        if (o.photo) localPhotos.set(o.id, URL.createObjectURL(o.photo));
+        if (o.photo) putLocalPhoto(o.id, o.photo);
         const a = o.args as { p_kind: PostKind; p_body: string | null; p_meta: Post["meta"]; p_reply: string | null };
         return { id: o.id, author: kept.me ?? null, kind: a.p_kind, body: a.p_body, photo: o.photo ? `local:${o.id}` : null, meta: a.p_meta ?? {}, reply_to: a.p_reply, created_at: new Date(o.at).toISOString(), gone_at: null, waiting: true };
       });
@@ -565,6 +570,7 @@ export async function leave(): Promise<void> {
   await sb.auth.signOut();
   await Promise.all([disk().kv.clear(), disk().outbox.clear()]);
   if ("caches" in window) await caches.delete(PHOTOS);
+  clearDuoRuntime();
   clearDrafts();
   set({ ...EMPTY, me: null, phase: "none" });
 }
@@ -585,7 +591,7 @@ export async function postBatch(items: NewPost[]): Promise<string[]> {
     const p = items[i], id = p.id ?? crypto.randomUUID(), at = base + i;
     const args = { p_id: id, p_kind: p.kind, p_body: p.body ?? null, p_meta: p.meta ?? {}, p_reply: p.reply ?? null };
     outgoing.push({ id, at, args, photo: p.photo });
-    if (p.photo) localPhotos.set(id, URL.createObjectURL(p.photo));
+    if (p.photo) putLocalPhoto(id, p.photo);
     optimistic.push({
       id, author: state.me, kind: p.kind, body: p.body ?? null, photo: p.photo ? `local:${id}` : null, meta: p.meta ?? {},
       reply_to: p.reply ?? null, created_at: new Date(at).toISOString(), gone_at: null, waiting: true,
@@ -649,13 +655,16 @@ export async function flush(): Promise<void> {
       const rows = (await disk().outbox.orderBy("at").toArray()).filter((r) => !r.failed);
       if (!rows.length) break;
       for (const out of rows) {
+        let beat: ReturnType<typeof setInterval> | undefined;
         try {
           const tell = () => sendLive("typing", { doing: ENDS[out.photo!.type.split(";")[0]] ? "voice" : "photo" });
           if (out.photo) tell();
-          const beat = out.photo ? setInterval(tell, 2500) : undefined;
-          const photo = out.photo ? await upload(out.photo, out.id).finally(() => clearInterval(beat)) : null;
+          beat = out.photo ? setInterval(tell, 2500) : undefined;
+          const photo = out.photo ? await upload(out.photo, out.id) : null;
+          if (beat !== undefined) { clearInterval(beat); beat = undefined; }
           await rpc(out.fn ?? "send", out.fn ? out.args : { ...out.args, p_photo: photo });
         } catch (e) {
+          if (beat !== undefined) { clearInterval(beat); beat = undefined; }
           const offline = e instanceof DuoError && e.code === "offline";
           if (offline) {
             set({ online: false });
@@ -694,6 +703,30 @@ export const smallKey = (path: string) => `/duo/small/${path}`;
 const localPhotos = new Map<string, string>();
 const urls = new Map<string, Promise<string | null>>();
 const MAX_BLOB_URLS = 60;
+function putLocalPhoto(id: string, blob: Blob): void {
+  const prev = localPhotos.get(id);
+  if (prev?.startsWith("blob:")) URL.revokeObjectURL(prev);
+  localPhotos.set(id, URL.createObjectURL(blob));
+}
+function clearDuoRuntime(): void {
+  clearTimeout(timer);
+  timer = undefined;
+  clearTimeout(typingOff);
+  typingOff = undefined;
+  wanted.clear();
+  olderThan = null;
+  toldRead = 0;
+  readAll = 0;
+  place = null;
+  for (const u of localPhotos.values()) {
+    if (u.startsWith("blob:")) URL.revokeObjectURL(u);
+  }
+  localPhotos.clear();
+  for (const job of urls.values()) {
+    void job.then((u) => { if (u?.startsWith("blob:")) URL.revokeObjectURL(u); }).catch(() => {});
+  }
+  urls.clear();
+}
 function putBlobUrl(path: string, job: Promise<string | null>): void {
   if (urls.has(path)) urls.delete(path);
   urls.set(path, job);
@@ -739,7 +772,14 @@ export async function upload(blob: Blob, id: string = crypto.randomUUID()): Prom
 export async function photoData(path: string): Promise<string | null> {
   const url = await photoUrl(path);
   if (!url) return null;
-  const blob = await (await fetch(url)).blob();
+  let blob: Blob;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    blob = await res.blob();
+  } catch {
+    return null;
+  }
   return new Promise((done) => {
     const r = new FileReader();
     r.onload = () => done(String(r.result).split(",")[1] ?? null);
@@ -760,7 +800,7 @@ export function photoUrl(path: string): Promise<string | null> {
   }
   const job = (async () => {
     const box = "caches" in window ? await caches.open(PHOTOS).catch(() => null) : null;
-    const hit = await box?.match(`/duo/${path}`);
+    const hit = await box?.match(`/duo/${path}`).catch(() => undefined);
     if (hit) return URL.createObjectURL(await hit.blob());
     const sb = await duoClient();
     // Asked for under an address of its own: the server's delivery cache answers a known address by itself

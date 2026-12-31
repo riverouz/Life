@@ -123,20 +123,20 @@ type Kind = "poke" | "tickle" | "dizzy" | "pet";
 /** Fingers on a body: it gives, wobbles, laughs, and comes along when it's pulled. */
 function useTouch<S extends Show>(canvas: RefObject<HTMLCanvasElement | null>, show: RefObject<S | null>, find: (s: S, x: number, y: number) => Pea | null, pet?: (p: Pea) => void) {
   const held = useRef<{ p: Pea; x: number; y: number } | null>(null);
-  const at = (e: PointerEvent) => point(canvas.current!, e.clientX, e.clientY);
+  const at = (el: HTMLCanvasElement, e: PointerEvent) => point(el, e.clientX, e.clientY);
   const drop = () => { held.current?.p.release(); held.current = null; };
   return {
     onPointerDown: (e: PointerEvent) => {
       if (!show.current || !canvas.current || !("on" in canvas.current.dataset)) return;
-      const [x, y] = at(e), p = find(show.current, x, y);
+      const [x, y] = at(canvas.current, e), p = find(show.current, x, y);
       if (!p) return;
       held.current = { p, x, y };
       vibrate("tap");
     },
     onPointerMove: (e: PointerEvent) => {
       const h = held.current;
-      if (!h) return;
-      const [x, y] = at(e);
+      if (!h || !canvas.current) return;
+      const [x, y] = at(canvas.current, e);
       if (h.p.drag(x - h.x, y - h.y) === "pet") { vibrate("tick"); pet?.(h.p); }
     },
     onPointerUp: drop, onPointerCancel: drop, onPointerLeave: drop,

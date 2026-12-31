@@ -51,7 +51,9 @@ export function pullAway(panel: HTMLElement, shade: HTMLElement | null, close: (
     if (holdStill()) { put(0); return void (go && close()); }
     if (!go) {
       put(0);
-      run = panel.animate({ translate: [`0 ${p.down}px`, "0 0"] }, { duration: 380, easing: spring() });
+      if (typeof panel.animate === "function") {
+        run = panel.animate({ translate: [`0 ${p.down}px`, "0 0"] }, { duration: 380, easing: spring() });
+      }
       return;
     }
     slideOut(panel, shade, close, p.down, p.speed);
@@ -71,12 +73,12 @@ export function pullAway(panel: HTMLElement, shade: HTMLElement | null, close: (
 
 /** Down and out, then `done`. It never hangs on an animation: a phone that skips it still gets its page back. */
 export function slideOut(panel: HTMLElement, shade: HTMLElement | null, done: () => void, from = 0, speed = 0): void {
-  if (holdStill()) return done();
+  if (holdStill() || typeof panel.animate !== "function") return done();
   const left = Math.max(1, panel.offsetHeight - from), ms = Math.min(240, Math.max(110, speed > 0.55 ? left / speed : 220));
   let over = false;
   const out = () => { if (!over) { over = true; done(); } };
   panel.style.translate = "0 100%";
-  shade?.animate({ opacity: [1, 0] }, { duration: ms, easing: "ease-out", fill: "forwards" });
+  shade?.animate?.({ opacity: [1, 0] }, { duration: ms, easing: "ease-out", fill: "forwards" });
   panel.animate({ translate: [`0 ${from}px`, "0 100%"] }, { duration: ms, easing: speed > 0.55 ? "linear" : EASE_OUT }).onfinish = out;
   setTimeout(out, ms + 120);
 }
@@ -88,7 +90,11 @@ export function leaveGhost(shade: HTMLElement): void {
   const ghost = shade.cloneNode(true) as HTMLElement, copy = ghost.firstElementChild as HTMLElement;
   // A copied canvas is empty, so what was painted on it goes along.
   const drawn = shade.querySelectorAll("canvas");
-  ghost.querySelectorAll("canvas").forEach((c, i) => { if (drawn[i].width && drawn[i].height) c.getContext("2d")?.drawImage(drawn[i], 0, 0); });
+  ghost.querySelectorAll("canvas").forEach((c, i) => {
+    if (drawn[i]?.width && drawn[i]?.height) {
+      try { c.getContext("2d")?.drawImage(drawn[i], 0, 0); } catch {}
+    }
+  });
   ghost.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
   ghost.inert = true;
   ghost.setAttribute("aria-hidden", "true");

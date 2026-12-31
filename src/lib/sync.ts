@@ -348,6 +348,16 @@ const refused = new Map<string, string>();
 /** Tables the server doesn't have yet, from the last sync (the entries update not applied). */
 let missingNow = new Set<string>();
 
+/** Remote wins unless this device has a newer finite unpushed edit. */
+export function remoteWins(mine: { dirty: 0 | 1; updatedAt: string } | undefined, incomingUpdatedAt: string): boolean {
+  if (!mine || !mine.dirty) return true;
+  const mineMs = Date.parse(mine.updatedAt);
+  if (!Number.isFinite(mineMs)) return true;
+  const incMs = Date.parse(incomingUpdatedAt);
+  if (!Number.isFinite(incMs)) return false;
+  return mineMs <= incMs;
+}
+
 async function applyRemote<T extends Local>(spec: Spec<T>, data: Row[]) {
   await db.transaction("rw", spec.local, async () => {
     for (const row of data) {
@@ -355,7 +365,7 @@ async function applyRemote<T extends Local>(spec: Spec<T>, data: Row[]) {
       const key = spec.local.schema.primKey.keyPath as string;
       const mine = await spec.local.get((incoming as Row)[key] as string);
       // Remote wins unless this device has a newer unpushed edit.
-      if (!mine || !mine.dirty || Date.parse(mine.updatedAt) <= Date.parse(incoming.updatedAt)) {
+      if (remoteWins(mine, incoming.updatedAt)) {
         await spec.local.put({ ...incoming, dirty: 0 } as T);
       }
     }
@@ -506,9 +516,11 @@ export async function syncOnce(sb: SupabaseClient): Promise<{ missing: string[];
 
 /** Forget pull cursors (e.g. a different account signed in) so the next sync pulls everything. */
 export async function resetCursors() {
+  refused.clear();
   await Promise.all([
     db.meta.where("key").startsWith("cursor:").delete(),
     db.meta.where("key").startsWith("tie:").delete(),
+    db.meta.delete("joined"),
   ]);
 }
 

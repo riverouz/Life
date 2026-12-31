@@ -219,7 +219,11 @@ async function run(tz: string) {
       hasNewKinds() ? soft(h.readSamples({ dataType: "bodyFat", startDate: startOfFrom, endDate: end, limit: 1000 }).then((r) => r.samples as HcValue[]), []) : Promise.resolve(undefined),
       sleepTask,
     ]);
-    const latestEnd = sleep.reduce<string | null>((a, s) => (!a || Date.parse(s.endDate) > Date.parse(a) ? s.endDate : a), null);
+    const latestEnd = sleep.reduce<string | null>((a, s) => {
+      const ms = Date.parse(s.endDate);
+      if (!Number.isFinite(ms)) return a;
+      return !a || ms > Date.parse(a) ? s.endDate : a;
+    }, null);
     const batch: HealthBatch = { sleep, workouts, dailySteps, hourlySteps, resting, weights };
     if (hasNewKinds()) {
       batch.distance = distance;
