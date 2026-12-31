@@ -81,18 +81,23 @@ export function MoodHabitsCard({
     path += `${prev ? "L" : "M"}${cx(i).toFixed(1)},${y(m).toFixed(1)}`;
   });
 
+  const activeHover = hover && days.includes(hover) ? hover : null;
+
   const pick = (clientX: number) => {
-    const r = wrap.current!.getBoundingClientRect();
+    const r = wrap.current?.getBoundingClientRect();
+    if (!r || r.width <= 0 || !days.length) return;
     setHover(days[moodChartIndexAt(clientX - r.left, days.length, width, PAD_L, PAD_R, rtl)]);
   };
 
   const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (!days.length) return;
     if (e.key === "Escape") { setHover(null); return; }
+    if (e.key === "Home") { e.preventDefault(); setHover(days[0]); return; }
+    if (e.key === "End") { e.preventDefault(); setHover(days[days.length - 1]); return; }
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
     const step = (e.key === "ArrowRight") !== rtl ? 1 : -1;
-    const cur = hover ? days.indexOf(hover) : days.length - 1;
+    const cur = activeHover ? days.indexOf(activeHover) : days.length - 1;
     const base = cur < 0 ? days.length - 1 : cur;
     setHover(days[Math.min(days.length - 1, Math.max(0, base + step))]);
   };
@@ -112,11 +117,11 @@ export function MoodHabitsCard({
       ) : (
         <>
           <p className="tabular mb-2 min-h-5 text-xs text-ink-2" aria-live="polite">
-            {hover ? (
+            {activeHover ? (
               <>
-                <span className="font-semibold text-ink">{formatDay(hover, { weekday: "short", day: "numeric", month: "short" })}</span>
+                <span className="font-semibold text-ink">{formatDay(activeHover, { weekday: "short", day: "numeric", month: "short" })}</span>
                 {" · "}
-                {describe(hover)}
+                {describe(activeHover)}
               </>
             ) : (
               t("mh.last", { n: days.length })
@@ -141,9 +146,9 @@ export function MoodHabitsCard({
                   </text>
                 </g>
               ))}
-              {hover && (
+              {activeHover && (
                 <rect
-                  x={cx(days.indexOf(hover)) - col / 2}
+                  x={cx(days.indexOf(activeHover)) - col / 2}
                   y={0}
                   width={col}
                   height={H}

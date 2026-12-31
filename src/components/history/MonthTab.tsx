@@ -14,6 +14,7 @@ import { dayIsAway } from "@/lib/streaks";
 import { useI18n } from "@/lib/useI18n";
 import { summarize } from "@/lib/workouts";
 import { Icon } from "../Icon";
+import { nextTabId } from "../Segments";
 import { Bean } from "../us/Bean";
 import { LOOK, told, useSeries } from "../us/health/data";
 import { Rings } from "../us/health/Rings";
@@ -72,29 +73,38 @@ export function MonthTab({ us, onMonth }: { us: Us; onMonth: (first: Day) => voi
     const el = grid.current;
     if (!el) return;
     let at: { x: number; y: number } | null = null;
-    const down = (e: TouchEvent) => { const p = e.touches[0]; at = e.touches.length === 1 && p.clientX > 22 && p.clientX < innerWidth - 22 ? { x: p.clientX, y: p.clientY } : null; };
+    const down = (e: TouchEvent) => { const p = e.touches[0]; at = e.touches.length === 1 && p && p.clientX > 22 && p.clientX < innerWidth - 22 ? { x: p.clientX, y: p.clientY } : null; };
     const up = (e: TouchEvent) => {
       if (!at) return;
-      const p = e.changedTouches[0], dx = p.clientX - at.x, dy = p.clientY - at.y;
+      const p = e.changedTouches[0];
+      if (!p) { at = null; return; }
+      const dx = p.clientX - at.x, dy = p.clientY - at.y;
       at = null;
       if (Math.abs(dx) > 48 && Math.abs(dx) > 1.6 * Math.abs(dy)) step.current((dx < 0) === (dir !== "rtl") ? 1 : -1);
     };
+    const cancel = () => { at = null; };
     el.addEventListener("touchstart", down, { passive: true });
     el.addEventListener("touchend", up, { passive: true });
-    return () => { el.removeEventListener("touchstart", down); el.removeEventListener("touchend", up); };
+    el.addEventListener("touchcancel", cancel, { passive: true });
+    return () => {
+      el.removeEventListener("touchstart", down);
+      el.removeEventListener("touchend", up);
+      el.removeEventListener("touchcancel", cancel);
+    };
   }, [dir, ready]);
   if (!got || !series) return <div className="u mm" aria-busy style={{ minHeight: "44rem" }} />;
 
   const h = all.find((x) => x.id === only), now = h ? got.one(h, month) : got.look(month), before = h ? got.one(h, addMonths(month, -1)) : got.look(addMonths(month, -1));
   const pct = now.avg === null ? null : Math.round(now.avg * 100), diff = pct === null || before.avg === null || addMonths(month, -1) < got.first ? null : pct - Math.round(before.avg * 100);
   const here = month === monthStart(today), sel = picked && picked >= month && picked <= monthEnd(month) ? picked : here ? today : monthEnd(month);
+  const tabIds = ["__all", ...all.map((x) => x.id)];
   return (
     <section className={`u mm ${h ? "mm-one" : ""}`}>
       <header className={`mm-top st-paper ${myRole === "bride" ? "u-sun" : "u-blue"}`} data-paper>
         <div className="mm-nav">
-          <button className="u-round" disabled={month <= got.first} aria-label={t("hist.prev")} onClick={() => go(-1)}><Icon name="chevronLeft" className="size-6" /></button>
+          <button data-paper className="u-round" disabled={month <= got.first} aria-label={t("hist.prev")} onClick={() => go(-1)}><Icon name="chevronLeft" className="size-6" /></button>
           <h2 className="u-h" aria-live="polite">{formatDay(month, { month: "long" })}</h2>
-          <button className="u-round" disabled={here} aria-label={t("hist.next")} onClick={() => go(1)}><Icon name="chevronRight" className="size-6" /></button>
+          <button data-paper className="u-round" disabled={here} aria-label={t("hist.next")} onClick={() => go(1)}><Icon name="chevronRight" className="size-6" /></button>
         </div>
         <div className="mm-sum">
           <Rings size={132} width={15} parts={[{ id: "m", v: now.avg ?? 0, hue: "var(--p-mine)" }]}>{h ? <i className="mm-what" key={h.id} aria-hidden>{h.emoji}</i> : <Bean role={myRole} face={pct === null ? "look" : pct >= 80 ? "laugh" : pct >= 50 ? "happy" : "calm"} size={68} bust touch act={{ key: month, do: pct !== null && pct >= 80 ? "cheer" : "nod" }} />}</Rings>
@@ -119,9 +129,24 @@ export function MonthTab({ us, onMonth }: { us: Us; onMonth: (first: Day) => voi
         </div>
       </header>
 
-      <div className="mm-who no-scrollbar" role="tablist" aria-label={t("hist.filter")}>
-        <button role="tab" aria-selected={!h} aria-label={t("hist.all")} onClick={() => { vibrate("tick"); setOnly(null); }}><span><Ring v={h ? got.look(month).avg : now.avg} /><Bean role={myRole} face="happy" size={40} bust /></span></button>
-        {all.map((x) => { const v = got.one(x, month).avg; return <button key={x.id} role="tab" aria-selected={x.id === only} aria-label={displayName(x.name, lang)} onClick={(e) => { vibrate("tick"); setOnly(x.id === only ? null : x.id); e.currentTarget.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); }}><span><Ring v={v} /><i aria-hidden>{x.emoji}</i></span></button>; })}
+      <div
+        className="mm-who no-scrollbar"
+        role="tablist"
+        aria-label={t("hist.filter")}
+        onKeyDown={(e) => {
+          const next = nextTabId(tabIds, h?.id ?? "__all", e.key, dir === "rtl");
+          if (!next) return;
+          e.preventDefault();
+          vibrate("tick");
+          setOnly(next === "__all" ? null : next);
+          const idx = tabIds.indexOf(next);
+          const btn = e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[idx];
+          btn?.focus();
+          btn?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+        }}
+      >
+        <button data-paper role="tab" aria-selected={!h} aria-label={t("hist.all")} onClick={() => { vibrate("tick"); setOnly(null); }}><span><Ring v={h ? got.look(month).avg : now.avg} /><Bean role={myRole} face="happy" size={40} bust /></span></button>
+        {all.map((x) => { const v = got.one(x, month).avg; return <button key={x.id} data-paper role="tab" aria-selected={x.id === only} aria-label={displayName(x.name, lang)} onClick={(e) => { vibrate("tick"); setOnly(x.id === only ? null : x.id); e.currentTarget.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); }}><span><Ring v={v} /><i aria-hidden>{x.emoji}</i></span></button>; })}
       </div>
       {h && <h3 className="u-h2 mm-name" key={h.id} dir="auto">{displayName(h.name, lang)}</h3>}
 
@@ -130,7 +155,7 @@ export function MonthTab({ us, onMonth }: { us: Us; onMonth: (first: Day) => voi
         <div key={`${month}${only}`} className="mm-days" data-way={way ?? undefined} role="grid" aria-label={formatDay(month, { month: "long", year: "numeric" })}>
           {Array.from({ length: lead(month) }, (_, i) => <span key={`x${i}`} aria-hidden />)}
           {now.cells.map(({ day, v, mark }, i) => (
-            <button key={day} className="mm-day" disabled={day > today} aria-pressed={day === sel} aria-label={`${formatDay(day, { weekday: "long", day: "numeric", month: "long" })}${v === null ? "" : `: ${Math.round(v * 100)}%`}`}
+            <button key={day} data-paper className="mm-day" disabled={day > today} aria-pressed={day === sel} aria-label={`${formatDay(day, { weekday: "long", day: "numeric", month: "long" })}${v === null ? "" : `: ${Math.round(v * 100)}%`}`}
               data-none={v === null || undefined} data-full={(v !== null && v >= 1) || undefined} data-from={mark?.from || undefined} data-to={mark?.to || undefined} data-today={day === today || undefined} style={{ "--v": v ?? 0, "--i": i } as CSSProperties}
               onClick={() => { if (day !== sel) vibrate("tick"); setPicked(day); }}><i><s /></i><em className="u-num">{i + 1}</em></button>
           ))}
@@ -162,8 +187,8 @@ function OneDay({ us, day, habits, done, series }: { us: Us; day: Day; habits: H
         <Bean role={myRole} face={mood ? MOOD_FACES[Math.round(mood) - 1] : "calm"} size={64} bust touch />
         <h3 className="u-h2">{day === today ? w("me.today") : formatDay(day, { weekday: "long", day: "numeric", month: "long" })}</h3>
       </header>
-      {facts.length > 0 && <div className="mm-facts">{facts.map(({ id, v }) => <button key={id} style={{ "--hue": LOOK[id].hue } as CSSProperties} aria-label={`${w(`st.${id}`)}: ${told(id, v)}`} onClick={() => { vibrate("tap"); show({ k: "stat", id }); }}><i><Icon name={LOOK[id].icon} className="size-5" /></i><b className="u-num" dir="ltr">{told(id, v)}</b></button>)}</div>}
-      {habits.length > 0 && <div className="mm-habs">{habits.map((h) => { const on = done(h); return <button key={h.id} data-on={on || undefined} aria-label={`${displayName(h.name, lang)}${on ? " ✓" : ""}`} onClick={() => { vibrate("tap"); show({ k: "habits", id: h.id }); }}><i aria-hidden>{h.emoji}{on && <span><Icon name="check" className="size-4" /></span>}</i><b dir="auto">{displayName(h.name, lang)}</b></button>; })}</div>}
+      {facts.length > 0 && <div className="mm-facts">{facts.map(({ id, v }) => <button key={id} data-paper style={{ "--hue": LOOK[id].hue } as CSSProperties} aria-label={`${w(`st.${id}`)}: ${told(id, v)}`} onClick={() => { vibrate("tap"); show({ k: "stat", id }); }}><i><Icon name={LOOK[id].icon} className="size-5" /></i><b className="u-num" dir="ltr">{told(id, v)}</b></button>)}</div>}
+      {habits.length > 0 && <div className="mm-habs">{habits.map((h) => { const on = done(h); return <button key={h.id} data-paper data-on={on || undefined} aria-label={`${displayName(h.name, lang)}${on ? " ✓" : ""}`} onClick={() => { vibrate("tap"); show({ k: "habits", id: h.id }); }}><i aria-hidden>{h.emoji}{on && <span><Icon name="check" className="size-4" /></span>}</i><b dir="auto">{displayName(h.name, lang)}</b></button>; })}</div>}
       {gym && <p className="mm-gym">{gym}</p>}
       {text && <p className="mm-text" dir="auto">{text}</p>}
       {!facts.length && !habits.length && !gym && !text && <p>{t("hist.nothing")}</p>}

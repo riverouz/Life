@@ -11,6 +11,16 @@ import { openLog } from "@/lib/log";
 import { useI18n } from "@/lib/useI18n";
 import { Card, Skeleton } from "../ui";
 
+export function isJournalEntryExpanded(id: string, openState: string | null, query: string, matchCount: number): boolean {
+  if (openState === id) return true;
+  if (openState === `-${id}`) return false;
+  return query.trim() !== "" && matchCount <= 3;
+}
+
+export function toggleJournalEntryExpanded(id: string, currentlyExpanded: boolean): string {
+  return currentlyExpanded ? `-${id}` : id;
+}
+
 /** Every journal page, newest first, with search, mood filter chips, and quick write button. */
 export function JournalPanel() {
   const today = useToday();
@@ -34,7 +44,7 @@ export function JournalPanel() {
         </p>
         <p className="mt-2 font-bold">{t("jr.empty")}</p>
         <p className="mt-1 text-[0.875rem] text-ink-3">{t("jr.emptySub")}</p>
-        <button type="button" className="st-chip-btn mt-4" data-primary onClick={() => { vibrate("tap"); openLog("journal"); }}>
+        <button type="button" data-paper className="st-chip-btn mt-4" data-primary onClick={() => { vibrate("tap"); openLog("journal"); }}>
           {ar ? "✍️ اكتب اليوم" : "✍️ Write today"}
         </button>
       </Card>
@@ -50,14 +60,14 @@ export function JournalPanel() {
             <p className="font-bold">{countWords(t("jr.count", { n: lines.length }), lang)}</p>
             <p className="text-[0.8125rem] text-ink-3 tabular-nums">{countWords(t("jr.words", { n: words }), lang)}</p>
           </div>
-          <button type="button" className="st-chip-btn" data-primary onClick={() => { vibrate("tap"); openLog("journal"); }}>
+          <button type="button" data-paper className="st-chip-btn" data-primary onClick={() => { vibrate("tap"); openLog("journal"); }}>
             {ar ? "✍️ اكتب اليوم" : "✍️ Write today"}
           </button>
         </div>
         <div className="st-room-filter" style={{ marginTop: "0.7rem", marginBottom: "0.1rem" }} role="group" aria-label={ar ? "تصفية بالمزاج" : "Filter by mood"}>
-          <button type="button" aria-pressed={moodFilter === "all"} onClick={() => { vibrate("tick"); setMoodFilter("all"); }}>{ar ? "الكل" : "All"}</button>
-          <button type="button" aria-pressed={moodFilter === "good"} onClick={() => { vibrate("tick"); setMoodFilter("good"); }}>😊 4–5</button>
-          <button type="button" aria-pressed={moodFilter === "low"} onClick={() => { vibrate("tick"); setMoodFilter("low"); }}>🌧️ 1–2</button>
+          <button type="button" data-paper aria-pressed={moodFilter === "all"} onClick={() => { vibrate("tick"); setMoodFilter("all"); }}>{ar ? "الكل" : "All"}</button>
+          <button type="button" data-paper aria-pressed={moodFilter === "good"} onClick={() => { vibrate("tick"); setMoodFilter("good"); }}>😊 4–5</button>
+          <button type="button" data-paper aria-pressed={moodFilter === "low"} onClick={() => { vibrate("tick"); setMoodFilter("low"); }}>🌧️ 1–2</button>
         </div>
         <label className="mt-2.5 flex min-h-12 items-center gap-2 rounded-2xl border border-line bg-sunken px-3 focus-within:border-mind">
           <span aria-hidden className="text-ink-3">
@@ -68,12 +78,19 @@ export function JournalPanel() {
             dir="auto"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && query) {
+                e.preventDefault();
+                e.stopPropagation();
+                setQuery("");
+              }
+            }}
             placeholder={t("jr.search")}
             aria-label={t("jr.search")}
             className="min-w-0 flex-1 bg-transparent text-base outline-none"
           />
           {query && (
-            <button type="button" className="st-chip-btn" style={{ padding: "0.15rem 0.5rem" }} aria-label={ar ? "مسح البحث" : "Clear search"} onClick={() => setQuery("")}>
+            <button type="button" data-paper className="st-chip-btn" style={{ padding: "0.15rem 0.5rem" }} aria-label={ar ? "مسح البحث" : "Clear search"} onClick={() => setQuery("")}>
               ×
             </button>
           )}
@@ -86,15 +103,16 @@ export function JournalPanel() {
           {shown.slice(0, 200).map((l) => {
             const m = l.mood ? MOODS[l.mood - 1] : null;
             const long = l.text.length > 180 || l.text.split("\n").length > 3;
-            const expanded = open === l.id || (q.trim() !== "" && shown.length <= 3);
+            const expanded = isJournalEntryExpanded(l.id, open, q, shown.length);
             return (
               <li key={l.id}>
                 <Card className="st-paper journal-page">
                   <button
                     type="button"
+                    data-paper={long || undefined}
                     disabled={!long}
                     aria-expanded={long ? expanded : undefined}
-                    onClick={() => setOpen(expanded ? null : l.id)}
+                    onClick={() => setOpen(toggleJournalEntryExpanded(l.id, expanded))}
                     className="block w-full text-start"
                   >
                     <span className="flex items-center justify-between gap-2 text-[0.8125rem] font-semibold text-ink-3">

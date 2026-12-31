@@ -228,7 +228,7 @@ export function JourneyScreen() {
                 const name = displayName(h.name, lang);
                 return (
                   <li key={h.id} aria-label={`${name}: ${t("hist.current")} ${s.current}, ${t("hist.best")} ${s.best}, ${t("hist.d30")} ${rate}%`}>
-                    <button onClick={() => { vibrate("tap"); show({ k: "habits", id: h.id }); }}>
+                    <button data-paper onClick={() => { vibrate("tap"); show({ k: "habits", id: h.id }); }}>
                       <i aria-hidden>{h.emoji}</i>
                       <span className="u-grow" aria-hidden><b dir="auto">{name}</b><span className="u-bar"><i style={{ width: `${rate}%` }} /></span></span>
                       <span className="v-run" aria-hidden><b className="u-num">{s.current > 0 ? `🔥${s.current}` : "0"}</b><small>{t("hist.best")} <span className="u-num">{s.best}</span></small></span>
