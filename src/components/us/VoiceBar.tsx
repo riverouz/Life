@@ -33,6 +33,7 @@ export function VoiceBar() {
       <div className="up-vbar st-vbar" role="region" aria-label={ar ? "مشغل الرسالة الصوتية" : "Voice note player"}>
         <button
           type="button"
+          data-paper
           aria-label={v.on ? (ar ? "إيقاف مؤقت" : "Pause") : (ar ? "تشغيل" : "Play")}
           onClick={() => { vibrate("tick"); if (v.on) pauseVoice(); else void playVoice(v.id!, v.path); }}
         >
@@ -42,10 +43,24 @@ export function VoiceBar() {
             <svg viewBox="0 0 16 16" width={15} height={15} aria-hidden><path d="M4 2.6l9.2 5.4L4 13.4Z" fill="currentColor" /></svg>
           )}
         </button>
-        <progress className="st-vbar-prog" value={Math.min(time, total)} max={total} aria-label={ar ? "تقدم الصوت" : "Voice playback progress"} />
+        <progress
+          className="st-vbar-prog"
+          dir="ltr"
+          style={{ cursor: "pointer" }}
+          value={Math.min(time, total)}
+          max={total}
+          aria-label={ar ? "تقدم الصوت" : "Voice playback progress"}
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            if (r.width <= 0) return;
+            const frac = Math.max(0, Math.min(0.98, (e.clientX - r.left) / r.width));
+            vibrate("tick");
+            void playVoice(v.id!, v.path, frac * total);
+          }}
+        />
         <span className="up-vbar-time u-num" dir="ltr">{clockOf(time)}</span>
-        <button type="button" aria-label={ar ? "السرعة" : "Speed"} className="u-num" dir="ltr" onClick={() => { vibrate("tick"); nextRate(); }}>{v.rate}×</button>
-        <button type="button" aria-label={ar ? "إغلاق" : "Close"} onClick={() => { vibrate("off"); stopVoice(); }}><Icon name="close" className="size-4" /></button>
+        <button type="button" data-paper aria-label={ar ? "السرعة" : "Speed"} className="u-num" dir="ltr" onClick={() => { vibrate("tick"); nextRate(); }}>{v.rate}×</button>
+        <button type="button" data-paper aria-label={ar ? "إغلاق" : "Close"} onClick={() => { vibrate("off"); stopVoice(); }}><Icon name="close" className="size-4" /></button>
       </div>
     );
   }
@@ -54,12 +69,12 @@ export function VoiceBar() {
     const remaining = mixer.endsAt && now > 0 ? Math.max(0, mixer.endsAt - now) : null;
     return (
       <div className="st-mixer-pill st-paper" data-paper role="region" aria-label={ar ? "أصوات النوم قيد التشغيل" : "Sleep Sound Mixer playing"}>
-        <button type="button" className="u-grow" style={{ display: "flex", alignItems: "center", gap: "0.45rem", textAlign: "start" }} onClick={() => { vibrate("tap"); show({ k: "calm" }); }}>
+        <button type="button" data-paper className="u-grow" style={{ display: "flex", alignItems: "center", gap: "0.45rem", textAlign: "start" }} onClick={() => { vibrate("tap"); show({ k: "calm" }); }}>
           <span aria-hidden>🌙</span>
           <b>{ar ? "أصوات النوم" : "Sleep Mixer"}</b>
           {remaining !== null && <span className="u-num" dir="ltr" style={{ opacity: 0.75 }}>{clock(remaining)}</span>}
         </button>
-        <button type="button" className="st-chip-btn" style={{ minHeight: "1.95rem", paddingInline: "0.65rem" }} aria-label={ar ? "إيقاف الأصوات" : "Stop Sleep Mixer"} onClick={() => { vibrate("off"); stopMixer(); }}>
+        <button type="button" data-paper className="st-chip-btn" style={{ minHeight: "1.95rem", paddingInline: "0.65rem" }} aria-label={ar ? "إيقاف الأصوات" : "Stop Sleep Mixer"} onClick={() => { vibrate("off"); stopMixer(); }}>
           {ar ? "إيقاف" : "Stop"}
         </button>
       </div>

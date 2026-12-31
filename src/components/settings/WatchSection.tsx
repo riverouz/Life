@@ -13,12 +13,18 @@ import { Button, Card, CardTitle } from "../ui";
 
 type T = (key: Key, vars?: Record<string, string | number>) => string;
 
-function when(iso: string, tz: string, t: T): string {
-  const s = Math.round((Date.now() - Date.parse(iso)) / 1000);
+export function watchSyncWhen(iso: string, tz: string, t: T, nowMs = Date.now()): string {
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return "";
+  const s = Math.max(0, Math.round((nowMs - ms) / 1000));
   if (s < 60) return t("ago.now");
   if (s < 3600) return t("ago.min", { n: Math.round(s / 60) });
   if (s < 12 * 3600) return t("ago.h", { n: Math.round(s / 3600) });
-  return formatDay(todayIn(tz, new Date(iso)) as Day, { weekday: "short", day: "numeric", month: "short" });
+  try {
+    return formatDay(todayIn(tz, new Date(ms)) as Day, { weekday: "short", day: "numeric", month: "short" });
+  } catch {
+    return "";
+  }
 }
 
 export function summary(r: ImportResult, t: T): string {
@@ -49,7 +55,7 @@ export function WatchSection({ tz }: { tz: string }) {
       <Card className="st-paper" data-paper>
         <CardTitle>⌚ {t("watch.title")}</CardTitle>
         <p className="text-[0.9375rem] text-ink-2">{t("watch.webBody")}</p>
-        <a href={APK_PATH} download="Life.apk" className="mt-2 inline-flex min-h-11 items-center font-semibold text-accent">
+        <a href={APK_PATH} download="Life.apk" data-paper className="mt-2 inline-flex min-h-11 items-center font-semibold text-accent">
           {t("watch.webHow")} <span aria-hidden className="flip-rtl ms-1 inline-block">→</span>
         </a>
       </Card>
@@ -79,8 +85,11 @@ export function WatchSection({ tz }: { tz: string }) {
           disabled={busy}
           onClick={async () => {
             setBusy(true);
-            await connectHealth(tz);
-            setBusy(false);
+            try {
+              await connectHealth(tz);
+            } finally {
+              setBusy(false);
+            }
           }}
         >
           {busy ? t("watch.connecting") : t("watch.connect")}
@@ -92,7 +101,7 @@ export function WatchSection({ tz }: { tz: string }) {
 
   return (
     <Card className="st-paper" data-paper>
-      <CardTitle right={<span className="text-sm text-ink-3">{h.syncing ? t("watch.syncing") : h.lastSync ? t("watch.synced", { when: when(h.lastSync, tz, t) }) : ""}</span>}>
+      <CardTitle right={<span className="text-sm text-ink-3">{h.syncing ? t("watch.syncing") : h.lastSync ? t("watch.synced", { when: watchSyncWhen(h.lastSync, tz, t) }) : ""}</span>}>
         ⌚ {t("watch.title")}
       </CardTitle>
       {h.last && <p className="text-[0.9375rem]">{summary(h.last, t)}</p>}

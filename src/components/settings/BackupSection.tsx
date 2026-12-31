@@ -23,8 +23,11 @@ export function BackupSection() {
   const [busy, setBusy] = useState(false);
   const [passMode, setPassMode] = useState<{ kind: "encrypt" } | { kind: "decrypt"; raw: string } | null>(null);
   const [passphrase, setPassphrase] = useState("");
+  const [showPass, setShowPass] = useState(false);
   const today = useToday() ?? todayIn();
-  const age = last ? daysBetween(todayIn(undefined, new Date(last)), today) : null;
+  const lastMs = last ? Date.parse(last) : Number.NaN;
+  const lastDay = Number.isFinite(lastMs) ? todayIn(undefined, new Date(lastMs)) : null;
+  const age = lastDay ? daysBetween(lastDay, today) : null;
   const onlyCopy = !sync.email;
 
   const doExport = async () => {
@@ -45,6 +48,7 @@ export function BackupSection() {
     vibrate("tap");
     setMsg(null);
     setPassphrase("");
+    setShowPass(false);
     setPassMode({ kind: "encrypt" });
   };
 
@@ -73,6 +77,7 @@ export function BackupSection() {
       }
       setPassMode(null);
       setPassphrase("");
+      setShowPass(false);
     } catch (e) {
       console.error(e);
       vibrate("warn");
@@ -110,6 +115,7 @@ export function BackupSection() {
       const raw = await f.text();
       if (f.name.endsWith(".enc") || raw.includes('"AES-GCM"')) {
         setPassphrase("");
+        setShowPass(false);
         setPassMode({ kind: "decrypt", raw });
         setBusy(false);
         return;
@@ -135,11 +141,11 @@ export function BackupSection() {
     <Card className="st-paper" data-paper>
       <CardTitle>{t("data.title")}</CardTitle>
       <p className="text-ink-2">
-        {last ? (
+        {lastDay ? (
           <>
             {t("data.last")}{" "}
             <span className={`font-semibold ${age != null && age > 14 && onlyCopy ? "text-warm" : "text-ink"}`}>
-              {age === 0 ? t("data.today") : age === 1 ? t("data.yesterday") : formatDay(todayIn(undefined, new Date(last)), { day: "numeric", month: "short" })}
+              {age === 0 ? t("data.today") : age === 1 ? t("data.yesterday") : formatDay(lastDay, { day: "numeric", month: "short" })}
             </span>
           </>
         ) : (
@@ -174,6 +180,14 @@ export function BackupSection() {
         <form
           className="st-paper mt-3 space-y-2 rounded-2xl bg-sunken p-3"
           data-paper
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.stopPropagation();
+              setPassMode(null);
+              setPassphrase("");
+              setShowPass(false);
+            }
+          }}
           onSubmit={(e) => {
             e.preventDefault();
             void submitPassphrase();
@@ -184,21 +198,33 @@ export function BackupSection() {
               ? (ar ? "اختر كلمة مرور (4 أحرف على الأقل) لتشفير النسخة:" : "Enter a passphrase (4+ chars) to encrypt this backup:")
               : (ar ? "أدخل كلمة مرور النسخة المشفرة لفك التشفير:" : "Enter passphrase to decrypt this backup:")}
           </p>
-          <input
-            type="password"
-            minLength={4}
-            autoFocus
-            value={passphrase}
-            onChange={(e) => setPassphrase(e.target.value)}
-            placeholder="••••"
-            aria-label={ar ? "كلمة المرور" : "Passphrase"}
-            className="u-field w-full"
-          />
+          <div className="flex gap-2">
+            <input
+              type={showPass ? "text" : "password"}
+              minLength={4}
+              autoFocus
+              value={passphrase}
+              onChange={(e) => setPassphrase(e.target.value)}
+              placeholder="••••"
+              aria-label={ar ? "كلمة المرور" : "Passphrase"}
+              className="u-field min-w-0 flex-1"
+            />
+            <button
+              type="button"
+              data-paper
+              aria-pressed={showPass}
+              aria-label={showPass ? (ar ? "إخفاء كلمة المرور" : "Hide passphrase") : (ar ? "إظهار كلمة المرور" : "Show passphrase")}
+              className="st-chip-btn shrink-0"
+              onClick={() => { vibrate("tick"); setShowPass((v) => !v); }}
+            >
+              {showPass ? (ar ? "إخفاء" : "Hide") : (ar ? "إظهار" : "Show")}
+            </button>
+          </div>
           <div className="flex gap-2">
             <Button type="submit" className="flex-1" disabled={busy || passphrase.length < 4}>
               {passMode.kind === "encrypt" ? (ar ? "حفظ مشفر" : "Save encrypted") : (ar ? "فك واسترجاع" : "Decrypt & restore")}
             </Button>
-            <Button type="button" variant="soft" onClick={() => { setPassMode(null); setPassphrase(""); }}>
+            <Button type="button" variant="soft" onClick={() => { setPassMode(null); setPassphrase(""); setShowPass(false); }}>
               {ar ? "إلغاء" : "Cancel"}
             </Button>
           </div>

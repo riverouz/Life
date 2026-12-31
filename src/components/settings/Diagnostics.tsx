@@ -7,6 +7,22 @@ import { toast } from "@/lib/toast";
 import { useI18n } from "@/lib/useI18n";
 import { Button, Card, CardTitle } from "../ui";
 
+/** Returns the highest numeric life-vN cache key, or "none" if absent. */
+export function latestCacheVersion(keys: readonly string[]): string {
+  let bestKey = "none";
+  let bestNum = -1;
+  for (const k of keys) {
+    const m = /^life-v(\d+)/.exec(k);
+    if (!m) continue;
+    const n = Number(m[1]);
+    if (Number.isFinite(n) && n > bestNum) {
+      bestNum = n;
+      bestKey = k;
+    }
+  }
+  return bestKey;
+}
+
 /** Privacy-safe diagnostics panel (zero PII, zero tokens, zero message text). */
 export function Diagnostics() {
   const { lang } = useI18n();
@@ -34,14 +50,17 @@ export function Diagnostics() {
     let cacheVersion = "none";
     try {
       if (typeof caches !== "undefined") {
-        const keys = (await caches.keys()).filter((k) => /^life-v\d+/.test(k)).sort();
-        if (keys.length) cacheVersion = keys.at(-1)!;
+        cacheVersion = latestCacheVersion(await caches.keys());
       }
     } catch {}
     let storage = "-";
     try {
       const est = await navigator.storage?.estimate();
-      if (est?.usage != null) storage = `${(est.usage / (1024 * 1024)).toFixed(1)} MB`;
+      if (est?.usage != null) {
+        const mb = (est.usage / (1024 * 1024)).toFixed(1);
+        const pct = est.quota && est.quota > 0 ? ` (${Math.round((est.usage / est.quota) * 100)}%)` : "";
+        storage = `${mb} MB${pct}`;
+      }
     } catch {}
     const [habits, entries, weights, sets] = await Promise.all([
       db.habits.count().catch(() => 0),

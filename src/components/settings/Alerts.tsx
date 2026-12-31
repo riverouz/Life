@@ -8,6 +8,7 @@ import { WATER_EVERY } from "@/lib/nudges";
 import type { Key } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
 import { Icon, type IconName } from "../Icon";
+import { nextTabId } from "../Segments";
 import { Toggle } from "./fields";
 
 const STANDS = [45, 60, 90];
@@ -15,12 +16,18 @@ type Perm = NotificationPermission | "none";
 
 /** What the phone may ring for: one switch for all of it, then one line each, with its time underneath once it's on. */
 export function Alerts() {
-  const { t } = useI18n();
+  const { t, dir } = useI18n();
   const settings = useSettings();
   const prefs = usePrefs();
   const [perm, setPerm] = useState<Perm>(() => (typeof Notification === "undefined" ? "none" : Notification.permission));
   if (!settings) return null;
-  const ask = async () => { if (typeof Notification !== "undefined" && Notification.permission === "default") setPerm(await Notification.requestPermission()); };
+  const ask = async () => {
+    if (typeof Notification !== "undefined" && Notification.permission === "default") {
+      try {
+        setPerm(await Notification.requestPermission());
+      } catch {}
+    }
+  };
   // The switch moves first, even while the phone is still asking for permission.
   const flip = async (key: "water" | "bedtime" | "checkin" | "waiting") => {
     const on = !prefs.notify[key];
@@ -33,9 +40,27 @@ export function Alerts() {
       {on && more}
     </section>
   );
-  const pick = (label: string, list: readonly number[], now: number, set: (v: number) => void, show: (v: number) => string) => (
-    <div className="s-pick" role="radiogroup" aria-label={label}>{list.map((v) => <button key={v} role="radio" aria-checked={v === now} onClick={() => { vibrate("tick"); set(v); }}>{show(v)}</button>)}</div>
-  );
+  const pick = (label: string, list: readonly number[], now: number, set: (v: number) => void, show: (v: number) => string) => {
+    const ids = list.map(String);
+    return (
+      <div
+        className="s-pick"
+        role="radiogroup"
+        aria-label={label}
+        onKeyDown={(e) => {
+          const next = nextTabId(ids, String(now), e.key, dir === "rtl");
+          if (!next || next === String(now)) return;
+          e.preventDefault();
+          vibrate("tick");
+          set(Number(next));
+          const idx = ids.indexOf(next);
+          e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[idx]?.focus();
+        }}
+      >
+        {list.map((v) => <button key={v} data-paper role="radio" aria-checked={v === now} onClick={() => { vibrate("tick"); set(v); }}>{show(v)}</button>)}
+      </div>
+    );
+  };
   const stand = STANDS.includes(settings.standEveryMin) ? settings.standEveryMin : 0;
   const activeCount = [prefs.notify.water, stand > 0, prefs.notify.checkin, prefs.notify.waiting, prefs.notify.bedtime].filter(Boolean).length;
   return (
@@ -46,7 +71,7 @@ export function Alerts() {
         <Toggle label={t("set.reminders")} checked={settings.remindersEnabled} onChange={(v) => { vibrate("confirm"); void updateSettings({ remindersEnabled: v }); if (v) void ask(); }} />
       </section>
       {perm === "denied" && <p className="u-note">{t("perm.blocked")}</p>}
-      {perm === "default" && settings.remindersEnabled && <button className="u-btn u-btn-blue" onClick={() => void ask()}>{t("perm.allow")}</button>}
+      {perm === "default" && settings.remindersEnabled && <button data-paper className="u-btn u-btn-blue" onClick={() => void ask()}>{t("perm.allow")}</button>}
       {row("water", "drop", t("rem.water"), prefs.notify.water, () => void flip("water"),
         pick(t("rem.every"), WATER_EVERY, prefs.notify.waterEveryMin, (m) => void updatePrefs((p) => ({ notify: { ...p.notify, waterEveryMin: m as (typeof WATER_EVERY)[number] } })), (m) => t(`rem.w${m}` as Key)))}
       {row("stand", "stand", t("set.stand"), stand > 0, () => void updateSettings({ standEveryMin: stand ? 0 : 60 }),

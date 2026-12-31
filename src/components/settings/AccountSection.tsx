@@ -3,6 +3,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { tokenFromLink } from "@/lib/authLink";
+import { formatDay, todayIn } from "@/lib/dates";
 import { loadSupabase } from "@/lib/supabase";
 import { pendingCount } from "@/lib/sync";
 import { leaveOnPurpose, requestSync, syncSettled, useSyncState } from "@/lib/syncStatus";
@@ -13,10 +14,17 @@ import { normalizeNum } from "@/lib/num";
 import { ENTRIES_SQL } from "@/lib/entriesSql";
 
 function ago(iso: string, tr: (key: "ago.now" | "ago.min" | "ago.h", vars?: { n: number }) => string) {
-  const s = Math.round((Date.now() - Date.parse(iso)) / 1000);
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return tr("ago.now");
+  const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
   if (s < 60) return tr("ago.now");
   if (s < 3600) return tr("ago.min", { n: Math.round(s / 60) });
-  return tr("ago.h", { n: Math.round(s / 3600) });
+  if (s < 24 * 3600) return tr("ago.h", { n: Math.round(s / 3600) });
+  try {
+    return formatDay(todayIn(undefined, new Date(ms)), { day: "numeric", month: "short" });
+  } catch {
+    return tr("ago.h", { n: Math.round(s / 3600) });
+  }
 }
 
 export function AccountSection() {
@@ -27,7 +35,7 @@ export function AccountSection() {
 
   if (!sync.configured) {
     return (
-      <Card>
+      <Card className="st-paper">
         <CardTitle>{t("sync.title")}</CardTitle>
         <p className="text-ink-2">{t("sync.unconfigured")}</p>
       </Card>
@@ -37,8 +45,8 @@ export function AccountSection() {
   // Signed out it is one row: the form comes when it's asked for.
   if (!sync.email && !open)
     return (
-      <Card>
-        <button className="press flex min-h-14 w-full items-center gap-3 text-start" aria-expanded={false} onClick={() => setOpen(true)}>
+      <Card className="st-paper">
+        <button data-paper className="press flex min-h-14 w-full items-center gap-3 text-start" aria-expanded={false} onClick={() => setOpen(true)}>
           <Icon name="copy" className="size-6" />
           <span className="flex-1 text-lg font-bold">{t("sync.title")}</span>
           <Icon name="down" className="size-5" />
@@ -47,7 +55,7 @@ export function AccountSection() {
     );
 
   return (
-    <Card>
+    <Card className="st-paper">
       <CardTitle>{t("sync.title")}</CardTitle>
       {sync.email ? <SignedIn email={sync.email} pending={pending} /> : <SignIn pending={pending} />}
     </Card>
@@ -114,14 +122,17 @@ function SignedIn({ email, pending }: { email: string; pending: number }) {
 
   async function prepareLeave() {
     setCheckingOut(true);
-    const waiting = await pendingCount();
-    if (waiting > 0 && navigator.onLine) {
-      requestSync();
-      await syncSettled(8000);
+    try {
+      const waiting = await pendingCount();
+      if (waiting > 0 && navigator.onLine) {
+        requestSync();
+        await syncSettled(8000);
+      }
+      const left = await pendingCount();
+      setConfirmOut({ left });
+    } finally {
+      setCheckingOut(false);
     }
-    const left = await pendingCount();
-    setCheckingOut(false);
-    setConfirmOut({ left });
   }
 
   async function doLeave() {
@@ -152,36 +163,51 @@ export function SignIn({ pending }: { pending: number }) {
   };
 
   const send = async () => {
-    const sb = await loadSupabase();
-    if (!sb) return;
     setBusy(true);
     setError(null);
-    const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
-    setBusy(false);
-    if (error) setError(authError(error.message));
-    else setStep("code");
+    try {
+      const sb = await loadSupabase();
+      if (!sb) return;
+      const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
+      if (error) setError(authError(error.message));
+      else setStep("code");
+    } catch (e) {
+      setError(authError(e instanceof Error ? e.message : String(e)));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const verify = async () => {
-    const sb = await loadSupabase();
-    if (!sb) return;
     setBusy(true);
     setError(null);
-    const { error } = await sb.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
-    setBusy(false);
-    if (error) setError(authError(error.message));
+    try {
+      const sb = await loadSupabase();
+      if (!sb) return;
+      const { error } = await sb.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
+      if (error) setError(authError(error.message));
+    } catch (e) {
+      setError(authError(e instanceof Error ? e.message : String(e)));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const signInWithLink = async () => {
-    const sb = await loadSupabase();
-    if (!sb) return;
     const token = tokenFromLink(link);
     if (!token) return setError(t("sync.badLink"));
     setBusy(true);
     setError(null);
-    const { error } = await sb.auth.verifyOtp({ token_hash: token.hash, type: token.type });
-    setBusy(false);
-    if (error) setError(authError(error.message));
+    try {
+      const sb = await loadSupabase();
+      if (!sb) return;
+      const { error } = await sb.auth.verifyOtp({ token_hash: token.hash, type: token.type });
+      if (error) setError(authError(error.message));
+    } catch (e) {
+      setError(authError(e instanceof Error ? e.message : String(e)));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -201,6 +227,7 @@ export function SignIn({ pending }: { pending: number }) {
             type="email"
             autoComplete="email"
             required
+            aria-label={t("sync.title")}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
@@ -224,6 +251,7 @@ export function SignIn({ pending }: { pending: number }) {
             autoComplete="one-time-code"
             pattern="[0-9]*"
             maxLength={10}
+            aria-label={t("sync.in")}
             value={code}
             onChange={(e) => setCode(normalizeNum(e.target.value).replace(/\D/g, ""))}
             placeholder="123456"
@@ -251,8 +279,15 @@ export function SignIn({ pending }: { pending: number }) {
               inputMode="url"
               dir="ltr"
               autoComplete="off"
+              aria-label={t("sync.linkIn")}
               value={link}
               onChange={(e) => setLink(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && link === "") {
+                  e.stopPropagation();
+                  setShowLink(false);
+                }
+              }}
               placeholder="https://…supabase.co/auth/v1/verify?token=…"
               className="min-h-14 w-full rounded-2xl border border-line bg-sunken px-4 text-sm"
             />
