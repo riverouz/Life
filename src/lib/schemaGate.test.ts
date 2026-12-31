@@ -242,6 +242,12 @@ describe("Schema & policy gate", () => {
       "src/lib/duo/bloom.ts",
       "src/lib/duo/usePush.ts",
       "src/lib/actions.ts",
+      "src/lib/duo/store.ts",
+      "src/lib/sync.ts",
+      "src/lib/pull.ts",
+      "src/lib/nativeReminders.ts",
+      "src/lib/healthBridge.ts",
+      "src/lib/routines.ts",
     ]) {
       const text = readFileSync(join(ROOT, rel), "utf8");
       expect(bad.test(text), `Disallowed digit or Persian letter in ${rel}`).toBe(false);
