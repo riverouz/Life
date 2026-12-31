@@ -8,10 +8,13 @@ import { vibrate } from "@/lib/haptics";
 import type { Key } from "@/lib/i18n";
 import { falconReact } from "@/lib/mascot";
 import { beforeAfter } from "@/lib/photoSize";
-import { addPhoto, removePhoto, useBlobUrl, usePhotos } from "@/lib/photos";
+import { addPhoto, removePhoto, restorePhoto, useBlobUrl, usePhotos } from "@/lib/photos";
+import { saveFile } from "@/lib/saveFile";
 import { toast } from "@/lib/toast";
+import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
 import { Icon } from "../Icon";
+import { nextTabId } from "../Segments";
 import { Button, Card, CardTitle, Sheet } from "../ui";
 
 const POSES = ["front", "side", "back"] as const;
@@ -21,7 +24,7 @@ function Thumb({ photo, onOpen, badge }: { photo: Photo; onOpen: () => void; bad
   const url = useBlobUrl(photo.blob);
   const date = formatDay(photo.day, { day: "numeric", month: "long" });
   return (
-    <button onClick={onOpen} aria-label={badge ? `${date}, ${badge}` : date} className="press relative aspect-[3/4] overflow-hidden rounded-xl bg-sunken">
+    <button data-paper onClick={onOpen} aria-label={badge ? `${date}, ${badge}` : date} className="press relative aspect-[3/4] overflow-hidden rounded-xl bg-sunken">
       {badge && <span className="glass-chip absolute top-1 start-1 rounded-full px-1.5 text-[0.625rem] font-bold" aria-hidden>{badge}</span>}
       {url && <img src={url} alt="" className="size-full object-cover" />}
       <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 to-transparent px-1.5 pt-4 pb-1 text-[0.6562rem] font-semibold text-white tabular">
@@ -141,10 +144,24 @@ export function ProgressPhotos({ today, kgOn, mode = "view" }: { today: Day; kgO
         <CardTitle icon="📸" tone="body">
           {t("photo.title")}
         </CardTitle>
-        <div className="mb-3 grid grid-cols-3 gap-1.5" role="radiogroup">
+        <div
+          className="mb-3 grid grid-cols-3 gap-1.5"
+          role="radiogroup"
+          aria-label={t("photo.title")}
+          onKeyDown={(e) => {
+            const next = nextTabId(POSES, pose, e.key, lang === "ar");
+            if (!next || next === pose) return;
+            e.preventDefault();
+            vibrate("tick");
+            setPose(next);
+            const idx = POSES.indexOf(next);
+            e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[idx]?.focus();
+          }}
+        >
           {POSES.map((p) => (
             <button
               key={p}
+              data-paper
               role="radio"
               aria-checked={pose === p}
               onClick={() => {
@@ -161,7 +178,7 @@ export function ProgressPhotos({ today, kgOn, mode = "view" }: { today: Day; kgO
           <Compare key={`${pair.before.id}-${pair.after.id}`} before={pair.before} after={pair.after} kgOn={kgOn ?? (() => null)} />
         ) : pair && log ? (
           <details className="mb-3">
-            <summary className="cursor-pointer rounded-xl bg-sunken px-3 py-2 text-center text-sm font-bold text-accent">{t("photo.compare")}</summary>
+            <summary data-paper className="cursor-pointer rounded-xl bg-sunken px-3 py-2 text-center text-sm font-bold text-accent">{t("photo.compare")}</summary>
             <div className="mt-2"><Compare key={`${pair.before.id}-${pair.after.id}`} before={pair.before} after={pair.after} kgOn={kgOn ?? (() => null)} /></div>
           </details>
         ) : (
@@ -221,6 +238,18 @@ export function ProgressPhotos({ today, kgOn, mode = "view" }: { today: Day; kgO
             })}
           </div>
         )}
+        {open && (
+          <Button
+            variant="soft"
+            className="mt-3 w-full"
+            onClick={() => {
+              vibrate("tap");
+              void saveFile(open.blob, `progress-${open.tag}-${open.day}.jpg`);
+            }}
+          >
+            {lang === "ar" ? "💾 حفظ الصورة" : "💾 Save photo"}
+          </Button>
+        )}
         {log && <Button
           variant="soft"
           className="mt-3 w-full text-rose"
@@ -231,8 +260,10 @@ export function ProgressPhotos({ today, kgOn, mode = "view" }: { today: Day; kgO
               setSureDelete(true);
               return;
             }
+            const snap = open;
             vibrate("warn");
-            void removePhoto(open.id);
+            void removePhoto(snap.id);
+            offerUndo(formatDay(snap.day, { day: "numeric", month: "short" }), () => restorePhoto(snap));
             setSureDelete(false);
             setOpen(null);
           }}

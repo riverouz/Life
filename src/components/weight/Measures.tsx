@@ -33,7 +33,7 @@ export function Measurements({ heightCm, waists }: { heightCm: number; waists: r
   const bfFirst = fromWatch ? watch![0].pct : firstNeck != null && waists.length ? navyBodyFat(waists[0].cm, firstNeck, heightCm) : null;
   const bfDelta = bfNow != null && bfFirst != null ? Math.round((bfNow - bfFirst) * 10) / 10 : 0;
   return (
-      <Card>
+      <Card className="st-paper">
         <CardTitle icon="📏" tone="body" sub={latest ? t("measure.subLast", { date: formatDay(latest.day, { day: "numeric", month: "short" }) }) : t("measure.sub")}>
           {t("measure.title")}
         </CardTitle>
@@ -106,7 +106,7 @@ export function MeasureForm({ today }: { today: Day }) {
   };
   if (!rows) return null;
   return (
-    <Card>
+    <Card className="st-paper">
       <CardTitle icon="📏" tone="body" sub={t("measure.sub")}>
         {t("measure.title")}
       </CardTitle>
@@ -125,7 +125,15 @@ export function MeasureForm({ today }: { today: Day }) {
           </button>
         </div>
       )}
-      <div className="grid grid-cols-2 gap-2">
+      <div
+        className="grid grid-cols-2 gap-2"
+        onKeyDown={(e) => {
+          if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+            e.preventDefault();
+            save();
+          }
+        }}
+      >
         {MEASURES.map((m) => (
           <label key={m} className="rounded-2xl bg-sunken p-3">
             <span className="block text-[0.7812rem] font-semibold text-ink-3">

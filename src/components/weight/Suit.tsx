@@ -121,7 +121,7 @@ export function SuitCard({ today, wedding }: { today: Day; wedding: Day }) {
         <ul className="mt-4 divide-y divide-line">
           {fittings.map((f, n) => (
             <li key={f.id} className="flex items-center gap-3 py-2">
-              <button type="button" className="min-w-0 flex-1 text-start" onClick={() => edit(f)}>
+              <button type="button" data-paper className="min-w-0 flex-1 text-start" onClick={() => edit(f)}>
                 <span className="block text-[0.9375rem] font-semibold">
                   {t("suit.nth", { n: n + 1 })} <span className="font-normal text-ink-3">· {short(f.day)}</span>
                 </span>
@@ -133,6 +133,7 @@ export function SuitCard({ today, wedding }: { today: Day; wedding: Day }) {
               </button>
               <button
                 type="button"
+                data-paper
                 onClick={() => {
                   vibrate("off");
                   void removeEntry(f.id);
@@ -156,7 +157,18 @@ export function SuitCard({ today, wedding }: { today: Day; wedding: Day }) {
       )}
 
       {draft ? (
-        <div className="mt-3 space-y-2 rounded-2xl bg-sunken p-3">
+        <div
+          className="mt-3 space-y-2 rounded-2xl bg-sunken p-3"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.stopPropagation();
+              setDraft(null);
+            } else if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+              e.preventDefault();
+              save();
+            }
+          }}
+        >
           <label className="flex items-center justify-between gap-3 text-[0.875rem] font-semibold">
             {t("suit.pick")}
             <input
@@ -191,6 +203,7 @@ export function SuitCard({ today, wedding }: { today: Day; wedding: Day }) {
       ) : (
         <button
           type="button"
+          data-paper
           className="press mt-3 w-full rounded-2xl bg-sunken py-2.5 text-[0.875rem] font-semibold text-ink-2"
           onClick={() => setDraft({ id: null, day: [addDays(today, 7), wedding].sort()[0], chest: "", waist: "" })}
         >

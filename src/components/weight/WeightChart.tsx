@@ -35,9 +35,11 @@ export function WaistChart({ points }: { points: { day: Day; cm: number }[] }) {
   const path = points.map((p, i) => `${i ? "L" : "M"}${x(p.day).toFixed(1)},${y(p.cm).toFixed(1)}`).join("");
   const last = points.at(-1)!;
   const delta = last.cm - points[0].cm;
-  const picked = hover != null ? points[hover] : null;
+  const safeHover = hover != null && hover < points.length ? hover : null;
+  const picked = safeHover != null ? points[safeHover] : null;
   const pick = (clientX: number) => {
-    const r = wrap.current!.getBoundingClientRect();
+    const r = wrap.current?.getBoundingClientRect();
+    if (!r || r.width <= 0) return;
     const px = clientX - r.left;
     let best = 0;
     for (let i = 1; i < points.length; i++) {
@@ -47,10 +49,12 @@ export function WaistChart({ points }: { points: { day: Day; cm: number }[] }) {
   };
   const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "Escape") { setHover(null); return; }
+    if (e.key === "Home") { e.preventDefault(); setHover(0); return; }
+    if (e.key === "End") { e.preventDefault(); setHover(points.length - 1); return; }
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
     const step = (e.key === "ArrowRight") !== rtl ? 1 : -1;
-    const base = hover ?? points.length - 1;
+    const base = safeHover ?? points.length - 1;
     setHover(Math.min(points.length - 1, Math.max(0, base + step)));
   };
   return (
@@ -89,6 +93,7 @@ type Domain = { x0: number; x1: number; lo: number; hi: number };
 
 /** The kilo range and day span a set of points needs, padded so the line never touches the edge. */
 function domainFor(points: Point[], first: Day, goalKg: number | null, until: Day | null = null): Domain {
+  if (!points.length) return { x0: 0, x1: 1, lo: 60, hi: 64 };
   const vals = points.flatMap((p) => [p.kg, p.avg]);
   if (goalKg != null) vals.push(goalKg);
   let lo = Math.floor(Math.min(...vals) - 0.5);
@@ -129,7 +134,7 @@ export function WeightChart({ points: all, from, goalKg, wedding = null, toWeddi
     return () => ro.disconnect();
   }, []);
 
-  const first = all[0].day;
+  const first = all[0]?.day ?? from;
   const shown = useMemo(() => {
     const s = all.filter((p) => p.day >= from);
     return s.length ? s : all.slice(-1);
@@ -157,6 +162,8 @@ export function WeightChart({ points: all, from, goalKg, wedding = null, toWeddi
     return () => cancelAnimationFrame(frame);
   }, [target]);
 
+  if (!all.length) return null;
+
   const iw = width - PAD.left - PAD.right;
   const ih = H - PAD.top - PAD.bottom;
   const X = (at: number) => (rtl ? width - at : at), near = rtl ? "end" : "start", far = rtl ? "start" : "end";
@@ -169,12 +176,14 @@ export function WeightChart({ points: all, from, goalKg, wedding = null, toWeddi
 
   const avgPath = all.map((p, i) => `${i ? "L" : "M"}${x(p.day).toFixed(1)},${y(p.avg).toFixed(1)}`).join("");
   const last = all.at(-1)!;
-  const h = hover != null ? shown[hover] : null;
+  const safeHover = hover != null && hover < shown.length ? hover : null;
+  const h = safeHover != null ? shown[safeHover] : null;
   const startDay = addDays(first, Math.round(target.x0));
   const rangeDelta = shown.length > 1 ? last.avg - shown[0].avg : null;
 
   const pick = (clientX: number) => {
-    const r = wrap.current!.getBoundingClientRect();
+    const r = wrap.current?.getBoundingClientRect();
+    if (!r || r.width <= 0) return;
     const px = clientX - r.left;
     let best = 0;
     for (let i = 1; i < shown.length; i++) {
@@ -185,10 +194,12 @@ export function WeightChart({ points: all, from, goalKg, wedding = null, toWeddi
   const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (!shown.length) return;
     if (e.key === "Escape") { setHover(null); return; }
+    if (e.key === "Home") { e.preventDefault(); setHover(0); return; }
+    if (e.key === "End") { e.preventDefault(); setHover(shown.length - 1); return; }
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
     const step = (e.key === "ArrowRight") !== rtl ? 1 : -1;
-    const base = hover ?? shown.length - 1;
+    const base = safeHover ?? shown.length - 1;
     setHover(Math.min(shown.length - 1, Math.max(0, base + step)));
   };
 
