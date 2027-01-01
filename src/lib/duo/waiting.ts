@@ -19,18 +19,30 @@ export function waitingFor(
   for (const r of s.reveals) {
     if (r.kind !== "meal" || r.opened_at) continue;
     const at = Date.parse(r.created_at);
+    if (!Number.isFinite(at)) continue;
     if (r.eaten_at) {
-      if (now - Date.parse(r.eaten_at) < 48 * HOUR && !seen(`eaten-${r.id}`)) eaten.push({ k: "eaten", r, at });
+      const eatenAt = Date.parse(r.eaten_at);
+      if (Number.isFinite(eatenAt) && now - eatenAt < 48 * HOUR && !seen(`eaten-${r.id}`)) eaten.push({ k: "eaten", r, at });
     } else if (s.me && r.done.length && !r.done.includes(s.me) && now - at < PLATE_HOURS * HOUR && !(on && on.day === r.day && on.slot === r.slot)) rest.push({ k: "plate", r, at });
   }
-  for (const c of s.cakes) if (c.theirs_in && !c.mine && !c.done_at && c.in_at && now - Date.parse(c.in_at) > HOUR) rest.push({ k: "cake", cake: c, at: Date.parse(c.in_at) });
-  for (const g of games) if (g.moves > 0 && now - Date.parse(g.moved_at) > HOUR) rest.push({ k: "game", g, at: Date.parse(g.moved_at) });
+  for (const c of s.cakes) {
+    const inAt = c.in_at ? Date.parse(c.in_at) : NaN;
+    if (c.theirs_in && !c.mine && !c.done_at && Number.isFinite(inAt) && now - inAt > HOUR) rest.push({ k: "cake", cake: c, at: inAt });
+  }
+  for (const g of games) {
+    const movedAt = Date.parse(g.moved_at);
+    if (g.moves > 0 && Number.isFinite(movedAt) && now - movedAt > HOUR) rest.push({ k: "game", g, at: movedAt });
+  }
   return [...eaten.sort((a, b) => b.at - a.at), ...rest.sort((a, b) => a.at - b.at)];
 }
 
 /** The hours in which this phone may be told: from an hour after waking up, at ten at the earliest, to well before bed and never past nine. */
 export function nudgeHours(wake: string, bed: string): [from: number, to: number] {
-  const m = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-  const from = Math.max(600, Math.min(m(wake) + 60, 960)), late = m(bed);
+  const clockRe = /^([01]\d|2[0-3]):([0-5]\d)$/;
+  const m = (t: string, fallback: number) => {
+    const match = clockRe.exec(t);
+    return match ? Number(match[1]) * 60 + Number(match[2]) : fallback;
+  };
+  const from = Math.max(600, Math.min(m(wake, 420) + 60, 960)), late = m(bed, 1380);
   return [from, Math.max(from + 60, Math.min(1260, late > 720 ? late - 90 : 1260))];
 }

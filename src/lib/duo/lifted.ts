@@ -2,14 +2,16 @@
 const KEY = "life-duo-lifted";
 export function sawOpen(id: string): boolean {
   try {
-    return (JSON.parse(localStorage.getItem(KEY) ?? "[]") as string[]).includes(id);
+    const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+    return Array.isArray(raw) && raw.includes(id);
   } catch {
     return false;
   }
 }
 export function markOpen(id: string): void {
   try {
-    const list = JSON.parse(localStorage.getItem(KEY) ?? "[]") as string[];
+    const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+    const list = Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : [];
     localStorage.setItem(KEY, JSON.stringify([id, ...list.filter((x) => x !== id)].slice(0, 60)));
   } catch {}
 }

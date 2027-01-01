@@ -8,6 +8,7 @@ const BEFORE: Record<number, Word> = { 100: "mark.to100", 50: "mark.to50", 30: "
 /** The same date some months on, or the last day of a shorter month. */
 export function monthsOn(day: Day, months: number): Day {
   const [y, m, d] = day.split("-").map(Number);
+  if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d) || !Number.isFinite(months)) return day;
   const to = new Date(Date.UTC(y, m - 1 + months, 1));
   const last = new Date(Date.UTC(to.getUTCFullYear(), to.getUTCMonth() + 1, 0)).getUTCDate();
   return `${to.getUTCFullYear()}-${String(to.getUTCMonth() + 1).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;

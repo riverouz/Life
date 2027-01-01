@@ -31,7 +31,7 @@ const FREE: readonly [from: number, to: number, top: number][] = [[10, 82, 14], 
 const made = new Map<number, Spot[]>();
 /** `n` spots in the order they fill. */
 export function spots(n: number): Spot[] {
-  const count = Math.max(1, Math.min(200, Math.round(n)));
+  const count = Number.isFinite(n) ? Math.max(1, Math.min(200, Math.round(n))) : 1;
   const known = made.get(count);
   if (known) return known;
   const onArch = Math.max(1, Math.round(Math.min(18, count * 0.18)));
@@ -151,6 +151,7 @@ export function spotFor(day: Day, blooms: readonly Bloom[], wedding: Day | null)
 }
 /** The flower under a finger, in the scene's grid. The head is what people aim at. */
 export function flowerAt(list: readonly Flower[], x: number, y: number, reach = 24): Flower | null {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
   let best: Flower | null = null;
   let near = reach;
   for (const f of list) {

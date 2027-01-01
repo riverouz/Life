@@ -4,13 +4,23 @@ import type { Lang, Thing } from "./types";
 
 /** The wedding day runs from five in the morning to five the next: a party that ends at one still belongs to it. */
 const START = 300, WHOLE = 1440;
-const mins = (c: string): number => Number(c.slice(0, 2)) * 60 + Number(c.slice(3, 5));
-const clockOf = (pos: number): string => { const m = (pos + START) % WHOLE; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
+const CLOCK_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const mins = (c: string): number => {
+  const m = CLOCK_RE.exec(c);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
+};
+const clockOf = (pos: number): string => {
+  const m = Number.isFinite(pos) ? (((Math.round(pos) + START) % WHOLE) + WHOLE) % WHOLE : START;
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+};
 /** How many minutes into the day a clock time is. */
-export const posOf = (clock: string): number => (mins(clock) - START + WHOLE) % WHOLE;
+export const posOf = (clock: string): number => {
+  const m = mins(clock);
+  return Number.isFinite(m) ? (m - START + WHOLE) % WHOLE : WHOLE;
+};
 /** The same for right now: negative before the day begins, `WHOLE` and more once it is over. */
 export const nowPos = (today: Day, wedding: Day, minute: number): number => daysBetween(wedding, today) * WHOLE + minute - START;
-export const isOn = (pos: number | null): pos is number => pos !== null && pos >= 0 && pos < WHOLE;
+export const isOn = (pos: number | null): pos is number => pos !== null && Number.isFinite(pos) && pos >= 0 && pos < WHOLE;
 
 const at = (t: Thing): number => (t.clock ? posOf(t.clock) : WHOLE);
 export const stepsOf = (things: readonly Thing[]): Thing[] => thingsOf(things, "day").sort((a, b) => at(a) - at(b) || a.id.localeCompare(b.id));

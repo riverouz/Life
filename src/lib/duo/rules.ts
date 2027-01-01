@@ -41,24 +41,29 @@ export function duelScore(d: Duel, days: DuelDay[], me: string | null, today: st
 
 /** Steps with a comma, sleep as hours and minutes, water as glasses. */
 export function amount(metric: Metric, n: number): string {
-  if (metric === "sleep") return `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, "0")}`;
-  return Math.round(n).toLocaleString("en-US");
+  const safe = Number.isFinite(n) ? Math.max(0, n) : 0;
+  if (metric === "sleep") {
+    const mins = Math.round(safe);
+    return `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, "0")}`;
+  }
+  return Math.round(safe).toLocaleString("en-US");
 }
 
 export function goalSum(g: Goal, adds: GoalAdd[], me: string | null): { mine: number; theirs: number; share: number } {
   let mine = 0;
   let theirs = 0;
   for (const a of adds) {
-    if (a.goal_id !== g.id) continue;
+    if (a.goal_id !== g.id || !Number.isFinite(a.amount)) continue;
     if (a.user_id === me) mine += a.amount;
     else theirs += a.amount;
   }
-  return { mine, theirs, share: Math.max(0, Math.min(1, (mine + theirs) / g.target)) };
+  const target = Number.isFinite(g.target) && g.target > 0 ? g.target : 0;
+  return { mine, theirs, share: target > 0 ? Math.max(0, Math.min(1, (mine + theirs) / target)) : 0 };
 }
 
 /** What one tap adds: ones and fives or tens for small goals, and as much more as the goal is bigger. */
 export function goalSteps(target: number): number[] {
-  if (target < 20) return [1];
+  if (!Number.isFinite(target) || target < 20) return [1];
   if (target < 100) return [1, 5];
   const one = 10 ** (Math.floor(Math.log10(target)) - 2);
   return [one, one * 10];

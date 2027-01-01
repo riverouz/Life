@@ -79,7 +79,7 @@ export function pagesOf(days: readonly { day: BookDay; rows: Row[] }[]): Placed[
     const tall = pics.reduce((n, p) => n + p.row!.h, 0), more = Math.min(free, tall * 0.7);
     let down = 0;
     pages.push(page.map((p) => {
-      const grow = pics.includes(p) ? (more * p.row!.h) / tall : 0;
+      const grow = pics.includes(p) && tall > 0 ? (more * p.row!.h) / tall : 0;
       const out = { ...p, y: p.y + down, row: p.row && { ...p.row, h: p.row.h + grow } };
       down += grow;
       return out;
@@ -103,19 +103,47 @@ export function pagesOf(days: readonly { day: BookDay; rows: Row[] }[]): Placed[
   return pages;
 }
 
-const box = (g: Ctx, x: number, y: number, w: number, h: number, r: number, fill: string) => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+function roundedRect(g: Ctx, x: number, y: number, w: number, h: number, r: number | number[]) {
+  if (typeof g.roundRect === "function") {
+    g.roundRect(x, y, w, h, r);
+    return;
+  }
+  const [tl, tr, br, bl] = Array.isArray(r) ? [r[0] ?? 0, r[1] ?? 0, r[2] ?? 0, r[3] ?? 0] : [r, r, r, r];
+  const cap = (v: number) => Math.max(0, Math.min(v, w / 2, h / 2));
+  const cTL = cap(tl), cTR = cap(tr), cBR = cap(br), cBL = cap(bl);
+  g.moveTo(x + cTL, y);
+  g.arcTo(x + w, y, x + w, y + h, cTR);
+  g.arcTo(x + w, y + h, x, y + h, cBR);
+  g.arcTo(x, y + h, x, y, cBL);
+  g.arcTo(x, y, x + w, y, cTL);
+  g.closePath();
+}
+const box = (g: Ctx, x: number, y: number, w: number, h: number, r: number, fill: string) => { g.fillStyle = fill; g.beginPath(); roundedRect(g, x, y, w, h, r); g.fill(); };
 const pea = (g: Ctx, role: Role, x: number, y: number, size: number, face: Face, flip: 1 | -1 = 1) => {
   g.save(); g.translate(x, y); g.scale(size / 130, size / 130); g.direction = "ltr";
   drawPea(g, new Pea(role, { face, look: 3 * flip, x: 0, y: 0 }));
   g.restore();
 };
-const image = (src: string) => new Promise<HTMLImageElement | null>((done) => { const i = new Image(); i.onload = () => done(i); i.onerror = () => done(null); i.src = src; });
+const image = (src: string) => new Promise<HTMLImageElement | null>((done) => {
+  let settled = false;
+  const finish = (img: HTMLImageElement | null) => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(tm);
+    done(img);
+  };
+  const tm = setTimeout(() => finish(null), 6000);
+  const i = new Image();
+  i.onload = () => finish(i);
+  i.onerror = () => finish(null);
+  i.src = src;
+});
 const svg = (inner: string, view: string, w: number, h: number) => image(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}" width="${w}" height="${h}">${inner}</svg>`)}`);
 /** A picture that fills its frame, cut at the edges. */
 const cover = (g: Ctx, i: HTMLImageElement | null, x: number, y: number, w: number, h: number, r: number | number[]) => {
-  g.save(); g.beginPath(); g.roundRect(x, y, w, h, r); g.clip();
+  g.save(); g.beginPath(); roundedRect(g, x, y, w, h, r); g.clip();
   g.fillStyle = "#eef2fa"; g.fillRect(x, y, w, h);
-  if (i) { const k = Math.max(w / i.naturalWidth, h / i.naturalHeight), iw = i.naturalWidth * k, ih = i.naturalHeight * k; g.drawImage(i, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); }
+  if (i && i.naturalWidth > 0 && i.naturalHeight > 0) { const k = Math.max(w / i.naturalWidth, h / i.naturalHeight), iw = i.naturalWidth * k, ih = i.naturalHeight * k; g.drawImage(i, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); }
   g.restore();
 };
 const TINT: Record<Role, string> = { bride: "#ffe9a8", groom: "#d3e1ff" };
@@ -124,7 +152,7 @@ function said(g: Ctx, b: Extract<BookBlock, { k: "said" }>, x: number, y: number
   font(g, 44, 800);
   const ask = lines(g, b.ask, w - 96);
   font(g, 38, 700);
-  const says = b.two.map((p) => { const l = lines(g, p.text, w * 0.62); return { ...p, l, wide: Math.max(...l.map((s) => g.measureText(s).width)) + 76, h: l.length * 50 + 36 }; });
+  const says = b.two.map((p) => { const l = lines(g, p.text, w * 0.62); return { ...p, l, wide: Math.max(0, ...l.map((s) => g.measureText(s).width)) + 76, h: Math.max(1, l.length) * 50 + 36 }; });
   const h = 40 + ask.length * 56 + 22 + says.reduce((n, p) => n + Math.max(p.h, 104) + 16, 0) + 22;
   if (!paint) return h;
   box(g, x, y, w, h, 56, "#ffdcd2");
