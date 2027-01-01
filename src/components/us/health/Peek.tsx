@@ -23,11 +23,11 @@ export function Peek({ day, watch }: { day: MyDay; watch: string }) {
     return () => io.disconnect();
   }, [watch]);
   useEffect(() => {
-    if (did.current < day.did && !holdStill()) pill.current?.animate({ scale: ["1", "1.12", "1"] }, { duration: 420, delay: 120, easing: "cubic-bezier(0.3, 0, 0.3, 1)" });
+    if (did.current < day.did && !holdStill() && typeof pill.current?.animate === "function") pill.current.animate({ scale: ["1", "1.12", "1"] }, { duration: 420, delay: 120, easing: "cubic-bezier(0.3, 0, 0.3, 1)" });
     did.current = day.did;
   }, [day.did]);
   return (
-    <button ref={pill} data-paper className="lk-peek" data-out={out || undefined} tabIndex={out ? 0 : -1} aria-hidden={!out} aria-label={w("top")} onClick={() => { vibrate("tick"); scrollTo({ top: 0, behavior: holdStill() ? "auto" : "smooth" }); }}>
+    <button ref={pill} type="button" data-paper className="lk-peek" data-out={out || undefined} tabIndex={out ? 0 : -1} aria-hidden={!out} aria-label={w("top")} onClick={() => { vibrate("tick"); scrollTo({ top: 0, behavior: holdStill() ? "auto" : "smooth" }); }}>
       <Rings size={36} width={5} gap={1} parts={day.rings.map((r) => ({ id: r.id, v: r.v, hue: LOOK[r.id].hue }))} />
       <b className="u-num" dir="ltr">{day.rings[0].big}<small>/{day.rings[0].of}</small></b>
     </button>

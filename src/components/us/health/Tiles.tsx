@@ -58,10 +58,10 @@ function Card({ us, id, series, rides, className, children, side }: { us: Us; id
   const box = useRef<HTMLDivElement>(null), seen = useSeen(box), last = lastOf(series[id], today);
   const open = (x: StatId) => { vibrate("tap"); if (series[x].size) show({ k: "stat", id: x }); else if (x === "calm") show({ k: "calm" }); else openLog(LOOK[x].at ?? null); };
   const wide = WIDE.includes(id);
-  const extra = rides.map((x) => { const r = lastOf(series[x], today); return r && <button key={x} className="lk-ride" aria-label={`${w(`st.${x}`)}: ${told(x, r.v)}`} onClick={() => open(x)}>{wide ? <span>{w(`st.${x}`)}</span> : <Icon name={LOOK[x].icon} className="size-5" />}<b className="u-num" dir="ltr">{x === "energy" ? `${r.v}/5` : told(x, r.v)}</b></button>; });
+  const extra = rides.map((x) => { const r = lastOf(series[x], today); return r && <button key={x} type="button" className="lk-ride" aria-label={`${w(`st.${x}`)}: ${told(x, r.v)}`} onClick={() => open(x)}>{wide ? <span>{w(`st.${x}`)}</span> : <Icon name={LOOK[x].icon} className="size-5" />}<b className="u-num" dir="ltr">{x === "energy" ? `${r.v}/5` : told(x, r.v)}</b></button>; });
   return (
     <div ref={box} data-card data-paper data-seen={seen || undefined} className={`lk-card st-paper ${className}`} style={{ "--hue": LOOK[id].hue } as CSSProperties}>
-      <button className="lk-cover" aria-label={`${w(`st.${id}`)}${last ? `: ${told(id, last.v)}` : ""}`} onClick={() => open(id)} />
+      <button type="button" className="lk-cover" aria-label={`${w(`st.${id}`)}${last ? `: ${told(id, last.v)}` : ""}`} onClick={() => open(id)} />
       <div className="lk-head">
         <span className="v-name"><i><Icon name={LOOK[id].icon} className="size-5" /></i>{w(`st.${id}`)}</span>
         {wide && extra}
@@ -96,9 +96,10 @@ const WW = 340, WH = 92;
 /** A month of weigh-ins as one slope, down to the edge of the card. */
 function Weight({ us, series, rides }: { us: Us; series: Series; rides: readonly StatId[] }) {
   const { today, w, dir } = us, goal = useGoals().weight, last = lastOf(series.weight, today);
-  const from = addDays(today, -29), pts = [...series.weight].filter(([d]) => d >= from && d <= today).sort((a, b) => a[0].localeCompare(b[0]));
-  const hi = Math.max(...pts.map((p) => p[1])), lo = Math.min(...pts.map((p) => p[1])), t0 = Date.parse(pts[0]?.[0] ?? today), span = Math.max(1, Date.parse(today) - t0);
-  const xy = pts.map(([d, v]) => { const x = ((Date.parse(d) - t0) / span) * (WW - 18); return [dir === "rtl" ? WW - x : x, 12 + ((hi - v) / Math.max(hi - lo, 0.6)) * (WH - 40)] as const; });
+  const from = addDays(today, -29), pts = [...series.weight].filter(([d, v]) => d >= from && d <= today && Number.isFinite(v) && v > 0).sort((a, b) => a[0].localeCompare(b[0]));
+  const hi = pts.length ? Math.max(...pts.map((p) => p[1])) : 0, lo = pts.length ? Math.min(...pts.map((p) => p[1])) : 0;
+  const t0 = Date.parse(pts[0]?.[0] ?? today), span = Math.max(1, Date.parse(today) - t0);
+  const xy = pts.length > 1 && Number.isFinite(t0) ? pts.map(([d, v]) => { const x = ((Date.parse(d) - t0) / span) * (WW - 18); return [dir === "rtl" ? WW - x : x, 12 + ((hi - v) / Math.max(hi - lo, 0.6)) * (WH - 40)] as const; }) : [];
   // Half way between two weigh-ins is where one curve hands over to the next, so the line has no corners.
   const line = xy.map(([x, y], i) => { if (!i) return `M${x.toFixed(1)} ${y.toFixed(1)}`; const [px, py] = xy[i - 1], mx = (px + x) / 2; return `C${mx.toFixed(1)} ${py.toFixed(1)} ${mx.toFixed(1)} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`; }).join("");
   const end = xy.at(-1), left = last && goal ? last.v - goal : 0;
@@ -135,10 +136,11 @@ function Moods({ us, series, rides }: { us: Us; series: Series; rides: readonly 
 function Small({ us, id, series, rides }: { us: Us; id: StatId; series: Series; rides: readonly StatId[] }) {
   const { today, w } = us, goals = useGoals(), last = lastOf(series[id], today);
   const cups = id === "drinks" ? (series.drinks.get(today) ?? 0) : 0;
+  const bpm = last && Number.isFinite(last.v) && last.v >= 30 && last.v <= 220 ? last.v : 70;
   return (
     <Card us={us} id={id} series={series} rides={rides} className={`lk-small lk-${id}`} side={last && <Value id={id} v={id === "drinks" ? cups : last.v} old={id !== "drinks" && last.day !== today} unit={id === "heart" ? w("st.bpm") : id === "calm" ? w("st.min") : undefined} />}>
       {id === "heart" && last ? (
-        <svg className="lk-pulse" viewBox="0 0 150 56" aria-hidden style={{ "--beat": `${(60 / last.v).toFixed(2)}s` } as CSSProperties}>
+        <svg className="lk-pulse" viewBox="0 0 150 56" aria-hidden style={{ "--beat": `${(60 / bpm).toFixed(2)}s` } as CSSProperties}>
           <path d="M2 32H42l7-9 8 26 10-44 8 34 6-7H104" pathLength={1} /><path className="lk-heart" d="M128 45c-12-8-17-14-17-21a9 9 0 0 1 17-4.500 9 9 0 0 1 17 4.500c0 7-5 13-17 21Z" />
         </svg>
       ) : id === "drinks" ? (

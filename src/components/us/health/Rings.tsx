@@ -9,7 +9,8 @@ export function Rings({ parts, size, width = 13, gap = 4, children, label }: { p
     <span ref={box} className="v-rings" data-seen={seen || undefined} style={{ width: `${size / 16}rem`, height: `${size / 16}rem` }} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <svg viewBox={`0 0 ${size} ${size}`}>
         {parts.map((p, i) => {
-          const r = size / 2 - width / 2 - i * (width + gap), v = Math.min(1, Math.max(0, p.v));
+          const r = Math.max(1, size / 2 - width / 2 - i * (width + gap));
+          const v = Number.isFinite(p.v) ? Math.min(1, Math.max(0, p.v)) : 0;
           return (
             <g key={p.id} transform={`rotate(-90 ${size / 2} ${size / 2})`} style={{ color: p.hue }}>
               <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="currentColor" strokeWidth={width} className="v-ring-off" />

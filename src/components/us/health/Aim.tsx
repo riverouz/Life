@@ -38,7 +38,9 @@ const save = (id: Aimed, v: number) => id === "steps" || id === "sleep" ? update
 export function Aim({ us, id, series, onClose }: { us: Us; id: Aimed; series: ReadonlyMap<Day, number>; onClose: () => void }) {
   const { w, today, myRole, lang } = us, goal = useGoals()[id], lim = LIMITS[id];
   const { avg, noted } = summarize(id, series, today, 30), usual = id !== "weight" && noted >= 5 ? avg : null;
-  const last = [...series].sort((a, b) => a[0].localeCompare(b[0])).at(-1)?.[1], now = goal ?? Math.round(last ?? 70);
+  const last = [...series].sort((a, b) => a[0].localeCompare(b[0])).at(-1)?.[1];
+  const fallback = last != null && Number.isFinite(last) ? Math.round(last) : 70;
+  const now = goal != null && Number.isFinite(goal) ? goal : fallback;
   const put = (dir: 1 | -1) => { const v = step(now, lim.by, dir, lim.min, lim.max); return v === now ? null : () => void save(id, v); };
   const presets = AIM_PRESETS[id];
   const usualTarget = usual !== null ? snapAimToStep(usual, lim.by, lim.min, lim.max) : null;
@@ -79,7 +81,7 @@ export function Aim({ us, id, series, onClose }: { us: Us; id: Aimed; series: Re
             </button>
           </p>
         )}
-        <button className="u-btn" onClick={onClose}>{w("done")}</button>
+        <button type="button" data-paper className="u-btn" onClick={onClose}>{w("done")}</button>
       </div>
     </Pan>
   );

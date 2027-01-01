@@ -1,4 +1,5 @@
 "use client";
+import { useRef } from "react";
 import { addStand, addWater, deleteWaist, deleteWeight, logWaist, logWeight, setMood, setSleep } from "@/lib/actions";
 import { formatDay, type Day } from "@/lib/dates";
 import { db, type Mood } from "@/lib/db";
@@ -29,13 +30,31 @@ async function takeOut(id: StatId, day: Day): Promise<(() => Promise<unknown>) |
 
 /** Under the chart once a day is picked: put it right in the log, or take it out. What only the watch writes has neither. */
 export function Fix({ us, id, day, onGone }: { us: Us; id: StatId; day: Day; onGone: () => void }) {
+  const busy = useRef(false);
   const at = LOOK[id].at;
   if (!at) return null;
   return (
     <div className="hh-fix st-paper" data-paper>
       <small className="u-num" style={{ alignSelf: "center", fontWeight: 700, paddingInline: "0.35rem" }}>{formatDay(day, { day: "numeric", month: "short" })}</small>
-      <button onClick={() => { vibrate("tap"); openLog(at, day); }}><Icon name="pen" className="size-5" />{us.w("fix")}</button>
-      {id !== "habits" && <button aria-label={`${us.w("fix.out")}: ${formatDay(day, { day: "numeric", month: "long" })}`} onClick={() => { vibrate("off"); void takeOut(id, day).then((back) => back && offerUndo(us.w(`st.${id}`), async () => void (await back()))); onGone(); }}><Icon name="close" className="size-5" />{us.w("fix.out")}</button>}
+      <button type="button" data-paper onClick={() => { vibrate("tap"); openLog(at, day); }}><Icon name="pen" className="size-5" />{us.w("fix")}</button>
+      {id !== "habits" && (
+        <button
+          type="button"
+          data-paper
+          aria-label={`${us.w("fix.out")}: ${formatDay(day, { day: "numeric", month: "long" })}`}
+          onClick={() => {
+            if (busy.current) return;
+            busy.current = true;
+            vibrate("off");
+            void takeOut(id, day)
+              .then((back) => back && offerUndo(us.w(`st.${id}`), async () => void (await back())))
+              .finally(() => { busy.current = false; });
+            onGone();
+          }}
+        >
+          <Icon name="close" className="size-5" />{us.w("fix.out")}
+        </button>
+      )}
     </div>
   );
 }

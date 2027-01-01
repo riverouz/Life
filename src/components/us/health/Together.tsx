@@ -10,6 +10,7 @@ import { useDoneDays, useEntries, useHabits } from "@/lib/hooks";
 import { displayName } from "@/lib/i18n";
 import { keepLast } from "@/lib/keepLast";
 import { findings, notYet, TO_TELL, type Finding, type StatId } from "@/lib/stats";
+import { offerUndo } from "@/lib/undo";
 import { Icon } from "../../Icon";
 import { Bean } from "../Bean";
 import { Over } from "../parts";
@@ -51,13 +52,16 @@ export function useFindings(today: Day, series: Series | null) {
 
 /** Days that had it above the days that didn't: two bars, two numbers, no verdict. */
 export function Went({ us, f, goals, habits }: { us: Us; f: Finding; goals: Partial<Record<StatId, number>>; habits: readonly Habit[] }) {
-  const { w, myRole } = us, x = factorName(us, f.id, goals, habits), hi = Math.max(f.withAvg, f.without, f.of === "mood" || f.of === "energy" ? 5 : f.of === "habits" ? 100 : 0);
-  const row = (v: number, art: ReactNode, name: string, on: boolean) => (
-    <span className="hh-side" data-on={on || undefined}>
-      <span className="hh-what"><i aria-hidden>{art}</i><b dir="auto">{name}</b></span>
-      <span className="hh-bar"><s style={{ "--v": v / hi } as CSSProperties} />{f.of === "mood" ? <Bean role={myRole} face={MOOD_FACES[Math.round(v) - 1] ?? "calm"} size={40} bust /> : null}<em className="u-num" dir="ltr">{told(f.of, v, true)}</em></span>
-    </span>
-  );
+  const { w, myRole } = us, x = factorName(us, f.id, goals, habits), hi = Math.max(1e-6, f.withAvg, f.without, f.of === "mood" || f.of === "energy" ? 5 : f.of === "habits" ? 100 : 0);
+  const row = (v: number, art: ReactNode, name: string, on: boolean) => {
+    const ratio = Number.isFinite(v) ? Math.min(1, Math.max(0, v / hi)) : 0;
+    return (
+      <span className="hh-side" data-on={on || undefined}>
+        <span className="hh-what"><i aria-hidden>{art}</i><b dir="auto">{name}</b></span>
+        <span className="hh-bar"><s style={{ "--v": ratio } as CSSProperties} />{f.of === "mood" ? <Bean role={myRole} face={MOOD_FACES[Math.round(v) - 1] ?? "calm"} size={40} bust /> : null}<em className="u-num" dir="ltr">{told(f.of, v, true)}</em></span>
+      </span>
+    );
+  };
   return (
     <article className="hh-went st-paper" data-paper style={{ "--hue": LOOK[f.of].hue } as CSSProperties}>
       <h3 className="u-h2" style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
@@ -77,8 +81,8 @@ export function TogetherCard({ us, series }: { us: Us; series: Series }) {
   if (!got?.list.length) return null;
   return (
     <section className="v-sec">
-      <header><h2 className="u-h">{us.w("go")}</h2>{got.list.length > 1 && <button className="u-chip" onClick={() => { vibrate("tap"); show({ k: "links" }); }}>{us.w("hd.all")}<Icon name="chevronRight" className="size-5" /></button>}</header>
-      <button className="hh-top st-paper" data-paper data-card onClick={() => { vibrate("tap"); show({ k: "links" }); }}><Went us={us} f={got.list[0]} goals={got.goals} habits={got.habits} /></button>
+      <header><h2 className="u-h">{us.w("go")}</h2>{got.list.length > 1 && <button type="button" data-paper className="u-chip" onClick={() => { vibrate("tap"); show({ k: "links" }); }}>{us.w("hd.all")}<Icon name="chevronRight" className="size-5" /></button>}</header>
+      <button type="button" className="hh-top st-paper" data-paper data-card onClick={() => { vibrate("tap"); show({ k: "links" }); }}><Went us={us} f={got.list[0]} goals={got.goals} habits={got.habits} /></button>
     </section>
   );
 }
@@ -130,7 +134,7 @@ function ExperimentCard({ us }: { us: Us }) {
         <h2 className="u-h2">{ar ? "تجربة 7 أيام" : "7-day experiment"}</h2>
         <div className="up-qchips" style={{ marginTop: 8 }}>
           {EXP_CHOICES.map((c) => (
-            <button key={c.id} type="button" onClick={() => start(ar ? c.ar : c.en)}>
+            <button key={c.id} type="button" data-paper onClick={() => start(ar ? c.ar : c.en)}>
               {ar ? c.ar : c.en}
             </button>
           ))}
@@ -144,6 +148,13 @@ function ExperimentCard({ us }: { us: Us }) {
             placeholder={ar ? "أو اكتب تجربتك…" : "Or write your own…"}
             aria-label={ar ? "تجربة مخصصة" : "Custom experiment"}
             onChange={(e) => setCustom(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && custom) {
+                e.preventDefault();
+                e.stopPropagation();
+                setCustom("");
+              }
+            }}
           />
           <button type="submit" className="st-chip-btn" data-paper disabled={!custom.trim()}>
             {ar ? "ابدأ" : "Start"}
@@ -154,15 +165,30 @@ function ExperimentCard({ us }: { us: Us }) {
   }
   const startDay = String(active.data.start ?? active.day ?? us.today);
   const dayNo = Math.min(7, Math.max(1, daysBetween(startDay, us.today) + 1));
+  const label = String(active.data.label ?? "");
   return (
     <section className="v-box st-paper" data-paper>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <div className="u-grow">
           <h2 className="u-h2">{ar ? "تجربة 7 أيام" : "7-day experiment"}</h2>
-          <p style={{ fontWeight: 700 }}>{String(active.data.label ?? "")}</p>
+          <p style={{ fontWeight: 700 }}>{label}</p>
           <small className="u-quiet u-num">{ar ? `اليوم ${dayNo} / 7` : `Day ${dayNo} / 7`}</small>
         </div>
-        <button className="u-btn u-btn-soft u-btn-sm" onClick={() => { vibrate("off"); void removeEntry(active.id); }}>{ar ? "إنهاء" : "End"}</button>
+        <button
+          type="button"
+          data-paper
+          className="u-btn u-btn-soft u-btn-sm"
+          onClick={() => {
+            const saved = { id: active.id, day: active.day, data: { ...active.data } };
+            vibrate("off");
+            void removeEntry(active.id);
+            offerUndo(label || (ar ? "التجربة" : "Experiment"), async () => {
+              await putEntry({ id: saved.id, kind: EXP_KIND, day: saved.day, data: saved.data });
+            });
+          }}
+        >
+          {ar ? "إنهاء" : "End"}
+        </button>
       </div>
       <progress className="st-work-prog" value={dayNo} max={7} />
     </section>
