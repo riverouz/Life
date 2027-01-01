@@ -20,7 +20,15 @@ export function WaveBoard({ us, setup, moves, myTurn, play, over }: { us: Us; se
   const r = st.rounds[st.current];
   const iGive = r.clueGiver === mySide;
   const [clue, setClue] = useState("");
-  const [dial, setDial] = useState(50);
+  const [dialState, setDialState] = useState<{ round: number; val: number }>({ round: st.current, val: 50 });
+  const dial = dialState.round === st.current ? dialState.val : 50;
+  const setDial = (next: number | ((prev: number) => number)) => {
+    setDialState((prev) => {
+      const cur = prev.round === st.current ? prev.val : 50;
+      const val = typeof next === "function" ? next(cur) : next;
+      return { round: st.current, val };
+    });
+  };
   const scrubbing = useRef(false);
 
   const angle = (v: number) => -90 + (v / 100) * 180;
@@ -54,7 +62,7 @@ export function WaveBoard({ us, setup, moves, myTurn, play, over }: { us: Us; se
       <p className="u-quiet u-num" style={{ fontWeight: 700 }}>
         {ar ? `الجولة ${st.current + 1} / ${WAVE_ROUNDS} · النقاط ${st.total} / ${WAVE_WIN}` : `Round ${st.current + 1} / ${WAVE_ROUNDS} · Score ${st.total} / ${WAVE_WIN}`}
       </p>
-      <div className="st-paper" style={{ width: "100%", padding: "0.95rem 0.9rem", display: "grid", gap: 8, justifyItems: "center" }}>
+      <div className="st-paper" data-paper style={{ width: "100%", padding: "0.95rem 0.9rem", display: "grid", gap: 8, justifyItems: "center" }}>
         <div style={{ display: "flex", justifyContent: "space-between", width: "100%", fontWeight: 800, fontSize: "0.95rem" }}>
           <span>{r.pair[lang][0]}</span>
           <span>{r.pair[lang][1]}</span>
@@ -106,13 +114,27 @@ export function WaveBoard({ us, setup, moves, myTurn, play, over }: { us: Us; se
         )}
       </div>
 
-      {r.clue && <div className="u-chip u-sun st-paper" style={{ fontSize: "1.1rem", padding: "8px 18px" }} dir="auto">{r.clue}</div>}
+      {r.clue && <div className="u-chip u-sun st-paper" data-paper style={{ fontSize: "1.1rem", padding: "8px 18px" }} dir="auto">{r.clue}</div>}
 
       {!over && myTurn && iGive && r.clue === null && (
         <form className="u-stack" style={{ width: "100%" }} onSubmit={(e) => { e.preventDefault(); if (clue.trim()) { vibrate("done"); play({ clue: clue.trim() }); setClue(""); } }}>
           <p style={{ textAlign: "center", fontWeight: 700 }}>{ar ? `الهدف: ${r.target}% — اكتب تلميح واحد` : `Target: ${r.target}% — give one clue`}</p>
-          <input className="u-field" maxLength={60} dir="auto" value={clue} placeholder={ar ? "اكتب تلميح..." : "Type a clue..."} onChange={(e) => setClue(e.target.value)} />
-          <button data-paper className="u-btn" disabled={!clue.trim()}>{ar ? "إرسال التلميح" : "Send clue"}</button>
+          <input
+            className="u-field"
+            maxLength={60}
+            dir="auto"
+            value={clue}
+            placeholder={ar ? "اكتب تلميح..." : "Type a clue..."}
+            onChange={(e) => setClue(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && clue) {
+                e.preventDefault();
+                e.stopPropagation();
+                setClue("");
+              }
+            }}
+          />
+          <button type="submit" data-paper className="u-btn" disabled={!clue.trim()}>{ar ? "إرسال التلميح" : "Send clue"}</button>
         </form>
       )}
       {!over && myTurn && !iGive && r.clue !== null && (
@@ -122,7 +144,7 @@ export function WaveBoard({ us, setup, moves, myTurn, play, over }: { us: Us; se
             <input type="range" className="st-wave-range u-grow" min={0} max={100} value={dial} onChange={(e) => setDial(Number(e.target.value))} aria-label={ar ? "المؤشر" : "Dial"} />
             <button type="button" data-paper className="st-chip-btn" onClick={() => { vibrate("tick"); setDial((d) => Math.min(100, d + 5)); }}>+5</button>
           </div>
-          <button data-paper className="u-btn" onClick={() => { vibrate("done"); play({ guess: dial }); }}>{ar ? `تثبيت (${dial}%)` : `Lock in (${dial}%)`}</button>
+          <button type="button" data-paper className="u-btn" onClick={() => { vibrate("done"); play({ guess: dial }); }}>{ar ? `تثبيت (${dial}%)` : `Lock in (${dial}%)`}</button>
         </div>
       )}
       {!over && !myTurn && <p className="u-quiet">{ar ? "بانتظار الطرف الثاني..." : "Waiting for partner..."}</p>}

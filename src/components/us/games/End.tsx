@@ -38,6 +38,7 @@ export function End({ us, g, won, winner, both, title, sub, wall, asked, onAgain
   const ar = lang === "ar";
   const [localStake] = useState(readLocalWeeklyStake);
   const [shared, setShared] = useState(false);
+  const [sharing, setSharing] = useState(false);
   // The race of this week, over every game with a winner, and what it is about. A new week opens with who took the last one.
   const week = weekOf(today), race = raceOf(s.games, week, s.me, g.id), was = raceOf(s.games, addDays(week, -7), s.me);
   const before = (me: boolean) => (me ? race.mine : race.theirs);
@@ -55,9 +56,9 @@ export function End({ us, g, won, winner, both, title, sub, wall, asked, onAgain
   const [left, right] = dir === "rtl" ? [myRole, theirRole] : [theirRole, myRole];
   const face = (r: Role): Face => (won ? (r === won ? "laugh" : "grumpy") : both === false ? "sad" : "happy");
   const shareOutcome: GameShareOutcome = both !== null ? (both ? "coop-win" : "coop-done") : winner === null ? "draw" : winner === s.me ? "won" : "lost";
-  const shareToChat = () => {
-    if (shared) return;
-    setShared(true);
+  const shareToChat = async () => {
+    if (shared || sharing) return;
+    setSharing(true);
     const body = formatGameShareLine({
       gameName: w(`game.${g.kind}`),
       lang,
@@ -66,9 +67,16 @@ export function End({ us, g, won, winner, both, title, sub, wall, asked, onAgain
       theirs: both === null ? now(false) : undefined,
       stake: both === null ? currentStake : null,
     });
-    void post({ kind: "text", body });
-    vibrate("done");
-    toast("💬", ar ? "انرسلت للشات" : "Shared to chat");
+    try {
+      await post({ kind: "text", body });
+      setShared(true);
+      vibrate("done");
+      toast("💬", ar ? "انرسلت للشات" : "Shared to chat");
+    } catch {
+      toast("⚠️", w("err.offline"));
+    } finally {
+      setSharing(false);
+    }
   };
   return (
     <div className="f-end">
@@ -88,12 +96,12 @@ export function End({ us, g, won, winner, both, title, sub, wall, asked, onAgain
       <div className="f-foot">
         {asked && <p className="u-pop u-live">{wt("play.join")}</p>}
         {s.phase === "paired" && (
-          <button type="button" className="st-paper st-end-share" data-paper disabled={shared} onClick={shareToChat}>
+          <button type="button" className="st-paper st-end-share" data-paper disabled={shared || sharing} onClick={() => void shareToChat()}>
             {shared ? (ar ? "تم الإرسال ✓" : "Shared ✓") : (ar ? "أرسل للشات 💬" : "Share to chat 💬")}
           </button>
         )}
-        <button data-paper className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={onAgain}>{w("play.again")}</button>
-        <button data-paper className="u-round" aria-label={w("play.board")} onClick={onBoard}><GameArt kind={g.kind} size={40} /></button>
+        <button type="button" data-paper className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={onAgain}>{w("play.again")}</button>
+        <button type="button" data-paper className="u-round" aria-label={w("play.board")} onClick={onBoard}><GameArt kind={g.kind} size={40} /></button>
       </div>
     </div>
   );

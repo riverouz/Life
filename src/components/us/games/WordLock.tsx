@@ -23,6 +23,8 @@ export function WordLockBoard({ us, setup, moves, play, over }: { us: Us; setup:
   const mySide: Side = setup.first === s.me ? 0 : 1;
   const foe: Side = mySide === 0 ? 1 : 0;
   const [val, setVal] = useState("");
+  const [shared, setShared] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const myDone = st.solvedAt[mySide] !== null || st.guesses[mySide].length >= WORDLOCK_TRIES;
   const cleanDraft = val.trim();
   const isArDraft = /[\u0600-\u06FF]/.test(cleanDraft);
@@ -90,8 +92,22 @@ export function WordLockBoard({ us, setup, moves, play, over }: { us: Us; setup:
           play(moves.length === 0 ? { word: cleanDraft, lang: activeLang } : { word: cleanDraft });
           setVal("");
         }}>
-          <input className="u-field" value={val} dir="auto" maxLength={needLen} placeholder={moves.length === 0 ? (ar ? "كلمة 4 حروف أو 5 إنكليزي" : "5 letters (EN) or 4 (AR)") : (st.lang === "ar" ? "4 حروف" : "5 letters")} onChange={(e) => setVal(e.target.value)} />
-          <button data-paper className="u-btn" disabled={[...cleanDraft].length !== needLen}>{ar ? "تخمين" : "Guess"}</button>
+          <input
+            className="u-field"
+            value={val}
+            dir="auto"
+            maxLength={needLen}
+            placeholder={moves.length === 0 ? (ar ? "كلمة 4 حروف أو 5 إنكليزي" : "5 letters (EN) or 4 (AR)") : (st.lang === "ar" ? "4 حروف" : "5 letters")}
+            onChange={(e) => setVal(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && val) {
+                e.preventDefault();
+                e.stopPropagation();
+                setVal("");
+              }
+            }}
+          />
+          <button type="submit" data-paper className="u-btn" disabled={[...cleanDraft].length !== needLen}>{ar ? "تخمين" : "Guess"}</button>
         </form>
       )}
       {over && (
@@ -102,14 +118,19 @@ export function WordLockBoard({ us, setup, moves, play, over }: { us: Us; setup:
               type="button"
               data-paper
               className="st-chip-btn"
+              disabled={shared || sharing}
               onClick={() => {
+                if (shared || sharing) return;
+                setSharing(true);
                 vibrate("confirm");
                 const grid = formatWordLockGrid(st.target, st.guesses[mySide]);
-                void post({ kind: "text", body: `🔐 ${st.guesses[mySide].length}/${WORDLOCK_TRIES}\n${grid}` });
-                toast("💌", ar ? "انرسلت للشات" : "Sent to chat");
+                void post({ kind: "text", body: `🔐 ${st.guesses[mySide].length}/${WORDLOCK_TRIES}\n${grid}` })
+                  .then(() => { setShared(true); toast("💌", ar ? "انرسلت للشات" : "Sent to chat"); })
+                  .catch(() => toast("⚠️", us.w("err.offline")))
+                  .finally(() => setSharing(false));
               }}
             >
-              {ar ? "أرسل النتيجة للشات" : "Send grid to chat"}
+              {shared ? (ar ? "تم الإرسال ✓" : "Sent ✓") : (ar ? "أرسل النتيجة للشات" : "Send grid to chat")}
             </button>
           )}
         </div>

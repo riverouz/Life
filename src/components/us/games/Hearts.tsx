@@ -37,7 +37,7 @@ export function HeartsBoard({ us, setup, moves, myTurn, play, over }: { us: Us; 
         <div style={{ display: "flex", gap: 8, width: "100%" }}>
           {picks.length > 0 && <button type="button" data-paper className="u-btn u-btn-soft" onClick={() => { vibrate("off"); setPicks([]); }}>{ar ? "مسح" : "Clear"}</button>}
           <button type="button" data-paper className="u-btn u-btn-soft" onClick={randomize}>🎲 {ar ? "عشوائي" : "Randomize"}</button>
-          <button data-paper className="u-btn u-grow" disabled={picks.length !== HEART_TILES} onClick={() => { vibrate("done"); play({ place: picks }); }}>{ar ? "إخفاء القلوب" : "Hide hearts"}</button>
+          <button type="button" data-paper className="u-btn u-grow" disabled={picks.length !== HEART_TILES} onClick={() => { vibrate("done"); play({ place: picks }); }}>{ar ? "إخفاء القلوب" : "Hide hearts"}</button>
         </div>
       </div>
     );
