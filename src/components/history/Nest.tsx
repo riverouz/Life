@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { badgeList, longestRun, type BadgeFacts } from "@/lib/badges";
 import { challengesWon } from "@/lib/challenge";
 import type { Settings, WeightLog } from "@/lib/db";
@@ -62,7 +62,7 @@ function useFacts({ settings, weights, workoutDays, doneDays }: Ins): (BadgeFact
   if (!checkins || !breathe || !craving || !letter || !measure || !journal || !gratitude || !groom || !photos || !challenge || !speech) return null;
   const sorted = [...weights].sort((a, b) => a.day.localeCompare(b.day));
   const latest = sorted.at(-1)?.weightKg;
-  const sleeps = [...checkins.sleep.values()];
+  const sleeps = [...checkins.sleep.values()].filter((h) => Number.isFinite(h) && h > 0);
   const loggedDays = new Set<Day>([
     ...sorted.map((w) => w.day),
     ...checkins.moods.keys(),
@@ -75,7 +75,7 @@ function useFacts({ settings, weights, workoutDays, doneDays }: Ins): (BadgeFact
     lostKg: latest != null ? Math.max(0, Math.round((settings.startWeightKg - latest) * 10) / 10) : 0,
     workouts: workoutDays.size,
     waterDays: [...checkins.water.entries()].filter(([, w]) => w.goal > 0 && w.count >= w.goal).map(([d]) => d),
-    goodSleepDays: [...checkins.sleep.entries()].filter(([, h]) => h >= 7).map(([d]) => d),
+    goodSleepDays: [...checkins.sleep.entries()].filter(([, h]) => Number.isFinite(h) && h >= 7).map(([d]) => d),
     breaths: breathe.length,
     cravingsBeaten: craving.filter((c) => c.data.outcome === "won").length,
     letters: letter.length,
@@ -90,7 +90,7 @@ function useFacts({ settings, weights, workoutDays, doneDays }: Ins): (BadgeFact
     worriesLetGo: worryGone?.length ?? 0,
     danceMin: (dance ?? []).reduce((a, d) => a + (Number(d.data.min) || 0), 0),
     postureStands: posture?.length ?? 0,
-    waterGlasses: [...checkins.water.values()].reduce((a, w) => a + w.count, 0),
+    waterGlasses: [...checkins.water.values()].reduce((a, w) => a + (Number.isFinite(w.count) && w.count > 0 ? w.count : 0), 0),
     sleepAvg: sleeps.length ? sleeps.reduce((a, b) => a + b, 0) / sleeps.length : null,
     breathMin: breathe.reduce((a, b) => a + (Number(b.data.minutes) || 0), 0),
     days: loggedDays.size,
@@ -137,6 +137,7 @@ export function YearCard(props: Ins) {
   const role = usePrefs().role;
   const paired = useDuo().phase === "paired";
   const promises = useEntries("promise");
+  const [sharing, setSharing] = useState(false);
   const promise = [...(promises ?? [])].sort((a, b) => b.id.localeCompare(a.id))[0]?.data.text as string | undefined;
   if (!facts) return null;
   const { settings, today } = props;
@@ -183,9 +184,14 @@ export function YearCard(props: Ins) {
           data-paper
           onClick={() => {
             vibrate("tap");
-            void navigator.clipboard?.writeText(summaryLine).then(() => {
-              toast("📋", lang === "ar" ? "تم نسخ الملخص" : "Summary copied");
-            });
+            if (!navigator.clipboard?.writeText) {
+              toast("⚠️", t("share.failed"));
+              return;
+            }
+            void navigator.clipboard.writeText(summaryLine).then(
+              () => toast("📋", lang === "ar" ? "تم نسخ الملخص" : "Summary copied"),
+              () => toast("⚠️", t("share.failed")),
+            );
           }}
         >
           {lang === "ar" ? "📋 انسخ الملخص" : "📋 Copy summary"}
@@ -195,10 +201,15 @@ export function YearCard(props: Ins) {
             type="button"
             className="st-chip-btn"
             data-paper
+            disabled={sharing}
             onClick={() => {
+              if (sharing) return;
+              setSharing(true);
               vibrate("confirm");
-              void post({ kind: "text", body: summaryLine });
-              toast("✨", lang === "ar" ? "انرسل الملخص للشات" : "Shared to chat");
+              void post({ kind: "text", body: summaryLine })
+                .then(() => toast("✨", lang === "ar" ? "انرسل الملخص للشات" : "Shared to chat"))
+                .catch(() => toast("⚠️", t("share.failed")))
+                .finally(() => setSharing(false));
             }}
           >
             {lang === "ar" ? "💬 شارك بالشات" : "💬 Share to chat"}

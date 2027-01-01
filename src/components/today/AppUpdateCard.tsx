@@ -52,7 +52,10 @@ export function AppUpdateCard() {
     vibrate("tap");
     setPhase("loading");
     setPct(0);
-    const sub = await listen<{ pct: number }>(u, "progress", (p) => setPct(p.pct)).catch(() => null);
+    const sub = await listen<{ pct: number }>(u, "progress", (p) => {
+      const safe = Number.isFinite(p.pct) ? Math.min(100, Math.max(0, Math.round(p.pct))) : 0;
+      setPct(safe);
+    }).catch(() => null);
     try {
       const r = await u.install({ url: new URL(APK_PATH, window.location.origin).href });
       setPhase(r.state === "permission" ? "permission" : r.state === "not_newer" ? "notYet" : "installer");
@@ -67,7 +70,7 @@ export function AppUpdateCard() {
     phase === "permission" ? t("update.allow") : phase === "installer" ? t("update.tapInstall") : phase === "notYet" ? t("update.notYet") : phase === "failed" ? t("update.failed") : oneTap ? t("update.body") : t("update.once");
 
   return (
-    <Card className="st-paper">
+    <Card className="st-paper" data-paper>
       <CardTitle icon="✨" tone="accent">{t("update.title", { n: served! })}</CardTitle>
       <p className="text-[0.9375rem] text-ink-2" aria-live="polite">{line}</p>
       {phase === "loading" && (

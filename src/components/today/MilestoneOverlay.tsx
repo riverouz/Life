@@ -71,6 +71,8 @@ export function MilestoneOverlay({ left, prefs, ready, wedding }: { left: number
     return () => window.removeEventListener("keydown", onKey);
   }, [shown]);
 
+  const [sharing, setSharing] = useState(false);
+
   if (shown == null) return null;
   const close = () => {
     void markSeen(milestoneId(shown));
@@ -83,21 +85,29 @@ export function MilestoneOverlay({ left, prefs, ready, wedding }: { left: number
           <i key={i} style={{ left: `${p.left}%`, animationDelay: `${p.delay}s`, animationDuration: `${p.dur}s`, background: p.color, width: p.w, height: p.w * 1.6, rotate: `${p.rot}deg` }} />
         ))}
       </div>
-      <div className="milestone-card st-paper">
+      <div className="milestone-card st-paper" data-paper>
         <Falcon mood="cheer" outfit={falconOutfit(left)} size={140} hop={1} hat={prefs.accessory} />
         <h2 className="figure mt-2 text-3xl font-extrabold tracking-tight">{t(`ms.${shown}.t` as Key)}</h2>
         <p className="mt-2 text-[1rem] leading-relaxed text-ink-2">{t(`ms.${shown}.b` as Key)}</p>
-        <button autoFocus data-paper onClick={close} className="press mt-5 min-h-12 w-full rounded-2xl bg-accent px-5 font-bold on-fill">
+        <button type="button" autoFocus data-paper onClick={close} className="press mt-5 min-h-12 w-full rounded-2xl bg-accent px-5 font-bold on-fill">
           {t("ms.close", { name: prefs.falconName.trim() || t("falcon.name") })}
         </button>
         {wedding && (
           <button
+            type="button"
             data-paper
+            disabled={sharing}
             onClick={async () => {
-              const date = formatDay(wedding, { day: "numeric", month: "long", year: "numeric" });
-              const r = await shareCountdown(shareCardText(left, date, lang));
-              if (r === "saved") toast("🖼️", t("share.saved"));
-              else if (r === "failed") toast("⚠️", t("share.failed"));
+              if (sharing) return;
+              setSharing(true);
+              try {
+                const date = formatDay(wedding, { day: "numeric", month: "long", year: "numeric" });
+                const r = await shareCountdown(shareCardText(left, date, lang));
+                if (r === "saved") toast("🖼️", t("share.saved"));
+                else if (r === "failed") toast("⚠️", t("share.failed"));
+              } finally {
+                setSharing(false);
+              }
             }}
             className="press mt-2 min-h-11 w-full rounded-2xl px-5 text-[0.9375rem] font-semibold text-ink-2"
           >

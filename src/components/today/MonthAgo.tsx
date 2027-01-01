@@ -49,10 +49,10 @@ export function MonthAgoCard({ us }: { us: Us }) {
   // Time runs the way the page reads, so then sits where a line begins.
   const then = dir === "rtl" ? 1 : -1, a = (tilt(r.lostKg ?? 0) * Math.PI) / 180, x = Math.cos(a) * ARM, y = Math.sin(a) * ARM;
   const spot = (side: number, down: number) => ({ left: `${(100 * (MID + side * x)) / W}%`, top: `${(100 * (TOP - 5 + down * y)) / H}%` });
-  const [tx, nx] = [MID + then * (x + 14), MID - then * (x + 14)], k = (x + 14) / x;
+  const [tx, nx] = [MID + then * (x + 14), MID - then * (x + 14)], k = x ? (x + 14) / x : 1;
   return (
     <section className="u ag-card st-paper" data-paper data-note={r.lostKg === null || undefined}>
-      <header><h2 className="u-h2">{w("ago")}</h2><button data-paper className="u-round" onClick={hide} aria-label={w("close")}><Icon name="close" className="size-5" /></button></header>
+      <header><h2 className="u-h2">{w("ago")}</h2><button type="button" data-paper className="u-round" onClick={hide} aria-label={w("close")}><Icon name="close" className="size-5" /></button></header>
       {r.lostKg !== null && (
         <>
           <p className="ag-less u-h">{w("ago.less", { n: r.lostKg.toFixed(1) })}</p>

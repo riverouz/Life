@@ -53,8 +53,8 @@ function PaceChart({ points, startKg, goalKg, projectedKg, start, wedding, hue }
 
   const read = (e: PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    const sx = ((e.clientX - r.left) / Math.max(1, r.width)) * W;
-    if (!seen.length) return;
+    if (r.width <= 0 || !seen.length) return;
+    const sx = ((e.clientX - r.left) / r.width) * W;
     const prog = paceProgressAt(sx, W, rtl);
     const lastProg = last ? journeyX(last.day, start, wedding) : 1;
     // Past the last weigh-in, read the dashed trend line instead.
@@ -99,6 +99,18 @@ function PaceChart({ points, startKg, goalKg, projectedKg, start, wedding, hue }
             if (pick) { e.preventDefault(); setPick(null); }
             return;
           }
+          if (e.key === "Home") {
+            e.preventDefault();
+            vibrate("tick");
+            setPick(stops[0]);
+            return;
+          }
+          if (e.key === "End") {
+            e.preventDefault();
+            vibrate("tick");
+            setPick(stops[stops.length - 1]);
+            return;
+          }
           if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
           e.preventDefault();
           const delta = (e.key === "ArrowRight" ? 1 : -1) * (rtl ? -1 : 1);
@@ -110,6 +122,7 @@ function PaceChart({ points, startKg, goalKg, projectedKg, start, wedding, hue }
         onPointerDown={read}
         onPointerMove={(e) => (e.pointerType === "mouse" || e.buttons) && read(e)}
         onPointerLeave={() => setPick(null)}
+        onPointerCancel={() => setPick(null)}
       >
         <line x1={x(start)} y1={y(startKg)} x2={x(wedding)} y2={y(goalKg)} stroke="var(--ring-off)" strokeWidth="2" strokeDasharray="4 5" strokeLinecap="round" />
         {seen.length > 1 && <polyline points={line} fill="none" stroke={hue} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />}
@@ -139,7 +152,7 @@ export function PaceCard({ pace, points, startKg, start, wedding }: { pace: Pace
     pace.habits && { key: "habits", icon: "check" as const, label: t("pace.habits"), ...pace.habits },
   ].filter((r): r is NonNullable<typeof r> => Boolean(r));
   return (
-    <section className="card pace st-paper p-5" aria-label={t("pace.title")} style={{ "--hue": hue } as CSSProperties}>
+    <section className="card pace st-paper p-5" data-paper aria-label={t("pace.title")} style={{ "--hue": hue } as CSSProperties}>
       <div className="flex items-center gap-3">
         <span className="pace-saqr shrink-0" aria-hidden>
           <Falcon mood={VERDICT_MOOD[pace.verdict]} size={50} />

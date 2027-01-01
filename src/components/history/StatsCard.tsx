@@ -48,7 +48,7 @@ export function StatsCard({ week, last, early = false, workoutGoal }: { week: We
   // Early in the week a part-week against a whole one says little, so no arrow yet.
   const diff = before == null || early ? 0 : pct - before;
   return (
-    <section className="card st-paper p-5" aria-label={t("clean.week")}>
+    <section className="card st-paper p-5" data-paper aria-label={t("clean.week")}>
       <div className="flex items-center gap-5">
         <SegRing value={score} size={150} thickness={13} segments={28} parts={rows.map((r) => ({ value: r.frac / rows.length, hue: r.hue }))} label={`${pct}%`}>
           <span className="figure tabular text-[2.125rem] leading-none font-extrabold text-ink">

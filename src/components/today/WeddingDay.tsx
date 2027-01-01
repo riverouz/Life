@@ -8,7 +8,10 @@ import { planNow } from "@/lib/weddingDay";
 import { useI18n } from "@/lib/useI18n";
 import { Card, CardTitle } from "../ui";
 
-const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const hhmm = (m: number) => {
+  const safe = Number.isFinite(m) ? ((Math.floor(m) % 1440) + 1440) % 1440 : 0;
+  return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
+};
 
 /** On the wedding day, Today leads with the plan you rehearsed, lit up step by step. */
 export function WeddingDayCard({ tz }: { tz: string }) {
@@ -28,7 +31,7 @@ export function WeddingDayCard({ tz }: { tz: string }) {
   const { sorted, current, next } = planNow(prefs.timeline, now ?? "00:00");
   const reached = current < 0 ? 0 : Math.min(sorted.length, current + 1);
   return (
-    <Card className="st-paper overflow-hidden">
+    <Card className="st-paper overflow-hidden" data-paper>
       <div className="mb-3 flex items-center gap-2">
         <CardTitle icon="💍" tone="gold">
           {t("wd.title")}

@@ -5,7 +5,7 @@ import { MOODS, moodLabel, type WeekStats } from "@/lib/insights";
 import { useI18n } from "@/lib/useI18n";
 import { Card, CardTitle } from "../ui";
 
-const pct = (s: WeekStats) => (s.habitsPossible ? Math.round((s.habitsDone / s.habitsPossible) * 100) : null);
+const pct = (s: WeekStats) => (s.habitsPossible > 0 ? Math.min(100, Math.max(0, Math.round((s.habitsDone / s.habitsPossible) * 100))) : null);
 
 export function WeekCard({ week, last }: { week: WeekStats; last: WeekStats }) {
   const { lang, t } = useI18n();
@@ -18,9 +18,10 @@ export function WeekCard({ week, last }: { week: WeekStats; last: WeekStats }) {
     else if (now === before) compare = t("week.same", { n: before });
     else compare = t("week.fresh", { n: before });
   }
+  const moodIdx = week.moodAvg != null && Number.isFinite(week.moodAvg) ? Math.min(4, Math.max(0, Math.round(week.moodAvg) - 1)) : null;
 
   return (
-    <Card className="st-paper">
+    <Card className="st-paper" data-paper>
       <CardTitle
         right={
           <span className="text-sm text-ink-3">
@@ -44,7 +45,7 @@ export function WeekCard({ week, last }: { week: WeekStats; last: WeekStats }) {
         <Tile label={t("week.water")} value={week.waterDays ? t("week.waterVal", { hit: week.waterGoalDays, n: week.waterDays }) : t("week.dash")} />
         <Tile
           label={t("week.mood")}
-          value={week.moodAvg == null ? t("week.dash") : `${MOODS[Math.round(week.moodAvg) - 1].emoji} ${moodLabel(week.moodAvg, lang)}`}
+          value={moodIdx == null || week.moodAvg == null ? t("week.dash") : `${MOODS[moodIdx].emoji} ${moodLabel(week.moodAvg, lang)}`}
         />
         <Tile label={t("week.sleep")} value={week.sleepAvg == null ? t("week.dash") : t("week.sleepVal", { n: week.sleepAvg.toFixed(1) })} />
         <Tile label={t("week.meals")} value={week.mealsLogged ? t("week.mealsVal", { h: week.healthyMeals, n: week.mealsLogged }) : t("week.dash")} />
