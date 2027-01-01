@@ -25,6 +25,7 @@ export function Viewer({ us, all, at, onClose, onShow }: { us: Us; all: readonly
   const pics = useMemo(() => all.filter((p) => p.kind === "photo" && !p.gone_at), [all]);
   const [id, setId] = useState(at.id);
   const [savedIds, setSavedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [savingPhoto, setSavingPhoto] = useState(false);
   const i = Math.max(0, pics.findIndex((p) => p.id === id)), p = pics[i] ?? at;
   const strip = useRef<HTMLDivElement>(null);
   const first = useRef(at.id);
@@ -77,7 +78,7 @@ export function Viewer({ us, all, at, onClose, onShow }: { us: Us; all: readonly
   return (
     <Over title="" tone="vw" onClose={onClose} head={(leave) => (
       <header className="vw-top">
-        <button data-paper className="u-round" onClick={leave} aria-label={w("back")}><BackArrow /></button>
+        <button type="button" data-paper className="u-round" onClick={leave} aria-label={w("back")}><BackArrow /></button>
         <p><b>{p.author === s.me ? w("you") : name}</b><span className="u-num">{when(us, p.created_at)}</span></p>
         {pics.length > 1 && <span className="vw-n u-num" dir="ltr">{i + 1}/{pics.length}</span>}
       </header>
@@ -91,14 +92,14 @@ export function Viewer({ us, all, at, onClose, onShow }: { us: Us; all: readonly
       <div className="vw-foot">
         {p.body && <p key={p.id} dir="auto">{p.body}</p>}
         <div>
-          {!p.waiting && <button data-paper className="u-round" data-on={loved || undefined} aria-pressed={loved} aria-label={w("chat.heart")} onClick={heart}>{HEART}{theirs && <i data-role={us.theirRole} />}</button>}
+          {!p.waiting && <button type="button" data-paper className="u-round" data-on={loved || undefined} aria-pressed={loved} aria-label={w("chat.heart")} onClick={heart}>{HEART}{theirs && <i data-role={us.theirRole} />}</button>}
           {p.body?.trim() && (
-            <button data-paper className="u-round" disabled={saved} aria-label={lang === "ar" ? "حفظ بجرة الحب" : "Save to Love Jar"} onClick={saveCaptionToJar}>
+            <button type="button" data-paper className="u-round" disabled={saved} aria-label={lang === "ar" ? "حفظ بجرة الحب" : "Save to Love Jar"} onClick={saveCaptionToJar}>
               <span aria-hidden>{saved ? "✓" : "🫙"}</span>
             </button>
           )}
-          {canSaveFile() && <button data-paper className="u-round" aria-label={w("chat.save")} onClick={() => void savePhoto(us, p)}><Icon name="save" className="size-6" /></button>}
-          {onShow && <button data-paper className="u-round" aria-label={w("chat.show")} onClick={() => { onClose(); onShow(p); }}><Icon name="chat" className="size-6" /></button>}
+          {canSaveFile() && <button type="button" data-paper className="u-round" disabled={savingPhoto} aria-label={w("chat.save")} onClick={() => { if (savingPhoto) return; setSavingPhoto(true); void savePhoto(us, p).finally(() => setSavingPhoto(false)); }}><Icon name="save" className="size-6" /></button>}
+          {onShow && <button type="button" data-paper className="u-round" aria-label={w("chat.show")} onClick={() => { onClose(); onShow(p); }}><Icon name="chat" className="size-6" /></button>}
         </div>
       </div>
     </Over>

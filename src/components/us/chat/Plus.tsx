@@ -43,36 +43,36 @@ export function Plus({ us, draft, whisper, onWhisper, onClose, onPick, onFaces }
           <div className="c-plus st-plus-grid">
             <PickPhoto className="u-skybg" many onPick={pick}><i>{art("image")}</i><b>{w("chat.photos")}</b></PickPhoto>
             <PickPhoto className="u-blue" camera onPick={pick}><i>{art("camera")}</i><b>{w("chat.shoot")}</b></PickPhoto>
-            <button data-paper className="u-sun" onClick={go(onFaces)}><i><Bean role={myRole} face="laugh" size={50} bust /></i><b>{w("chat.stickers")}</b></button>
-            <button data-paper className="u-coral" onClick={() => { vibrate("tap"); setSub("doodle"); }}><i>{art("pen")}</i><b>{ar ? "رسمة" : "Doodle"}</b></button>
-            <button data-paper className="u-mist" onClick={() => { vibrate("tap"); setSub("todo"); }}><i>{art("check")}</i><b>{ar ? "قائمة" : "Checklist"}</b></button>
-            <button data-paper className="u-skybg" onClick={() => { vibrate("tap"); setSub("eta"); }}><i>{art("clock")}</i><b>{ar ? "بطريقي" : "On my way"}</b></button>
-            {onWhisper && <button data-paper className="u-blue" onClick={go(onWhisper)}><i>{art("eye")}</i><b>{ar ? (whisper ? "إلغاء الهمسة" : "همسة") : (whisper ? "No whisper" : "Whisper")}</b></button>}
-            <button data-paper className="u-sun" onClick={() => { vibrate("tap"); setSub("later"); }}><i><TimeArt size={44} /></i><b>{ar ? "إرسال لاحقا" : "Send later"}</b></button>
+            <button type="button" data-paper className="u-sun" onClick={go(onFaces)}><i><Bean role={myRole} face="laugh" size={50} bust /></i><b>{w("chat.stickers")}</b></button>
+            <button type="button" data-paper className="u-coral" onClick={() => { vibrate("tap"); setSub("doodle"); }}><i>{art("pen")}</i><b>{ar ? "رسمة" : "Doodle"}</b></button>
+            <button type="button" data-paper className="u-mist" onClick={() => { vibrate("tap"); setSub("todo"); }}><i>{art("check")}</i><b>{ar ? "قائمة" : "Checklist"}</b></button>
+            <button type="button" data-paper className="u-skybg" onClick={() => { vibrate("tap"); setSub("eta"); }}><i>{art("clock")}</i><b>{ar ? "بطريقي" : "On my way"}</b></button>
+            {onWhisper && <button type="button" data-paper className="u-blue" onClick={go(onWhisper)}><i>{art("eye")}</i><b>{ar ? (whisper ? "إلغاء الهمسة" : "همسة") : (whisper ? "No whisper" : "Whisper")}</b></button>}
+            <button type="button" data-paper className="u-sun" onClick={() => { vibrate("tap"); setSub("later"); }}><i><TimeArt size={44} /></i><b>{ar ? "إرسال لاحقا" : "Send later"}</b></button>
           </div>
         </section>
 
         <section className="st-plus-group">
           <h3 className="st-micro">{ar ? "لعب ولحظات" : "Play & Moments"}</h3>
           <div className="c-plus st-plus-grid">
-            <button data-paper className="u-skybg" onClick={go(() => router.push("/play"))}><i><GameArt kind="four" size={40} /></i><b>{w("tab.play")}</b></button>
-            <button data-paper className="u-coral" onClick={go(() => show({ k: "question", day: today }))}><i>{art("mail")}</i><b>{w("q.title")}</b></button>
-            <button data-paper className="u-mist" onClick={go(() => show({ k: "plate", ...mealNow(today, hour ?? 12) }))}><i><LidArt role={myRole} size={48} /></i><b>{w("plate.hide")}</b></button>
-            <button data-paper className="u-skybg" onClick={go(() => show({ k: "couch" }))}><i>{art("heart")}</i><b>{ar ? "مشاهدة سوا" : "Watch"}</b></button>
-            <button data-paper className="u-coral" onClick={go(() => show({ k: "vote" }))}><i><VoteArt size={44} /></i><b>{w("vote")}</b></button>
-            <button data-paper className="u-mist" onClick={go(() => show({ k: "letters" }))}><i><TimeArt size={44} /></i><b>{w("later")}</b></button>
+            <button type="button" data-paper className="u-skybg" onClick={go(() => router.push("/play"))}><i><GameArt kind="four" size={40} /></i><b>{w("tab.play")}</b></button>
+            <button type="button" data-paper className="u-coral" onClick={go(() => show({ k: "question", day: today }))}><i>{art("mail")}</i><b>{w("q.title")}</b></button>
+            <button type="button" data-paper className="u-mist" onClick={go(() => show({ k: "plate", ...mealNow(today, hour ?? 12) }))}><i><LidArt role={myRole} size={48} /></i><b>{w("plate.hide")}</b></button>
+            <button type="button" data-paper className="u-skybg" onClick={go(() => show({ k: "couch" }))}><i>{art("heart")}</i><b>{ar ? "مشاهدة سوا" : "Watch"}</b></button>
+            <button type="button" data-paper className="u-coral" onClick={go(() => show({ k: "vote" }))}><i><VoteArt size={44} /></i><b>{w("vote")}</b></button>
+            <button type="button" data-paper className="u-mist" onClick={go(() => show({ k: "letters" }))}><i><TimeArt size={44} /></i><b>{w("later")}</b></button>
           </div>
         </section>
 
         <section className="st-plus-group">
           <h3 className="st-micro">{ar ? "سوا" : "Together"}</h3>
           <div className="c-plus st-plus-grid">
-            <button data-paper className="u-sun" onClick={go(() => show({ k: "jobs" }))}><i>{art("list")}</i><b>{w("jobs")}</b></button>
-            <button data-paper className="u-coral" onClick={go(() => show({ k: "duel" }))}><i><GameArt kind="tug" size={40} /></i><b>{w("duel")}</b></button>
-            <button data-paper className="u-blue" onClick={go(() => show({ k: "wear", them: true }))}><i><HangerArt size={44} /></i><b>{w("wear")}</b></button>
+            <button type="button" data-paper className="u-sun" onClick={go(() => show({ k: "jobs" }))}><i>{art("list")}</i><b>{w("jobs")}</b></button>
+            <button type="button" data-paper className="u-coral" onClick={go(() => show({ k: "duel" }))}><i><GameArt kind="tug" size={40} /></i><b>{w("duel")}</b></button>
+            <button type="button" data-paper className="u-blue" onClick={go(() => show({ k: "wear", them: true }))}><i><HangerArt size={44} /></i><b>{w("wear")}</b></button>
             {night?.late
-              ? <button data-paper className="u-blue" onClick={go(() => show({ k: "night" }))}><i>{art("moon")}</i><b>{w("night")}</b></button>
-              : <button data-paper className="u-blue" onClick={go(() => show({ k: "album" }))}><i>{art("image")}</i><b>{w("album")}</b></button>}
+              ? <button type="button" data-paper className="u-blue" onClick={go(() => show({ k: "night" }))}><i>{art("moon")}</i><b>{w("night")}</b></button>
+              : <button type="button" data-paper className="u-blue" onClick={go(() => show({ k: "album" }))}><i>{art("image")}</i><b>{w("album")}</b></button>}
           </div>
         </section>
       </div>
@@ -114,13 +114,22 @@ function DoodleSheet({ ar, onClose, onSend }: { ar: boolean; onClose: () => void
     return [x, y];
   };
   const canUndo = strokes.length > 0 || (clearedRef.current?.length ?? 0) > 0;
+  const hasInk = strokes.some((s) => s.pts.length >= 2);
   return (
     <Pan title={ar ? "رسمة سريعة" : "Mini doodle"} onClose={onClose}>
       <div className="u-stack" style={{ gap: 10, justifyItems: "center" }}>
         <canvas ref={cv} width={300} height={240} className="up-doodle-cv st-paper" data-firm data-no-pull style={{ touchAction: "none" }}
           onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); cur.current = [pt(e)]; }}
           onPointerMove={(e) => { if (!cur.current) return; cur.current.push(pt(e)); drawAll([...strokes, { c: color, w: width, pts: cur.current }]); }}
-          onPointerUp={() => { if (!cur.current) return; const next = [...strokes, { c: color, w: width, pts: cur.current }]; cur.current = null; clearedRef.current = null; setStrokes(next); drawAll(next); }}
+          onPointerUp={() => {
+            if (!cur.current) return;
+            const pts = cur.current.length === 1 ? [cur.current[0], [cur.current[0][0] + 0.5, cur.current[0][1] + 0.5] as [number, number]] : cur.current;
+            const next = [...strokes, { c: color, w: width, pts }];
+            cur.current = null;
+            clearedRef.current = null;
+            setStrokes(next);
+            drawAll(next);
+          }}
           onPointerCancel={() => { cur.current = null; drawAll(strokes); }} />
         <div className="up-qchips" style={{ alignItems: "center", justifyContent: "center" }}>
           {DOODLE_COLORS.map((c) => (
@@ -147,7 +156,7 @@ function DoodleSheet({ ar, onClose, onSend }: { ar: boolean; onClose: () => void
           }}>{ar ? "تراجع" : "Undo"}</button>
           <button type="button" data-paper disabled={!strokes.length} onClick={() => { if (strokes.length) clearedRef.current = strokes; setStrokes([]); drawAll([]); }}>{ar ? "مسح" : "Clear"}</button>
         </div>
-        <button data-paper className="u-btn" disabled={!strokes.length} onClick={() => { vibrate("done"); onSend(compactDoodle(strokes)); }}>{ar ? "إرسال" : "Send"}</button>
+        <button type="button" data-paper className="u-btn" disabled={!hasInk} onClick={() => { const packed = compactDoodle(strokes); if (!packed.length) return; vibrate("done"); onSend(packed); }}>{ar ? "إرسال" : "Send"}</button>
       </div>
     </Pan>
   );
@@ -155,10 +164,25 @@ function DoodleSheet({ ar, onClose, onSend }: { ar: boolean; onClose: () => void
 
 function EtaSheet({ ar, onClose }: { ar: boolean; onClose: () => void }) {
   const [note, setNote] = useState("");
+  const [sending, setSending] = useState(false);
   return (
     <Pan title={ar ? "بطريقي الك" : "On my way"} onClose={onClose}>
       <div className="u-stack" style={{ gap: 12, paddingBlock: 8 }}>
-        <input className="u-field" maxLength={60} value={note} dir="auto" placeholder={ar ? "ملاحظة سريعة (مثلاً: جايب شاي)" : "Optional note (e.g. bringing tea)"} onChange={(e) => setNote(e.target.value)} />
+        <input
+          className="u-field"
+          maxLength={60}
+          value={note}
+          dir="auto"
+          placeholder={ar ? "ملاحظة سريعة (مثلاً: جايب شاي)" : "Optional note (e.g. bringing tea)"}
+          onChange={(e) => setNote(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && note) {
+              e.preventDefault();
+              e.stopPropagation();
+              setNote("");
+            }
+          }}
+        />
         <div className="up-qchips" style={{ justifyContent: "center" }}>
           {[5, 10, 15, 20, 30, 45].map((mins) => (
             <button
@@ -166,14 +190,19 @@ function EtaSheet({ ar, onClose }: { ar: boolean; onClose: () => void }) {
               type="button"
               data-paper
               className="st-chip-btn"
+              disabled={sending}
               onClick={() => {
+                if (sending) return;
+                setSending(true);
                 vibrate("done");
                 const extra = note.trim();
                 const body = ar
                   ? `بطريقي (${mins} د)${extra ? ` · ${extra}` : ""}`
                   : `On my way (${mins}m)${extra ? ` · ${extra}` : ""}`;
-                void post({ kind: "text", body, meta: { eta: { mins, at: new Date().toISOString() } } });
-                onClose();
+                void post({ kind: "text", body, meta: { eta: { mins, at: new Date().toISOString() } } })
+                  .then(() => onClose())
+                  .catch(() => toast("⚠️", ar ? "ما كدرنا نرسل" : "Could not send"))
+                  .finally(() => setSending(false));
               }}
             >
               {mins}m
@@ -212,7 +241,7 @@ function ChecklistSheet({ ar, onClose, onSend }: { ar: boolean; onClose: () => v
             }
           }}
         />
-        <button data-paper className="u-btn" disabled={!items.length}>{ar ? `إرسال (${items.length})` : `Send (${items.length})`}</button>
+        <button type="submit" data-paper className="u-btn" disabled={!items.length}>{ar ? `إرسال (${items.length})` : `Send (${items.length})`}</button>
       </form>
     </Pan>
   );
@@ -220,25 +249,51 @@ function ChecklistSheet({ ar, onClose, onSend }: { ar: boolean; onClose: () => v
 
 function QuickLaterSheet({ ar, initial, onClose }: { ar: boolean; initial: string; onClose: () => void }) {
   const [body, setBody] = useState(initial);
+  const [saving, setSaving] = useState(false);
   const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000);
   const tonight = () => { const d = new Date(); d.setHours(22, 0, 0, 0); if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1); return d; };
   const morning = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); return d; };
-  const schedule = (at: Date) => {
-    if (!body.trim()) return;
-    vibrate("done");
-    void putLetter(body.trim(), at);
-    toast("⏰", ar ? "انحفظت لوقتها" : "Scheduled");
-    onClose();
+  const schedule = async (at: Date) => {
+    if (saving || !body.trim()) return;
+    setSaving(true);
+    try {
+      vibrate("done");
+      await putLetter(body.trim(), at);
+      toast("⏰", ar ? "انحفظت لوقتها" : "Scheduled");
+      onClose();
+    } catch {
+      toast("⚠️", ar ? "ما كدرنا نحفظ" : "Could not schedule");
+    } finally {
+      setSaving(false);
+    }
   };
   return (
     <Pan title={ar ? "إرسال لاحقا" : "Send later"} onClose={onClose}>
       <div className="u-stack">
-        <textarea className="u-field" rows={3} maxLength={2000} value={body} dir="auto" placeholder={ar ? "اكتب رسالتك..." : "Write message..."} onChange={(e) => setBody(e.target.value)} />
+        <textarea
+          className="u-field"
+          rows={3}
+          maxLength={2000}
+          value={body}
+          dir="auto"
+          placeholder={ar ? "اكتب رسالتك..." : "Write message..."}
+          onChange={(e) => setBody(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && body) {
+              e.preventDefault();
+              e.stopPropagation();
+              setBody("");
+            } else if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && body.trim()) {
+              e.preventDefault();
+              void schedule(inHours(1));
+            }
+          }}
+        />
         <div className="up-qchips" style={{ justifyContent: "center", flexWrap: "wrap" }}>
-          <button type="button" data-paper disabled={!body.trim()} onClick={() => schedule(inHours(1))}>{ar ? "بعد ساعة" : "In 1h"}</button>
-          <button type="button" data-paper disabled={!body.trim()} onClick={() => schedule(inHours(3))}>{ar ? "بعد 3 ساعات" : "In 3h"}</button>
-          <button type="button" data-paper disabled={!body.trim()} onClick={() => schedule(tonight())}>{ar ? "الليلة 22:00" : "Tonight 22:00"}</button>
-          <button type="button" data-paper disabled={!body.trim()} onClick={() => schedule(morning())}>{ar ? "الصبح 08:00" : "Tomorrow 08:00"}</button>
+          <button type="button" data-paper disabled={saving || !body.trim()} onClick={() => void schedule(inHours(1))}>{ar ? "بعد ساعة" : "In 1h"}</button>
+          <button type="button" data-paper disabled={saving || !body.trim()} onClick={() => void schedule(inHours(3))}>{ar ? "بعد 3 ساعات" : "In 3h"}</button>
+          <button type="button" data-paper disabled={saving || !body.trim()} onClick={() => void schedule(tonight())}>{ar ? "الليلة 22:00" : "Tonight 22:00"}</button>
+          <button type="button" data-paper disabled={saving || !body.trim()} onClick={() => void schedule(morning())}>{ar ? "الصبح 08:00" : "Tomorrow 08:00"}</button>
         </div>
       </div>
     </Pan>

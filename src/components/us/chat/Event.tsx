@@ -32,10 +32,10 @@ export function Event({ us, p }: { us: Us; p: Post }) {
         const who = q.kind === "who" ? s.members.find((x) => String(x.seat) === body) : undefined;
         return body ? <span data-role={role} dir="auto">{who ? <Bean role={who.role} size={52} bust /> : body.length > 60 ? `${body.slice(0, 58).trimEnd()}…` : body}</span> : null;
       };
-      return <button data-paper className="c-asked u-coral" onClick={() => show({ k: "question", day: m.day })}><b>{questionText(q, us.lang)}</b>{said1(a?.body, us.theirRole)}{said1(b?.body, us.myRole)}</button>;
+      return <button type="button" data-paper className="c-asked u-coral" onClick={() => show({ k: "question", day: m.day })}><b>{questionText(q, us.lang)}</b>{said1(a?.body, us.theirRole)}{said1(b?.body, us.myRole)}</button>;
     }
     return (
-      <button data-paper className="c-plates" onClick={() => show({ k: "plate", day: m.day, slot: m.slot as MealSlot })}>
+      <button type="button" data-paper className="c-plates" onClick={() => show({ k: "plate", day: m.day, slot: m.slot as MealSlot })}>
         <Photo path={a?.photo} /><Photo path={b?.photo} />
         <b>{w(`slot.${m.slot as MealSlot}`)}</b>
       </button>
@@ -44,11 +44,11 @@ export function Event({ us, p }: { us: Us; p: Post }) {
   if (p.kind === "duel") {
     const d = s.duels.find((x) => x.id === m.duel);
     const win = winner(d?.winner);
-    return <button data-paper className="u-event u-skybg" onClick={() => show({ k: "duel" })}>{win ? <Bean role={win.role} face="laugh" size={48} bust /> : <GameArt kind="tug" size={44} />}<span className="u-grow">{m.state === "on" ? w("post.duel.on") : win ? said(win.user_id, "post.duel.won") : w("post.duel.level")}</span></button>;
+    return <button type="button" data-paper className="u-event u-skybg" onClick={() => show({ k: "duel" })}>{win ? <Bean role={win.role} face="laugh" size={48} bust /> : <GameArt kind="tug" size={44} />}<span className="u-grow">{m.state === "on" ? w("post.duel.on") : win ? said(win.user_id, "post.duel.won") : w("post.duel.level")}</span></button>;
   }
   if (p.kind === "goal") {
     const g = s.goals.find((x) => x.id === m.goal);
-    return <button data-paper className="u-event u-mist" onClick={() => show({ k: "goal", id: g?.id })}>{g?.done_at ? <StampArt g={g} rtl={us.dir === "rtl"} size={44} /> : <><Bean role="bride" face="love" size={44} bust /><Bean role="groom" face="love" size={44} bust /></>}<span className="u-grow">{w("post.goal")}{g ? `: ${goalText(us, g.title)}` : ""}</span></button>;
+    return <button type="button" data-paper className="u-event u-mist" onClick={() => show({ k: "goal", id: g?.id })}>{g?.done_at ? <StampArt g={g} rtl={us.dir === "rtl"} size={44} /> : <><Bean role="bride" face="love" size={44} bust /><Bean role="groom" face="love" size={44} bust /></>}<span className="u-grow">{w("post.goal")}{g ? `: ${goalText(us, g.title)}` : ""}</span></button>;
   }
   if (m.kind === "vote" || m.kind === "voted") return <VoteEvent us={us} p={p} />;
   if (m.kind === "cake") return <CakeEvent us={us} p={p} />;
@@ -69,7 +69,7 @@ function CakeEvent({ us, p }: { us: Us; p: Post }) {
   const { s, w, lang } = us;
   const id = String(p.meta.job), j = useJobs()?.all.find((x) => x.id === id);
   return (
-    <button data-paper className="u-event u-coral" onClick={() => show(cakeOf(s.cakes, id)?.done_at ? { k: "cake", job: id } : { k: "jobs" })}>
+    <button type="button" data-paper className="u-event u-coral" onClick={() => show(cakeOf(s.cakes, id)?.done_at ? { k: "cake", job: id } : { k: "jobs" })}>
       <CakeArt size={44} /><span className="u-grow"><bdi>{j ? jobName(j, lang) : w("cake")}</bdi><span className="u-quiet" style={{ display: "block", fontWeight: 600 }}>{!p.author ? w("cake.level") : p.author === s.me ? w("cake.won") : w("cake.lost")}</span></span>
     </button>
   );
