@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { breathAt, PATTERNS } from "@/lib/breathe";
 import { CALM_SECS, calmId, TENSE } from "@/lib/bigDay";
 import type { Day } from "@/lib/dates";
+import type { Entry } from "@/lib/db";
 import { putEntry } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
 import { useEntries } from "@/lib/hooks";
 import { falconReact } from "@/lib/mascot";
 import { useI18n } from "@/lib/useI18n";
+import { nextTabId } from "../Segments";
 import { Button, Card, CardTitle, Sheet } from "../ui";
 
 type Step = "before" | "breathe" | "after" | "done";
@@ -18,6 +20,19 @@ export interface CalmResult {
   after: number;
 }
 
+/** Finds the latest valid before/after calm check entry, ignoring BodyScan/Grounding `kind: "calm"` rows. */
+export function latestCalmCheck(rows: readonly Pick<Entry, "day" | "data">[]): CalmResult | null {
+  const valid = rows
+    .filter((r) => {
+      if (!r.day) return false;
+      const a = Number(r.data.before), b = Number(r.data.after);
+      return Number.isFinite(a) && Number.isFinite(b) && a > 0 && b > 0;
+    })
+    .sort((a, b) => (a.day! < b.day! ? 1 : -1));
+  const hit = valid[0];
+  return hit ? { before: Number(hit.data.before), after: Number(hit.data.after) } : null;
+}
+
 /** The day's saved calm check, if you did one. */
 export function useCalm(day: Day | null): CalmResult | null | undefined {
   const rows = useEntries("calm");
@@ -25,20 +40,35 @@ export function useCalm(day: Day | null): CalmResult | null | undefined {
   const row = rows.find((e) => e.id === calmId(day));
   const before = Number(row?.data.before);
   const after = Number(row?.data.after);
-  return row && before && after ? { before, after } : null;
+  return row && Number.isFinite(before) && Number.isFinite(after) && before > 0 && after > 0 ? { before, after } : null;
 }
 
+const TENSE_IDS = TENSE.map(String);
+
 function Scale({ value, onPick }: { value: number | null; onPick: (n: number) => void }) {
-  const { t } = useI18n();
+  const { t, dir } = useI18n();
   return (
     <>
-      <div className="grid grid-cols-5 gap-2">
+      <div
+        className="grid grid-cols-5 gap-2"
+        role="radiogroup"
+        onKeyDown={(e) => {
+          const cur = value != null ? String(value) : "3";
+          const next = nextTabId(TENSE_IDS, cur, e.key, dir === "rtl");
+          if (next) {
+            e.preventDefault();
+            onPick(Number(next));
+          }
+        }}
+      >
         {TENSE.map((n) => (
           <button
             key={n}
             type="button"
+            role="radio"
+            data-paper
             onClick={() => onPick(n)}
-            aria-pressed={value === n}
+            aria-checked={value === n}
             className={`press figure min-h-14 rounded-2xl text-xl font-extrabold tabular ${value === n ? "bg-mind on-fill" : "bg-sunken text-ink-2"}`}
           >
             {n}
@@ -75,15 +105,21 @@ export function CalmSheet({ open, onClose, day }: { open: boolean; onClose: () =
   useEffect(() => {
     if (step !== "breathe") return;
     startedAt.current = performance.now();
-    const id = window.setInterval(() => {
+    const tick = () => {
       const e = (performance.now() - startedAt.current) / 1000;
       if (e < CALM_SECS) return setElapsed(e);
       window.clearInterval(id);
       setElapsed(CALM_SECS);
       vibrate("done");
       setStep("after");
-    }, 100);
-    return () => window.clearInterval(id);
+    };
+    const id = window.setInterval(tick, 100);
+    const onVis = () => { if (!document.hidden) tick(); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onVis);
+    };
   }, [step]);
 
   const pickBefore = (n: number) => {
@@ -132,7 +168,7 @@ export function CalmSheet({ open, onClose, day }: { open: boolean; onClose: () =
               {state && (
                 <>
                   <span className="text-xl font-extrabold">{t(state.kind === "in" ? "breathe.in" : state.kind === "out" ? "breathe.out" : "breathe.hold")}</span>
-                  <span className="figure text-3xl font-extrabold tabular">{left}</span>
+                  <span className="figure text-3xl font-extrabold tabular" role="timer">{left}</span>
                 </>
               )}
             </div>
@@ -168,14 +204,14 @@ export function CalmCheckCard({ today }: { today: Day }) {
   const { t } = useI18n();
   const rows = useEntries("calm");
   const [open, setOpen] = useState(false);
-  const last = [...(rows ?? [])].filter((r) => r.day).sort((a, b) => (a.day! < b.day! ? 1 : -1))[0];
+  const last = latestCalmCheck(rows ?? []);
   return (
     <Card className="st-paper" data-paper>
       <CardTitle icon="🫶" tone="move" sub={t("calm.sub")}>
         {t("calm.title")}
       </CardTitle>
       {last && (
-        <p className="mb-3 text-[0.875rem] font-semibold text-ink-2 tabular">{t("calm.last", { a: Number(last.data.before), b: Number(last.data.after) })}</p>
+        <p className="mb-3 text-[0.875rem] font-semibold text-ink-2 tabular">{t("calm.last", { a: last.before, b: last.after })}</p>
       )}
       <Button className="w-full" onClick={() => setOpen(true)}>
         {last ? t("calm.again") : t("calm.start")}
