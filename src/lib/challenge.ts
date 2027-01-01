@@ -35,15 +35,20 @@ export const CHALLENGES: Challenge[] = [
   { id: "dance", emoji: "💃", goal: 4, en: { title: "Dance one song a day", how: "Dabke in the living room counts. Log it in Care under Groom." }, ar: { title: "ارقص أغنية واحدة يوميًا", how: "الدبكة في غرفة الجلوس تُحتسب. سجّلها في العناية ضمن العريس." } },
 ];
 
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
 /** Weeks since a fixed Saturday, so every week gets the next challenge in turn. */
 function weekIndex(weekStart: Day): number {
-  return Math.floor(daysBetween("2026-01-03", weekStart) / 7);
+  const diff = daysBetween("2026-01-03", weekStart);
+  return Number.isFinite(diff) ? Math.floor(diff / 7) : 0;
 }
 
 export function challengeFor(day: Day, swaps = 0): { challenge: Challenge; weekStart: Day; days: Day[] } {
-  const weekStart = weekStartOf(day);
+  const safeDay = ISO_DAY.test(day) ? day : "2026-01-03";
+  const safeSwaps = Number.isFinite(swaps) ? Math.trunc(swaps) : 0;
+  const weekStart = weekStartOf(safeDay);
   const n = CHALLENGES.length;
-  let i = (((weekIndex(weekStart) + swaps * 5) % n) + n) % n;
+  let i = (((weekIndex(weekStart) + safeSwaps * 5) % n) + n) % n;
   // A retired challenge never comes up again: its week takes the next one in turn.
   while (CHALLENGES[i].retired) i = (i + 1) % n;
   return { challenge: CHALLENGES[i], weekStart, days: Array.from({ length: 7 }, (_, k) => addDays(weekStart, k)) };
@@ -52,8 +57,8 @@ export function challengeFor(day: Day, swaps = 0): { challenge: Challenge; weekS
 /** How many saved weeks reached their challenge's goal. */
 export function challengesWon(saved: readonly { day: string | null; data: Record<string, unknown> }[]): number {
   return saved.filter((e) => {
-    if (!e.day) return false;
-    const swaps = typeof e.data.swaps === "number" ? e.data.swaps : 0;
+    if (!e.day || !ISO_DAY.test(e.day)) return false;
+    const swaps = typeof e.data.swaps === "number" && Number.isFinite(e.data.swaps) ? e.data.swaps : 0;
     const { challenge, days } = challengeFor(e.day, swaps);
     return ticked(e.data.days, days).length >= challenge.goal;
   }).length;

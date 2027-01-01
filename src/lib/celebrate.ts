@@ -52,9 +52,11 @@ export function kgMilestone(
   kg: number,
   goalKg: number | null,
 ): { kind: "goal" } | { kind: "five"; down: number } | null {
-  if (prevLowest != null && kg >= prevLowest) return null;
-  const before = prevLowest ?? startKg;
-  if (goalKg != null && kg <= goalKg && before > goalKg) return { kind: "goal" };
+  if (!Number.isFinite(startKg) || !Number.isFinite(kg) || startKg <= 0 || kg <= 0) return null;
+  const prev = prevLowest != null && Number.isFinite(prevLowest) ? prevLowest : null;
+  if (prev != null && kg >= prev) return null;
+  const before = prev ?? startKg;
+  if (goalKg != null && Number.isFinite(goalKg) && kg <= goalKg && before > goalKg) return { kind: "goal" };
   const marks = (w: number) => Math.floor((startKg - w) / 5 + 1e-9);
   if (kg < startKg && marks(kg) > marks(before) && marks(kg) >= 1) return { kind: "five", down: marks(kg) * 5 };
   return null;

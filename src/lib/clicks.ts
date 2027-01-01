@@ -17,21 +17,30 @@ export const SOUNDS: Record<Haptic, Drop[]> = {
 };
 
 let ctx: AudioContext | null = null;
+function getAudioCtx(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AC) return null;
+  if (ctx?.state === "closed") ctx = null;
+  ctx ??= new AC({ latencyHint: "interactive" });
+  if (ctx.state === "suspended") void ctx.resume().catch(() => {});
+  return ctx;
+}
+
 export function click(kind: Haptic): void {
-  if (typeof window === "undefined" || typeof window.AudioContext === "undefined") return;
   try {
-    ctx ??= new AudioContext({ latencyHint: "interactive" });
-    if (ctx.state === "suspended") void ctx.resume();
-    const t0 = ctx.currentTime + 0.002;
+    const audio = getAudioCtx();
+    if (!audio) return;
+    const t0 = audio.currentTime + 0.002;
     for (const d of SOUNDS[kind]) {
-      const osc = ctx.createOscillator(), gain = ctx.createGain(), t = t0 + d.at, end = t + d.ms / 1000;
+      const osc = audio.createOscillator(), gain = audio.createGain(), t = t0 + d.at, end = t + d.ms / 1000;
       osc.type = "sine";
       osc.frequency.setValueAtTime(d.from, t);
       osc.frequency.exponentialRampToValueAtTime(d.to, end);
       gain.gain.setValueAtTime(0.0001, t);
       gain.gain.exponentialRampToValueAtTime(d.loud, t + 0.004);
       gain.gain.exponentialRampToValueAtTime(0.0001, end);
-      osc.connect(gain).connect(ctx.destination);
+      osc.connect(gain).connect(audio.destination);
       osc.start(t);
       osc.stop(end + 0.01);
     }
@@ -43,20 +52,20 @@ export function click(kind: Haptic): void {
 const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
 /** Gentle rising pentatonic droplet chime played when logging water. */
 export function playWaterChime(step: number): void {
-  if (typeof window === "undefined" || typeof window.AudioContext === "undefined") return;
   try {
-    ctx ??= new AudioContext({ latencyHint: "interactive" });
-    if (ctx.state === "suspended") void ctx.resume();
-    const freq = PENTATONIC[Math.max(0, Math.floor(step)) % PENTATONIC.length];
-    const t = ctx.currentTime + 0.002;
-    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    const audio = getAudioCtx();
+    if (!audio) return;
+    const safeStep = Number.isFinite(step) ? Math.max(0, Math.floor(step)) : 0;
+    const freq = PENTATONIC[safeStep % PENTATONIC.length];
+    const t = audio.currentTime + 0.002;
+    const osc = audio.createOscillator(), gain = audio.createGain();
     osc.type = "sine";
     osc.frequency.setValueAtTime(freq, t);
     osc.frequency.exponentialRampToValueAtTime(freq * 1.03, t + 0.14);
     gain.gain.setValueAtTime(0.0001, t);
     gain.gain.exponentialRampToValueAtTime(0.05, t + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(audio.destination);
     osc.start(t);
     osc.stop(t + 0.24);
   } catch {}

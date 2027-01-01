@@ -11,9 +11,10 @@ const TYPES: EmailOtpType[] = ["signup", "magiclink", "email", "invite", "recove
 export function tokenFromLink(text: string, depth = 0): { hash: string; type: EmailOtpType } | null {
   const found = /https?:\/\/\S+/.exec(text.trim());
   if (!found) return null;
+  const rawUrl = found[0].replace(/[)>.,;'"\]}]+$/, "");
   let url: URL;
   try {
-    url = new URL(found[0]);
+    url = new URL(rawUrl);
   } catch {
     return null;
   }

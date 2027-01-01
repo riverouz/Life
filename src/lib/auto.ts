@@ -29,12 +29,12 @@ export type AutoFacts = { steps?: number; water: number; waterGoal: number; slee
 
 export function autoMet(a: Auto, f: AutoFacts): boolean {
   switch (a.by) {
-    case "steps": return (f.steps ?? 0) >= (a.n ?? AUTO_STEP.steps!.from);
-    case "water": return f.water > 0 && f.water >= f.waterGoal;
-    case "sleep": return (f.sleep ?? 0) >= (a.n ?? AUTO_STEP.sleep!.from);
+    case "steps": return typeof f.steps === "number" && Number.isFinite(f.steps) && f.steps >= (a.n ?? AUTO_STEP.steps!.from);
+    case "water": return Number.isFinite(f.water) && Number.isFinite(f.waterGoal) && f.waterGoal > 0 && f.water >= f.waterGoal;
+    case "sleep": return typeof f.sleep === "number" && Number.isFinite(f.sleep) && f.sleep >= (a.n ?? AUTO_STEP.sleep!.from);
     case "workout": return f.workout;
-    case "stand": return f.stand > 0 && f.stand >= f.standGoal;
-    case "calm": return (f.calm ?? 0) >= (a.n ?? AUTO_STEP.calm!.from);
+    case "stand": return Number.isFinite(f.stand) && Number.isFinite(f.standGoal) && f.standGoal > 0 && f.stand >= f.standGoal;
+    case "calm": return typeof f.calm === "number" && Number.isFinite(f.calm) && f.calm >= (a.n ?? AUTO_STEP.calm!.from);
     case "meal": return !!f.meal;
   }
 }
@@ -42,7 +42,10 @@ export function autoMet(a: Auto, f: AutoFacts): boolean {
 /** What a ready-made name asks for by itself, so it's already chosen when the habit is added. */
 export function autoFor(name: string): Auto | undefined {
   const steps = name.replace(/,/g, "").match(/(\d{4,5})\s*(?:steps|خطوة|خطوات)/i);
-  if (steps) return { by: "steps", n: Number(steps[1]) };
+  if (steps) {
+    const lim = AUTO_STEP.steps!;
+    return { by: "steps", n: Math.min(lim.max, Math.max(lim.min, Number(steps[1]))) };
+  }
   if (/^(gym|النادي|workout|التمرين)$/i.test(name.trim())) return { by: "workout" };
   if (/^(healthy meal|وجبة صحية)$/i.test(name.trim())) return { by: "meal" };
   if (/breath|تنفس|تنفّس/i.test(name)) return { by: "calm", n: 1 };

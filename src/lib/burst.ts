@@ -10,7 +10,8 @@ const NS = "http://www.w3.org/2000/svg";
 
 /** A handful of dots, and a heart or two, thrown out of what was just finished. Gone within the second. `magic` makes it all hearts, stars or paper. */
 export function burst(from: Element | null | undefined, role: Role, n = 10, magic?: Magic): void {
-  if (!from || holdStill() || document.hidden) return;
+  if (!from || holdStill() || document.hidden || !Number.isFinite(n) || n <= 0) return;
+  const count = Math.min(48, Math.floor(n));
   const b = from.getBoundingClientRect();
   if (!b.width || b.bottom < 0 || b.top > innerHeight) return;
   const box = document.createElement("div");
@@ -20,10 +21,10 @@ export function burst(from: Element | null | undefined, role: Role, n = 10, magi
   box.style.top = `${b.top + b.height / 2}px`;
   // Over a dialog too: that lives in a layer of its own above the page.
   (from.closest("dialog[open]") ?? document.body).append(box);
-  const reach = Math.min(64, Math.max(30, b.height)) + n * 1.5;
-  const flights = Array.from({ length: n }, (_, i) => {
-    const angle = (Math.PI * 2 * (i + Math.random() * 0.6)) / n, far = reach * (0.65 + Math.random() * 0.5);
-    const x = Math.cos(angle) * far, y = Math.sin(angle) * far * 0.9 - reach * 0.35, size = 7 + Math.random() * 6, heart = magic ? magic === "love" : n > 8 && i % 5 === 0, star = magic === "night", paper = magic === "party";
+  const reach = Math.min(64, Math.max(30, b.height)) + count * 1.5;
+  const flights = Array.from({ length: count }, (_, i) => {
+    const angle = (Math.PI * 2 * (i + Math.random() * 0.6)) / count, far = reach * (0.65 + Math.random() * 0.5);
+    const x = Math.cos(angle) * far, y = Math.sin(angle) * far * 0.9 - reach * 0.35, size = 7 + Math.random() * 6, heart = magic ? magic === "love" : count > 8 && i % 5 === 0, star = magic === "night", paper = magic === "party";
     const dot = document.createElementNS(NS, "svg");
     dot.setAttribute("viewBox", "0 0 24 24");
     const shape = document.createElementNS(NS, heart || star ? "path" : paper ? "rect" : "circle");
@@ -34,13 +35,15 @@ export function burst(from: Element | null | undefined, role: Role, n = 10, magi
     dot.append(shape);
     dot.style.width = dot.style.height = `${heart || star || paper ? size * 1.6 : size}px`;
     box.append(dot);
+    if (typeof dot.animate !== "function") return null;
     const at = (dx: number, dy: number, k: number) => `translate(-50%, -50%) translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${k})`;
     return dot.animate(
       [{ transform: at(0, 0, 0.2), opacity: 1 }, { transform: at(x, y, 1), opacity: 1, offset: 0.45, easing: "cubic-bezier(0.4, 0, 0.9, 0.6)" }, { transform: at(x * 1.12, y + 26, 0.3), opacity: 0 }],
       { duration: 560 + Math.random() * 220, easing: "cubic-bezier(0.1, 0.8, 0.3, 1)", fill: "both" },
     );
-  });
+  }).filter((f): f is Animation => f !== null);
   const gone = () => box.remove();
+  if (!flights.length) { gone(); return; }
   void Promise.allSettled(flights.map((f) => f.finished)).then(gone);
   setTimeout(gone, 1200);
 }

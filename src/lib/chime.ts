@@ -19,8 +19,9 @@ export function chime() {
   try {
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
+    if (ctx?.state === "closed") ctx = null;
     ctx ??= new AC();
-    if (ctx.state === "suspended") void ctx.resume();
+    if (ctx.state === "suspended") void ctx.resume().catch(() => {});
     const t0 = ctx.currentTime + 0.02;
     for (const n of CHIME_NOTES) {
       const osc = ctx.createOscillator();

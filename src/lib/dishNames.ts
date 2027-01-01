@@ -25,13 +25,15 @@ const DISH_ART: Record<string, string> = {
   "Eggs with tomato": "🍳", "Kahi and geymar": "🥐", Makhlama: "🍳", "Bagilla bil dihin": "🫘", "Cheese and samoon": "🥖", "Lentil soup": "🥣", Falafel: "🧆", Bamya: "🥘",
   "Rice and stew": "🍛", Dolma: "🫑", Biryani: "🍚", Tashreeb: "🍲", Quzi: "🍖", Kubba: "🥟", Tepsi: "🍆", Masgouf: "🐟", Maqluba: "🥘", "Grilled chicken": "🍗",
   Kebab: "🍢", Shawarma: "🌯", Tikka: "🍢", Uruk: "🥩", Salad: "🥗", Burger: "🍔", Pizza: "🍕",
+  Fruit: "🍎", Dates: "🌴", Nuts: "🥜", Yogurt: "🥛", Cheese: "🧀", "Tea & biscuit": "🫖", Hummus: "🫘", "Dark chocolate": "🍫",
 };
 /** What a dish somebody typed most likely looks like, by a word in its name. */
 const LIKE: readonly (readonly [RegExp, string])[] = [
   [/salad|سلطة/i, "🥗"], [/soup|شوربة|حساء/i, "🥣"], [/shawarma|شاورما|wrap|لفة|غص/i, "🌯"], [/kebab|كباب|tikka|تكة/i, "🍢"], [/fish|سمك|tuna|تونة|masgouf|مسكوف/i, "🐟"], [/chicken|دجاج/i, "🍗"], [/egg|بيض/i, "🍳"],
-  [/burger|برغر|همبرغر/i, "🍔"], [/pizza|بيتزا/i, "🍕"], [/pasta|spaghetti|معكرونة|باستا/i, "🍝"], [/rice|تمن|أرز|رز/i, "🍚"], [/yogh?urt|لبن|labneh|لبنة/i, "🥛"], [/oat|شوفان|cereal/i, "🥣"], [/fruit|فواكه|فاكهة/i, "🍎"], [/dates?\b|تمر/i, "🌴"], [/bread|sandwich|خبز|صمون|سندويش|ساندويش/i, "🥪"], [/meat|لحم/i, "🥩"], [/cake|كيك|sweet|حلوى/i, "🍰"],
+  [/burger|برغر|همبرغر/i, "🍔"], [/pizza|بيتزا/i, "🍕"], [/pasta|spaghetti|معكرونة|باستا/i, "🍝"], [/rice|تمن|أرز|رز/i, "🍚"], [/yogh?urt|لبن|labneh|لبنة/i, "🥛"], [/oat|شوفان|cereal/i, "🥣"], [/fruit|فواكه|فاكهة/i, "🍎"], [/dates?\b|تمر/i, "🌴"], [/bread|sandwich|خبز|صمون|سندويش|ساندويش/i, "🥪"], [/meat|لحم/i, "🥩"], [/cake|كيك|sweet|حلوى/i, "🍰"], [/nut|مكسرات/i, "🥜"], [/cheese|جبن/i, "🧀"], [/choc|كاكاو|شوكولا/i, "🍫"],
 ];
-const KNOWN = new Map(Object.values(DISH_NAMES).flat().flatMap((d) => [[d[0].toLocaleLowerCase(), d], [d[1], d]] as const));
+const ALL_KNOWN = [...Object.values(DISH_NAMES).flat(), ...SNACK_DISHES];
+const KNOWN = new Map(ALL_KNOWN.flatMap((d) => [[d[0].toLocaleLowerCase(), d], [d[1], d]] as const));
 /** The dish on the list this name stands for, in either language. */
 const known = (name: string) => KNOWN.get(cleanName(name).toLocaleLowerCase());
 /** The same dish counts as one, whichever language it was tapped in. */
