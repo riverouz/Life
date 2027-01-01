@@ -14,7 +14,14 @@ function read(): Kept {
   if (all) return all;
   try {
     const now = Date.now();
-    all = Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(KEY) ?? "{}") as Kept).filter(([, d]) => typeof d?.v === "string" && now - d.at < KEEP));
+    const raw = JSON.parse(localStorage.getItem(KEY) ?? "{}") as unknown;
+    all = raw && typeof raw === "object" && !Array.isArray(raw)
+      ? Object.fromEntries(
+          Object.entries(raw as Kept).filter(
+            ([, d]) => typeof d?.v === "string" && typeof d?.at === "number" && Number.isFinite(d.at) && now - d.at < KEEP,
+          ),
+        )
+      : {};
   } catch {
     all = {};
   }
@@ -37,6 +44,7 @@ export function setDraft(key: string, v: string): void {
 /** Unpaired or wiped: nothing half-written for the other one stays behind. */
 export function clearDrafts(): void {
   all = {};
+  unsentPhotos.clear();
   try {
     localStorage.removeItem(KEY);
   } catch {}

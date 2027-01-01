@@ -203,9 +203,14 @@ export function groomDue(left: number, done: ReadonlySet<string>, off: readonly 
 
 /** Minutes since local midnight in a time zone. */
 export function nowMinIn(tz: string, at: Date = new Date()): number {
-  const parts = dateFormat("en-GB", { hour: "numeric", minute: "numeric", hourCycle: "h23", timeZone: tz }).formatToParts(at);
-  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
-  return get("hour") * 60 + get("minute");
+  try {
+    const parts = dateFormat("en-GB", { hour: "numeric", minute: "numeric", hourCycle: "h23", timeZone: tz }).formatToParts(at);
+    const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+    return get("hour") * 60 + get("minute");
+  } catch {
+    const safe = Number.isFinite(at.getTime()) ? at : new Date();
+    return safe.getHours() * 60 + safe.getMinutes();
+  }
 }
 
 /**

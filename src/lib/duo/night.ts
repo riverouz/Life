@@ -37,12 +37,22 @@ export function nightView(nights: readonly Night[], seat: 0 | 1 | undefined, now
   const of = (me: boolean) => nights.find((n) => n.night === night && (n.seat === seat) === me);
   const a = of(true), b = of(false);
   // Whoever said good night and wasn't in Life since is up by noon, as far as anyone can tell.
-  const inBed = (n: Night | undefined) => !!n && !n.up_at && now.getTime() - Date.parse(n.bed_at) < 13 * HOUR && !(now.getHours() >= 12 && now.getHours() < 20);
+  const inBed = (n: Night | undefined) => {
+    if (!n || n.up_at) return false;
+    const bedMs = Date.parse(n.bed_at);
+    return Number.isFinite(bedMs) && now.getTime() - bedMs < 13 * HOUR && !(now.getHours() >= 12 && now.getHours() < 20);
+  };
   return { night, mine: inBed(a), theirs: inBed(b), left: !!a?.note_at && !a.post_id, waits: !!b?.note_at && !b.post_id };
 }
 /** The notes that open now, the newest last: usually one, more after days away. */
 export const notesToOpen = (nights: readonly Night[], seat: 0 | 1 | undefined, now: Date): Night[] =>
-  nights.filter((n) => n.seat !== seat && n.note_at && !n.post_id && n.night <= nightOf(now) && now.getTime() - Date.parse(n.note_at) >= AWAY).sort((a, b) => a.night.localeCompare(b.night));
+  nights
+    .filter((n) => {
+      if (n.seat === seat || !n.note_at || n.post_id || n.night > nightOf(now)) return false;
+      const ms = Date.parse(n.note_at);
+      return Number.isFinite(ms) && now.getTime() - ms >= AWAY;
+    })
+    .sort((a, b) => a.night.localeCompare(b.night));
 
 // ------------------------------------------------------------------ how long Life was closed
 const KEY = "life-front";

@@ -92,8 +92,11 @@ export async function shareBlob(blob: Blob, name: string): Promise<ShareResult> 
   const a = document.createElement("a");
   a.href = url;
   a.download = name;
+  a.style.display = "none";
+  document.body?.appendChild(a);
   a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
   return "saved";
 }
 
@@ -151,32 +154,35 @@ export async function drawReportCard(r: ReportCard): Promise<Blob | null> {
   ctx.textAlign = "center";
   ctx.fillStyle = INK;
   ctx.font = `800 76px ${family}`;
-  ctx.fillText(r.title, W / 2, 415);
+  ctx.fillText(r.title, W / 2, 415, W - 160);
   ctx.font = `600 40px ${family}`;
-  ctx.fillText(r.sub, W / 2, 475);
+  ctx.fillText(r.sub, W / 2, 475, W - 160);
 
   const top = 572;
   const rowH = Math.min(118, 620 / Math.max(1, r.rows.length));
+  const labelMaxW = Math.round((W - 248) * 0.6);
+  const valueMaxW = Math.round((W - 248) * 0.36);
   r.rows.forEach(([, label, value], i) => {
     const y = top + i * rowH;
     ctx.fillStyle = "#ffffff";
     ctx.beginPath();
-    ctx.roundRect?.(80, y - 62, W - 160, rowH - 14, 40);
+    if (typeof ctx.roundRect === "function") ctx.roundRect(80, y - 62, W - 160, rowH - 14, 40);
+    else ctx.rect(80, y - 62, W - 160, rowH - 14);
     ctx.fill();
     const mid = y - 62 + (rowH - 14) / 2 + 15;
     ctx.textAlign = r.rtl ? "right" : "left";
     ctx.fillStyle = INK;
     ctx.font = `600 42px ${family}`;
-    ctx.fillText(label, r.rtl ? W - 124 : 124, mid);
+    ctx.fillText(label, r.rtl ? W - 124 : 124, mid, labelMaxW);
     ctx.textAlign = r.rtl ? "left" : "right";
     ctx.font = `800 46px ${family}`;
-    ctx.fillText(value, r.rtl ? 124 : W - 124, mid);
+    ctx.fillText(value, r.rtl ? 124 : W - 124, mid, valueMaxW);
   });
 
   ctx.textAlign = "center";
   ctx.fillStyle = INK;
   ctx.font = `700 42px ${family}`;
-  ctx.fillText(r.line, W / 2, H - 56);
+  ctx.fillText(r.line, W / 2, H - 56, W - 160);
   return new Promise((done) => canvas.toBlob((b) => done(b), "image/png"));
 }
 
