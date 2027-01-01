@@ -62,6 +62,12 @@ export function SpeechCard({ today }: { today: Day }) {
           <textarea dir="auto"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                e.preventDefault();
+                saveEdit();
+              }
+            }}
             rows={8}
             autoFocus
             placeholder={t("sp.ph")}
@@ -177,10 +183,35 @@ function Prompter({ text, target, onDone }: { text: string; target: number; onDo
   return (
     <div>
       <div className="mb-2 flex items-center justify-end gap-1.5">
+        {!running && secs > 0 && (
+          <button
+            type="button"
+            className="st-chip-btn me-auto"
+            data-paper
+            onClick={() => {
+              accumMsRef.current = 0;
+              startedAtRef.current = null;
+              setSecs(0);
+              vibrate("tick");
+            }}
+          >
+            {lang === "ar" ? "↺ إعادة" : "↺ Reset"}
+          </button>
+        )}
         <button type="button" className="st-chip-btn" data-paper disabled={sizeIdx === 0} aria-label={lang === "ar" ? "تصغير الخط" : "Smaller text"} onClick={() => { vibrate("tick"); setSizeIdx((n) => Math.max(0, n - 1)); }}>A-</button>
         <button type="button" className="st-chip-btn" data-paper disabled={sizeIdx === PROMPTER_SIZES.length - 1} aria-label={lang === "ar" ? "تكبير الخط" : "Larger text"} onClick={() => { vibrate("tick"); setSizeIdx((n) => Math.min(PROMPTER_SIZES.length - 1, n + 1)); }}>A+</button>
       </div>
-      <div className="sp-prompter max-h-[48vh] overflow-y-auto rounded-2xl bg-sunken p-4">
+      <div
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === " ") {
+            e.preventDefault();
+            if (running) pause();
+            else startOrResume();
+          }
+        }}
+        className="sp-prompter max-h-[48vh] overflow-y-auto rounded-2xl bg-sunken p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--u-ink)]"
+      >
         <p dir="auto" className="leading-[1.7] font-medium whitespace-pre-wrap" style={{ fontSize: PROMPTER_SIZES[sizeIdx] }}>{text}</p>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-2.5">

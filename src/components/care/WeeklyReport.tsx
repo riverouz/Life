@@ -102,22 +102,28 @@ export function WeeklyReport({ today }: { today: Day }) {
           {duo.phase === "paired" && (
             <button
               type="button"
+              data-paper
               disabled={sentChat}
               className="press min-h-10 rounded-full border border-line px-3 text-[0.8125rem] font-bold disabled:opacity-50"
               onClick={() => {
                 const body = `📊 ${t("report.title")} (${week.span}): ${rows.slice(0, 4).map(([e, , v]) => `${e} ${v}`).join(" · ")}`;
-                void import("@/lib/duo/store").then(({ post }) => post({ kind: "text", body }));
                 setSentChat(true);
-                toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+                void import("@/lib/duo/store")
+                  .then(({ post }) => post({ kind: "text", body }))
+                  .then(() => toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat"))
+                  .catch(() => {
+                    setSentChat(false);
+                    toast("⚠️", t("share.failed"));
+                  });
               }}
             >
               {sentChat ? "💬 ✓" : (lang === "ar" ? "💬 للشات" : "💬 Chat")}
             </button>
           )}
-          <button type="button" className="press min-h-10 rounded-full bg-accent px-3.5 text-[0.8125rem] font-bold on-fill" onClick={() => show({ k: "story", day: today })}>
+          <button type="button" data-paper className="press min-h-10 rounded-full bg-accent px-3.5 text-[0.8125rem] font-bold on-fill" onClick={() => show({ k: "story", day: today })}>
             ▶ {t("story.play")}
           </button>
-          <button type="button" className="press min-h-10 rounded-full border border-line px-3 text-[0.8125rem] font-bold" onClick={() => void share()}>
+          <button type="button" data-paper className="press min-h-10 rounded-full border border-line px-3 text-[0.8125rem] font-bold" onClick={() => void share()}>
             ↗ {t("share.btn")}
           </button>
         </div>

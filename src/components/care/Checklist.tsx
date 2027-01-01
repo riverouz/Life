@@ -73,6 +73,7 @@ export function ChecklistCard({ today, wedding }: { today: Day; wedding: Day }) 
       {r.kind === "custom" && (
         <button
           type="button"
+          data-paper
           onClick={() => removeCustom(r.id, r.title)}
           aria-label={lang === "ar" ? `حذف ${r.title}` : `Delete ${r.title}`}
           className="press grid size-8 shrink-0 place-items-center rounded-full text-ink-3"
@@ -83,6 +84,7 @@ export function ChecklistCard({ today, wedding }: { today: Day; wedding: Day }) 
       {r.kind !== "linked" && (
         <button
           type="button"
+          data-paper
           role="checkbox"
           aria-checked={r.done}
           aria-label={label(r)}
@@ -105,7 +107,7 @@ export function ChecklistCard({ today, wedding }: { today: Day; wedding: Day }) 
       <ul className="mt-2 divide-y divide-line">{open.map(row)}</ul>
       {finished.length > 0 && (
         <>
-          <button type="button" className="press mt-1 text-[0.8125rem] font-bold text-accent" onClick={() => setShowDone((v) => !v)} aria-expanded={showDone}>
+          <button type="button" data-paper className="press mt-1 text-[0.8125rem] font-bold text-accent" onClick={() => setShowDone((v) => !v)} aria-expanded={showDone}>
             {t(showDone ? "ck.hideDone" : "ck.showDone", { n: finished.length })}
           </button>
           {showDone && <ul className="divide-y divide-line">{finished.map(row)}</ul>}
@@ -127,6 +129,13 @@ export function ChecklistCard({ today, wedding }: { today: Day; wedding: Day }) 
           value={title}
           maxLength={60}
           onChange={(e) => setTitle(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && title) {
+              e.preventDefault();
+              e.stopPropagation();
+              setTitle("");
+            }
+          }}
           placeholder={t("ck.addPh")}
           aria-label={t("ck.addPh")}
           className="min-h-11 min-w-0 flex-[2_1_10rem] rounded-xl bg-card px-3 text-[0.9375rem] outline-none"

@@ -38,6 +38,7 @@ const ROUTINE = {
 function Tick({ on, emoji, label, onClick }: { on: boolean; emoji: string; label: string; onClick: () => void }) {
   return (
     <button
+      data-paper
       onClick={onClick}
       aria-pressed={on}
       className={`press flex min-h-[4.5rem] flex-col items-center justify-center gap-1 rounded-2xl border text-[0.7812rem] leading-tight font-semibold ${
@@ -95,7 +96,7 @@ export function GroomingCard({ today, left }: { today: Day; left: number }) {
         <div className="mt-4 rounded-2xl border border-gold/30 bg-gold-soft p-3">
           <div className="mb-2 flex items-center justify-between gap-2">
             <p className="text-[0.8125rem] font-bold text-gold">{t("groom.countdown")}</p>
-            <button onClick={() => setEditing((e) => !e)} className="press rounded-full px-2.5 py-1 text-[0.75rem] font-semibold text-ink-2" aria-pressed={editing}>
+            <button data-paper onClick={() => setEditing((e) => !e)} className="press rounded-full px-2.5 py-1 text-[0.75rem] font-semibold text-ink-2" aria-pressed={editing}>
               {editing ? t("close.done") : t("today.edit")}
             </button>
           </div>
@@ -110,6 +111,7 @@ export function GroomingCard({ today, left }: { today: Day; left: number }) {
                 return (
                   <li key={s.id}>
                     <button
+                      data-paper
                       onClick={() => void updatePrefs((p) => ({ groomOff: off ? p.groomOff.filter((x) => x !== s.id) : [...p.groomOff, s.id] }))}
                       className="press flex min-h-9 w-full items-center gap-3 text-start"
                       aria-pressed={!off}
@@ -123,7 +125,7 @@ export function GroomingCard({ today, left }: { today: Day; left: number }) {
               }
               return (
                 <li key={s.id}>
-                  <button onClick={() => toggle(s.id, doneSteps, "groom-steps", null)} className="press flex min-h-9 w-full items-center gap-3 text-start" aria-pressed={on}>
+                  <button data-paper onClick={() => toggle(s.id, doneSteps, "groom-steps", null)} className="press flex min-h-9 w-full items-center gap-3 text-start" aria-pressed={on}>
                     <span className={`grid size-7 shrink-0 place-items-center rounded-full border-2 text-xs ${on ? "border-gold bg-gold on-fill" : "border-gold/50"}`}>{on ? "✓" : ""}</span>
                     <span className="text-lg" aria-hidden>{s.emoji}</span>
                     <span className={`min-w-0 flex-1 text-[0.875rem] font-semibold ${on ? "text-ink-3 line-through" : ""}`}>{label}</span>
@@ -201,9 +203,14 @@ export function TimelineCard({ left }: { left: number }) {
   const copyPlan = () => {
     const text = items.map((it) => `${it.time} — ${it.label}`).join("\n");
     vibrate("tap");
-    void navigator.clipboard?.writeText(text).then(() => {
-      toast("📋", lang === "ar" ? "تم نسخ الجدول" : "Timeline copied");
-    });
+    void navigator.clipboard
+      ?.writeText(text)
+      .then(() => {
+        toast("📋", lang === "ar" ? "تم نسخ الجدول" : "Timeline copied");
+      })
+      .catch(() => {
+        toast("⚠️", lang === "ar" ? "تعذر النسخ" : "Copy failed");
+      });
   };
   return (
     <Card className="st-paper" data-paper>
@@ -234,7 +241,7 @@ export function TimelineCard({ left }: { left: number }) {
                 <div className="flex items-start gap-3">
                   <span className="figure w-12 shrink-0 text-[0.9375rem] text-gold tabular" dir="ltr">{it.time}</span>
                   <span className="min-w-0 flex-1 text-[0.9375rem] font-semibold">{it.label}</span>
-                  <button onClick={() => remove(it.id)} aria-label={t("tl.remove")} className="press -mt-1 grid size-8 place-items-center rounded-full text-ink-3">
+                  <button data-paper onClick={() => remove(it.id)} aria-label={t("tl.remove")} className="press -mt-1 grid size-8 place-items-center rounded-full text-ink-3">
                     ×
                   </button>
                 </div>
@@ -256,7 +263,7 @@ export function TimelineCard({ left }: { left: number }) {
       >
         <input type="time" value={time} onChange={(e) => setTime(e.target.value || "09:00")} className="w-[7.75rem] shrink-0 rounded-xl border border-line bg-sunken px-2 py-2 tabular" />
         <input dir="auto" value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t("tl.ph")} className="min-w-0 flex-1 rounded-xl border border-line bg-sunken px-3 py-2" />
-        <button type="submit" disabled={!label.trim()} className="press btn-gold rounded-xl px-4 font-bold disabled:opacity-40" aria-label={t("tl.add")}>
+        <button type="submit" data-paper disabled={!label.trim()} className="press btn-gold rounded-xl px-4 font-bold disabled:opacity-40" aria-label={t("tl.add")}>
           +
         </button>
       </form>
@@ -302,6 +309,7 @@ export function LetterCard({ today }: { today: Day }) {
           {letters.map((l, i) => (
             <button
               key={l.id}
+              data-paper
               disabled={!unlocked}
               onClick={() => { setSureDeleteId(null); setOpenId(openId === l.id ? null : l.id); }}
               className="envelope press relative grid aspect-[4/3] place-items-center rounded-xl"
@@ -318,6 +326,7 @@ export function LetterCard({ today }: { today: Day }) {
         <div className="animate-rise mb-3 rounded-2xl border border-rose/30 bg-rose-soft p-4">
           <p dir="auto" className="text-[0.9375rem] leading-relaxed whitespace-pre-wrap">{String(letters.find((l) => l.id === openId)?.data.text ?? "")}</p>
           <button
+            data-paper
             className={`mt-2 text-[0.75rem] font-semibold ${sureDeleteId === openId ? "text-rose" : "text-ink-3"}`}
             onClick={() => {
               if (sureDeleteId !== openId) {
@@ -350,6 +359,15 @@ export function LetterCard({ today }: { today: Day }) {
               value={draft}
               maxLength={4000}
               onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                  e.preventDefault();
+                  seal();
+                } else if (e.key === "Escape" && !draft.trim()) {
+                  e.stopPropagation();
+                  setWriting(false);
+                }
+              }}
               rows={6}
               autoFocus
               placeholder={t("letter.ph")}
@@ -396,7 +414,19 @@ export function NervesCard({ left }: { left: number }) {
       <CardTitle icon="🫶" tone="mood" sub={left > 0 && left <= 14 ? t("nerves.soon") : t("nerves.sub")}>
         {t("nerves.title")}
       </CardTitle>
-      <button onClick={next} className="press nerves-line w-full text-start" aria-live="polite">
+      <button
+        data-paper
+        onClick={next}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          e.preventDefault();
+          const step = (e.key === "ArrowRight") !== (lang === "ar") ? 1 : -1;
+          vibrate("tick");
+          setI((n) => (n + step + NERVES.length) % NERVES.length);
+        }}
+        className="press nerves-line w-full text-start"
+        aria-live="polite"
+      >
         <span key={i} className="block animate-rise text-[1.0625rem] leading-snug font-bold">
           {t(NERVES[i])}
         </span>
@@ -413,7 +443,18 @@ export function NervesCard({ left }: { left: number }) {
         <button type="button" className="st-chip-btn" data-paper onClick={() => { vibrate("tick"); setI((n) => (n - 1 + NERVES.length) % NERVES.length); }}>
           {lang === "ar" ? "→ السابق" : "← Previous"}
         </button>
-        <button type="button" className="st-chip-btn" data-paper onClick={() => { vibrate("tap"); void navigator.clipboard?.writeText(t(NERVES[i])).then(() => toast("🫶", lang === "ar" ? "تم النسخ" : "Copied")); }}>
+        <button
+          type="button"
+          className="st-chip-btn"
+          data-paper
+          onClick={() => {
+            vibrate("tap");
+            void navigator.clipboard
+              ?.writeText(t(NERVES[i]))
+              .then(() => toast("🫶", lang === "ar" ? "تم النسخ" : "Copied"))
+              .catch(() => toast("⚠️", lang === "ar" ? "تعذر النسخ" : "Copy failed"));
+          }}
+        >
           {lang === "ar" ? "📋 نسخ" : "📋 Copy"}
         </button>
       </div>
@@ -482,13 +523,13 @@ export function DanceCard({ today }: { today: Day }) {
       <p className="mt-2 text-[0.8125rem] leading-snug text-ink-2">{t(`dance.lvl${s.level}` as Key, { total: s.total })}</p>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {DANCE_ADD.map((m) => (
-          <button key={m} onClick={() => add(m)} className="press rounded-2xl border border-line bg-sunken py-2.5 text-[0.875rem] font-bold tabular">
+          <button key={m} data-paper onClick={() => add(m)} className="press rounded-2xl border border-line bg-sunken py-2.5 text-[0.875rem] font-bold tabular">
             {countWords(`+${m} ${t("dance.min")}`, lang)}
           </button>
         ))}
       </div>
       {s.today > 0 && (
-        <button onClick={undo} className="press mt-2 text-[0.7812rem] font-semibold text-ink-3 underline-offset-2 hover:underline">
+        <button data-paper onClick={undo} className="press mt-2 text-[0.7812rem] font-semibold text-ink-3 underline-offset-2 hover:underline">
           {t("dance.today", { min: s.today })} · {t("dance.undo")}
         </button>
       )}
