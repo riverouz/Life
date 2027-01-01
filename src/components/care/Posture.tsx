@@ -31,7 +31,7 @@ export function PostureCard({ today }: { today: Day }) {
       ?.request("screen")
       .then((l) => { if (gone) void l.release(); else lock = l; })
       .catch(() => {});
-    const id = window.setInterval(() => {
+    const tick = () => {
       const remMs = Math.max(0, endAtRef.current - performance.now());
       remainMsRef.current = remMs;
       const nextSec = Math.ceil(remMs / 1000);
@@ -47,11 +47,15 @@ export function PostureCard({ today }: { today: Day }) {
         // Each full minute counts toward the "Stand tall" badge.
         void putEntry({ kind: "posture", day: today, data: { secs: WALL_SECONDS } });
       }
-    }, 200);
+    };
+    const id = window.setInterval(tick, 200);
+    const onVis = () => { if (!document.hidden) tick(); };
+    document.addEventListener("visibilitychange", onVis);
     return () => {
       gone = true;
       void lock?.release().catch(() => {});
       window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onVis);
     };
   }, [running, today]);
 
@@ -98,7 +102,19 @@ export function PostureCard({ today }: { today: Day }) {
             <Icon name="stand" className="size-6 shrink-0" /> {t("posture.wall")}
           </Button>
         ) : left > 0 ? (
-          <div>
+          <div
+            onKeyDown={(e) => {
+              if (e.key === " " && e.target === e.currentTarget) {
+                e.preventDefault();
+                if (paused) resume();
+                else pause();
+              } else if (e.key === "Escape") {
+                e.preventDefault();
+                reset();
+              }
+            }}
+            tabIndex={0}
+          >
             <progress className="st-work-prog mb-2.5 w-full" value={WALL_SECONDS - left} max={WALL_SECONDS} />
             <div className="flex flex-wrap items-center gap-3" role="timer">
               <span className="figure tabular text-3xl font-extrabold text-gold">{left}</span>
@@ -114,12 +130,12 @@ export function PostureCard({ today }: { today: Day }) {
             </div>
           </div>
         ) : (
-          <p className="animate-rise text-[0.9375rem] font-bold">
-            {t("posture.wallDone")}{" "}
-            <button type="button" className="press text-[0.8125rem] font-semibold text-ink-3" onClick={reset}>
+          <div className="animate-rise flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[0.9375rem] font-bold">{t("posture.wallDone")}</p>
+            <button type="button" className="st-chip-btn" data-paper onClick={reset}>
               {t("ground.again")}
             </button>
-          </p>
+          </div>
         )}
       </div>
     </Card>

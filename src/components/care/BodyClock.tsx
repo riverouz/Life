@@ -5,6 +5,7 @@ import { addDays, daysBetween, formatDay, type Day } from "@/lib/dates";
 import { updatePrefs } from "@/lib/entries";
 import { vibrate } from "@/lib/haptics";
 import { usePrefs } from "@/lib/hooks";
+import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
 import { Card, CardTitle } from "../ui";
 
@@ -45,7 +46,17 @@ export function BodyClockCard({ today, wedding }: { today: Day; wedding: Day }) 
       {!wake && <p className="mt-2 text-[0.8125rem] text-ink-3">{t("clock.none")}</p>}
       {wake && !prefs.weddingWake && guess && <p className="mt-2 text-[0.8125rem] text-ink-3">{t("clock.guess")}</p>}
       {prefs.weddingWake && guess && prefs.weddingWake !== guess && (
-        <button type="button" className="mt-2 text-[0.8125rem] font-semibold text-ink-3" onClick={() => void updatePrefs({ weddingWake: "" })}>
+        <button
+          type="button"
+          className="st-chip-btn mt-2"
+          data-paper
+          onClick={() => {
+            const prev = prefs.weddingWake;
+            vibrate("tick");
+            void updatePrefs({ weddingWake: "" });
+            offerUndo(t("clock.reset"), async () => { await updatePrefs({ weddingWake: prev }); });
+          }}
+        >
           {t("clock.reset")}
         </button>
       )}

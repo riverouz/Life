@@ -28,11 +28,20 @@ export function ReframeCard() {
       <CardTitle icon="🔁" tone="mind">
         {t("reframe.title")}
       </CardTitle>
-      <div className="flex flex-wrap gap-1.5">
+      <div
+        className="flex flex-wrap gap-1.5"
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && pick != null) {
+            e.preventDefault();
+            setPick(null);
+          }
+        }}
+      >
         {REFRAMES.map((r, i) => (
           <button
             key={r.q}
             type="button"
+            data-paper
             aria-pressed={pick === i}
             onClick={() => {
               vibrate("tick");
@@ -45,6 +54,7 @@ export function ReframeCard() {
         ))}
         <button
           type="button"
+          data-paper
           aria-label={lang === "ar" ? "اختيار عشوائي" : "Shuffle thought"}
           onClick={() => {
             vibrate("tick");
@@ -56,7 +66,17 @@ export function ReframeCard() {
         </button>
       </div>
       {pick != null && (
-        <div key={pick} className="animate-rise mt-3 rounded-2xl bg-mind-soft p-3" aria-live="polite">
+        <div
+          key={pick}
+          className="animate-rise mt-3 rounded-2xl bg-mind-soft p-3"
+          aria-live="polite"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              setPick(null);
+            }
+          }}
+        >
           <p className="text-[0.9688rem] leading-snug font-bold">{t(REFRAMES[pick].a)}</p>
           <div className="mt-2 flex justify-end">
             <button type="button" className="st-chip-btn" data-paper onClick={() => void copyAnswer()}>
