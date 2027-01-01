@@ -88,7 +88,8 @@ function JournalForm({ day, saved, mood, had, onDone }: { day: Day; saved: strin
         </button>
         <button
           type="button"
-          onClick={() => setShift((n) => n + 1)}
+          data-paper
+          onClick={() => { vibrate("tick"); setShift((n) => n + 1); }}
           aria-label={t("jr.another")}
           className="press grid size-9 shrink-0 place-items-center rounded-full bg-sunken text-ink-3"
         >
@@ -104,6 +105,13 @@ function JournalForm({ day, saved, mood, had, onDone }: { day: Day; saved: strin
         aria-label={t("jr.title")}
         placeholder={t("jr.ph")}
         onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+            e.preventDefault();
+            void save();
+            onDone();
+          }
+        }}
         className="w-full resize-none rounded-2xl border border-line bg-sunken px-4 py-3 text-base leading-relaxed outline-none focus:border-mind"
       />
       <div className="flex items-center justify-between gap-2 text-[0.8125rem] text-ink-3">

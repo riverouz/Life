@@ -22,6 +22,7 @@ export function ShareCountdownCard({ wedding }: { wedding: Day }) {
   const copyUrl = async () => {
     vibrate("tap");
     try {
+      if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
       await navigator.clipboard.writeText(buildUrl());
       toast("🔗", t("shw.copied"));
     } catch {
@@ -37,6 +38,15 @@ export function ShareCountdownCard({ wedding }: { wedding: Day }) {
           value={title}
           maxLength={40}
           onChange={(e) => setTitle(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && title) {
+              e.preventDefault();
+              setTitle("");
+            } else if (e.key === "Enter") {
+              e.preventDefault();
+              void copyUrl();
+            }
+          }}
           placeholder={t("shw.titlePh")}
           aria-label={t("shw.titlePh")}
           className="min-h-12 w-full rounded-2xl border border-line bg-sunken px-4 text-base outline-none focus:border-accent"
@@ -57,6 +67,7 @@ export function ShareCountdownCard({ wedding }: { wedding: Day }) {
             if ((e as { name?: string }).name === "AbortError") return;
           }
           try {
+            if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
             await navigator.clipboard.writeText(url);
             toast("🔗", t("shw.copied"));
           } catch {

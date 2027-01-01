@@ -142,6 +142,7 @@ export function JourneyStory({ open, onClose, today }: { open: boolean; onClose:
   };
   keyActRef.current = (e: KeyboardEvent) => {
     if (e.key === "Escape") { e.preventDefault(); onClose(); }
+    else if (e.key === " " && !last) { e.preventDefault(); vibrate("tick"); setHeld((h) => !h); }
     else if (e.key === "ArrowRight") { e.preventDefault(); go(lang === "ar" ? -1 : 1); }
     else if (e.key === "ArrowLeft") { e.preventDefault(); go(lang === "ar" ? 1 : -1); }
   };
@@ -162,9 +163,22 @@ export function JourneyStory({ open, onClose, today }: { open: boolean; onClose:
       </div>
       <div className="story-top">
         <span className="text-[0.8125rem] font-bold opacity-80">{t("story.of", { i: i + 1, n: slides.length })}</span>
-        <button ref={closeBtn} type="button" className="story-x press" aria-label={t("story.close")} onClick={onClose}>
-          ✕
-        </button>
+        <div className="flex items-center gap-2">
+          {!last && (
+            <button
+              type="button"
+              className="story-x press"
+              aria-pressed={held}
+              aria-label={held ? (lang === "ar" ? "متابعة" : "Resume") : (lang === "ar" ? "إيقاف مؤقت" : "Pause")}
+              onClick={() => { vibrate("tick"); setHeld((h) => !h); }}
+            >
+              {held ? "▶" : "⏸"}
+            </button>
+          )}
+          <button ref={closeBtn} type="button" className="story-x press" aria-label={t("story.close")} onClick={onClose}>
+            ✕
+          </button>
+        </div>
       </div>
       <div
         className="story-stage"
@@ -172,6 +186,7 @@ export function JourneyStory({ open, onClose, today }: { open: boolean; onClose:
         onPointerUp={(e) => {
           setHeld(false);
           const box = e.currentTarget.getBoundingClientRect();
+          if (box.width <= 0) return;
           const right = e.clientX - box.left > box.width / 2;
           go(right === (lang !== "ar") ? 1 : -1);
         }}

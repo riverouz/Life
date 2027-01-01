@@ -54,6 +54,8 @@ export function FeastCard({ today }: { today: Day }) {
         <span className="block text-[0.9375rem] font-bold">{quote(t("feast.say"), lang)}</span>
       </p>
       <button
+        type="button"
+        data-paper
         onClick={toggle}
         aria-pressed={!!mine}
         className={`press mt-3 min-h-12 w-full rounded-2xl px-4 font-semibold ${mine ? "bg-food text-white" : "bg-sunken"}`}
