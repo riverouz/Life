@@ -33,9 +33,12 @@ export interface BadgeFacts {
 
 type Rule = { id: string; emoji: string; target: number; have: (f: BadgeFacts) => number };
 
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
 /** Longest run of consecutive days in a set. */
 export function longestRun(days: Iterable<Day>): number {
-  const set = new Set(days);
+  const set = new Set<Day>();
+  for (const d of days) if (ISO_DAY.test(d)) set.add(d);
   let best = 0;
   for (const d of set) {
     if (set.has(addDays(d, -1))) continue;
@@ -83,7 +86,8 @@ export interface Badge {
 /** Every badge with how close it is, earned ones first. */
 export function badgeList(f: BadgeFacts): Badge[] {
   return BADGES.map((b) => {
-    const have = Math.max(0, b.have(f));
+    const raw = b.have(f);
+    const have = Number.isFinite(raw) ? Math.max(0, raw) : 0;
     return { id: b.id, emoji: b.emoji, have: Math.min(have, b.target), target: b.target, earned: have >= b.target };
   }).sort((a, b) => Number(b.earned) - Number(a.earned) || b.have / b.target - a.have / a.target);
 }

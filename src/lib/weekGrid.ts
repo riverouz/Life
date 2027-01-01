@@ -18,12 +18,21 @@ const cap = (n: number) => (Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0
 /** How full each of the seven days up to `end` is, for each row. null means nothing was noted. */
 export function weekGrid(end: Day, i: GridInput): { days: Day[]; rows: Record<GridRow, (number | null)[]> } {
   const days = Array.from({ length: 7 }, (_, k) => addDays(end, k - 6));
+  const nightGoal = i.night != null && Number.isFinite(i.night) && i.night > 0 ? i.night : NIGHT;
   return {
     days,
     rows: {
       habits: days.map((d) => { const v = i.habits(d); return v === null ? null : cap(v); }),
-      water: days.map((d) => { const w = i.water.get(d); return w && w.count > 0 ? cap(w.count / (w.goal || 8)) : null; }),
-      sleep: days.map((d) => { const h = i.sleep.get(d); return h ? cap(h / (i.night ?? NIGHT)) : null; }),
+      water: days.map((d) => {
+        const w = i.water.get(d);
+        if (!w || !Number.isFinite(w.count) || w.count <= 0) return null;
+        const goal = Number.isFinite(w.goal) && w.goal > 0 ? w.goal : 8;
+        return cap(w.count / goal);
+      }),
+      sleep: days.map((d) => {
+        const h = i.sleep.get(d);
+        return h != null && Number.isFinite(h) && h > 0 ? cap(h / nightGoal) : null;
+      }),
       gym: days.map((d) => (i.gym.has(d) ? 1 : null)),
     },
   };
@@ -34,6 +43,6 @@ export const weekShare = (w: { days: readonly Day[]; rows: Pick<Record<GridRow, 
 
 /** The week as one number from 0 to 100: habits over the days that had any. */
 export function weekPercent(habits: readonly (number | null)[]): number | null {
-  const got = habits.filter((x): x is number => x !== null);
+  const got = habits.filter((x): x is number => x !== null && Number.isFinite(x));
   return got.length ? Math.round((100 * got.reduce((a, b) => a + b, 0)) / got.length) : null;
 }

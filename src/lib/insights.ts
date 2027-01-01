@@ -41,7 +41,7 @@ export function moodByHabit(habits: Habit[], done: DoneMap, moods: ReadonlyMap<D
     const days = done.get(habit.id);
     let sumW = 0, nW = 0, sumO = 0, nO = 0;
     for (const [day, mood] of moods) {
-      if (day > today || day < habit.startDay) continue;
+      if (day > today || day < habit.startDay || !Number.isFinite(mood)) continue;
       if (days?.has(day)) {
         sumW += mood;
         nW++;
@@ -110,16 +110,16 @@ export function weekStats(from: Day, to: Day, today: Day, input: WeekInput): Wee
       if (did || d < today) habitsPossible++;
     }
     const w = input.water.get(d);
-    const hit = !!w && w.count >= w.goal;
+    const hit = !!w && Number.isFinite(w.goal) && w.goal > 0 && Number.isFinite(w.count) && w.count >= w.goal;
     if (hit) waterGoalDays++;
     if (hit || d < today) waterDays++;
     const m = input.moods.get(d);
-    if (m != null) moods.push(m);
+    if (m != null && Number.isFinite(m)) moods.push(m);
     const s = input.sleep.get(d);
-    if (s != null) sleeps.push(s);
+    if (s != null && Number.isFinite(s) && s > 0) sleeps.push(s);
     if (input.workoutDays?.has(d)) workouts++;
     const kg = input.weights?.get(d);
-    if (kg != null) weights.push(kg);
+    if (kg != null && Number.isFinite(kg) && kg > 0) weights.push(kg);
   }
 
   const meals = input.meals.filter((m) => m.quality && m.day >= from && m.day <= to);
@@ -148,7 +148,8 @@ export const MOODS = [
 ] as const;
 
 export function moodLabel(v: number, lang: "en" | "ar" = "en"): string {
-  const label = MOODS[Math.min(4, Math.max(0, Math.round(v) - 1))].label;
+  const safe = Number.isFinite(v) ? v : 3;
+  const label = MOODS[Math.min(4, Math.max(0, Math.round(safe) - 1))].label;
   if (lang === "en") return label;
   const key = { Rough: "mood.rough", Low: "mood.low", Okay: "mood.ok", Good: "mood.good", Great: "mood.great" } as const;
   return t(lang, key[label]);

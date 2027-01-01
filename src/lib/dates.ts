@@ -20,10 +20,19 @@ export function dateFormat(locale: string, opts: Intl.DateTimeFormatOptions): In
 
 /** Today's calendar date in `tz` (default Baghdad). */
 export function todayIn(tz: string = DEFAULT_TZ, now: Date = new Date()): Day {
-  const parts = dateFormat("en-US", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
+  let fmt: Intl.DateTimeFormat;
+  try {
+    fmt = dateFormat("en-US", { timeZone: tz || DEFAULT_TZ, year: "numeric", month: "2-digit", day: "2-digit" });
+  } catch {
+    fmt = dateFormat("en-US", { timeZone: DEFAULT_TZ, year: "numeric", month: "2-digit", day: "2-digit" });
+  }
+  const safeNow = Number.isFinite(now.getTime()) ? now : new Date();
+  const parts = fmt.formatToParts(safeNow);
   const get = (type: string) => parts.find((p) => p.type === type)!.value;
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export function parseDay(day: Day): Date {
   const [y, m, d] = day.split("-").map(Number);
@@ -35,7 +44,11 @@ export function toDay(date: Date): Day {
 }
 
 /** The day a moment falls on where this phone is. */
-export const localDay = (iso: string): Day => toDay(new Date(Date.parse(iso) - new Date(iso).getTimezoneOffset() * 60_000));
+export const localDay = (iso: string): Day => {
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return todayIn();
+  return toDay(new Date(ms - new Date(ms).getTimezoneOffset() * 60_000));
+};
 
 export function addDays(day: Day, n: number): Day {
   return toDay(new Date(parseDay(day).getTime() + n * DAY_MS));
@@ -53,7 +66,7 @@ export function weekday(day: Day): number {
 
 let dateLocale = "en-GB";
 
-/** Arabic dates keep Western digits (10, not ١٠) so they match the kg and water numbers. */
+/** Arabic dates keep Western digits (10, not Eastern Arabic digits) so they match the kg and water numbers. */
 export function setDateLocale(lang: "en" | "ar") {
   dateLocale = lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB";
 }
@@ -64,8 +77,9 @@ export function formatDay(day: Day, opts: Intl.DateTimeFormatOptions): string {
 
 /** Inclusive list of days from `from` to `to`. */
 export function dayRange(from: Day, to: Day): Day[] {
+  if (!ISO_DAY.test(from) || !ISO_DAY.test(to) || from > to) return [];
   const out: Day[] = [];
-  for (let d = from; d <= to; d = addDays(d, 1)) out.push(d);
+  for (let d = from; d <= to && out.length < 4000; d = addDays(d, 1)) out.push(d);
   return out;
 }
 

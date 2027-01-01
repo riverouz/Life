@@ -46,14 +46,14 @@ export function pace(i: PaceInput): Pace {
   const since = addDays(i.today, -(PACE_DAYS - 1));
   const days = Array.from({ length: PACE_DAYS }, (_, k) => addDays(since, k));
 
-  const nights = days.map((d) => i.sleep.get(d)).filter((h): h is number => h != null && h > 0);
+  const nights = days.map((d) => i.sleep.get(d)).filter((h): h is number => h != null && Number.isFinite(h) && h > 0);
   const sleep = nights.length >= 4 ? (() => {
     const frac = nights.filter((h) => h >= 7).length / nights.length;
     return { frac, level: level(frac, 0.7, 0.45) };
   })() : null;
 
   // Habits look at the two weeks before today: today is still in progress.
-  const kept = days.map((d) => addDays(d, -1)).map(i.habitsOn).filter((f): f is number => f != null);
+  const kept = days.map((d) => addDays(d, -1)).map(i.habitsOn).filter((f): f is number => f != null && Number.isFinite(f));
   const habits = kept.length >= 4 ? (() => {
     const frac = kept.reduce((a, b) => a + b, 0) / kept.length;
     return { frac, level: level(frac, 0.75, 0.5) };
@@ -87,6 +87,9 @@ function verdictOf(weight: Pace["weight"], sleep: Pace["sleep"], habits: Pace["h
 
 /** Days from the start of the journey to the wedding, as a 0..1 position for a date. */
 export function journeyX(day: Day, start: Day, wedding: Day): number {
-  const span = Math.max(1, daysBetween(start, wedding));
-  return Math.min(1, Math.max(0, daysBetween(start, day) / span));
+  const total = daysBetween(start, wedding);
+  const elapsed = daysBetween(start, day);
+  if (!Number.isFinite(total) || !Number.isFinite(elapsed)) return 0;
+  const span = Math.max(1, total);
+  return Math.min(1, Math.max(0, elapsed / span));
 }

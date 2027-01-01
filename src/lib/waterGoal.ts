@@ -6,7 +6,7 @@ export function suggestedLitres(kg: number): number | null {
 
 /** How many glasses or bottles make that many litres. */
 export function unitsFor(litres: number, unitMl: number): number {
-  if (!(unitMl > 0)) return 8;
+  if (!Number.isFinite(litres) || !(litres > 0) || !Number.isFinite(unitMl) || !(unitMl > 0)) return 8;
   return Math.min(40, Math.max(1, Math.round((litres * 1000) / unitMl)));
 }
 
@@ -16,7 +16,7 @@ export function unitsFor(litres: number, unitMl: number): number {
  */
 export function waterBehind(count: number, goal: number, hour: number): number {
   // After 9 PM, catching up means a night of bathroom trips, so say nothing.
-  if (!(goal > 0) || hour >= 21) return 0;
+  if (!Number.isFinite(count) || !Number.isFinite(goal) || !Number.isFinite(hour) || !(goal > 0) || hour >= 21) return 0;
   const share = Math.min(1, Math.max(0, (hour - 8) / 12));
   const behind = Math.floor(goal * share) - count;
   return behind >= 2 ? behind : 0;

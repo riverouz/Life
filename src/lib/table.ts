@@ -44,6 +44,7 @@ export function hoursOf(plates: readonly Plate[], minuteOf: (at: string) => { da
     const all = plates.flatMap((p) => {
       if (p.slot !== slot || !p.photo) return [];
       const t = minuteOf(p.photo.at);
+      if (!Number.isFinite(t.minute)) return [];
       return t.day === p.day ? [t.minute] : t.day === nextDay(p.day) && t.minute < 240 ? [1440 + t.minute] : [];
     }).sort((a, b) => a - b);
     return all.length < HOUR_FROM ? [] : [{ slot, usual: all[all.length >> 1], all }];
