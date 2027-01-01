@@ -7,11 +7,13 @@ import { Roll } from "../parts";
 import { useUs } from "../useUs";
 
 export function parseSlideInput(raw: string, min: number, max: number): number | null {
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return null;
+  const lo = Math.min(min, max), hi = Math.max(min, max);
   const trimmed = raw.trim();
   if (!trimmed) return null;
   const parsed = readNum(trimmed);
   if (!Number.isFinite(parsed)) return null;
-  return Math.min(max, Math.max(min, parsed));
+  return Math.min(hi, Math.max(lo, parsed));
 }
 
 /** Tap for one step, hold to run, and it runs faster the longer it's held. A finger that starts to scroll never counts. */
@@ -99,7 +101,9 @@ function Ruler({ s, live, setLive }: { s: Slide; live: number | null; setLive: (
       e.currentTarget.setPointerCapture(e.pointerId);
     }
     const raw = (way * dx) / MARK, n = Math.round(raw);
-    const next = Math.min(s.max, Math.max(s.min, Math.round((h.from + n * s.by) / s.by) * s.by));
+    const snapped = Math.round((h.from + n * s.by) / s.by) * s.by;
+    const clean = Math.round(snapped * 1000) / 1000;
+    const next = Math.min(s.max, Math.max(s.min, clean));
     setFree(next === s.min || next === s.max ? 0 : (raw - n) * MARK);
     if (Math.abs(next - h.at) > s.by / 2) { h.at = next; vibrate(next === s.min || next === s.max ? "edge" : "tick"); setLive(next); }
   };
@@ -131,9 +135,12 @@ export function Num(p: NumProps) {
   const [typing, setTyping] = useState(false);
   const [raw, setRaw] = useState("");
   const canceledRef = useRef(false);
+  const committedRef = useRef(false);
   if (was !== p.slide?.at) { setWas(p.slide?.at); setLive(null); }
   const value = live !== null && p.slide ? p.slide.show(live) : p.value;
   const commitType = () => {
+    if (committedRef.current) return;
+    committedRef.current = true;
     if (canceledRef.current) {
       canceledRef.current = false;
       setTyping(false);
@@ -156,7 +163,7 @@ export function Num(p: NumProps) {
   return (
     <section id={p.id} className={`l-tile ${p.tone}`} data-wide={p.wide || undefined} data-main={p.main || undefined} data-art={p.art ? "" : undefined} data-slide={p.slide ? "" : undefined} data-lit={p.lit || undefined} aria-label={p.title}>
       {p.art && <span className="l-art">{p.art}</span>}
-      <h2 className="l-name">{!p.art && <Icon name={p.icon} className="size-6" />}<span>{p.title}</span>{p.fromWatch && <span className="l-watch" role="img" aria-label={w("log.watch")}><Icon name="watch" className="size-5" /></span>}{p.onWhen && <button data-paper className="dd-when" aria-label={w("night.when")} onClick={p.onWhen}><Icon name="clock" className="size-5" /></button>}</h2>
+      <h2 className="l-name">{!p.art && <Icon name={p.icon} className="size-6" />}<span>{p.title}</span>{p.fromWatch && <span className="l-watch" role="img" aria-label={w("log.watch")}><Icon name="watch" className="size-5" /></span>}{p.onWhen && <button type="button" data-paper className="dd-when" aria-label={w("night.when")} onClick={p.onWhen}><Icon name="clock" className="size-5" /></button>}</h2>
       {typing && p.slide ? (
         <form className="up-inline-num" onSubmit={(e) => { e.preventDefault(); commitType(); }}>
           <input
@@ -170,6 +177,7 @@ export function Num(p: NumProps) {
                 e.preventDefault();
                 e.stopPropagation();
                 canceledRef.current = true;
+                committedRef.current = true;
                 setTyping(false);
               }
             }}
@@ -177,17 +185,17 @@ export function Num(p: NumProps) {
           />
         </form>
       ) : p.carried && live === null ? (
-        <button className="l-value" data-carried onClick={p.onKeep} aria-label={`${w("log.keep")}: ${p.value}`}>{number}</button>
+        <button type="button" className="l-value" data-carried onClick={p.onKeep} aria-label={`${w("log.keep")}: ${p.value}`}>{number}</button>
       ) : p.slide ? (
-        <button className="l-value" aria-live="polite" onClick={() => { vibrate("tick"); setRaw(String(p.slide!.at)); setTyping(true); }}>{number}</button>
+        <button type="button" className="l-value" aria-live="polite" onClick={() => { vibrate("tick"); committedRef.current = false; canceledRef.current = false; setRaw(String(p.slide!.at)); setTyping(true); }}>{number}</button>
       ) : (
         <p className="l-value" aria-live="polite">{number}</p>
       )}
-      {p.onKeep && <button className="l-keep" data-on={!p.carried} tabIndex={-1} aria-hidden onClick={p.carried ? p.onKeep : undefined}><Icon name="check" className="size-5" /></button>}
+      {p.onKeep && <button type="button" className="l-keep" data-on={!p.carried} tabIndex={-1} aria-hidden onClick={p.carried ? p.onKeep : undefined}><Icon name="check" className="size-5" /></button>}
       {p.slide && <Ruler s={p.slide} live={live} setLive={setLive} />}
       <div className="l-pm">
-        <button className="l-btn" aria-label={`${w("log.less")}: ${p.title}`} {...minus}><Icon name="minus" className="size-7" /></button>
-        <button className="l-btn l-plus" aria-label={`${w("log.plus")}: ${p.title}`} {...plus}><Icon name="plus" className="size-8" /></button>
+        <button type="button" className="l-btn" aria-label={`${w("log.less")}: ${p.title}`} {...minus}><Icon name="minus" className="size-7" /></button>
+        <button type="button" className="l-btn l-plus" aria-label={`${w("log.plus")}: ${p.title}`} {...plus}><Icon name="plus" className="size-8" /></button>
       </div>
     </section>
   );
@@ -201,8 +209,8 @@ export function Cup({ id, art, title, n, lit, onMinus, onPlus }: { id: string; a
     <section id={id} className="l-cup u-mist" data-lit={lit || undefined} aria-label={title}>
       <span className="l-art" key={n}>{art}</span>
       <Roll className="u-num" value={String(n)} />
-      <button aria-label={`${w("log.less")}: ${title}`} {...minus}><Icon name="minus" className="size-6" /></button>
-      <button className="l-inc" aria-label={`${w("log.plus")}: ${title}`} {...plus}><Icon name="plus" className="size-7" /></button>
+      <button type="button" aria-label={`${w("log.less")}: ${title}`} {...minus}><Icon name="minus" className="size-6" /></button>
+      <button type="button" className="l-inc" aria-label={`${w("log.plus")}: ${title}`} {...plus}><Icon name="plus" className="size-7" /></button>
     </section>
   );
 }
@@ -211,7 +219,7 @@ export function Cup({ id, art, title, n, lit, onMinus, onPlus }: { id: string; a
 export function Mini({ id, icon, art, title, value, unit, wide, onOpen }: { id: string; icon?: IconName; art?: ReactNode; title: string; value?: string; unit?: ReactNode; wide?: boolean; onOpen: () => void }) {
   const { myRole } = useUs();
   return (
-    <button id={id} data-paper className="l-mini u-mist" data-wide={wide || undefined} aria-label={value ? `${title}: ${value}` : title} onClick={() => { vibrate("tap"); onOpen(); }}>
+    <button id={id} type="button" data-paper className="l-mini u-mist" data-wide={wide || undefined} aria-label={value ? `${title}: ${value}` : title} onClick={() => { vibrate("tap"); onOpen(); }}>
       {art ?? (icon && <Icon name={icon} className="size-6" />)}
       {wide && <span>{title}</span>}
       <span className="u-grow">{value && <b className="u-num" dir="ltr">{value}</b>}{unit != null && <small> {unit}</small>}</span>

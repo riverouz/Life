@@ -27,6 +27,14 @@ const TAGS: { id: MealTag; emoji: string; en: string; ar: string }[] = [
   { id: "light", emoji: "🌿", en: "Light", ar: "خفيف" },
 ];
 
+function slotLabel(x: MealSlot, ramadan: boolean, lang: "en" | "ar", w: Us["w"]): string {
+  if (ramadan) {
+    if (x === "breakfast") return lang === "ar" ? "السحور" : "Suhoor";
+    if (x === "dinner") return lang === "ar" ? "الفطور" : "Iftar";
+  }
+  return w(x === "snack" ? "log.snack" : `slot.${x}`);
+}
+
 /** The day's meals as plates. An empty one opens the camera; a full one opens what was on it. */
 export function Food({ us, day, today, now: meal, lit }: { us: Us; day: Day; today: Day; /** The meal of the hour. */ now: { day: Day; slot: MealSlot }; lit: boolean }) {
   const now = meal.day === day ? meal.slot : null, live = day === today || day === meal.day;
@@ -35,13 +43,7 @@ export function Food({ us, day, today, now: meal, lit }: { us: Us; day: Day; tod
   const ramadan = usePrefs().ramadan;
   const photos = usePhotos("meal");
   const [open, setOpen] = useState<MealSlot | null>(null);
-  const label = (x: MealSlot) => {
-    if (ramadan) {
-      if (x === "breakfast") return lang === "ar" ? "السحور" : "Suhoor";
-      if (x === "dinner") return lang === "ar" ? "الفطور" : "Iftar";
-    }
-    return w(x === "snack" ? "log.snack" : `slot.${x}`);
-  };
+  const label = (x: MealSlot) => slotLabel(x, ramadan, lang, w);
   const take = async (slot: MealSlot, file: Blob) => {
     vibrate("done");
     const back = await keepMeal(day, slot, file, live && platesShared(us.me));
@@ -78,17 +80,17 @@ export function Food({ us, day, today, now: meal, lit }: { us: Us; day: Day; tod
             </>
           );
           return full ? (
-            <button key={x} className="l-plate" data-now={x === now || undefined} data-in={row || sent ? "photo" : skip ? "skip" : "told"} onClick={() => setOpen(x)}>{inside}</button>
+            <button key={x} type="button" className="l-plate" data-now={x === now || undefined} data-in={row || sent ? "photo" : skip ? "skip" : "told"} onClick={() => setOpen(x)}>{inside}</button>
           ) : (
             <Shoot key={x} now={x === now} label={`${w("log.shoot")}: ${label(x)}`} onPick={(b) => void take(x, b)}>{inside}</Shoot>
           );
         })}
-        {!(ways?.on && hour) && <button className="l-plate l-pen" aria-label={w("log.details")} onClick={() => setOpen(now ?? "breakfast")}><i><Icon name="pen" className="size-6" /></i></button>}
+        {!(ways?.on && hour) && <button type="button" className="l-plate l-pen" aria-label={w("log.details")} onClick={() => setOpen(now ?? "breakfast")}><i><Icon name="pen" className="size-6" /></i></button>}
       </div>
       {ways?.on && hour && (
         <div className="l-ways" data-off={noted || undefined}>
-          <button onClick={() => { vibrate("tap"); setOpen(hour); }}><Icon name="pen" className="size-5" />{w("log.bare")}</button>
-          <button aria-pressed={skipped.includes(hour)} onClick={() => { const on = !skipped.includes(hour); vibrate(on ? "on" : "off"); void setSkipped(day, hour, on); }}>{t("meals.skipped")}</button>
+          <button type="button" onClick={() => { vibrate("tap"); setOpen(hour); }}><Icon name="pen" className="size-5" />{w("log.bare")}</button>
+          <button type="button" aria-pressed={skipped.includes(hour)} onClick={() => { const on = !skipped.includes(hour); vibrate(on ? "on" : "off"); void setSkipped(day, hour, on); }}>{t("meals.skipped")}</button>
         </div>
       )}
     </section>
@@ -109,10 +111,10 @@ const MARKS: { q: MealQuality; label: Key }[] = [{ q: "healthy", label: "meals.h
 
 /** The panel a meal opens in the log, from anywhere else: any day, and the same photo, name and marks. */
 export function MealSheet({ us, day, slot, close }: { us: Us; day: Day; slot: MealSlot; close: () => void }) {
-  const { w, s, today } = us, photos = usePhotos("meal"), [at, setAt] = useState(slot), live = day === today;
+  const { w, s, today } = us, { lang } = useI18n(), ramadan = usePrefs().ramadan, photos = usePhotos("meal"), [at, setAt] = useState(slot), live = day === today;
   const take = async (x: MealSlot, file: Blob) => { vibrate("done"); offerUndo("", await keepMeal(day, x, file, live && platesShared(us.me))); if (live) sendSoon(today); };
   if (!photos) return null;
-  return <MealPan us={us} day={day} slot={at} pick={setAt} label={(x) => w(x === "snack" ? "log.snack" : `slot.${x}`)} row={photos.filter((p) => p.day === day && p.tag === at).at(-1)} sent={partOf(s.parts, s.reveals.find((r) => r.kind === "meal" && r.day === day && r.slot === at), s.me)?.photo ?? null} take={take} close={close} />;
+  return <MealPan us={us} day={day} slot={at} pick={setAt} label={(x) => slotLabel(x, ramadan, lang, w)} row={photos.filter((p) => p.day === day && p.tag === at).at(-1)} sent={partOf(s.parts, s.reveals.find((r) => r.kind === "meal" && r.day === day && r.slot === at), s.me)?.photo ?? null} take={take} close={close} />;
 }
 
 /** One meal up close: change its photo, how it was, what it was, and optional balance tags (snacks included!). */
@@ -177,7 +179,7 @@ function MealPan({ us, day, slot, pick, label, row, sent, take, close }: { us: U
   return (
     <Pan title={label(slot)} onClose={close}>
       <div className="u-stack">
-        {!row && !sent && <div className="u-chips">{SLOTS.map((x) => <button key={x} className="u-chip" aria-pressed={x === slot} onClick={() => pick(x)}>{label(x)}</button>)}</div>}
+        {!row && !sent && <div className="u-chips">{SLOTS.map((x) => <button key={x} type="button" data-paper className="u-chip" aria-pressed={x === slot} onClick={() => pick(x)}>{label(x)}</button>)}</div>}
         {(url || sent) && <div className="u-frame" style={{ margin: "0 auto", borderColor: "var(--u-mist)" }}>{url ? <img src={url} alt="" /> : <Photo path={sent} />}</div>}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
           <PickPhoto camera className={`u-btn ${row || sent ? "u-btn-soft" : "u-btn-sun"}`} onPick={(b) => void take(slot, b)}>
@@ -189,13 +191,13 @@ function MealPan({ us, day, slot, pick, label, row, sent, take, close }: { us: U
         </div>
         <div className="u-chips" role="group">
           {MARKS.map((m) => (
-            <button key={m.q} className="u-chip" aria-pressed={mark === m.q} onClick={() => void setQuality(mark === m.q ? null : m.q)}>{t(m.label)}</button>
+            <button key={m.q} type="button" data-paper className="u-chip" aria-pressed={mark === m.q} onClick={() => void setQuality(mark === m.q ? null : m.q)}>{t(m.label)}</button>
           ))}
-          <button className="u-chip" aria-pressed={skipped} onClick={() => void toggleSkip()}>{t("meals.skipped")}</button>
+          <button type="button" data-paper className="u-chip" aria-pressed={skipped} onClick={() => void toggleSkip()}>{t("meals.skipped")}</button>
         </div>
         <div className="u-chips" role="group" aria-label={lang === "ar" ? "توازن الوجبة" : "Meal balance"}>
           {TAGS.map((tg) => (
-            <button key={tg.id} className="u-chip" aria-pressed={tags.includes(tg.id)} onClick={() => void toggleTag(tg.id)}>{tg.emoji} {lang === "ar" ? tg.ar : tg.en}</button>
+            <button key={tg.id} type="button" data-paper className="u-chip" aria-pressed={tags.includes(tg.id)} onClick={() => void toggleTag(tg.id)}>{tg.emoji} {lang === "ar" ? tg.ar : tg.en}</button>
           ))}
         </div>
         {memory && (
@@ -212,16 +214,16 @@ function MealPan({ us, day, slot, pick, label, row, sent, take, close }: { us: U
               const labelTxt = lang === "ar" ? ar : en;
               const on = !!name && dishKey(name) === dishKey(labelTxt);
               return (
-                <button key={en} className="u-chip" dir="auto" aria-pressed={on} onClick={() => { vibrate(on ? "off" : "on"); void setSnackMeta(day, { name: on ? null : labelTxt }); }}>
+                <button key={en} type="button" data-paper className="u-chip" dir="auto" aria-pressed={on} onClick={() => { vibrate(on ? "off" : "on"); void setSnackMeta(day, { name: on ? null : labelTxt }); }}>
                   <i aria-hidden>{dishArt(en)}</i>{labelTxt}
                 </button>
               );
             })}
           </div>
         ) : core && (
-          <DishChips day={day} slot={core} first={yesterday && !name && !mark ? <button className="u-chip" onClick={() => { vibrate("done"); void copyMeals(memory!.before, day, [core]); }}>{w("log.again")}</button> : null} />
+          <DishChips day={day} slot={core} first={yesterday && !name && !mark ? <button type="button" data-paper className="u-chip" onClick={() => { vibrate("done"); void copyMeals(memory!.before, day, [core]); }}>{w("log.again")}</button> : null} />
         )}
-        {row && <button data-paper className="u-btn u-btn-soft" style={{ color: "var(--u-coral)", ...(sureRemove ? { fontWeight: 800 } : {}) }} onClick={() => void removeWithUndo()}><Icon name="trash" className="size-6" />{sureRemove ? (lang === "ar" ? "أكيد الحذف؟" : "Tap again to remove") : w("log.remove")}</button>}
+        {row && <button type="button" data-paper className="u-btn u-btn-soft" style={{ color: "var(--u-coral)", ...(sureRemove ? { fontWeight: 800 } : {}) }} onClick={() => void removeWithUndo()}><Icon name="trash" className="size-6" />{sureRemove ? (lang === "ar" ? "أكيد الحذف؟" : "Tap again to remove") : w("log.remove")}</button>}
       </div>
     </Pan>
   );
@@ -243,7 +245,7 @@ export function DishChips({ day, slot, first }: { day: Day; slot: CoreSlot; firs
     <div className="l-dishes no-scrollbar">
       {first}
       {list.picks.map((p) => (
-        <button key={p.name} className="u-chip" dir="auto" aria-pressed={is(p)} onClick={async () => {
+        <button key={p.name} type="button" data-paper className="u-chip" dir="auto" aria-pressed={is(p)} onClick={async () => {
           vibrate(is(p) ? "off" : "on");
           if (is(p)) return void (await setMealName(day, slot, null));
           await setMealName(day, slot, p.name);
