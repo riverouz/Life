@@ -53,6 +53,6 @@ export const sayIt = (x: Say, lang: Lang): string => x[lang === "ar" ? 1 : 0];
 /** Both languages of an idea are the same thing, so it isn't offered twice. */
 export function ideasLeft(kind: Kind, have: readonly Thing[]): readonly Say[] {
   const on = new Set(have.map((t) => t.title.trim().toLowerCase()));
-  return kind.ideas.filter((x) => !on.has(x[0].toLowerCase()) && !on.has(x[1]));
+  return kind.ideas.filter((x) => !on.has(x[0].trim().toLowerCase()) && !on.has(x[1].trim().toLowerCase()));
 }
 export const thingsOf = (all: readonly Thing[], list: ThingList): Thing[] => all.filter((t) => t.list === list);

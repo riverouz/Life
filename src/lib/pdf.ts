@@ -2,7 +2,9 @@
 export type PdfPage = { jpeg: Blob; w: number; h: number };
 const A5: [number, number] = [419.53, 595.28]; // points
 
-export function toPdf(pages: readonly PdfPage[], [pw, ph]: [number, number] = A5): Blob {
+export function toPdf(pages: readonly PdfPage[], [rawPw, rawPh]: [number, number] = A5): Blob {
+  const pw = Number.isFinite(rawPw) && rawPw > 0 ? rawPw : A5[0];
+  const ph = Number.isFinite(rawPh) && rawPh > 0 ? rawPh : A5[1];
   const parts: BlobPart[] = [];
   const at: number[] = [];
   let size = 0;
@@ -19,10 +21,12 @@ export function toPdf(pages: readonly PdfPage[], [pw, ph]: [number, number] = A5
   open(1, "<</Type/Catalog/Pages 2 0 R>>\nendobj");
   open(2, `<</Type/Pages/Count ${pages.length}/Kids[${pages.map((_, i) => `${page(i)} 0 R`).join(" ")}]>>\nendobj`);
   pages.forEach((p, i) => {
+    const w = Number.isFinite(p.w) && p.w > 0 ? Math.max(1, Math.round(p.w)) : 1;
+    const h = Number.isFinite(p.h) && p.h > 0 ? Math.max(1, Math.round(p.h)) : 1;
     const n = page(i), draw = `q ${pw} 0 0 ${ph} 0 0 cm /P Do Q`;
     open(n, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw} ${ph}]/Resources<</XObject<</P ${n + 2} 0 R>>>>/Contents ${n + 1} 0 R>>\nendobj`);
     open(n + 1, `<</Length ${draw.length}>>stream\n${draw}\nendstream\nendobj`);
-    open(n + 2, `<</Type/XObject/Subtype/Image/Width ${p.w}/Height ${p.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${p.jpeg.size}>>stream`);
+    open(n + 2, `<</Type/XObject/Subtype/Image/Width ${w}/Height ${h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${p.jpeg.size}>>stream`);
     parts.push(p.jpeg);
     size += p.jpeg.size;
     text("\nendstream\nendobj\n");

@@ -19,7 +19,7 @@ export async function askVote(title: string, choices: Choice[]): Promise<string>
   return id;
 }
 export function pickVote(v: Vote, i: number): void {
-  if (v.done_at || v.mine === i) return;
+  if (v.done_at || v.mine === i || !Number.isInteger(i) || i < 0 || i >= v.options.length) return;
   void later("vote_put", { p_id: v.id, p_pick: i }, ["votes"], { votes: peekDuo().votes.map((x) => (x.id === v.id ? { ...x, mine: i } : x)) });
 }
 export function dropVote(v: Vote): void {

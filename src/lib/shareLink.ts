@@ -30,13 +30,20 @@ function fromB64Url(code: string): string {
   return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
 }
 
-const TIME = /^\d{2}:\d{2}$/;
+const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+function isValidDay(d: string): boolean {
+  if (!DAY.test(d)) return false;
+  const [y, m, day] = d.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, day));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === day;
+}
 
 export function cleanShared(raw: unknown): SharedCountdown | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
-  if (typeof o.d !== "string" || !DAY.test(o.d)) return null;
+  if (typeof o.d !== "string" || !isValidDay(o.d)) return null;
   const p = Array.isArray(o.p)
     ? o.p
         .filter((x): x is [string, string] => Array.isArray(x) && typeof x[0] === "string" && TIME.test(x[0]) && typeof x[1] === "string" && x[1].trim().length > 0)

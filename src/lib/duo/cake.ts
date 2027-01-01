@@ -20,21 +20,24 @@ export function slides(seed: number): Slide[] {
   return PACES.map((secs) => ({ from: r() < 0.5 ? -1 : 1, secs }));
 }
 /** Where a layer is, `t` seconds after it came in. */
-export const slideAt = (s: Slide, t: number): number => s.from * REACH * Math.cos((2 * Math.PI * t) / s.secs);
+export const slideAt = (s: Slide, t: number): number =>
+  !Number.isFinite(t) || !Number.isFinite(s.secs) || s.secs <= 0 ? 0 : s.from * REACH * Math.cos((2 * Math.PI * t) / s.secs);
 
 export type Stack = { x: number; off: number; fell: boolean }[];
 /** Where each layer came to rest. One that misses the layer under it slides off, and the next goes where it should have. */
 export function stackOf(offs: readonly number[]): Stack {
   let top = 0;
   return offs.map((o, i) => {
-    const off = o / 10, fell = i > 0 && Math.abs(off) > HALVES[i - 1];
+    const off = Number.isFinite(o) ? o / 10 : 0;
+    const baseHalf = HALVES[Math.min(Math.max(0, i - 1), HALVES.length - 1)];
+    const fell = i > 0 && Math.abs(off) > baseHalf;
     const x = top + off;
     if (!fell) top = x;
     return { x, off, fell };
   });
 }
 /** Straight on top is worth 5000. The same sum is in the database (duo.cake_score), which decides. */
-export const layerScore = (off10: number): number => Math.max(0, 5000 - 8 * Math.abs(off10));
+export const layerScore = (off10: number): number => (Number.isFinite(off10) ? Math.max(0, 5000 - 8 * Math.abs(off10)) : 0);
 export const cakeScore = (offs: readonly number[]): number => offs.reduce((n, o) => n + layerScore(o), 0);
 
 /** Jobs that can be played for: open, not settled this way before, and not his suit or her dress. */

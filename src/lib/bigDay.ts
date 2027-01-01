@@ -22,7 +22,7 @@ export interface CutStep {
  * off in the groom list (haircut, beard) stay out.
  */
 export function cutPlan(left: number, wedding: Day, off: readonly string[] = []): CutStep[] {
-  if (left < 0) return [];
+  if (!Number.isFinite(left) || left < 0) return [];
   const out: CutStep[] = [];
   if (!off.includes("haircut")) {
     for (let k = 2; k >= 0; k--) {
@@ -95,8 +95,10 @@ export function journeyFacts(i: {
   workouts: number;
 }): JourneyFacts {
   const active = [...new Set(i.active)].filter((d) => d >= i.start && d <= i.wedding);
-  const sorted = [...i.weights].filter((w) => w.day <= i.wedding).sort((a, b) => a.day.localeCompare(b.day));
-  const startKg = i.startKg && i.startKg > 0 ? i.startKg : (sorted[0]?.weightKg ?? null);
+  const sorted = [...i.weights]
+    .filter((w) => w.day <= i.wedding && Number.isFinite(w.weightKg) && w.weightKg > 0)
+    .sort((a, b) => a.day.localeCompare(b.day));
+  const startKg = i.startKg != null && Number.isFinite(i.startKg) && i.startKg > 0 ? i.startKg : (sorted[0]?.weightKg ?? null);
   const nowKg = sorted.length ? sorted[sorted.length - 1].weightKg : null;
   const changeKg = startKg != null && nowKg != null && sorted.length ? Math.round((nowKg - startKg) * 10) / 10 : null;
   return {

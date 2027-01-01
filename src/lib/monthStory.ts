@@ -97,13 +97,14 @@ export function monthTale(i: {
     days, pages,
     habits: { v: habits, avg: mean(got(habits)) ?? 0, was: before("habits"), full: got(habits).filter((v) => v >= 100).length },
     star, others: ranked.slice(1, 5),
-    nights: { v: sleep, avg: mean(nights) ?? 0, was: before("sleep"), long: sleep.indexOf(Math.max(0, ...nights)) },
+    nights: { v: sleep, avg: mean(nights) ?? 0, was: before("sleep"), long: nights.length ? Math.max(0, sleep.indexOf(Math.max(...nights))) : 0 },
     steps: { sum: got(steps).reduce((a, b) => a + b, 0), km, best: top ? { day: top, value: i.series.steps.get(top)! } : null },
     weight, mood: { counts, noted: moods.length }, food, found: i.found ?? null, next,
   };
 }
 /** The farthest place the month's walking would have reached, and the next one on the way. */
 export function reached(km: number): { past: Place[]; next: Place | null } {
-  const past = PLACES.filter(([, d]) => km >= d).map(([p]) => p);
+  const safe = Number.isFinite(km) && km > 0 ? km : 0;
+  const past = PLACES.filter(([, d]) => safe >= d).map(([p]) => p);
   return { past, next: PLACES[past.length]?.[0] ?? null };
 }

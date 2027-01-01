@@ -23,11 +23,12 @@ export function lookBack(
   const then = addDays(today, -days);
   let thenW: { day: Day; weightKg: number } | null = null;
   for (const w of weights) {
+    if (!Number.isFinite(w.weightKg) || w.weightKg <= 0) continue;
     const gap = Math.abs(daysBetween(then, w.day));
     if (gap <= 3 && (!thenW || gap < Math.abs(daysBetween(then, thenW.day)))) thenW = w;
   }
   let nowW: { day: Day; weightKg: number } | null = null;
-  for (const w of weights) if (w.day <= today && daysBetween(w.day, today) <= 7 && (!nowW || w.day > nowW.day)) nowW = w;
+  for (const w of weights) if (Number.isFinite(w.weightKg) && w.weightKg > 0 && w.day <= today && daysBetween(w.day, today) <= 7 && (!nowW || w.day > nowW.day)) nowW = w;
   const lost = thenW && nowW ? Math.round((thenW.weightKg - nowW.weightKg) * 10) / 10 : null;
   const noteRow = notes.find((n) => n.day && Math.abs(daysBetween(then, n.day)) <= 1 && n.text.trim());
   const note = noteRow ? clip(noteRow.text.trim(), 140) : null;
@@ -42,4 +43,4 @@ function clip(s: string, n: number): string {
 }
 
 /** How far the seesaw leans, in degrees: every kilo shows, and neither end ever touches the ground. */
-export const tilt = (lostKg: number): number => (lostKg <= 0 ? 0 : Math.min(15, 5 + lostKg * 1.6));
+export const tilt = (lostKg: number): number => (!Number.isFinite(lostKg) || lostKg <= 0 ? 0 : Math.min(15, 5 + lostKg * 1.6));
