@@ -10,6 +10,7 @@ import type { Thing, ThingList } from "@/lib/duo/types";
 import { burst } from "@/lib/burst";
 import { offerUndo } from "@/lib/undo";
 import { Icon } from "../../Icon";
+import { nextTabId } from "../../Segments";
 import { vibrate } from "../../ui";
 import { Bean } from "../Bean";
 import { Faces, whoName } from "../Jobs";
@@ -35,6 +36,11 @@ function ThingsList({ us, list }: { us: Us; list: ThingList }) {
     if (!t.done_at) burst(el, myRole, 12);
     void putThing(t, { done: !t.done_at });
   };
+  const visibleCount = KINDS[list].reduce((sum, k) => {
+    const rawMine = all.filter((t) => kindOf(list, t.kind).id === k.id);
+    const mine = rawMine.filter((t) => (!hideDone || !t.done_at) && (!needle || fold(t.title).text.includes(needle) || fold(t.note ?? "").text.includes(needle)));
+    return sum + mine.length;
+  }, 0);
   return (
     <>
       {all.length >= 4 && (
@@ -47,12 +53,32 @@ function ThingsList({ us, list }: { us: Us; list: ThingList }) {
             placeholder={lang === "ar" ? "ابحث بالقائمة…" : "Filter items…"}
             aria-label={lang === "ar" ? "ابحث بالقائمة" : "Filter items"}
             onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && q) {
+                e.preventDefault();
+                setQ("");
+              }
+            }}
           />
           {doneCount > 0 && (
             <button type="button" className="st-chip-btn" data-paper aria-pressed={hideDone} onClick={() => { vibrate("tick"); setHideDone((v) => !v); }}>
               {lang === "ar" ? "إخفاء المنجز" : "Hide done"}
             </button>
           )}
+        </div>
+      )}
+      {(needle || hideDone) && visibleCount === 0 && (
+        <div className="h-part st-paper" data-paper style={{ textAlign: "center", padding: "1.1rem" }}>
+          <p className="u-quiet">{lang === "ar" ? "ماكو عناصر تطابق الفلتر" : "No items match this filter"}</p>
+          <button
+            type="button"
+            className="st-chip-btn"
+            data-paper
+            style={{ marginTop: "0.6rem" }}
+            onClick={() => { vibrate("tick"); setQ(""); setHideDone(false); }}
+          >
+            {lang === "ar" ? "عرض الكل" : "Show all"}
+          </button>
         </div>
       )}
       {KINDS[list].map((k) => {
@@ -65,15 +91,15 @@ function ThingsList({ us, list }: { us: Us; list: ThingList }) {
             <header>
               <i aria-hidden>{k.art}</i><h2 className="u-h2 u-grow">{sayIt(k.name, lang)}</h2>
               {rawMine.length > 0 && <b className="u-num" dir="ltr">{rawMine.filter((t) => t.done_at).length}/{rawMine.length}</b>}
-              {left.length > 0 && <button className="u-round" aria-expanded={open} aria-label={w("thing.ideas")} onClick={() => { vibrate("tick"); setIdeas(open ? "" : k.id); }}><Icon name="spark" className="size-6" /></button>}
-              <button className="u-round" aria-label={`${w("thing.add")}: ${sayIt(k.name, lang)}`} onClick={() => { vibrate("tap"); setEdit({ kind: k.id }); }}><Icon name="plus" className="size-6" /></button>
+              {left.length > 0 && <button type="button" className="u-round" aria-expanded={open} aria-label={w("thing.ideas")} onClick={() => { vibrate("tick"); setIdeas(open ? "" : k.id); }}><Icon name="spark" className="size-6" /></button>}
+              <button type="button" className="u-round" aria-label={`${w("thing.add")}: ${sayIt(k.name, lang)}`} onClick={() => { vibrate("tap"); setEdit({ kind: k.id }); }}><Icon name="plus" className="size-6" /></button>
             </header>
             {mine.length > 0 && (
               <ul className="j-list">
                 {mine.map((t) => (
                   <li key={t.id} className="j-row" data-done={!!t.done_at}>
-                    <button className="j-tick" role="checkbox" aria-checked={!!t.done_at} aria-label={t.title} onClick={(e) => tick(t, e.currentTarget)}><span key={String(!!t.done_at)} className={t.done_at ? "u-pop" : ""} data-on={!!t.done_at} data-role={s.members.find((m) => m.seat === t.done_by)?.role ?? myRole}>{t.done_at && <Icon name="check" className="size-5" />}</span></button>
-                    <button className="j-what" onClick={() => setEdit(t)}>
+                    <button type="button" className="j-tick" role="checkbox" aria-checked={!!t.done_at} aria-label={t.title} onClick={(e) => tick(t, e.currentTarget)}><span key={String(!!t.done_at)} className={t.done_at ? "u-pop" : ""} data-on={!!t.done_at} data-role={s.members.find((m) => m.seat === t.done_by)?.role ?? myRole}>{t.done_at && <Icon name="check" className="size-5" />}</span></button>
+                    <button type="button" className="j-what" onClick={() => setEdit(t)}>
                       <span className="u-grow"><b dir="auto">{t.title}</b>{(t.day || t.note) && <small dir="auto">{[t.day && formatDay(t.day, { weekday: "short", day: "numeric", month: "short" }), t.note].filter(Boolean).join(" · ")}</small>}</span>
                       {whoOf(t) !== null && <Faces us={us} who={whoOf(t)!} size={38} happy={!!t.done_at} />}
                     </button>
@@ -81,7 +107,7 @@ function ThingsList({ us, list }: { us: Us; list: ThingList }) {
                 ))}
               </ul>
             )}
-            {open && !needle && left.length > 0 && <div className="h-ideas">{left.map((x) => <button key={x[0]} onClick={() => { vibrate("on"); void newThing(list, sayIt(x, lang), { kind: k.id }); }}><Icon name="plus" className="size-4" />{sayIt(x, lang)}</button>)}</div>}
+            {open && !needle && left.length > 0 && <div className="h-ideas">{left.map((x) => <button key={x[0]} type="button" onClick={() => { vibrate("on"); void newThing(list, sayIt(x, lang), { kind: k.id }); }}><Icon name="plus" className="size-4" />{sayIt(x, lang)}</button>)}</div>}
           </section>
         );
       })}
@@ -92,7 +118,7 @@ function ThingsList({ us, list }: { us: Us; list: ThingList }) {
 
 /** One line of a shared list. A step of the wedding day has a time where the others have a date. */
 export function Edit({ us, list, t, kind, clock = "", close }: { us: Us; list: ThingList; t: Thing | null; kind: string; clock?: string; close: () => void }) {
-  const { w, me, them, lang } = us;
+  const { w, me, them, lang, dir } = us;
   const [draft, setDraft] = useDraft(`thing-${list}`);
   const [title, setTitle] = useState(t?.title ?? "");
   const [note, setNote] = useState(t?.note ?? "");
@@ -115,7 +141,20 @@ export function Edit({ us, list, t, kind, clock = "", close }: { us: Us; list: T
       <form className="u-stack" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <input className="u-field" dir="auto" maxLength={80} autoFocus={!t} value={t ? title : draft} placeholder={w("jobs.what")} aria-label={w("jobs.what")} onChange={(e) => (t ? setTitle : setDraft)(e.target.value)} />
         <input className="u-field" dir="auto" maxLength={300} value={note} placeholder={hint} aria-label={hint} onChange={(e) => setNote(e.target.value)} />
-        <div className="h-kinds" role="radiogroup">{KINDS[list].map((k) => <button key={k.id} type="button" role="radio" aria-checked={part === k.id} aria-label={sayIt(k.name, lang)} onClick={() => { vibrate("tick"); setPart(k.id); }}>{k.art}</button>)}</div>
+        <div
+          className="h-kinds"
+          role="radiogroup"
+          onKeyDown={(e) => {
+            const next = nextTabId(KINDS[list].map((k) => k.id), part, e.key, dir === "rtl");
+            if (next) {
+              e.preventDefault();
+              vibrate("tick");
+              setPart(next);
+            }
+          }}
+        >
+          {KINDS[list].map((k) => <button key={k.id} type="button" role="radio" aria-checked={part === k.id} aria-label={sayIt(k.name, lang)} onClick={() => { vibrate("tick"); setPart(k.id); }}>{k.art}</button>)}
+        </div>
         <div className="h-whos" role="radiogroup" aria-label={w("jobs.who")}>
           {([them?.seat, "both", me?.seat] as const).map((x) => x !== undefined && <button key={String(x)} type="button" role="radio" aria-checked={who === x} onClick={() => { vibrate("tick"); setWho(who === x ? null : x); }}><Faces us={us} who={x} size={44} happy={who === x} /><b dir="auto">{whoName(us, x)}</b></button>)}
         </div>
@@ -150,7 +189,7 @@ export function tripState({ s, today }: Us): { to: string | null; from: string |
 export const daysToTrip = (us: Us, n: number) => us.w(`trip.${us.lang === "en" ? (n === 1 ? "one" : "many") : countForm(n)}`);
 
 export function Trip({ us, first, close }: { us: Us; first?: "pack" | "trip"; close: () => void }) {
-  const { s, w, lang, wedding, today } = us;
+  const { s, w, lang, wedding, today, dir } = us;
   const t = tripState(us);
   const [list, setList] = useState<"pack" | "trip">(first ?? (t.left !== null && t.left <= 10 ? "pack" : "trip"));
   const [plan, setPlan] = useState(!t.from && !t.to);
@@ -159,9 +198,9 @@ export function Trip({ us, first, close }: { us: Us; first?: "pack" | "trip"; cl
   const [from, setFrom] = useState(t.from ?? start), [till, setTill] = useState(t.till ?? addDays(start, 7));
   const span = (a: string, b: string | null) => [a, b].filter(Boolean).map((d) => formatDay(d!, { day: "numeric", month: "long" })).join(lang === "ar" ? " إلى " : " to ");
   return (
-    <Over title={w("trip")} onClose={close} right={<button className="u-round u-mist" aria-label={w("trip.plan")} onClick={() => setPlan(true)}><Icon name="pen" className="size-5" /></button>}>
+    <Over title={w("trip")} onClose={close} right={<button type="button" className="u-round u-mist" aria-label={w("trip.plan")} onClick={() => setPlan(true)}><Icon name="pen" className="size-5" /></button>}>
       <div className="h-one">
-        <button className="h-trip st-paper" data-paper onClick={() => setPlan(true)}>
+        <button type="button" className="h-trip st-paper" data-paper onClick={() => setPlan(true)}>
           <SeaArt />
           <span className="h-sail" aria-hidden><Bean role={us.theirRole} face="cool" size={78} bust /><Bean role={us.myRole} face="happy" size={78} bust /></span>
           <span className="h-say">
@@ -170,7 +209,20 @@ export function Trip({ us, first, close }: { us: Us; first?: "pack" | "trip"; cl
             {t.from && <small>{span(t.from, t.till)}</small>}
           </span>
         </button>
-        <div className="w-tabs" role="tablist">{(["trip", "pack"] as const).map((k) => { const l = thingsOf(s.things, k), n = l.filter((x) => !x.done_at).length; return <button key={k} role="tab" aria-selected={list === k} onClick={() => { vibrate("tick"); setList(k); }}>{w(k === "trip" ? "trip.book" : "trip.pack")}{n > 0 && <b className="u-num">{n}</b>}</button>; })}</div>
+        <div
+          className="w-tabs"
+          role="tablist"
+          onKeyDown={(e) => {
+            const next = nextTabId(["trip", "pack"] as const, list, e.key, dir === "rtl");
+            if (next) {
+              e.preventDefault();
+              vibrate("tick");
+              setList(next);
+            }
+          }}
+        >
+          {(["trip", "pack"] as const).map((k) => { const l = thingsOf(s.things, k), n = l.filter((x) => !x.done_at).length; return <button key={k} type="button" role="tab" aria-selected={list === k} onClick={() => { vibrate("tick"); setList(k); }}>{w(k === "trip" ? "trip.book" : "trip.pack")}{n > 0 && <b className="u-num">{n}</b>}</button>; })}
+        </div>
         <ThingsList key={list} us={us} list={list} />
       </div>
       {plan && (

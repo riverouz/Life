@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { formatDay, localDay } from "@/lib/dates";
 import { rpc } from "@/lib/duo/client";
-import { shelf } from "@/lib/duo/store";
+import { post, shelf } from "@/lib/duo/store";
 import { inColour, type Numbers as Nums } from "@/lib/duo/then";
 import type { Role } from "@/lib/duo/types";
 import { toast } from "@/lib/toast";
@@ -29,6 +29,7 @@ export function Numbers({ us, close }: { us: Us; close: () => void }) {
   const { w, me, myRole, theirRole, lang } = us;
   const n = useNumbers(), seat = me?.seat ?? 0;
   const [shared, setShared] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const two = (x: [number, number]) => ({ mine: x[seat], theirs: x[1 - seat] });
   const race = (label: string, x: [number, number]) => {
     const { mine, theirs } = two(x), top = Math.max(1, mine, theirs);
@@ -38,18 +39,26 @@ export function Numbers({ us, close }: { us: Us; close: () => void }) {
   };
   const tile = (tone: string, label: string, big: ReactNode, small?: ReactNode) => <div key={label} className={`nm-tile ${tone} st-paper`} data-paper><span className="u-big u-num">{big}</span><b>{label}</b>{small && <small>{small}</small>}</div>;
   const sum = n ? two(n.all) : null;
-  const shareNums = () => {
-    if (shared || !n || !sum) return;
-    const body = `💑 ${(sum.mine + sum.theirs).toLocaleString("en-US")} ${w("nums.all")} · 🔥 ${n.run} ${w("nums.run")}`;
-    void import("@/lib/duo/store").then(({ post }) => post({ kind: "text", body }));
-    setShared(true);
-    vibrate("done");
-    toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+  const sinceOk = Boolean(n?.since && Number.isFinite(Date.parse(n.since)));
+  const shareNums = async () => {
+    if (shared || sharing || !n || !sum) return;
+    setSharing(true);
+    try {
+      const body = `💑 ${(sum.mine + sum.theirs).toLocaleString("en-US")} ${w("nums.all")} · 🔥 ${n.run} ${w("nums.run")}`;
+      await post({ kind: "text", body });
+      setShared(true);
+      vibrate("done");
+      toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+    } catch {
+      toast("⚠️", lang === "ar" ? "تعذر الإرسال" : "Could not share");
+    } finally {
+      setSharing(false);
+    }
   };
   return (
     <Over title={w("nums.short")} onClose={close}>
       <div className="nm-one">
-        {n === undefined ? <div className="nm-wait"><Bean role={myRole} face="look" size={128} act={{ key: 1, do: "tip" }} /></div> : !n || !sum || !n.since ? (
+        {n === undefined ? <div className="nm-wait"><Bean role={myRole} face="look" size={128} act={{ key: 1, do: "tip" }} /></div> : !n || !sum || !sinceOk ? (
           <div className="nm-wait"><Bean role={myRole} face="calm" size={128} touch /><p className="u-h2">{w(n === null ? "err.offline" : "nums.none")}</p></div>
         ) : (
           <>
@@ -57,11 +66,11 @@ export function Numbers({ us, close }: { us: Us; close: () => void }) {
               <Bean role={theirRole} face={sum.theirs >= sum.mine ? "laugh" : "happy"} size={92} bust touch act={{ key: 1, do: sum.theirs >= sum.mine ? "cheer" : "nod" }} />
               <span><Count className="u-big u-num" n={sum.mine + sum.theirs} /><b>{w("nums.all")}</b></span>
               <Bean role={myRole} face={sum.mine >= sum.theirs ? "laugh" : "happy"} size={92} bust touch act={{ key: 1, do: sum.mine >= sum.theirs ? "cheer" : "nod" }} />
-              <span className="nm-share" aria-hidden><i data-role={theirRole} style={{ flexGrow: sum.theirs }} /><i data-role={myRole} style={{ flexGrow: sum.mine }} /></span>
-              <small><span className="u-num">{sum.theirs.toLocaleString("en-US")}</span><span>{w("nums.since", { when: formatDay(localDay(n.since), { day: "numeric", month: "long", year: "numeric" }) })}</span><span className="u-num">{sum.mine.toLocaleString("en-US")}</span></small>
+              <span className="nm-share" aria-hidden><i data-role={theirRole} style={{ flexGrow: sum.theirs || 1 }} /><i data-role={myRole} style={{ flexGrow: sum.mine || 1 }} /></span>
+              <small><span className="u-num">{sum.theirs.toLocaleString("en-US")}</span><span>{w("nums.since", { when: formatDay(localDay(n.since!), { day: "numeric", month: "long", year: "numeric" }) })}</span><span className="u-num">{sum.mine.toLocaleString("en-US")}</span></small>
             </div>
             <div style={{ display: "flex", justifyContent: "center" }}>
-              <button type="button" className="st-chip-btn" data-paper disabled={shared} onClick={shareNums}>
+              <button type="button" className="st-chip-btn" data-paper disabled={shared || sharing} onClick={() => void shareNums()}>
                 {shared ? (lang === "ar" ? "انرسلت للشات ✓" : "Shared ✓") : (lang === "ar" ? "💬 شارك أرقامنا" : "💬 Share our numbers")}
               </button>
             </div>

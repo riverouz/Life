@@ -50,6 +50,7 @@ export function Month({ us, start: asked, close }: { us: Us; start?: Day; close:
   const got = useMonth(us, asked, true), prefs = usePrefs();
   const [at, setAt] = useState(0);
   const [shared, setShared] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const top = useRef<HTMLDivElement>(null);
   const pageCount = got?.tale.pages.length ?? 0;
   useEffect(() => {
@@ -75,13 +76,20 @@ export function Month({ us, start: asked, close }: { us: Us; start?: Day; close:
   const { tale: x, start } = got, page = x.pages[Math.min(at, x.pages.length - 1)], last = at >= x.pages.length - 1;
   const go = (n: number) => { setAt(n); top.current?.closest(".u-over")?.scrollTo(0, 0); };
   const done = () => { void markSeen(monthId(start)); close(); };
-  const shareMonth = () => {
-    if (shared) return;
-    const body = `📖 ${monthName(start)}: ${Math.round(x.habits.avg)}% · ⭐ ${x.habits.full} · 🚶 ${Math.round(x.steps.km).toLocaleString("en-US")} km`;
-    void post({ kind: "text", body });
-    setShared(true);
-    vibrate("done");
-    toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+  const shareMonth = async () => {
+    if (shared || sharing) return;
+    setSharing(true);
+    try {
+      const body = `📖 ${monthName(start)}: ${Math.round(x.habits.avg)}% · ⭐ ${x.habits.full} · 🚶 ${Math.round(x.steps.km).toLocaleString("en-US")} km`;
+      await post({ kind: "text", body });
+      setShared(true);
+      vibrate("done");
+      toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+    } catch {
+      toast("⚠️", lang === "ar" ? "تعذر الإرسال" : "Could not share");
+    } finally {
+      setSharing(false);
+    }
   };
   const was = (now: number, then: number | null, tell: (n: number) => string, tiny: number) => then === null || Math.abs(now - then) < tiny ? null : <span className="m-was"><Icon name={now > then ? "up" : "down"} className="size-6" /><b className="u-num" dir="ltr">{tell(Math.abs(now - then))}</b> {w("mon.was")}</span>;
   const lead = (big: ReactNode, small: string, more?: ReactNode) => <div className="m-say"><h2><b className="u-big u-num" dir="ltr">{big}</b> <span>{small}</span></h2>{more}</div>;
@@ -106,7 +114,7 @@ export function Month({ us, start: asked, close }: { us: Us; start?: Day; close:
     weight: () => x.weight && <WeightPage us={us} x={x} />,
     mood: () => <>
       <div className="m-say"><h2 className="u-h">{w("mon.mood")}</h2></div>
-      <div className="hh-faces">{x.mood.counts.map((n, i) => { const hi = Math.max(...x.mood.counts); return <span key={i} data-top={n === hi || undefined} style={{ "--v": n / hi, "--i": i } as CSSProperties}><b className="u-num">{n || ""}</b><i data-none={!n || undefined}><Bean role={myRole} face={MOOD_FACES[i]} size={60} bust act={n === hi ? { key: 1, do: "hop" } : undefined} /></i></span>; })}</div>
+      <div className="hh-faces">{x.mood.counts.map((n, i) => { const hi = Math.max(1, ...x.mood.counts); return <span key={i} data-top={(n > 0 && n === hi) || undefined} style={{ "--v": n / hi, "--i": i } as CSSProperties}><b className="u-num">{n || ""}</b><i data-none={!n || undefined}><Bean role={myRole} face={MOOD_FACES[i]} size={60} bust act={n > 0 && n === hi ? { key: 1, do: "hop" } : undefined} /></i></span>; })}</div>
     </>,
     food: () => <>
       {lead(x.food.plates.length, w("table.on"))}
@@ -136,7 +144,7 @@ export function Month({ us, start: asked, close }: { us: Us; start?: Day; close:
       <div key={page} className="m-page">{body[page]()}</div>
       <div className="u-foot" style={{ display: "grid", gap: "0.45rem" }}>
         {last && us.s.phase === "paired" && (
-          <button type="button" className="st-chip-btn" data-paper disabled={shared} style={{ justifySelf: "center" }} onClick={shareMonth}>
+          <button type="button" className="st-chip-btn" data-paper disabled={shared || sharing} style={{ justifySelf: "center" }} onClick={() => void shareMonth()}>
             {shared ? (lang === "ar" ? "انرسلت للشات ✓" : "Shared ✓") : (lang === "ar" ? "💬 شارك ملخص الشهر" : "💬 Share month to chat")}
           </button>
         )}
@@ -151,7 +159,7 @@ function RoundTable({ plates, children }: { plates: readonly Plate[]; children: 
   const rank = (p: Plate) => (p.photo ? 0 : p.name ? 1 : 2), shown = [...plates].reverse().sort((a, b) => rank(a) - rank(b)).filter((p, i, all) => p.photo || all.findIndex((q) => !q.photo && q.name === p.name) === i).slice(0, 9), n = shown.length;
   return (
     <div className="dd-round">
-      {shown.map((p, i) => { const a = (i / n) * Math.PI * 2 - Math.PI / 2; return <span key={p.day + p.slot} style={{ left: `${50 + Math.cos(a) * 34}%`, top: `${50 + Math.sin(a) * 34}%`, "--i": i } as CSSProperties}><Dish photo={p.photo} name={p.name} /></span>; })}
+      {n > 0 && shown.map((p, i) => { const a = (i / n) * Math.PI * 2 - Math.PI / 2; return <span key={p.day + p.slot} style={{ left: `${50 + Math.cos(a) * 34}%`, top: `${50 + Math.sin(a) * 34}%`, "--i": i } as CSSProperties}><Dish photo={p.photo} name={p.name} /></span>; })}
       <b>{children}</b>
     </div>
   );
@@ -200,7 +208,8 @@ function WalkPage({ us, x, lead }: { us: Us; x: MonthTale; lead: ReactNode }) {
   // Between two signs the way is as long as the drawing makes it, whatever the kilometres are.
   let seg = 0;
   while (seg < n - 2 && x.steps.km >= stops[seg + 1].d) seg++;
-  const u = Math.min(1, (seg + Math.min(1, Math.max(0, (x.steps.km - stops[seg].d) / (stops[seg + 1].d - stops[seg].d)))) / (n - 1));
+  const span = n > 1 ? Math.max(1, stops[seg + 1].d - stops[seg].d) : 1;
+  const u = n > 1 ? Math.min(1, (seg + Math.min(1, Math.max(0, (x.steps.km - stops[seg].d) / span))) / (n - 1)) : 0;
   const Y = (t: number) => 316 - t * 280, side = (t: number) => 170 + Math.sin(t * Math.PI * 2.2) * 74, X = (t: number) => (rtl ? 340 - side(t) : side(t));
   const path = (to: number) => Array.from({ length: 41 }, (_, i) => (i / 40) * to).map((t, i) => `${i ? "L" : "M"}${X(t).toFixed(1)} ${Y(t).toFixed(1)}`).join("");
   return (
@@ -212,9 +221,9 @@ function WalkPage({ us, x, lead }: { us: Us; x: MonthTale; lead: ReactNode }) {
           <path d={path(1)} fill="none" stroke="var(--u-paper)" strokeWidth={22} strokeLinecap="round" strokeLinejoin="round" opacity={0.75} />
           <path d={path(Math.max(0.01, u))} fill="none" stroke="var(--v-steps)" strokeWidth={22} strokeLinecap="round" strokeLinejoin="round" pathLength={1} className="v-draw" />
           <path d={path(1)} fill="none" stroke="#fff" strokeWidth={2.500} strokeDasharray="7 9" strokeLinecap="round" opacity={0.8} />
-          {stops.map((p, i) => { const t = i / (n - 1); return <circle key={p.id} cx={X(t)} cy={Y(t)} r={9} fill={t <= u ? "#ffc531" : "var(--u-paper)"} stroke={t <= u ? "#fff" : "color-mix(in srgb, var(--u-ink) 35%, transparent)"} strokeWidth={4} />; })}
+          {stops.map((p, i) => { const t = n > 1 ? i / (n - 1) : 0; return <circle key={p.id} cx={X(t)} cy={Y(t)} r={9} fill={t <= u ? "#ffc531" : "var(--u-paper)"} stroke={t <= u ? "#fff" : "color-mix(in srgb, var(--u-ink) 35%, transparent)"} strokeWidth={4} />; })}
         </svg>
-        {stops.map((p, i) => { const t = i / (n - 1), near = Math.abs(t - u) < 0.16, left = X(t) < 170 !== near; return <b key={p.id} className="hh-sign" data-side={left ? "right" : "left"} data-on={t <= u || undefined} style={{ [left ? "left" : "right"]: `${(100 * (left ? X(t) : 340 - X(t))) / 340}%`, top: `${(100 * Y(t)) / 340}%` }}>{w(`city.${p.id as "baghdad"}`)}</b>; })}
+        {stops.map((p, i) => { const t = n > 1 ? i / (n - 1) : 0, near = Math.abs(t - u) < 0.16, left = X(t) < 170 !== near; return <b key={p.id} className="hh-sign" data-side={left ? "right" : "left"} data-on={t <= u || undefined} style={{ [left ? "left" : "right"]: `${(100 * (left ? X(t) : 340 - X(t))) / 340}%`, top: `${(100 * Y(t)) / 340}%` }}>{w(`city.${p.id as "baghdad"}`)}</b>; })}
         <span className="k-me" style={{ left: `${(100 * X(u)) / 340}%`, top: `${(100 * Y(u)) / 340}%` }}><Bean role={myRole} face="laugh" size={70} touch act={{ key: 1, do: "cheer" }} /></span>
       </div>
       <div className="hh-foot"><span><b className="u-num" dir="ltr">{Math.round(x.steps.sum).toLocaleString("en-US")}</b>{w("mon.steps")}</span>{x.steps.best && <span><b className="u-num" dir="ltr">{x.steps.best.value.toLocaleString("en-US")}</b>{w("mon.best")}</span>}</div>
@@ -254,7 +263,7 @@ export function MonthDoor({ us, instead }: { us: Us; instead: ReactNode }) {
   const got = useMonth(us);
   if (!got) return instead;
   return (
-    <button className="m-door hh-door" data-card onClick={() => { vibrate("tap"); show({ k: "month" }); }}>
+    <button className="m-door hh-door st-paper" data-paper data-card onClick={() => { vibrate("tap"); show({ k: "month" }); }}>
       <span className="u-grow"><h2 className="u-h2">{us.w("mon", { m: monthName(got.start) })}</h2></span><Mini v={got.tale.habits.v} /><Bean role={us.myRole} face="star" size={72} bust />
     </button>
   );

@@ -127,8 +127,9 @@ function Bake({ us, k, j }: { us: Us; k: Row; j?: Job }) {
 
   const drop = (stamp: number) => {
     if (done || !since.current) return;
-    // The moment of the touch counts, not of the next frame.
-    const x = slideAt(slide, Math.max(0, stamp - since.current) / 1000);
+    // The moment of the touch counts, not of the next frame; fall back to performance.now() if WebView event timeStamp uses epoch ms.
+    const aligned = Number.isFinite(stamp) && Math.abs(stamp - since.current) < 600_000 ? stamp : performance.now();
+    const x = slideAt(slide, Math.max(0, aligned - since.current) / 1000);
     const off = Math.round((x - top) * 10), next = [...offs, off];
     since.current = 0;
     setOffs(next);
@@ -143,7 +144,7 @@ function Bake({ us, k, j }: { us: Us; k: Row; j?: Job }) {
   const sides: [Role, Face][] = [[theirRole, theirs], [myRole, mood]];
   return (
     <div className="ck" data-done={done || undefined}>
-      <button className="ck-stage" disabled={done} aria-label={w("cake.tap")} onPointerDown={(e) => drop(e.timeStamp)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); drop(e.timeStamp); } }}>
+      <button type="button" className="ck-stage" disabled={done} aria-label={w("cake.tap")} onPointerDown={(e) => drop(e.timeStamp)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); drop(e.timeStamp); } }}>
         <svg viewBox="0 86 390 470" aria-hidden>
           <path d="M-300 512Q195 470 690 512V1400H-300Z" fill="var(--ck-table)" />
           <Plate />
@@ -168,25 +169,33 @@ function Verdict({ us, k, name }: { us: Us; k: Row; name: string }) {
   const [left, right] = dir === "rtl" ? [myRole, theirRole] : [theirRole, myRole];
   const [up, setUp] = useState(false);
   const [shared, setShared] = useState(false);
+  const [sharing, setSharing] = useState(false);
   useEffect(() => {
     const id = setTimeout(() => { setUp(true); vibrate("done"); }, 450);
     return () => clearTimeout(id);
   }, []);
   const face = (r: Role): Face => (won ? (r === won ? "laugh" : "grumpy") : "happy");
   const cakes = [[theirRole, k.theirs!], [myRole, k.mine!]] as const;
-  const shareBakeoff = () => {
-    if (shared) return;
-    const body = formatGameShareLine({
-      gameName: name ? `${w("cake")} (${name})` : w("cake"),
-      lang,
-      outcome: k.loser === null ? "draw" : mine ? "lost" : "won",
-      mine: Math.round(cakeScore(k.mine!) / 250),
-      theirs: Math.round(cakeScore(k.theirs!) / 250),
-    });
-    void post({ kind: "text", body });
-    setShared(true);
-    vibrate("done");
-    toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+  const shareBakeoff = async () => {
+    if (shared || sharing) return;
+    setSharing(true);
+    try {
+      const body = formatGameShareLine({
+        gameName: name ? `${w("cake")} (${name})` : w("cake"),
+        lang,
+        outcome: k.loser === null ? "draw" : mine ? "lost" : "won",
+        mine: Math.round(cakeScore(k.mine!) / 250),
+        theirs: Math.round(cakeScore(k.theirs!) / 250),
+      });
+      await post({ kind: "text", body });
+      setShared(true);
+      vibrate("done");
+      toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+    } catch {
+      toast("⚠️", lang === "ar" ? "تعذر الإرسال" : "Could not share");
+    } finally {
+      setSharing(false);
+    }
   };
   return (
     <div className="f-end ck-end">
@@ -206,11 +215,11 @@ function Verdict({ us, k, name }: { us: Us; k: Row; name: string }) {
       </div>
       <div className="f-foot" style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0.55rem" }}>
         {s.phase === "paired" && (
-          <button type="button" className="st-chip-btn" data-paper disabled={shared} onClick={shareBakeoff}>
+          <button type="button" className="st-chip-btn" data-paper disabled={shared || sharing} onClick={() => void shareBakeoff()}>
             {shared ? (lang === "ar" ? "انرسلت للشات ✓" : "Shared ✓") : (lang === "ar" ? "💬 شارك النتيجة" : "💬 Share bake-off")}
           </button>
         )}
-        <button className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={() => show({ k: "jobs" })}>{w("jobs")}</button>
+        <button type="button" className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={() => show({ k: "jobs" })}>{w("jobs")}</button>
       </div>
     </div>
   );

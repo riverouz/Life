@@ -62,6 +62,7 @@ export function Story({ us, day, close }: { us: Us; day?: Day; close: () => void
   const prefs = usePrefs(), goal = useSettings()?.waterGoal || 8;
   const [at, setAt] = useState(0);
   const [shared, setShared] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const top = useRef<HTMLDivElement>(null);
   const album = useAlbum(us);
   const pageCount = got?.tale.pages.length ?? 0;
@@ -124,19 +125,26 @@ export function Story({ us, day, close }: { us: Us; day?: Day; close: () => void
   // The other half of the week, the one for two, comes right after it. So Home has one door to both.
   const both = !day && us.s.phase === "paired" && !!weekOf(us, album);
   const done = (on = false) => { void markSeen(tellId(start)); if (on && both) show({ k: "week" }); else close(); };
-  const shareWeek = () => {
-    if (shared) return;
-    const body = formatWeeklyStoryShare({
-      range,
-      habitsPct: x.habits.avg,
-      sleepLabel: told("sleep", x.nights.avg),
-      stepsSum: x.steps.sum,
-      lang,
-    });
-    void post({ kind: "text", body });
-    setShared(true);
-    vibrate("done");
-    toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+  const shareWeek = async () => {
+    if (shared || sharing) return;
+    setSharing(true);
+    try {
+      const body = formatWeeklyStoryShare({
+        range,
+        habitsPct: x.habits.avg,
+        sleepLabel: told("sleep", x.nights.avg),
+        stepsSum: x.steps.sum,
+        lang,
+      });
+      await post({ kind: "text", body });
+      setShared(true);
+      vibrate("done");
+      toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+    } catch {
+      toast("⚠️", lang === "ar" ? "تعذر الإرسال" : "Could not share");
+    } finally {
+      setSharing(false);
+    }
   };
   return (
     <Over title={<span className="m-title">{w("tale")}<small>{range}</small></span>} tone={`${TONE[page]} m-over`} turn={at ? () => go(at - 1) : null} onClose={done}>
@@ -144,7 +152,7 @@ export function Story({ us, day, close }: { us: Us; day?: Day; close: () => void
       <div key={page} className="m-page">{body[page]()}</div>
       <div className="u-foot" style={{ display: "grid", gap: "0.45rem" }}>
         {last && us.s.phase === "paired" && (
-          <button type="button" className="st-chip-btn" data-paper disabled={shared} style={{ justifySelf: "center" }} onClick={shareWeek}>
+          <button type="button" className="st-chip-btn" data-paper disabled={shared || sharing} style={{ justifySelf: "center" }} onClick={() => void shareWeek()}>
             {shared ? (lang === "ar" ? "انرسلت للشات ✓" : "Shared ✓") : (lang === "ar" ? "💬 شارك ملخص الأسبوع" : "💬 Share week to chat")}
           </button>
         )}

@@ -7,7 +7,9 @@ import type { Role, Wear } from "@/lib/duo/types";
 import { BOTH_DAYS, isOpen, nextPiece, pieceOf, PIECES, piecesFor, SLOTS, type Have, type PieceId, type Slot } from "@/lib/duo/wear";
 import { burst } from "@/lib/burst";
 import { toast } from "@/lib/toast";
+import { offerUndo } from "@/lib/undo";
 import { Icon } from "../../Icon";
+import { nextTabId } from "../../Segments";
 import { vibrate } from "../../ui";
 import { Bean, BeanShape } from "../Bean";
 import type { MoveName } from "../pea/pea";
@@ -39,11 +41,12 @@ function luck(have: Have): Wear {
 
 /** The two in front of the mirror. Either of them can dress either one, and both phones show it. */
 export function Wardrobe({ us, them = false, close }: { us: Us; them?: boolean; close: () => void }) {
-  const { s, w, name, lang } = us;
+  const { s, w, name, lang, dir } = us;
   const [on, setOn] = useState<"me" | "them">(them ? "them" : "me");
   const [slot, setSlot] = useState<Slot>("hat");
   const [turn, setTurn] = useState(0);
   const [shared, setShared] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const real = { me: us.me?.wear ?? {}, them: us.them?.wear ?? {} };
   // Trying things on is quick; what's settled on goes to the other phone once the hands are still.
   const [tried, setTried] = useState<{ me?: Wear; them?: Wear }>({});
@@ -74,41 +77,72 @@ export function Wardrobe({ us, them = false, close }: { us: Us; them?: boolean; 
     put({ ...wear, [slot]: wear[slot] === id ? undefined : id });
   };
   const any = () => { vibrate("done"); put(luck(have)); };
-  const shareOutfit = () => {
-    if (shared || same(wear, {})) return;
-    const whoLabel = on === "me" ? (lang === "ar" ? "إطلالتي" : "My outfit") : name;
-    const body = `👗 ${whoLabel}: ${describeWear(wear, lang)}`;
-    void post({ kind: "text", body });
-    setShared(true);
-    vibrate("done");
-    toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+  const shareOutfit = async () => {
+    if (shared || sharing || same(wear, {})) return;
+    setSharing(true);
+    try {
+      const whoLabel = on === "me" ? (lang === "ar" ? "إطلالتي" : "My outfit") : name;
+      const body = `👗 ${whoLabel}: ${describeWear(wear, lang)}`;
+      await post({ kind: "text", body });
+      setShared(true);
+      vibrate("done");
+      toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+    } catch {
+      toast("⚠️", lang === "ar" ? "تعذر الإرسال" : "Could not share");
+    } finally {
+      setSharing(false);
+    }
   };
   const more = news.next && PIECES[news.next];
   return (
-    <Over title={w("wear")} onClose={close} right={<button className="u-round w-any" aria-label={w("wear.any")} onClick={any}><Icon name="dice" className="size-7" /></button>}>
+    <Over title={w("wear")} onClose={close} right={<button type="button" className="u-round w-any" aria-label={w("wear.any")} onClick={any}><Icon name="dice" className="size-7" /></button>}>
       <div className="w-closet st-paper" data-paper data-role={role}>
         <div className="w-mirror">
           <span className="w-rug" aria-hidden />
           <Bean key={role} role={role} face="calm" look={2} size={196} touch wear={wear} act={turn ? { key: turn, do: LIKES[turn % LIKES.length] } : { key: "in", do: "wave" }} />
           {us.them && (
-            <button className="w-other" data-role={other} aria-label={on === "me" ? name : w("you")} onClick={() => { vibrate("tap"); setOn(on === "me" ? "them" : "me"); setShared(false); }}>
+            <button type="button" className="w-other" data-role={other} aria-label={on === "me" ? name : w("you")} onClick={() => { vibrate("tap"); setOn(on === "me" ? "them" : "me"); setShared(false); }}>
               <Bean role={other} face="look" look={-3} size={76} bust wear={now[on === "me" ? "them" : "me"]} /><b dir="auto">{on === "me" ? name : w("you")}</b>
             </button>
           )}
         </div>
         <div className="w-acts">
-          {us.them && <button className="u-chip" onClick={(e) => { vibrate("confirm"); burst(e.currentTarget, other, 10); put(wear, on === "me" ? "them" : "me"); }}>{w("wear.twin")}</button>}
+          {us.them && <button type="button" className="u-chip" onClick={(e) => { vibrate("confirm"); burst(e.currentTarget, other, 10); put(wear, on === "me" ? "them" : "me"); }}>{w("wear.twin")}</button>}
           {s.phase === "paired" && !same(wear, {}) && (
-            <button type="button" className="u-chip" disabled={shared} onClick={shareOutfit}>
+            <button type="button" className="u-chip" disabled={shared || sharing} onClick={() => void shareOutfit()}>
               {shared ? (lang === "ar" ? "انرسلت ✓" : "Shared ✓") : (lang === "ar" ? "💬 أرسل الإطلالة" : "💬 Show outfit")}
             </button>
           )}
-          {!same(wear, {}) && <button className="u-chip" onClick={() => { vibrate("off"); put({}); }}>{w("wear.off")}</button>}
+          {!same(wear, {}) && (
+            <button
+              type="button"
+              className="u-chip"
+              onClick={() => {
+                const prev = { ...wear }, who = on;
+                vibrate("off");
+                put({}, who);
+                offerUndo(w("wear.off"), async () => { put(prev, who); });
+              }}
+            >
+              {w("wear.off")}
+            </button>
+          )}
         </div>
       </div>
-      <div className="w-tabs" role="tablist">
+      <div
+        className="w-tabs"
+        role="tablist"
+        onKeyDown={(e) => {
+          const next = nextTabId(SLOTS, slot, e.key, dir === "rtl");
+          if (next) {
+            e.preventDefault();
+            vibrate("tick");
+            setSlot(next);
+          }
+        }}
+      >
         {SLOTS.map((k) => (
-          <button key={k} role="tab" aria-selected={slot === k} onClick={() => { vibrate("tick"); setSlot(k); }}>{w(`wear.${k}`)}{wear[k] && <i aria-hidden />}</button>
+          <button key={k} type="button" role="tab" aria-selected={slot === k} onClick={() => { vibrate("tick"); setSlot(k); }}>{w(`wear.${k}`)}{wear[k] && <i aria-hidden />}</button>
         ))}
       </div>
       <div className="w-list" key={slot}>
