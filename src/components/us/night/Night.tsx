@@ -37,26 +37,31 @@ export function Night({ us, close }: { us: Us; close: () => void }) {
   const go = async () => {
     if (busy) return;
     setBusy(true);
-    const note = text.trim();
-    const ok = await tryIt(async () => { await rpc("night_put", { p_night: n.night, p_note: note || null }); });
-    if (ok) {
-      vibrate("done");
-      // The paper folds itself up and flies through the window to the other house.
-      const a = paper.current?.getBoundingClientRect(), b = out.current?.getBoundingClientRect(), f = bird.current;
-      if (note && a && b && f && !isStill()) {
-        const w0 = 64, x0 = a.left + a.width / 2 - w0 / 2, y0 = a.top + a.height / 2 - 23, x1 = b.left + b.width * 0.5 - w0 / 2, y1 = b.top + b.height * 0.55;
-        f.animate([
-          { transform: `translate(${x0}px, ${y0}px) scale(2.6)`, opacity: 0 },
-          { transform: `translate(${x0}px, ${y0 - 10}px) scale(1.5)`, opacity: 1, offset: 0.22 },
-          { transform: `translate(${x0 + 70}px, ${(y0 + y1) / 2}px) scale(1.1) rotate(16deg)`, opacity: 1, offset: 0.6 },
-          { transform: `translate(${x1}px, ${y1}px) scale(.3)`, opacity: 1, offset: 0.96 },
-          { transform: `translate(${x1}px, ${y1}px) scale(.2)`, opacity: 0 },
-        ], { duration: 950, easing: "ease-in-out" });
+    try {
+      const note = text.trim();
+      const ok = await tryIt(async () => { await rpc("night_put", { p_night: n.night, p_note: note || null }); });
+      if (ok) {
+        vibrate("done");
+        // The paper folds itself up and flies through the window to the other house.
+        const a = paper.current?.getBoundingClientRect(), b = out.current?.getBoundingClientRect(), f = bird.current;
+        if (note && a && b && f && !isStill() && typeof f.animate === "function") {
+          try {
+            const w0 = 64, x0 = a.left + a.width / 2 - w0 / 2, y0 = a.top + a.height / 2 - 23, x1 = b.left + b.width * 0.5 - w0 / 2, y1 = b.top + b.height * 0.55;
+            f.animate([
+              { transform: `translate(${x0}px, ${y0}px) scale(2.6)`, opacity: 0 },
+              { transform: `translate(${x0}px, ${y0 - 10}px) scale(1.5)`, opacity: 1, offset: 0.22 },
+              { transform: `translate(${x0 + 70}px, ${(y0 + y1) / 2}px) scale(1.1) rotate(16deg)`, opacity: 1, offset: 0.6 },
+              { transform: `translate(${x1}px, ${y1}px) scale(.3)`, opacity: 1, offset: 0.96 },
+              { transform: `translate(${x1}px, ${y1}px) scale(.2)`, opacity: 0 },
+            ], { duration: 950, easing: "ease-in-out" });
+          } catch {}
+        }
+        refresh(["nights"], 0);
+        setAgain(false);
       }
-      refresh(["nights"], 0);
-      setAgain(false);
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   };
   const face: Face = bed ? "sleep" : text ? "happy" : "calm";
   return (
@@ -83,14 +88,34 @@ export function Night({ us, close }: { us: Us; close: () => void }) {
                 <h2 className="u-h">{w("night.said")}</h2>
                 {n.left ? <p>{wt("night.left")}</p> : null}
                 {n.waits && <p className="nt-got"><Letter role={theirRole} size={54} /><b>{wt("night.got")}</b></p>}
-                {n.left && <button className="u-btn u-btn-sm" onClick={() => setAgain(true)}><Icon name="pen" className="size-5" />{w("night.change")}</button>}
+                {n.left && <button data-paper className="u-btn u-btn-sm" onClick={() => setAgain(true)}><Icon name="pen" className="size-5" />{w("night.change")}</button>}
                 <button type="button" className="st-chip-btn" data-paper onClick={() => { vibrate("tap"); show({ k: "calm" }); }}>
                   {lang === "ar" ? "🎵 أصوات النوم" : "🎵 Sleep Mixer"}
                 </button>
               </div>
             ) : (
               <form onSubmit={(e) => { e.preventDefault(); void go(); }}>
-                <div ref={paper} className="nt-paper st-paper" data-paper><textarea ref={noteRef} rows={3} maxLength={300} dir={text ? "auto" : undefined} value={text} placeholder={wt("night.note")} aria-label={wt("night.note")} onChange={(e) => setText(e.target.value)} /></div>
+                <div ref={paper} className="nt-paper st-paper" data-paper>
+                  <textarea
+                    ref={noteRef}
+                    rows={3}
+                    maxLength={300}
+                    dir={text ? "auto" : undefined}
+                    value={text}
+                    placeholder={wt("night.note")}
+                    aria-label={wt("night.note")}
+                    onChange={(e) => setText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                        e.preventDefault();
+                        void go();
+                      } else if (e.key === "Escape" && again) {
+                        e.stopPropagation();
+                        setAgain(false);
+                      }
+                    }}
+                  />
+                </div>
                 {!text.trim() && (
                   <div className="st-tools-strip no-scrollbar" style={{ marginTop: "0.45rem" }}>
                     {starters.map((starter) => (
@@ -116,7 +141,7 @@ export function Night({ us, close }: { us: Us; close: () => void }) {
                   </button>
                   {text.length > 0 && <small className="u-quiet u-num" dir="ltr">{text.length}/300</small>}
                 </div>
-                <button className="u-btn nt-go" disabled={busy}>{wt("night")}</button>
+                <button data-paper className="u-btn nt-go" disabled={busy}>{wt("night")}</button>
               </form>
             )}
           </div>
@@ -181,7 +206,7 @@ export function Morning({ us, id, close }: { us: Us; id: string; close: () => vo
             </button>
           </div>
         )}
-        <div className="mo-say" data-on={open || undefined}>{(["kiss", "love", "laugh"] as const).map((f) => <button key={f} aria-label={f} aria-pressed={said === f} disabled={!open || !!said} onClick={() => answer(f)}><Bean role={myRole} face={f} size={78} bust /></button>)}</div>
+        <div className="mo-say" data-on={open || undefined}>{(["kiss", "love", "laugh"] as const).map((f) => <button key={f} data-paper aria-label={lang === "ar" ? (f === "kiss" ? "قبلة" : f === "love" ? "حب" : "ضحكة") : f} aria-pressed={said === f} disabled={!open || !!said} onClick={() => answer(f)}><Bean role={myRole} face={f} size={78} bust /></button>)}</div>
       </div>
     </Over>
   );

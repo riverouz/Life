@@ -3,8 +3,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { addWater, setMood, toggleHabit } from "@/lib/actions";
 import { sortLine } from "@/lib/brainDump";
 import { burst } from "@/lib/burst";
+import { nowMinIn } from "@/lib/care";
 import { chime } from "@/lib/chime";
-import { addDays, daysBetween, weekday, type Day } from "@/lib/dates";
+import { addDays, daysBetween, DEFAULT_TZ, weekday, type Day } from "@/lib/dates";
 import type { Habit, Mood } from "@/lib/db";
 import { useDraft } from "@/lib/drafts";
 import { jobName } from "@/lib/duo/jobs";
@@ -19,8 +20,10 @@ import { USUAL_GOAL } from "@/lib/stats";
 import { dayIsAway } from "@/lib/streaks";
 import { TASK_KIND, tasksFor, tasksOf } from "@/lib/brainDump";
 import { putTask, tickTask } from "@/lib/tasks";
+import { offerUndo } from "@/lib/undo";
 import { weekGym, workoutDays } from "@/lib/workouts";
 import { Icon, type IconName } from "../../Icon";
+import { nextTabId } from "../../Segments";
 import { vibrate } from "../../ui";
 import { Bean, type Face } from "../Bean";
 import { asHabit, LOOK } from "../health/data";
@@ -52,11 +55,12 @@ export function Evening({ us, day: asked, close }: { us: Us; day?: Day; close: (
   const { w, lang, today, myRole } = us;
   const settings = useSettings(), prefs = usePrefs(), lists = useHabits(), done = useDoneDays();
   const [nowMin, setNowMin] = useState<number | null>(asked ? 0 : null);
+  const hasSettings = !!settings;
+  const tz = settings?.timezone || DEFAULT_TZ;
   useEffect(() => {
-    if (asked) return;
-    const d = new Date();
-    setNowMin(d.getHours() * 60 + d.getMinutes());
-  }, [asked]);
+    if (asked || !hasSettings) return;
+    setNowMin(nowMinIn(tz));
+  }, [asked, hasSettings, tz]);
   const day: Day = asked ?? (nowMin !== null ? eveningOf(today, nowMin) ?? today : today);
   const water = useWater(day), checkin = useDayCheckin(day), rows = useEntries(TASK_KIND), evenings = useEntries(EVENING_KIND);
   const [at, setAt] = useState(0);
@@ -93,18 +97,18 @@ export function Evening({ us, day: asked, close }: { us: Us; day?: Day; close: (
     if (!on) { burst(el.querySelector("i"), myRole, 9); if (left === 1) chime(); }
     void (task ? tickTask(task) : toggleHabit(h.id, day));
   };
-  const next = <button className="u-btn k-next" onClick={() => { vibrate("tap"); go(at + 1); }}>{w("pair.next")}</button>;
+  const next = <button data-paper className="u-btn k-next" onClick={() => { vibrate("tap"); go(at + 1); }}>{w("pair.next")}</button>;
   let body: ReactNode;
   if (step === "left") body = (
     <>
       <div className="k-say"><span className="u-grow"><h2 className="u-h">{w(left || (plan.water && glasses < goal) ? "eve.left" : "hab.alldone")}</h2>{left > 0 && <b className="u-big u-num">{left}</b>}</span><Bean role={myRole} face={left ? "calm" : "star"} size={112} bust touch act={{ key: left, do: left ? "hop" : ["party", "dance"] }} /></div>
       <div className="lk-habs k-board">
         {list.map((h, i) => { const on = isDone(h); return (
-          <button key={h.id} className="lk-hab" data-of={rowOf(i, list.length)} role="checkbox" aria-checked={on} aria-label={displayName(h.name, lang)} onClick={(e) => tick(h, e.currentTarget.querySelector(".lk-disc") ?? e.currentTarget)}>
+          <button key={h.id} data-paper className="lk-hab" data-of={rowOf(i, list.length)} role="checkbox" aria-checked={on} aria-label={displayName(h.name, lang)} onClick={(e) => tick(h, e.currentTarget.querySelector(".lk-disc") ?? e.currentTarget)}>
             <span className="lk-disc" aria-hidden><i>{h.emoji}</i>{on && <span className="lk-yes"><Icon name="check" className="size-5" draw /></span>}</span><b dir="auto">{displayName(h.name, lang)}</b>
           </button>); })}
       </div>
-      {plan.water && <Num wide main icon="drop" art={<Glass full={glasses / goal} />} title={w("log.water")} value={String(glasses)} unit={`/ ${goal}`} tone="k-paper" onMinus={glasses ? () => void addWater(day, -1) : null} onPlus={() => void addWater(day, 1)} />}
+      {plan.water && <Num wide main icon="drop" art={<Glass full={glasses / goal} />} title={w("log.water")} value={String(glasses)} unit={`/ ${goal}`} tone="k-paper" onMinus={glasses ? () => void addWater(day, -1) : null} onPlus={() => void addWater(day, 1)} slide={{ at: glasses, by: 1, min: 0, max: 40, long: 5, show: String, put: (n) => void addWater(day, Math.round(n) - glasses) }} />}
       <div className="k-foot">{next}</div>
     </>
   );
@@ -117,7 +121,7 @@ export function Evening({ us, day: asked, close }: { us: Us; day?: Day; close: (
   return (
     <Over title="" tone="k-over" onClose={close} turn={at && !ended ? () => go(at - 1) : null} head={(leave) => (
       <header className="k-head">
-        <button className="u-round" aria-label={w(at && !ended ? "back" : "close")} onClick={() => (at && !ended ? (vibrate("tick"), go(at - 1)) : leave())}><Icon name={at && !ended ? "chevronLeft" : "close"} className="size-6" /></button>
+        <button data-paper className="u-round" aria-label={w(at && !ended ? "back" : "close")} onClick={() => (at && !ended ? (vibrate("tick"), go(at - 1)) : leave())}><Icon name={at && !ended ? "chevronLeft" : "close"} className="size-6" /></button>
         <span className="k-phases" role="img" aria-label={`${at + 1} / ${plan.steps.length}`}>{plan.steps.map((s, i) => <Phase key={s} v={i < at || ended ? 1 : i === at ? 0.5 : 0} />)}</span>
         <span />
       </header>
@@ -127,17 +131,34 @@ export function Evening({ us, day: asked, close }: { us: Us; day?: Day; close: (
   );
 }
 
+const MOOD_IDS = ["1", "2", "3", "4", "5"] as const;
+
 function MoodPage({ us, day, mood, next }: { us: Us; day: Day; mood: Mood | null; next: () => void }) {
-  const { w, lang, myRole } = us;
+  const { w, lang, myRole, dir } = us;
   const face: Face = mood ? MOOD_FACES[mood - 1] : "calm";
   return (
     <div className="k-mood" data-set={mood || undefined}>
       <h2 className="u-h">{w(mood ? "why" : "eve.mood")}</h2>
       <Bean role={myRole} face={face} size={mood ? 168 : 248} touch act={{ key: mood ?? 0, do: mood ? (mood > 3 ? ["party", "cheer"] : "nod") : "wave" }} />
-      <div className="k-faces" role="radiogroup" aria-label={w("eve.mood")} data-set={mood || undefined}>
-        {MOOD_FACES.map((f, i) => <button key={f} role="radio" aria-checked={mood === i + 1} aria-label={t(lang, MOOD_KEYS[i])} onClick={() => { vibrate("confirm"); void setMood(day, (i + 1) as Mood); }}><Bean role={myRole} face={f} size={58} bust /></button>)}
+      <div
+        className="k-faces"
+        role="radiogroup"
+        aria-label={w("eve.mood")}
+        data-set={mood || undefined}
+        onKeyDown={(e) => {
+          const curId = MOOD_IDS[(mood ?? 3) - 1] ?? "3";
+          const picked = nextTabId(MOOD_IDS, curId, e.key, dir === "rtl");
+          if (!picked) return;
+          e.preventDefault();
+          vibrate("confirm");
+          void setMood(day, Number(picked) as Mood);
+          const idx = MOOD_IDS.indexOf(picked);
+          e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[idx]?.focus();
+        }}
+      >
+        {MOOD_FACES.map((f, i) => <button key={f} data-paper role="radio" aria-checked={mood === i + 1} aria-label={t(lang, MOOD_KEYS[i])} onClick={() => { vibrate("confirm"); void setMood(day, (i + 1) as Mood); }}><Bean role={myRole} face={f} size={58} bust /></button>)}
       </div>
-      {mood ? <><WhyChips us={us} day={day} wrap /><div className="k-foot"><button className="u-btn k-next" onClick={() => { vibrate("tap"); next(); }}>{w("pair.next")}</button></div></> : <button className="u-chip k-skip" onClick={() => { vibrate("tap"); next(); }}>{w("eve.skip")}</button>}
+      {mood ? <><WhyChips us={us} day={day} wrap /><div className="k-foot"><button data-paper className="u-btn k-next" onClick={() => { vibrate("tap"); next(); }}>{w("pair.next")}</button></div></> : <button data-paper className="u-chip k-skip" onClick={() => { vibrate("tap"); next(); }}>{w("eve.skip")}</button>}
     </div>
   );
 }
@@ -172,7 +193,7 @@ function Tomorrow({ us, day, due, first, foot }: { us: Us; day: Day; due: Habit[
       {facts.length > 0 && <ul className="k-facts">{facts.map((f) => <li key={f.text}><Icon name={f.icon} className="size-6" /><b dir="auto">{f.text}</b></li>)}</ul>}
       <form className="k-one" onSubmit={(e) => { e.preventDefault(); void add(); }}>
         <input dir={text ? "auto" : undefined} maxLength={90} value={text} placeholder={w("eve.one")} aria-label={w("eve.one")} onChange={(e) => setText(e.target.value)} enterKeyHint="done" />
-        <button className="u-round u-go" aria-label={w("me.add")} disabled={!text.trim()}><Icon name="plus" className="size-7" /></button>
+        <button data-paper className="u-round u-go" aria-label={w("me.add")} disabled={!text.trim()}><Icon name="plus" className="size-7" /></button>
       </form>
       {lead.length > 0 && (
         <section className="k-lead">
@@ -180,8 +201,26 @@ function Tomorrow({ us, day, due, first, foot }: { us: Us; day: Day; due: Habit[
           <div role="radiogroup" aria-label={w("eve.first")}>
             {lead.map((h) => { const on = first === h.id, task = tasks.find((x) => x.id === h.id); return (
               <span key={h.id} className="k-pick" data-on={on || undefined}>
-                <button role="radio" aria-checked={on} onClick={() => pick(h.id)}><i aria-hidden>{h.emoji}</i><b className="u-grow" dir="auto">{displayName(h.name, lang)}</b>{task?.time && <small className="u-num" dir="ltr">{task.time}</small>}{on && <span className="k-flag u-pop"><Icon name="flag" className="size-5" /></span>}</button>
-                {task && <button className="u-round" aria-label={`${w("delete")}: ${h.name}`} onClick={() => { vibrate("off"); void removeEntry(h.id); }}><Icon name="close" className="size-5" /></button>}
+                <button data-paper role="radio" aria-checked={on} onClick={() => pick(h.id)}><i aria-hidden>{h.emoji}</i><b className="u-grow" dir="auto">{displayName(h.name, lang)}</b>{task?.time && <small className="u-num" dir="ltr">{task.time}</small>}{on && <span className="k-flag u-pop"><Icon name="flag" className="size-5" /></span>}</button>
+                {task && (
+                  <button
+                    data-paper
+                    className="u-round"
+                    aria-label={`${w("delete")}: ${h.name}`}
+                    onClick={() => {
+                      const snap = (rows ?? []).find((r) => r.id === h.id);
+                      vibrate("off");
+                      void removeEntry(h.id);
+                      if (snap) {
+                        offerUndo(displayName(h.name, lang), async () => {
+                          await putEntry({ id: snap.id, kind: snap.kind, day: snap.day, data: snap.data });
+                        });
+                      }
+                    }}
+                  >
+                    <Icon name="close" className="size-5" />
+                  </button>
+                )}
               </span>); })}
           </div>
         </section>
@@ -217,6 +256,11 @@ function End({ us, day, parts, mood, run, close }: { us: Us; day: Day; parts: { 
       </div>
       <h2 className="u-h">{w("eve.closed")}</h2>
       {run > 1 && <p className="k-run">🌙 <b className="u-num">{run}</b> {w("hab.run")}</p>}
+      {savedGrat && !grat && (
+        <button type="button" data-paper className="st-chip-btn" dir="auto" onClick={() => { vibrate("tick"); setGrat(savedGrat); }}>
+          ✨ {savedGrat}
+        </button>
+      )}
       <form className="st-eve-note" onSubmit={(e) => { e.preventDefault(); saveGrat(); }}>
         <input
           className="u-field"
@@ -227,7 +271,7 @@ function End({ us, day, parts, mood, run, close }: { us: Us; day: Day; parts: { 
           aria-label={lang === "ar" ? "امتنان اليوم" : "Today's gratitude"}
           onChange={(e) => setGrat(e.target.value)}
         />
-        <button type="submit" className="u-round u-go" disabled={!grat.trim()} aria-label={lang === "ar" ? "حفظ" : "Save"}>
+        <button type="submit" data-paper className="u-round u-go" disabled={!grat.trim()} aria-label={lang === "ar" ? "حفظ" : "Save"}>
           <Icon name="check" className="size-5" />
         </button>
       </form>
@@ -236,7 +280,7 @@ function End({ us, day, parts, mood, run, close }: { us: Us; day: Day; parts: { 
           <span aria-hidden>🌙</span>
           <span>{lang === "ar" ? "أصوات النوم" : "Sleep Mixer"}</span>
         </button>
-        <button className="u-btn k-next" onClick={() => { vibrate("tap"); if (say) show({ k: "night" }); else close(); }}>{say ? wt("night") : w("done")}</button>
+        <button data-paper className="u-btn k-next" onClick={() => { vibrate("tap"); if (say) show({ k: "night" }); else close(); }}>{say ? wt("night") : w("done")}</button>
       </div>
     </div>
   );
