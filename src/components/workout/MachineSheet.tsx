@@ -8,6 +8,7 @@ import { vibrate } from "@/lib/haptics";
 import { displayName } from "@/lib/i18n";
 import { offerUndo } from "@/lib/undo";
 import { useI18n } from "@/lib/useI18n";
+import { nextTabId } from "../Segments";
 import { Button, Sheet } from "../ui";
 import { Kit } from "./Kit";
 
@@ -59,6 +60,13 @@ export function MachineSuggestions({ existing, onAdded }: { existing: Machine[];
             placeholder={lang === "ar" ? "ابحث بالأجهزة…" : "Search machines…"}
             aria-label={lang === "ar" ? "ابحث بالأجهزة" : "Search machines"}
             onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && q) {
+                e.preventDefault();
+                e.stopPropagation();
+                setQ("");
+              }
+            }}
           />
           <div className="st-tools-strip no-scrollbar" role="group" aria-label={t("mach.type")}>
             {([
@@ -104,6 +112,8 @@ export function MachineSuggestions({ existing, onAdded }: { existing: Machine[];
   );
 }
 
+const MACHINE_KINDS = ["strength", "cardio"] as const;
+
 function MachineForm({ state, existing, onDone }: { state: NonNullable<MachineSheetState>; existing: Machine[]; onDone: () => void }) {
   const editing = state.mode === "edit" ? state.machine : null;
   const [name, setName] = useState(editing?.name ?? "");
@@ -115,7 +125,7 @@ function MachineForm({ state, existing, onDone }: { state: NonNullable<MachineSh
     const n = name.trim();
     if (!n) return;
     if (editing) await updateMachine(editing.id, { name: n, emoji: emoji.trim() || "🏋️", kind });
-    else await addMachine({ name: n, emoji, kind });
+    else await addMachine({ name: n, emoji: emoji.trim() || "🏋️", kind });
     onDone();
   };
 
@@ -156,11 +166,24 @@ function MachineForm({ state, existing, onDone }: { state: NonNullable<MachineSh
             />
           </label>
         </div>
-        <div className="flex rounded-xl bg-sunken p-1" role="radiogroup" aria-label={t("mach.type")}>
-          {(["strength", "cardio"] as const).map((k) => (
+        <div
+          className="flex rounded-xl bg-sunken p-1"
+          role="radiogroup"
+          aria-label={t("mach.type")}
+          onKeyDown={(e) => {
+            const next = nextTabId(MACHINE_KINDS, kind, e.key, lang === "ar");
+            if (!next || next === kind) return;
+            e.preventDefault();
+            vibrate("tick");
+            setKind(next);
+            e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[MACHINE_KINDS.indexOf(next)]?.focus();
+          }}
+        >
+          {MACHINE_KINDS.map((k) => (
             <button
               key={k}
               type="button"
+              data-paper
               role="radio"
               aria-checked={kind === k}
               onClick={() => setKind(k)}

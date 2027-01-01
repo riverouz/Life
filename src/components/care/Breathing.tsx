@@ -9,15 +9,17 @@ import { vibrate } from "@/lib/haptics";
 import type { Day } from "@/lib/dates";
 import type { Key } from "@/lib/i18n";
 import { useI18n } from "@/lib/useI18n";
+import { nextTabId } from "../Segments";
 import { Bean, type Face } from "../us/Bean";
 import { useUs } from "../us/useUs";
 
 const IDS: BreathPatternId[] = ["calm", "box", "sleep"];
 const MINUTES = [1, 2, 3, 5];
+const MINUTE_IDS = MINUTES.map(String);
 
 /** One of the two breathes with you. Logs the session when it finishes. */
 export function Breathing({ today, go, onDone }: { today: Day; /** Starts by itself, for this many minutes. */ go?: number; onDone?: () => void }) {
-  const { t } = useI18n();
+  const { t, dir } = useI18n();
   const [pattern, setPattern] = useState<BreathPatternId>("calm");
   const [minutes, setMinutes] = useState(go ?? 3);
   const [running, setRunning] = useState(!!go);
@@ -96,11 +98,41 @@ export function Breathing({ today, go, onDone }: { today: Day; /** Starts by its
       {running && <progress className="st-work-prog" value={Math.min(total, elapsed)} max={total} />}
       {!running && (
         <>
-          <div className="w-tabs z-tabs" role="radiogroup" aria-label={t("breathe.title")}>{IDS.map((id) => <button key={id} role="radio" aria-checked={pattern === id} onClick={() => { vibrate("tick"); setPattern(id); setFinished(false); }}>{word(id)[0]}</button>)}</div>
-          <div className="z-mins" role="radiogroup" aria-label={t("snd.timer")}>{MINUTES.map((m) => <button key={m} role="radio" aria-checked={minutes === m} onClick={() => { vibrate("tick"); setMinutes(m); }}>{t("snd.min", { n: m })}</button>)}</div>
+          <div
+            className="w-tabs z-tabs"
+            role="radiogroup"
+            aria-label={t("breathe.title")}
+            onKeyDown={(e) => {
+              const next = nextTabId(IDS, pattern, e.key, dir === "rtl");
+              if (!next || next === pattern) return;
+              e.preventDefault();
+              vibrate("tick");
+              setPattern(next);
+              setFinished(false);
+              e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[IDS.indexOf(next)]?.focus();
+            }}
+          >
+            {IDS.map((id) => <button key={id} data-paper role="radio" aria-checked={pattern === id} onClick={() => { vibrate("tick"); setPattern(id); setFinished(false); }}>{word(id)[0]}</button>)}
+          </div>
+          <div
+            className="z-mins"
+            role="radiogroup"
+            aria-label={t("snd.timer")}
+            onKeyDown={(e) => {
+              const next = nextTabId(MINUTE_IDS, String(minutes), e.key, dir === "rtl");
+              if (!next || next === String(minutes)) return;
+              e.preventDefault();
+              vibrate("tick");
+              setMinutes(Number(next));
+              e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[MINUTE_IDS.indexOf(next)]?.focus();
+            }}
+          >
+            {MINUTES.map((m) => <button key={m} data-paper role="radio" aria-checked={minutes === m} onClick={() => { vibrate("tick"); setMinutes(m); }}>{t("snd.min", { n: m })}</button>)}
+          </div>
         </>
       )}
       <button
+        data-paper
         className="u-btn"
         onClick={() => {
           setElapsed(0);
