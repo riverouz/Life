@@ -50,14 +50,14 @@ export function Backup({ us }: { us: ReturnType<typeof useUs> }) {
           <p style={{ fontWeight: 800, fontSize: "calc(1.25rem * var(--zh))", lineHeight: 1.25, marginBottom: 6 }}>{w("bk.title")}</p>
           <p style={{ fontSize: "calc(1rem * var(--zb))", marginBottom: 14 }}>{w("bk.sub")}</p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            <button data-paper className="u-btn u-btn-sm" onClick={() => setOpen(true)}>{w("bk.go")}</button>
-            <button data-paper className="u-btn u-btn-sm u-paperchip" onClick={() => {
+            <button type="button" data-paper className="u-btn u-btn-sm" onClick={() => setOpen(true)}>{w("bk.go")}</button>
+            <button type="button" data-paper className="u-btn u-btn-sm u-paperchip" onClick={() => {
               const prev = later;
               const day = addDays(today, 7);
               vibrate("off");
               try { localStorage.setItem(LATER, day); } catch { /* it asks again next time */ }
               setLater(day);
-              offerUndo("", async () => {
+              offerUndo(w("bk.later"), async () => {
                 try {
                   if (prev) localStorage.setItem(LATER, prev);
                   else localStorage.removeItem(LATER);

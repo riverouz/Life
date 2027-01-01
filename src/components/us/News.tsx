@@ -15,7 +15,10 @@ import { useUs } from "./useUs";
 /** What they send that is worth a word on top of another screen. */
 const tells = (p: Post, me: string | null) => p.author !== me && !p.gone_at && ["text", "photo", "sticker", "voice"].includes(p.kind) && !p.meta.night;
 /** From that message on. By its id: the time on it changes once the server's own copy takes the place of the live one. */
-const since = (posts: readonly Post[], id: string) => posts.slice(posts.findIndex((p) => p.id === id));
+const since = (posts: readonly Post[], id: string) => {
+  const idx = posts.findIndex((p) => p.id === id);
+  return idx < 0 ? [] : posts.slice(idx);
+};
 /** At a game, where a message is answered on the spot instead of leading away. */
 const atGame = (path: string) => (path === "/play" && peekGame() !== null) || peekOver()?.k === "cake";
 
@@ -92,7 +95,7 @@ export function News() {
   if (answer && s.phase === "paired") return <Answer us={us} posts={since(s.posts, answer).filter((p) => tells(p, s.me))} onChat={toChat} onClose={() => setAnswer(null)} />;
   if ((hand || hug) && s.phase === "paired") return (
     <div className="u u-news" aria-live="polite">
-      <button key={hand ? "hand" : "hug"} data-paper className="u-pop u-live" onClick={() => { vibrate("done"); if (hand) putHandUp(); else { clearTimeout(hugTimer.current); holdHug(); hugTimer.current = setTimeout(() => { hugTimer.current = undefined; letGo(); }, 1500); } }}>
+      <button type="button" key={hand ? "hand" : "hug"} data-paper className="u-pop u-live" onClick={() => { vibrate("done"); if (hand) putHandUp(); else { clearTimeout(hugTimer.current); holdHug(); hugTimer.current = setTimeout(() => { hugTimer.current = undefined; letGo(); }, 1500); } }}>
         <Bean role={theirRole} face={hand ? "laugh" : "love"} size={48} bust />
         <span className="u-grow"><b>{us.wt(hand ? "meet.up" : "meet.hugs")}</b></span>
         <span className="mt-back">{hand ? HAND : HEART}</span>
@@ -103,7 +106,7 @@ export function News() {
   const face = post.meta.face, inGame = atGame(path);
   return (
     <div className="u u-news" aria-live="polite">
-      <button key={post.id} data-paper className="u-pop" onClick={() => { if (!inGame) return toChat(); vibrate("tap"); setAnswer(post.id); setPost(null); }}>
+      <button type="button" key={post.id} data-paper className="u-pop" onClick={() => { if (!inGame) return toChat(); vibrate("tap"); setAnswer(post.id); setPost(null); }}>
         <Bean role={theirRole} face={isFace(face) ? face : "happy"} size={48} bust />
         <span className="u-grow"><b>{name}</b><span dir="auto">{post.body || w(post.kind === "photo" ? "chat.photo" : post.kind === "voice" ? "voice" : "chat.stickers")}</span></span>
         {inGame && <Icon name="reply" className="size-6" />}

@@ -7,6 +7,7 @@ import { isSpecial, lookOf } from "@/lib/duo/garden";
 import { later, peekDuo, refresh } from "@/lib/duo/store";
 import type { Mark } from "@/lib/duo/types";
 import { toast } from "@/lib/toast";
+import { offerUndo } from "@/lib/undo";
 import { vibrate } from "../ui";
 import { Icon } from "../Icon";
 import { Closer, Spread, useAlbum, type Look } from "./Album";
@@ -41,7 +42,7 @@ export function Heart({ us, day, size = 30, still }: { us: Us; day: Day; size?: 
   );
   if (still) return art;
   return (
-    <button className="u-round a-heartbtn" aria-pressed={mine} aria-label={us.w("heart")} onClick={() => { vibrate(mine ? "off" : "on"); void mark(us, day, { heart: !mine }, "heart", { p_on: !mine }); }}>
+    <button type="button" className="u-round a-heartbtn" aria-pressed={mine} aria-label={us.w("heart")} onClick={() => { vibrate(mine ? "off" : "on"); void mark(us, day, { heart: !mine }, "heart", { p_on: !mine }); }}>
       {art}
     </button>
   );
@@ -56,8 +57,8 @@ export function Lines({ us, day, add }: { us: Us; day: Day; add?: boolean }) {
   return (
     <div className="a-lines">
       {theirs && <p className="a-line st-paper" data-paper><Bean role={theirRole} face="happy" size={46} bust /><span>{theirs}</span></p>}
-      {mine && <button className="a-line st-paper" data-paper onClick={() => setOpen(true)}><Bean role={myRole} face="happy" size={46} bust /><span>{mine}</span></button>}
-      {!mine && add && <button className="u-btn u-btn-soft" onClick={() => setOpen(true)}><Icon name="pen" className="size-5" />{w("line.add")}</button>}
+      {mine && <button type="button" className="a-line st-paper" data-paper onClick={() => setOpen(true)}><Bean role={myRole} face="happy" size={46} bust /><span>{mine}</span></button>}
+      {!mine && add && <button type="button" className="u-btn u-btn-soft" onClick={() => setOpen(true)}><Icon name="pen" className="size-5" />{w("line.add")}</button>}
       {open && <Write us={us} day={day} was={mine ?? ""} close={() => setOpen(false)} />}
     </div>
   );
@@ -67,16 +68,38 @@ function Write({ us, day, was, close }: { us: Us; day: Day; was: string; close: 
   const [text, setText] = useState(was);
   const line = text.trim();
   const keep = (to: string) => {
-    if (to !== was) void mark(us, day, { line: to || null }, "line", { p_line: to || null });
+    if (to !== was) {
+      vibrate(to ? "confirm" : "off");
+      void mark(us, day, { line: to || null }, "line", { p_line: to || null });
+      if (!to && was) {
+        const prev = was;
+        offerUndo(w("line.none"), () => mark(us, day, { line: prev }, "line", { p_line: prev }));
+      }
+    }
     close();
   };
   return (
     <Pan title={w("line.title")} onClose={close}>
       <div className="u-stack">
-        <textarea className="u-field" autoFocus maxLength={140} rows={3} value={text} aria-label={w("line.title")} onChange={(e) => setText(e.target.value.replace(/\n/g, " "))} />
+        <textarea
+          className="u-field"
+          dir="auto"
+          autoFocus
+          maxLength={140}
+          rows={3}
+          value={text}
+          aria-label={w("line.title")}
+          onChange={(e) => setText(e.target.value.replace(/\n/g, " "))}
+          onKeyDown={(e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && line) {
+              e.preventDefault();
+              keep(line);
+            }
+          }}
+        />
         <small className="u-quiet u-num" dir="ltr" style={{ alignSelf: "flex-end" }}>{text.length}/140</small>
-        <button className="u-btn" disabled={!line} onClick={() => keep(line)}>{w("save")}</button>
-        {was && <button className="u-btn u-btn-soft" onClick={() => keep("")}>{w("line.none")}</button>}
+        <button type="button" className="u-btn" disabled={!line} onClick={() => keep(line)}>{w("save")}</button>
+        {was && <button type="button" className="u-btn u-btn-soft" onClick={() => keep("")}>{w("line.none")}</button>}
       </div>
     </Pan>
   );

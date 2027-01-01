@@ -60,6 +60,8 @@ export function Book({ us, close }: { us: Us; close: () => void }) {
   const [pages, setPages] = useState<string[]>([]);
   const [of, setOf] = useState(0);
   const [file, setFile] = useState<Blob | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const now = useRef({ us, days });
   useEffect(() => { now.current = { us, days }; });
@@ -89,21 +91,28 @@ export function Book({ us, close }: { us: Us; close: () => void }) {
           return true;
         },
       ).catch(() => null);
-      if (on && made) setFile(toPdf(made));
+      if (!on) return;
+      if (made) setFile(toPdf(made));
+      else setFailed(true);
     }, 60);
     return () => {
       on = false;
       clearTimeout(id);
       urls.forEach((u) => URL.revokeObjectURL(u));
     };
-  }, [read]);
+  }, [read, attempt]);
   const save = async () => {
-    if (!file) return;
+    if (!file || busy) return;
     setBusy(true);
-    const got = await saveFile(file, `life-${wedding ?? "book"}.pdf`);
-    if (got === "saved") toast("", w("book.saved"));
-    if (got === "failed") toast("", w("err.other"), 3500);
-    setBusy(false);
+    try {
+      const got = await saveFile(file, `life-${wedding ?? "book"}.pdf`);
+      if (got === "saved") toast("", w("book.saved"));
+      if (got === "failed") toast("", w("err.other"), 3500);
+    } catch {
+      toast("", w("err.other"), 3500);
+    } finally {
+      setBusy(false);
+    }
   };
   const n = pages.length;
   return (
@@ -117,8 +126,15 @@ export function Book({ us, close }: { us: Us; close: () => void }) {
         {file ? (
           <>
             <p className="u-h2">{numberShows(n, lang) && n} {w(`book.pages.${enForm(n, lang)}`)}</p>
-            {canSaveFile() ? <button data-paper className="u-btn" disabled={busy} onClick={() => void save()}><Icon name="share" className="size-6" />{w("book.save")}</button> : <p>{w("book.app")}</p>}
+            {canSaveFile() ? <button type="button" data-paper className="u-btn" disabled={busy} onClick={() => void save()}><Icon name="share" className="size-6" />{w("book.save")}</button> : <p>{w("book.app")}</p>}
             {read === false && <p>{w("book.short")}</p>}
+          </>
+        ) : failed ? (
+          <>
+            <p className="u-h2">{w("err.other")}</p>
+            <button type="button" data-paper className="u-btn" onClick={() => { setFailed(false); setPages([]); setOf(0); setAttempt((a) => a + 1); }}>
+              {lang === "ar" ? "إعادة المحاولة" : "Try again"}
+            </button>
           </>
         ) : (
           <>

@@ -20,6 +20,10 @@ function Thumb({ path }: { path: string }) {
     let on = true;
     const el = box.current;
     if (!el) return;
+    if (typeof IntersectionObserver === "undefined") {
+      void thumbUrl(path).then((u) => on && setUrl(u));
+      return () => { on = false; };
+    }
     const eye = new IntersectionObserver((e) => {
       if (!e.some((x) => x.isIntersecting)) return;
       eye.disconnect();
@@ -55,7 +59,7 @@ export function Months({ us, days, onDay }: { us: Us; days: AlbumDay[]; onDay: (
           return (
             <li key={day} data-today={day === today || undefined}>
               {has ? (
-                <button data-paper aria-label={formatDay(day, { weekday: "long", day: "numeric", month: "long" })} data-pic={!!pic || undefined} data-role={theirRole} onClick={() => { vibrate("tap"); onDay(day); }}>
+                <button type="button" data-paper aria-label={formatDay(day, { weekday: "long", day: "numeric", month: "long" })} data-pic={!!pic || undefined} data-role={theirRole} onClick={() => { vibrate("tap"); onDay(day); }}>
                   {pic ? <Thumb path={pic} /> : ink ? <span className="a-thumb"><svg viewBox="0 0 1000 1000" aria-hidden><Strokes list={ink.strokes} /></svg></span> : d?.stamps[0] ? <StampArt g={d.stamps[0]} rtl={us.dir === "rtl"} /> : bloom ? <DayFlower day={day} kind={bloom.kind} size={36} bare /> : null}
                   <b className="u-num">{n}</b>
                   {(pic || ink) && d?.stamps[0] && <u><StampArt g={d.stamps[0]} rtl={us.dir === "rtl"} /></u>}

@@ -21,12 +21,13 @@ export function useRecorder(us: Us, onTake: (t: Take) => void) {
   const [levels, setLevels] = useState<number[]>([]);
   const [secs, setSecs] = useState(0);
   const [slide, setSlide] = useState(0);
-  const live = useRef<{ rec: Recording | null; at: number; down: boolean; x: number; dropped: boolean; take: Take | null; /** This press started it, so its own click must not end it. */ began: boolean }>({ rec: null, at: 0, down: false, x: 0, dropped: false, take: null, began: false });
+  const live = useRef<{ rec: Recording | null; at: number; down: boolean; x: number; dropped: boolean; asking: boolean; take: Take | null; /** This press started it, so its own click must not end it. */ began: boolean }>({ rec: null, at: 0, down: false, x: 0, dropped: false, asking: false, take: null, began: false });
   const { w, dir } = us;
 
   const reset = useCallback(() => {
     live.current.rec = null;
     live.current.take = null;
+    live.current.asking = false;
     setPhase("off");
     setLevels([]);
     setSecs(0);
@@ -41,8 +42,14 @@ export function useRecorder(us: Us, onTake: (t: Take) => void) {
   const send = useCallback(async () => {
     const l = live.current, rec = l.rec;
     l.rec = null;
-    const take = l.take ?? (rec ? await rec.stop() : null);
-    reset();
+    let take: Take | null = l.take;
+    try {
+      if (!take && rec) take = await rec.stop();
+    } catch {
+      take = null;
+    } finally {
+      reset();
+    }
     if (take && take.secs >= 0.5) onTake(take);
   }, [onTake, reset]);
   /** Lets go of the microphone and keeps what was said until it's sent or dropped. */
@@ -51,16 +58,23 @@ export function useRecorder(us: Us, onTake: (t: Take) => void) {
     if (!rec) return;
     l.rec = null;
     l.down = false;
-    l.take = await rec.stop();
+    try {
+      l.take = await rec.stop();
+    } catch {
+      l.take = null;
+    }
     if (l.take) setPhase("ready");
     else reset();
   }, [reset]);
 
   const begin = async () => {
     const l = live.current;
+    if (l.asking || l.rec) return;
+    l.asking = true;
     l.dropped = false;
     setPhase("asking");
     const rec = await record((v) => setLevels((a) => [...a.slice(-23), v]));
+    l.asking = false;
     if (typeof rec === "string") {
       reset();
       return toast("", w(rec === "old" ? "voice.old" : "voice.no"), 4000);

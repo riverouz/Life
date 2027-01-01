@@ -16,6 +16,7 @@ import { toast } from "@/lib/toast";
 import { withViewTransition } from "@/lib/viewTransition";
 import { vibrate } from "../ui";
 import { Icon } from "../Icon";
+import { nextTabId } from "../Segments";
 import type { BeanProps, Face } from "./Bean";
 import { GameArt } from "./games/art";
 import { Deck, Race, Shelf, type Seat } from "./games/Arena";
@@ -50,7 +51,7 @@ const NEW_KINDS = new Set<GameKind>(["lines", "wave", "corpse", "wordlock", "hea
 
 export function Play() {
   const us = useUs();
-  const { s, w, lang } = us;
+  const { s, w, lang, dir } = us;
   const ar = lang === "ar";
   const open = useGame();
   const [filter, setFilter] = useState<ArcadeFilter>("all");
@@ -82,7 +83,20 @@ export function Play() {
     <div className="u u-pad u-top pl" style={{ paddingBottom: "var(--u-dock-clear)" }}>
       <h1 className="sr-only">{w("tab.play")}</h1>
       <Race us={us} />
-      <div className="st-arcade-tabs no-scrollbar" role="group" aria-label={ar ? "تصفية الألعاب" : "Filter games"}>
+      <div
+        className="st-arcade-tabs no-scrollbar"
+        role="group"
+        aria-label={ar ? "تصفية الألعاب" : "Filter games"}
+        onKeyDown={(e) => {
+          const ids = tabs.map(([id]) => id);
+          const next = nextTabId(ids, filter, e.key, dir === "rtl");
+          if (next) {
+            e.preventDefault();
+            vibrate("tick");
+            withViewTransition(() => setFilter(next));
+          }
+        }}
+      >
         {tabs.map(([id, label]) => (
           <button key={id} type="button" data-paper aria-pressed={filter === id} onClick={() => { vibrate("tick"); withViewTransition(() => setFilter(id)); }}>
             {label}
@@ -125,7 +139,7 @@ function GameScreen({ us, kind, close }: { us: Us; kind: Exclude<GameKind, "know
   const [tape, setTape] = useState<number | null>(null);
   useEffect(() => {
     if (tape === null) return;
-    const id = setTimeout(() => { if (tape >= played) setTape(null); else { vibrate("tick"); setTape(tape + 1); } }, tape >= played ? 600 : Math.max(160, Math.min(520, 12_000 / played)));
+    const id = setTimeout(() => { if (tape >= played) setTape(null); else { vibrate("tick"); setTape(tape + 1); } }, tape >= played ? 600 : Math.max(160, Math.min(520, 12_000 / Math.max(1, played))));
     return () => clearTimeout(id);
   }, [tape, played]);
 
