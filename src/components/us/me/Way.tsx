@@ -17,7 +17,7 @@ export function Way({ start, wedding, today }: { start: Day; wedding: Day; today
   const here = at(p), end = at(1);
   useEffect(() => {
     const el = pair.current;
-    if (!seen || !el || holdStill()) return;
+    if (!seen || !el || holdStill() || typeof el.animate !== "function") return;
     // They come the last stretch on foot, along the bends of the road.
     const from = Math.max(0, p - 0.22), k = (el.parentElement?.clientWidth ?? W) / W, there = flightPoint(p);
     const steps = Array.from({ length: 13 }, (_, i) => { const pt = flightPoint(from + ((p - from) * i) / 12), x = (pt.x - there.x) * k * (rtl ? -1 : 1), y = (pt.y - there.y) * k; return { transform: `translate(${x.toFixed(1)}px, ${(y - (i % 2 ? 4 : 0)).toFixed(1)}px)` }; });
@@ -28,7 +28,7 @@ export function Way({ start, wedding, today }: { start: Day; wedding: Day; today
   const marks = milestoneMarks(start, wedding).filter(({ pct }) => pct > 4 && pct < 90);
   const day = Math.min(span, Math.max(1, gone + 1));
   return (
-    <section ref={box} className="u lk-way" data-seen={seen || undefined} aria-label={`${w("way")}: ${w("way.day", { d: day, total: span })}`}>
+    <section ref={box} className="u lk-way st-paper" data-paper data-seen={seen || undefined} aria-label={`${w("way")}: ${w("way.day", { d: day, total: span })}`}>
       <header><b className="u-big u-num" dir="ltr">{Math.round(p * 100)}%</b><span className="lk-ride u-num">{w("way.day", { d: day, total: span })}</span></header>
       <div className="lk-land" dir="ltr">
         <svg viewBox={`0 0 ${W} ${H + 26}`} aria-hidden>

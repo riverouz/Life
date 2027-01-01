@@ -30,10 +30,18 @@ export function WeekCard({ us, first }: { us: Us; /** The first day there is any
   const range = w("ago.to", { a: formatDay(from, from.slice(5, 7) === end.slice(5, 7) ? { day: "numeric" } : month), b: formatDay(end, month) });
   return (
     <section className="u p-card wk-card st-paper" data-paper aria-label={t("histTab.week")}>
-      <div className="mm-nav">
-        <button className="u-round" disabled={!more} aria-label={t("hist.prev")} onClick={() => go(-1)}><Icon name="chevronLeft" className="size-6" /></button>
+      <div
+        className="mm-nav"
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          e.preventDefault();
+          const step: 1 | -1 = (e.key === "ArrowRight" ? 1 : -1) * (dir === "rtl" ? -1 : 1) as 1 | -1;
+          go(step);
+        }}
+      >
+        <button type="button" className="u-round" disabled={!more} aria-label={t("hist.prev")} onClick={() => go(-1)}><Icon name="chevronLeft" className="size-6" /></button>
         <h2 className={back ? "u-h2" : "u-h"} aria-live="polite">{back ? range : w("me.week")}</h2>
-        <button className="u-round" disabled={!back} aria-label={t("hist.next")} onClick={() => go(1)}><Icon name="chevronRight" className="size-6" /></button>
+        <button type="button" className="u-round" disabled={!back} aria-label={t("hist.next")} onClick={() => go(1)}><Icon name="chevronRight" className="size-6" /></button>
       </div>
       <div className="wk-sum">
         <b className="u-big u-num" dir="ltr">{pct === null ? "–" : `${pct}%`}</b>
@@ -47,7 +55,7 @@ export function WeekCard({ us, first }: { us: Us; /** The first day there is any
         </div>
       )}
       <div key={end} className="wk-days" data-way={way ?? undefined} data-dir={dir}><WeekGrid week={week} today={today} /></div>
-      {tale && <button className="u-btn wk-tale" onClick={() => { vibrate("tap"); show({ k: "story", ...(back ? { day } : null) }); }}><Icon name="spark" className="size-6" />{w(back ? "tale.short" : "tale")}</button>}
+      {tale && <button type="button" className="u-btn wk-tale" onClick={() => { vibrate("tap"); show({ k: "story", ...(back ? { day } : null) }); }}><Icon name="spark" className="size-6" />{w(back ? "tale.short" : "tale")}</button>}
     </section>
   );
 }

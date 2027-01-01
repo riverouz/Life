@@ -33,7 +33,7 @@ export function Moments({ us }: { us: Us }) {
   const note = (tone: string, face: Face, title: string, sub: string | null, foot: ReactNode) => (
     <section className={`q-ask k-note st-paper ${tone}`} data-paper><Bean role={us.myRole} face={face} size={92} bust touch act={{ key: title, do: "wave" }} /><div><h2 className="u-h2">{title}</h2>{sub && <small>{sub}</small>}</div><div className="q-yes">{foot}</div></section>
   );
-  const two = (yes: string, no: string, act: (ok: boolean) => void) => <><button className="u-btn u-btn-sm" onClick={() => { vibrate("done"); act(true); }}>{yes}</button><button className="u-btn u-btn-sm k-soft" onClick={() => { vibrate("tap"); act(false); }}>{no}</button></>;
+  const two = (yes: string, no: string, act: (ok: boolean) => void) => <><button type="button" className="u-btn u-btn-sm" onClick={() => { vibrate("done"); act(true); }}>{yes}</button><button type="button" className="u-btn u-btn-sm k-soft" onClick={() => { vibrate("tap"); act(false); }}>{no}</button></>;
 
   let one: ReactNode = null;
   const r = ramadanPhase(today), on = r?.phase !== "eid", rid = r ? `ramadan-${on ? "on" : "off"}-${r.year}` : "";
@@ -46,7 +46,7 @@ export function Moments({ us }: { us: Us }) {
   } else if (year) {
     const keep = () => { const v = text.trim().slice(0, 120); if (v) { vibrate("done"); void putEntry({ id: pid, kind: "promise", day: today, data: { text: v } }); } };
     one = note("u-sun", kept ? "love" : "laugh", String(year), t("ny.line", { n: left }), kept ? <p className="k-kept"><small>{t("ny.yours")}</small><b dir="auto">{quote(kept, lang)}</b></p> : (
-      <form className="k-one" onSubmit={(e) => { e.preventDefault(); keep(); }}><input dir={text ? "auto" : undefined} maxLength={120} value={text} placeholder={t("ny.ask")} aria-label={t("ny.ask")} onChange={(e) => setText(e.target.value)} /><button className="u-round u-go" aria-label={t("ny.keep")} disabled={!text.trim()}><Icon name="check" className="size-7" /></button></form>
+      <form className="k-one" onSubmit={(e) => { e.preventDefault(); keep(); }}><input dir={text ? "auto" : undefined} maxLength={120} value={text} placeholder={t("ny.ask")} aria-label={t("ny.ask")} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape" && text) { e.preventDefault(); setText(""); } }} /><button type="submit" className="u-round u-go" aria-label={t("ny.keep")} disabled={!text.trim()}><Icon name="check" className="size-7" /></button></form>
     ));
   } else if (heavyStretch(checkins.moods, today, addDays) && !shut && !quiet(today)) {
     one = note("u-skybg", "sad", t("heavy.title"), t("heavy.body"), two(t("heavy.try"), t("heavy.later"), (ok) => { try { localStorage.setItem(`life-heavy-${today}`, "1"); } catch {} setShut(true); if (ok) { setSegment("plan", "calm"); router.push("/plan"); } }));

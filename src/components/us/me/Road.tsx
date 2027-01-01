@@ -39,8 +39,17 @@ export function Road({ pace, points, startKg, start, wedding }: { pace: Pace; po
   const line = seen.map((p, i) => `${i ? "L" : "M"}${X(p.day).toFixed(1)} ${Y(p.avg).toFixed(1)}`).join("");
   const at = [X(last.day), Y(last.avg)], goal = [X(wedding), Y(g.goalKg)];
   const read = (e: PointerEvent<SVGSVGElement>) => {
-    const r = e.currentTarget.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W;
+    const r = e.currentTarget.getBoundingClientRect();
+    if (r.width <= 0) return;
+    const x = ((e.clientX - r.left) / r.width) * W;
     setPick(seen.reduce((a, b) => (Math.abs(X(b.day) - x) < Math.abs(X(a.day) - x) ? b : a)));
+  };
+  const stepPick = (delta: number) => {
+    if (!seen.length) return;
+    const cur = pick ? seen.findIndex((p) => p.day === pick.day) : seen.length - 1;
+    const next = Math.max(0, Math.min(seen.length - 1, (cur < 0 ? seen.length - 1 : cur) + delta));
+    vibrate("tick");
+    setPick(seen[next]);
   };
   const shown = pick ?? last;
   return (
@@ -48,7 +57,27 @@ export function Road({ pace, points, startKg, start, wedding }: { pace: Pace; po
       <h2 className="u-h">{t(`pace.v.${pace.verdict}` as Key)}</h2>
       <p className="p-now"><b className="u-big u-num">{shown.avg.toFixed(1)}</b><span>{w("kg")}</span>{pick && <em>{formatDay(pick.day, { day: "numeric", month: "long" })}</em>}</p>
       <div className="p-draw">
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${startKg.toFixed(1)}, ${last.avg.toFixed(1)}, ${g.goalKg.toFixed(1)}`} onPointerDown={read} onPointerMove={(e) => (e.pointerType === "mouse" || e.buttons) && read(e)} onPointerLeave={() => setPick(null)} onPointerUp={() => setPick(null)}>
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          role="img"
+          tabIndex={0}
+          aria-label={`${startKg.toFixed(1)}, ${last.avg.toFixed(1)}, ${g.goalKg.toFixed(1)}`}
+          onPointerDown={read}
+          onPointerMove={(e) => (e.pointerType === "mouse" || e.buttons) && read(e)}
+          onPointerLeave={() => setPick(null)}
+          onPointerUp={() => setPick(null)}
+          onPointerCancel={() => setPick(null)}
+          onBlur={() => setPick(null)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") { setPick(null); return; }
+            if (e.key === "Home") { e.preventDefault(); vibrate("tick"); setPick(seen[0] ?? null); return; }
+            if (e.key === "End") { e.preventDefault(); vibrate("tick"); setPick(seen.at(-1) ?? null); return; }
+            if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+              e.preventDefault();
+              stepPick((e.key === "ArrowRight" ? 1 : -1) * (dir === "rtl" ? -1 : 1));
+            }
+          }}
+        >
           <path d={`M${at[0]} ${at[1]}L${X(wedding)} ${Y(end)}`} stroke="var(--p-mine)" strokeWidth={6} strokeLinecap="round" strokeDasharray="1 14" fill="none" opacity={0.75} />
           <path d={line} stroke="var(--p-mine)" strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" fill="none" />
           <g transform={`translate(${goal[0]} ${goal[1]})`}><path d="M-13 13V-7a13 13 0 0 1 26 0V13" fill="none" stroke="#fff" strokeWidth={6} strokeLinecap="round" /><circle cx={-12} cy={-13} r={4.500} fill="#ff8a6b" /><circle cx={-2} cy={-20} r={5} fill="#ffb8a4" /><circle cx={9} cy={-16} r={4.500} fill="#ff8a6b" /></g>

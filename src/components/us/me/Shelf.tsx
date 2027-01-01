@@ -22,9 +22,10 @@ const HUES: Record<string, string> = {
 const num = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 export function Medal({ b, size }: { b: Badge; size?: string }) {
+  const pct = Math.max(3, Math.min(100, (100 * b.have) / Math.max(1, b.target)));
   return (
     <span className="lk-medal" data-got={b.earned || undefined} style={{ "--hue": HUES[b.id] ?? "var(--p-mine)", ...(size ? { width: size } : null) } as CSSProperties} aria-hidden>
-      <svg viewBox="0 0 100 100"><path d={ROSETTE} className="lk-rosette" /><circle cx={50} cy={50} r={35} className="lk-inner" />{!b.earned && b.have > 0 && <circle cx={50} cy={50} r={35} pathLength={100} transform="rotate(-90 50 50)" className="lk-sofar" strokeDasharray={`${Math.max(3, (100 * b.have) / b.target)} 100`} />}</svg>
+      <svg viewBox="0 0 100 100"><path d={ROSETTE} className="lk-rosette" /><circle cx={50} cy={50} r={35} className="lk-inner" />{!b.earned && b.have > 0 && <circle cx={50} cy={50} r={35} pathLength={100} transform="rotate(-90 50 50)" className="lk-sofar" strokeDasharray={`${pct} 100`} />}</svg>
       <i>{b.emoji}</i>
     </span>
   );
@@ -45,10 +46,10 @@ export function Medals({ list }: { list: Badge[] }) {
     <section className="u v-sec lk-shelf">
       <header><h2 className="u-h">{w("medals")}</h2><b className="u-num" dir="ltr">{got.length}<small> / {list.length}</small></b></header>
       <div ref={box} data-seen={seen || undefined}>
-        {boards.map((row, r) => <div key={r} className="lk-board st-paper" data-paper>{row.map((b, i) => <button key={b.id} aria-label={name(b)} style={{ "--i": r * ROW + i } as CSSProperties} onClick={() => open(b)}><Medal b={b} /></button>)}</div>)}
+        {boards.map((row, r) => <div key={r} className="lk-board st-paper" data-paper>{row.map((b, i) => <button key={b.id} type="button" aria-label={name(b)} style={{ "--i": r * ROW + i } as CSSProperties} onClick={() => open(b)}><Medal b={b} /></button>)}</div>)}
       </div>
-      {near.length > 0 && <><h3 className="u-h2">{w("medals.near")}</h3><div className="lk-near">{near.map((b) => <button key={b.id} className="st-paper" data-paper onClick={() => open(b)}><Medal b={b} /><b>{name(b)}</b><small className="u-num" dir="ltr">{num(b.have)} / {b.target}</small></button>)}</div></>}
-      {rest.length > 0 && <div className="lk-yet">{rest.map((b) => <button key={b.id} aria-label={name(b)} onClick={() => open(b)}><Medal b={b} /></button>)}</div>}
+      {near.length > 0 && <><h3 className="u-h2">{w("medals.near")}</h3><div className="lk-near">{near.map((b) => <button key={b.id} type="button" className="st-paper" data-paper onClick={() => open(b)}><Medal b={b} /><b>{name(b)}</b><small className="u-num" dir="ltr">{num(b.have)} / {b.target}</small></button>)}</div></>}
+      {rest.length > 0 && <div className="lk-yet">{rest.map((b) => <button key={b.id} type="button" aria-label={name(b)} onClick={() => open(b)}><Medal b={b} /></button>)}</div>}
       {chosen && (
         <Pan title={name(chosen)} onClose={() => setPick(null)}>
           <div className="lk-won">

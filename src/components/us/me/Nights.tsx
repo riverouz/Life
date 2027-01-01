@@ -14,7 +14,10 @@ export function Nights({ today, sleep }: { today: Day; sleep: ReadonlyMap<Day, n
   const goal = Math.min(TOP, Math.max(4, prefs.goals.sleep || 7));
   const goalLabel = Number.isInteger(goal) ? String(goal) : goal.toFixed(1);
   const days = Array.from({ length: N }, (_, i) => addDays(today, i - N + 1));
-  const got = days.map((d) => sleep.get(d) ?? 0);
+  const got = days.map((d) => {
+    const v = sleep.get(d);
+    return v != null && Number.isFinite(v) && v > 0 ? v : 0;
+  });
   const n = got.filter((h) => h > 0).length;
   if (!n) return null;
   const avg = got.reduce((a, b) => a + b, 0) / n;
