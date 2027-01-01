@@ -12,6 +12,33 @@ import type { Us } from "../useUs";
 
 const KEY = "life.our.dates";
 const ICONS = ["💍", "✈️", "🎂", "❤️", "🏡"] as const;
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Validates locally cached OurDates JSON so malformed storage never crashes the countdown sheet. */
+export function parseLocalDates(raw: string | null): OurDateItem[] {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const out: OurDateItem[] = [];
+    for (const item of parsed) {
+      if (!item || typeof item !== "object") continue;
+      const rec = item as Record<string, unknown>;
+      if (typeof rec.id !== "string" || !rec.id.trim()) continue;
+      if (typeof rec.title !== "string" || !rec.title.trim()) continue;
+      if (typeof rec.day !== "string" || !ISO_DAY.test(rec.day)) continue;
+      out.push({
+        id: rec.id,
+        title: rec.title,
+        day: rec.day,
+        icon: typeof rec.icon === "string" && rec.icon.trim() ? rec.icon : "❤️",
+      });
+    }
+    return out.sort((a, b) => a.day.localeCompare(b.day));
+  } catch {
+    return [];
+  }
+}
 
 /** Shared life milestones & trips countdown calendar synced via duo_things with localStorage fallback. */
 export function OurDates({ us, close }: { us: Us; close: () => void }) {
@@ -20,11 +47,12 @@ export function OurDates({ us, close }: { us: Us; close: () => void }) {
   const paired = s.phase === "paired";
 
   const [localItems, setLocalItems] = useState<OurDateItem[]>(() => {
-    try { return JSON.parse(localStorage.getItem(KEY) ?? "[]"); } catch { return []; }
+    try { return parseLocalDates(localStorage.getItem(KEY)); } catch { return []; }
   });
   const [title, setTitle] = useState("");
   const [day, setDay] = useState(today);
   const [icon, setIcon] = useState<string>(ICONS[0]);
+  const [sending, setSending] = useState(false);
 
   const saveLocal = (next: OurDateItem[]) => {
     const sorted = [...next].sort((a, b) => a.day.localeCompare(b.day));
@@ -53,6 +81,22 @@ export function OurDates({ us, close }: { us: Us; close: () => void }) {
       saveLocal(prevLocal);
       if (paired && synced) await putThing(synced, { gone: false });
     });
+  };
+
+  const sendNextToChat = async () => {
+    if (!nextUp || sending) return;
+    setSending(true);
+    try {
+      const left = daysBetween(today, nextUp.day);
+      const when = left === 0 ? (ar ? "اليوم!" : "today!") : ar ? `بعد ${left} يوم` : `in ${left}d`;
+      await post({ kind: "text", body: `${nextUp.icon || "❤️"} ${nextUp.title} — ${when} (${nextUp.day})` });
+      vibrate("confirm");
+      toast("💌", ar ? "انرسلت للشات" : "Sent to chat");
+    } catch {
+      toast("⚠️", ar ? "تعذر الإرسال" : "Could not send");
+    } finally {
+      setSending(false);
+    }
   };
 
   const renderRow = (it: OurDateItem) => {
@@ -87,15 +131,10 @@ export function OurDates({ us, close }: { us: Us; close: () => void }) {
                     type="button"
                     data-paper
                     className="st-chip-btn"
-                    onClick={() => {
-                      const left = daysBetween(today, nextUp.day);
-                      const when = left === 0 ? (ar ? "اليوم!" : "today!") : ar ? `بعد ${left} يوم` : `in ${left}d`;
-                      vibrate("confirm");
-                      void post({ kind: "text", body: `${nextUp.icon || "❤️"} ${nextUp.title} — ${when} (${nextUp.day})` });
-                      toast("💌", ar ? "انرسلت للشات" : "Sent to chat");
-                    }}
+                    disabled={sending}
+                    onClick={() => void sendNextToChat()}
                   >
-                    {ar ? "للشات" : "Send to chat"}
+                    {sending ? (ar ? "جاري الإرسال..." : "Sending...") : (ar ? "للشات" : "Send to chat")}
                   </button>
                 </div>
               )}
@@ -107,7 +146,7 @@ export function OurDates({ us, close }: { us: Us; close: () => void }) {
           </div>
         )}
 
-        <form className="st-paper u-stack" style={{ gap: 8, padding: "1rem" }} onSubmit={(e) => {
+        <form className="st-paper u-stack" data-paper style={{ gap: 8, padding: "1rem" }} onSubmit={(e) => {
           e.preventDefault();
           if (!title.trim() || !day) return;
           vibrate("done");
@@ -119,14 +158,28 @@ export function OurDates({ us, close }: { us: Us; close: () => void }) {
               <button key={ic} type="button" data-paper aria-pressed={icon === ic} style={icon === ic ? { background: "var(--u-ink)", color: "var(--u-bg)" } : undefined} onClick={() => { vibrate("tick"); setIcon(ic); }}>{ic}</button>
             ))}
           </div>
-          <input className="u-field" maxLength={50} dir="auto" value={title} placeholder={ar ? "ذكرى، سفرة، مناسبة..." : "Anniversary, trip, milestone..."} onChange={(e) => setTitle(e.target.value)} />
+          <input
+            className="u-field"
+            maxLength={50}
+            dir="auto"
+            value={title}
+            placeholder={ar ? "ذكرى، سفرة، مناسبة..." : "Anniversary, trip, milestone..."}
+            onChange={(e) => setTitle(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && title.length > 0) {
+                e.preventDefault();
+                e.stopPropagation();
+                setTitle("");
+              }
+            }}
+          />
           <div className="up-qchips" style={{ justifyContent: "center" }}>
             {([7, 30, 100] as const).map((offset) => (
               <button key={offset} type="button" data-paper className="u-num" onClick={() => { vibrate("tick"); setDay(addDays(today, offset)); }}>+{offset}d</button>
             ))}
           </div>
           <input className="u-field" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
-          <button data-paper className="u-btn" disabled={!title.trim()}>{ar ? "إضافة" : "Add date"}</button>
+          <button type="submit" data-paper className="u-btn" disabled={!title.trim()}>{ar ? "إضافة" : "Add date"}</button>
         </form>
 
         {items.length === 0 ? (

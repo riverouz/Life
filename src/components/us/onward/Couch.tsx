@@ -106,6 +106,24 @@ export function Couch({ us, close }: { us: Us; close: () => void }) {
     sendLive("couch", { pause: next, elapsed });
   };
 
+  const togglePauseRef = useRef(togglePause);
+  useEffect(() => {
+    togglePauseRef.current = togglePause;
+  });
+
+  useEffect(() => {
+    if (!running) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.altKey || e.ctrlKey || e.metaKey) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON") return;
+      e.preventDefault();
+      togglePauseRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [running]);
+
   const seek = (delta: number) => {
     const next = Math.max(0, elapsed + delta);
     anchorRef.current = Date.now() - next * 1000;
@@ -114,7 +132,10 @@ export function Couch({ us, close }: { us: Us; close: () => void }) {
     sendLive("couch", { elapsed: next });
   };
 
-  const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  const fmt = (s: number) => {
+    const safe = Number.isFinite(s) && s > 0 ? Math.floor(s) : 0;
+    return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
+  };
 
   return (
     <Over title={ar ? "مشاهدة سوا" : "Watch Together"} tone="u-skybg" onClose={close}>
@@ -132,7 +153,7 @@ export function Couch({ us, close }: { us: Us; close: () => void }) {
           )}
         </div>
 
-        <button data-paper className="u-btn" onClick={() => { vibrate("confirm"); sendLive("couch", { go: 1 }); launch(); }}>
+        <button type="button" data-paper className="u-btn" onClick={() => { vibrate("confirm"); sendLive("couch", { go: 1 }); launch(); }}>
           {running ? (ar ? "إعادة 3-2-1" : "Restart 3-2-1") : (ar ? "ابدأ 3-2-1 سوا" : "Sync 3-2-1 Play")}
         </button>
 

@@ -24,6 +24,7 @@ export function Spinner({ us, close }: { us: Us; close: () => void }) {
   const [deg, setDeg] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [spinning, setSpinning] = useState(false);
+  const [sending, setSending] = useState(false);
   const endRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const tickRefs = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -66,6 +67,20 @@ export function Spinner({ us, close }: { us: Us; close: () => void }) {
     applySpin(seed, items);
   };
 
+  const sendPickedToChat = async () => {
+    if (!picked || sending) return;
+    setSending(true);
+    try {
+      await post({ kind: "text", body: `🎡 ${picked}` });
+      vibrate("confirm");
+      toast("💌", ar ? "انرسلت للشات" : "Sent to chat");
+    } catch {
+      toast("⚠️", ar ? "تعذر الإرسال" : "Could not send");
+    } finally {
+      setSending(false);
+    }
+  };
+
   return (
     <Over title={ar ? "العجلة" : "Decision Spinner"} tone="u-sun" onClose={close}>
       <div className="u-pad u-stack" style={{ alignItems: "center", gap: 14 }}>
@@ -79,7 +94,7 @@ export function Spinner({ us, close }: { us: Us; close: () => void }) {
             );
           })}
         </div>
-        <div className="st-wheel-wrap st-paper">
+        <div className="st-wheel-wrap st-paper" data-paper>
           <svg className="st-wheel-ptr" viewBox="0 0 28 24" width={28} height={24} aria-hidden>
             <path d="M4 2h20l-10 18Z" fill="#e85342" stroke="#1b2445" strokeWidth={2.6} strokeLinejoin="round" />
           </svg>
@@ -107,20 +122,17 @@ export function Spinner({ us, close }: { us: Us; close: () => void }) {
           </svg>
         </div>
         {picked && (
-          <div className="st-paper u-pop" style={{ display: "flex", alignItems: "center", gap: 10, padding: "0.7rem 1.1rem" }}>
+          <div className="st-paper u-pop" data-paper style={{ display: "flex", alignItems: "center", gap: 10, padding: "0.7rem 1.1rem" }}>
             <p className="u-h">{picked}</p>
             {paired && (
               <button
                 type="button"
                 data-paper
                 className="st-chip-btn"
-                onClick={() => {
-                  vibrate("confirm");
-                  void post({ kind: "text", body: `🎡 ${picked}` });
-                  toast("💌", ar ? "انرسلت للشات" : "Sent to chat");
-                }}
+                disabled={sending}
+                onClick={() => void sendPickedToChat()}
               >
-                {ar ? "للشات" : "Send to chat"}
+                {sending ? (ar ? "جاري الإرسال..." : "Sending...") : (ar ? "للشات" : "Send to chat")}
               </button>
             )}
           </div>
@@ -132,13 +144,19 @@ export function Spinner({ us, close }: { us: Us; close: () => void }) {
           placeholder={ar ? "أو اكتب خيارات مفصولة بفاصلة..." : "Or custom options separated by commas..."}
           onChange={(e) => setCustom(e.target.value)}
           onKeyDown={(e) => {
+            if (e.key === "Escape" && custom.length > 0) {
+              e.preventDefault();
+              e.stopPropagation();
+              setCustom("");
+              return;
+            }
             if (e.key === "Enter" && !spinning && items.length >= 2) {
               e.preventDefault();
               spin();
             }
           }}
         />
-        <button data-paper className="u-btn" disabled={spinning || items.length < 2} onClick={spin}>{ar ? "لفها!" : "Spin!"}</button>
+        <button type="button" data-paper className="u-btn" disabled={spinning || items.length < 2} onClick={spin}>{ar ? "لفها!" : "Spin!"}</button>
       </div>
     </Over>
   );

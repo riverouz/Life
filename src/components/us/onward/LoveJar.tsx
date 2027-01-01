@@ -32,6 +32,7 @@ export function LoveJar({ us, close }: { us: Us; close: () => void }) {
   const [filter, setFilter] = useState<"all" | "mine" | "theirs">("all");
   const [drawn, setDrawn] = useState<JarNote | null>(null);
   const [shake, setShake] = useState(0);
+  const [sending, setSending] = useState(false);
   const shakeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(shakeTimer.current), []);
 
@@ -85,18 +86,49 @@ export function LoveJar({ us, close }: { us: Us; close: () => void }) {
     toast("🫙", ar ? "انحفظت بالجرة" : "Dropped in jar");
   };
 
+  const sendDrawnToChat = async () => {
+    if (!drawn || sending) return;
+    setSending(true);
+    try {
+      await post({ kind: "text", body: `🫙 ${drawn.body}` });
+      vibrate("confirm");
+      toast("💌", ar ? "انرسلت للشات" : "Sent to chat");
+    } catch {
+      toast("⚠️", ar ? "تعذر الإرسال" : "Could not send");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const FILTERS = ["all", "mine", "theirs"] as const;
+  const onFilterKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const idx = FILTERS.indexOf(filter);
+    let next = idx;
+    if (e.key === "ArrowRight") next = (idx + (us.dir === "rtl" ? -1 : 1) + FILTERS.length) % FILTERS.length;
+    else if (e.key === "ArrowLeft") next = (idx + (us.dir === "rtl" ? 1 : -1) + FILTERS.length) % FILTERS.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = FILTERS.length - 1;
+    else return;
+    e.preventDefault();
+    vibrate("tick");
+    setFilter(FILTERS[next]);
+    const btns = e.currentTarget.querySelectorAll<HTMLButtonElement>("button");
+    btns[next]?.focus();
+  };
+
   return (
     <Over title={ar ? "جرة الحب" : "Love Jar"} tone="u-coral" onClose={close}>
       <div className="u-pad u-stack" style={{ gap: 14 }}>
         {paired && (
-          <div className="st-seg" role="group" aria-label={ar ? "تصفية الرسايل" : "Filter notes"} style={{ justifySelf: "center" }}>
+          <div className="st-seg" role="group" aria-label={ar ? "تصفية الرسايل" : "Filter notes"} style={{ justifySelf: "center" }} onKeyDown={onFilterKeyDown}>
             <button type="button" data-paper aria-pressed={filter === "all"} onClick={() => setFilter("all")}>{ar ? "الكل" : "All"}</button>
             <button type="button" data-paper aria-pressed={filter === "mine"} onClick={() => setFilter("mine")}>{ar ? "مني" : "Mine"}</button>
             <button type="button" data-paper aria-pressed={filter === "theirs"} onClick={() => setFilter("theirs")}>{ar ? "منهم" : "Theirs"}</button>
           </div>
         )}
 
-        <div className="st-paper" style={{ textAlign: "center", paddingBlock: 24, paddingInline: 16 }}>
+        <div className="st-paper" data-paper style={{ textAlign: "center", paddingBlock: 24, paddingInline: 16 }}>
           <div key={shake} className={shake ? "st-jar-shake" : undefined} style={{ display: "inline-grid", placeItems: "center" }}>
             <JarArt size={88} />
           </div>
@@ -107,7 +139,7 @@ export function LoveJar({ us, close }: { us: Us; close: () => void }) {
         </div>
 
         {drawn && (
-          <div className="st-paper u-pop" style={{ padding: "1rem", background: "var(--st-mood-bg)", borderColor: "var(--st-mood-lip)", boxShadow: "0 3px 0 var(--st-mood-lip)" }}>
+          <div className="st-paper u-pop" data-paper style={{ padding: "1rem", background: "var(--st-mood-bg)", borderColor: "var(--st-mood-lip)", boxShadow: "0 3px 0 var(--st-mood-lip)" }}>
             <p style={{ fontSize: "1.15rem", fontWeight: 700 }} dir="auto">{drawn.body}</p>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 10 }}>
               <small className="u-quiet">{drawn.by} · {formatDay(localDay(drawn.at), { day: "numeric", month: "short" })}</small>
@@ -117,13 +149,10 @@ export function LoveJar({ us, close }: { us: Us; close: () => void }) {
                     type="button"
                     data-paper
                     className="st-chip-btn"
-                    onClick={() => {
-                      vibrate("confirm");
-                      void post({ kind: "text", body: `🫙 ${drawn.body}` });
-                      toast("💌", ar ? "انرسلت للشات" : "Sent to chat");
-                    }}
+                    disabled={sending}
+                    onClick={() => void sendDrawnToChat()}
                   >
-                    {ar ? "للشات" : "Send to chat"}
+                    {sending ? (ar ? "جاري الإرسال..." : "Sending...") : (ar ? "للشات" : "Send to chat")}
                   </button>
                 )}
                 {(drawn.by === myName || drawn.by === "Me" || drawn.by === "أنا" || !paired) && (
@@ -136,7 +165,7 @@ export function LoveJar({ us, close }: { us: Us; close: () => void }) {
           </div>
         )}
 
-        <form className="st-paper u-stack" style={{ padding: "1rem" }} onSubmit={(e) => {
+        <form className="st-paper u-stack" data-paper style={{ padding: "1rem" }} onSubmit={(e) => {
           e.preventDefault();
           submitDraft();
         }}>
@@ -156,6 +185,12 @@ export function LoveJar({ us, close }: { us: Us; close: () => void }) {
             placeholder={ar ? "اكتب شي حلو تحبه بيهم..." : "Write something sweet you appreciate..."}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
+              if (e.key === "Escape" && draft.length > 0) {
+                e.preventDefault();
+                e.stopPropagation();
+                setDraft("");
+                return;
+              }
               if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && draft.trim()) {
                 e.preventDefault();
                 submitDraft();
@@ -163,7 +198,7 @@ export function LoveJar({ us, close }: { us: Us; close: () => void }) {
             }}
           />
           <small className="u-quiet u-num" dir="ltr" style={{ textAlign: "end" }}>{draft.length}/280</small>
-          <button data-paper className="u-btn" disabled={!draft.trim()}>{ar ? "حطها بالجرة" : "Drop in jar"}</button>
+          <button type="submit" data-paper className="u-btn" disabled={!draft.trim()}>{ar ? "حطها بالجرة" : "Drop in jar"}</button>
         </form>
       </div>
     </Over>

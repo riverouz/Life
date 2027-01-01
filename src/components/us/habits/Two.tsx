@@ -31,6 +31,7 @@ export function TwoCard({ us, h, bare }: { us: Us; h: SharedHabit; /** Inside th
   const { s, me, w, lang, today, name, myRole, theirRole } = us;
   const box = useRef<HTMLButtonElement>(null);
   const [nudged, setNudged] = useState(false);
+  const [nudging, setNudging] = useState(false);
   const seat = me?.seat ?? 0, two = halvesOf(s.halves, h.id, seat), plan = planOf(h);
   const now = halfOn(two, today), due = isDue(plan, today), mine = two.mine.has(today), theirs = two.theirs.has(today), run = runOfTwo(two, plan, today);
   // The second half is the one worth a party, whoever brought it. Once a day on each phone.
@@ -42,27 +43,34 @@ export function TwoCard({ us, h, bare }: { us: Us; h: SharedHabit; /** Inside th
     return () => clearTimeout(id);
   }, [now, key, myRole]);
   const title = displayName(h.name, lang);
-  const nudge = () => {
-    if (nudged) return;
-    void post({ kind: "text", body: `🤝 ${h.emoji} ${title}` });
-    setNudged(true);
-    vibrate("done");
-    toast("👋", lang === "ar" ? "انرسل تذكير لطيف" : "Sent a gentle nudge");
+  const nudge = async () => {
+    if (nudged || nudging) return;
+    setNudging(true);
+    try {
+      await post({ kind: "text", body: `🤝 ${h.emoji} ${title}` });
+      setNudged(true);
+      vibrate("done");
+      toast("👋", lang === "ar" ? "انرسل تذكير لطيف" : "Sent a gentle nudge");
+    } catch {
+      toast("⚠️", lang === "ar" ? "تعذر الإرسال" : "Could not send");
+    } finally {
+      setNudging(false);
+    }
   };
   return (
     <article className="q-card st-paper" data-paper data-whole={now === "both" || undefined}>
-      {!bare && <header><button onClick={() => { vibrate("tap"); show({ k: "habits", id: h.id }); }}><h3 className="u-h2"><bdi>{title}</bdi></h3></button>{run > 1 && <b className="q-run u-num">🔥 {run}</b>}</header>}
+      {!bare && <header><button type="button" onClick={() => { vibrate("tap"); show({ k: "habits", id: h.id }); }}><h3 className="u-h2"><bdi>{title}</bdi></h3></button>{run > 1 && <b className="q-run u-num">🔥 {run}</b>}</header>}
       <div className="q-stage">
         <Bean role={theirRole} face={now === "both" ? "love" : theirs ? "laugh" : "calm"} look={3} size={86} bust touch act={now === "both" ? { key: "both", do: ["party", "dance"] } : theirs ? { key: "in", do: "cheer" } : undefined} />
-        <button ref={box} className="q-tap" role="checkbox" aria-checked={mine} disabled={!due && !mine} aria-label={`${title}: ${name} ${theirs ? "✓" : "–"}, ${w("you")} ${mine ? "✓" : "–"}`} onClick={() => { vibrate(mine ? "off" : "done"); void toggleHabit(h.id, today); }}>
+        <button type="button" ref={box} className="q-tap" role="checkbox" aria-checked={mine} disabled={!due && !mine} aria-label={`${title}: ${name} ${theirs ? "✓" : "–"}, ${w("you")} ${mine ? "✓" : "–"}`} onClick={() => { vibrate(mine ? "off" : "done"); void toggleHabit(h.id, today); }}>
           <Disc half={now} us={us}><i aria-hidden>{h.emoji}</i></Disc>
         </button>
         <Bean role={myRole} face={now === "both" ? "love" : mine ? "laugh" : theirs ? "wink" : "calm"} look={-3} size={86} bust touch act={now === "both" ? { key: "both", do: ["party", "cheer"] } : mine ? { key: "in", do: "cheer" } : undefined} />
       </div>
       {due && mine && !theirs && s.phase === "paired" && (
         <div style={{ display: "flex", justifyContent: "center", marginBottom: "0.45rem" }}>
-          <button type="button" className="st-chip-btn" data-paper disabled={nudged} onClick={nudge}>
-            {nudged ? (lang === "ar" ? "تم التذكير ✓" : "Nudged ✓") : (lang === "ar" ? "👋 ذكّر" : "👋 Nudge")}
+          <button type="button" className="st-chip-btn" data-paper disabled={nudged || nudging} onClick={() => void nudge()}>
+            {nudged ? (lang === "ar" ? "تم التذكير ✓" : "Nudged ✓") : nudging ? (lang === "ar" ? "جاري الإرسال..." : "Sending...") : (lang === "ar" ? "👋 ذكّر" : "👋 Nudge")}
           </button>
         </div>
       )}
@@ -95,7 +103,7 @@ export function HabitCall({ us }: { us: Us }) {
     <section className={`q-ask st-paper ${theirRole === "bride" ? "u-sun" : "u-blue"}`} data-paper>
       <Bean role={theirRole} face="wink" size={92} bust touch act={{ key: h.id, do: "wave" }} />
       <div><p>{wt("two.asks")}</p><h2 className="u-h2"><i aria-hidden>{h.emoji}</i> <bdi>{displayName(h.name, lang)}</bdi></h2><small>{often}</small></div>
-      <div className="q-yes"><button className="u-btn u-btn-sm" onClick={() => say(true)}><Icon name="check" className="size-6" />{w("two.yes")}</button><button className="u-btn u-btn-sm k-soft" onClick={() => say(false)}>{w("duel.no")}</button></div>
+      <div className="q-yes"><button type="button" data-paper className="u-btn u-btn-sm" onClick={() => say(true)}><Icon name="check" className="size-6" />{w("two.yes")}</button><button type="button" data-paper className="u-btn u-btn-sm k-soft" onClick={() => say(false)}>{w("duel.no")}</button></div>
     </section>
   );
 }

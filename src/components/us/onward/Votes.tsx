@@ -32,6 +32,7 @@ function One({ us, v, close }: { us: Us; v: Vote; close: () => void }) {
   const [fate, setFate] = useState(() => tossed(v));
   const [spin, setSpin] = useState<number | null>(null);
   const [shared, setShared] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const cheered = useRef(false);
   const timerRef = useRef<number | null>(null);
@@ -47,6 +48,7 @@ function One({ us, v, close }: { us: Us; v: Vote; close: () => void }) {
   const won = agree ? v.mine : fate ? peasPick(v) : null;
   /** Back and forth between the two picks, slower and slower, onto the one that was meant all along. */
   const flip = () => {
+    if (spin !== null || fate) return;
     const end = peasPick(v), pair = [v.mine!, v.theirs!];
     vibrate("confirm");
     try { localStorage.setItem(`life-fate:${v.id}`, "1"); } catch {}
@@ -66,13 +68,21 @@ function One({ us, v, close }: { us: Us; v: Vote; close: () => void }) {
     step();
   };
   const line = open ? (agree ? w("vote.same") : fate ? w("vote.fate") : w("vote.differ")) : v.mine !== null ? w("vote.in") : v.theirs_in ? wt("vote.theirs") : w("vote.pick");
-  const shareDecision = () => {
-    if (shared || won === null) return;
-    const body = `🗳️ ${v.title} → ${nameOf(v, won)}`;
-    void import("@/lib/duo/store").then(({ post }) => post({ kind: "text", body }));
-    setShared(true);
-    vibrate("done");
-    toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+  const shareDecision = async () => {
+    if (shared || sharing || won === null) return;
+    setSharing(true);
+    try {
+      const body = `🗳️ ${v.title} → ${nameOf(v, won)}`;
+      const { post } = await import("@/lib/duo/store");
+      await post({ kind: "text", body });
+      setShared(true);
+      vibrate("done");
+      toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+    } catch {
+      toast("⚠️", lang === "ar" ? "تعذر الإرسال" : "Could not send");
+    } finally {
+      setSharing(false);
+    }
   };
   return (
     <Over title={w("vote")} onClose={close}>
@@ -80,7 +90,7 @@ function One({ us, v, close }: { us: Us; v: Vote; close: () => void }) {
         <h2 className="u-h" dir="auto">{v.title}</h2>
         <div className="v-opts" ref={box} data-n={v.options.length} role="radiogroup" aria-label={v.title}>
           {v.options.map((o, i) => (
-            <button key={i} className={o.p ? "" : TONES[i]} role="radio" aria-checked={v.mine === i} aria-disabled={open} data-pic={!!o.p || undefined} data-dim={(open && won !== null && won !== i) || (spin !== null && spin !== i) || undefined} data-won={won === i || undefined}
+            <button key={i} type="button" data-paper className={o.p ? "" : TONES[i]} role="radio" aria-checked={v.mine === i} aria-disabled={open} data-pic={!!o.p || undefined} data-dim={(open && won !== null && won !== i) || (spin !== null && spin !== i) || undefined} data-won={won === i || undefined}
               onClick={(e) => { if (open) return; vibrate("on"); if (v.mine !== i) burst(e.currentTarget, myRole, 9); pickVote(v, i); }}>
               {o.p && <Photo path={o.p} />}
               <b dir="auto">{o.t ?? letterOf(i)}</b>
@@ -92,14 +102,14 @@ function One({ us, v, close }: { us: Us; v: Vote; close: () => void }) {
           ))}
         </div>
         <p className="v-line u-h2" aria-live="polite">{line}</p>
-        {open && !agree && !fate && <button className="u-btn u-btn-sun" disabled={spin !== null} onClick={flip}><Icon name="dice" className="size-7" />{w("vote.peas")}</button>}
+        {open && !agree && !fate && <button type="button" data-paper className="u-btn u-btn-sun" disabled={spin !== null} onClick={flip}><Icon name="dice" className="size-7" />{w("vote.peas")}</button>}
         {open && won !== null && (
-          <button type="button" className="st-chip-btn" data-paper disabled={shared} onClick={shareDecision}>
-            {shared ? (lang === "ar" ? "انرسلت للشات ✓" : "Shared ✓") : (lang === "ar" ? "💬 شارك القرار" : "💬 Share decision")}
+          <button type="button" className="st-chip-btn" data-paper disabled={shared || sharing} onClick={() => void shareDecision()}>
+            {shared ? (lang === "ar" ? "انرسلت للشات ✓" : "Shared ✓") : sharing ? (lang === "ar" ? "جاري الإرسال..." : "Sending...") : (lang === "ar" ? "💬 شارك القرار" : "💬 Share decision")}
           </button>
         )}
-        {!open && v.seat === us.me?.seat && <button className="u-btn u-btn-soft" onClick={() => { vibrate("off"); dropVote(v); close(); }}>{w("vote.drop")}</button>}
-        {open && <button className="u-btn u-btn-soft" onClick={() => show({ k: "vote" })}>{w("vote.ask")}</button>}
+        {!open && v.seat === us.me?.seat && <button type="button" data-paper className="u-btn u-btn-soft" onClick={() => { vibrate("off"); dropVote(v); close(); }}>{w("vote.drop")}</button>}
+        {open && <button type="button" data-paper className="u-btn u-btn-soft" onClick={() => show({ k: "vote" })}>{w("vote.ask")}</button>}
         {!s.online && <p className="u-quiet">{w("chat.waiting")}</p>}
       </div>
     </Over>
@@ -141,11 +151,26 @@ function List({ us, close }: { us: Us; close: () => void }) {
       <div className="v-one v-ask">
         {live.length > 0 && <div className="u-stack" style={{ gap: 8 }}>{live.map((v) => <VoteRow key={v.id} us={us} v={v} />)}</div>}
         <form className="v-new st-paper" data-paper onSubmit={(e) => { e.preventDefault(); if (ready && !busy) void ask(); }}>
-          <input className="u-field" dir="auto" maxLength={120} value={title} placeholder={w("vote.what")} aria-label={w("vote.what")} onChange={(e) => setTitle(e.target.value)} />
+          <input
+            className="u-field"
+            dir="auto"
+            maxLength={120}
+            value={title}
+            placeholder={w("vote.what")}
+            aria-label={w("vote.what")}
+            onChange={(e) => setTitle(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && title.length > 0) {
+                e.preventDefault();
+                e.stopPropagation();
+                setTitle("");
+              }
+            }}
+          />
           {ideas.length > 0 && (bare || idea === title) && (
             <div className="v-ideas no-scrollbar">
               {ideas.map((x) => (
-                <button key={x.q} type="button" aria-pressed={idea === x.q && !bare} onClick={(e) => { vibrate("tick"); e.currentTarget.scrollIntoView({ block: "nearest", inline: "center", behavior: holdStill() ? "auto" : "smooth" }); setIdea(x.q); setTitle(x.q); setText([x.a, x.b]); }}><b>{x.q}</b></button>
+                <button key={x.q} type="button" data-paper aria-pressed={idea === x.q && !bare} onClick={(e) => { vibrate("tick"); e.currentTarget.scrollIntoView({ block: "nearest", inline: "center", behavior: holdStill() ? "auto" : "smooth" }); setIdea(x.q); setTitle(x.q); setText([x.a, x.b]); }}><b>{x.q}</b></button>
               ))}
             </div>
           )}
@@ -176,8 +201,8 @@ function List({ us, close }: { us: Us; close: () => void }) {
               </div>
             ))}
           </div>
-          {text.length < 4 && <button type="button" className="u-btn u-btn-soft u-btn-sm" onClick={() => { vibrate("tap"); setText([...text, ""]); }}><Icon name="plus" className="size-5" />{w("vote.more")}</button>}
-          <button className="u-btn" disabled={!ready || busy || !me}>{w("vote.ask")}</button>
+          {text.length < 4 && <button type="button" data-paper className="u-btn u-btn-soft u-btn-sm" onClick={() => { vibrate("tap"); setText([...text, ""]); }}><Icon name="plus" className="size-5" />{w("vote.more")}</button>}
+          <button type="submit" data-paper className="u-btn" disabled={!ready || busy || !me}>{w("vote.ask")}</button>
         </form>
         {past.length > 0 && <section><h2 className="u-h2">{w("vote.past")}</h2><div className="u-stack" style={{ gap: 8, marginTop: 10 }}>{past.map((v) => <VoteRow key={v.id} us={us} v={v} />)}</div></section>}
       </div>
@@ -191,7 +216,7 @@ export function VoteRow({ us, v }: { us: Us; v: Vote }) {
   const agree = v.done_at && v.mine === v.theirs;
   const state = agree ? nameOf(v, v.mine!) : v.done_at ? (tossed(v) ? nameOf(v, peasPick(v)) : w("vote.differ")) : v.mine === null ? (v.theirs_in ? wt("vote.theirs") : w("vote.pick")) : w("plate.wait");
   return (
-    <button className="v-row st-paper" data-paper data-call={(!v.done_at && v.mine === null) || undefined} onClick={() => show({ k: "vote", id: v.id })}>
+    <button type="button" className="v-row st-paper" data-paper data-call={(!v.done_at && v.mine === null) || undefined} onClick={() => show({ k: "vote", id: v.id })}>
       <span className="v-mini" aria-hidden>{v.options.slice(0, 2).map((o, i) => (o.p ? <Photo key={i} path={o.p} /> : <i key={i} className={TONES[i]}>{letterOf(i)}</i>))}</span>
       <span className="u-grow"><b dir="auto">{v.title}</b><small dir="auto">{state}{v.done_at && ` · ${formatDay(localDay(v.done_at), { day: "numeric", month: "short" })}`}</small></span>
       {v.done_at ? <><Bean role={theirRole} face={agree ? "love" : "calm"} size={38} bust /><Bean role={myRole} face={agree ? "love" : "calm"} size={38} bust /></> : <Bean role={v.mine === null ? myRole : theirRole} face="look" size={44} bust />}
