@@ -20,7 +20,8 @@ export type Dots = {
 };
 export type Size = 3 | 4 | 5;
 /** Whether a line is on a board of that size. */
-export const lineOn = (l: number, size: Size): boolean => (l < FLAT ? l % BOX < size && Math.floor(l / BOX) <= size : (l - FLAT) % (BOX + 1) <= size && Math.floor((l - FLAT) / (BOX + 1)) < size);
+export const lineOn = (l: number, size: Size): boolean =>
+  Number.isInteger(l) && l >= 0 && l < LINES && (l < FLAT ? l % BOX < size && Math.floor(l / BOX) <= size : (l - FLAT) % (BOX + 1) <= size && Math.floor((l - FLAT) / (BOX + 1)) < size);
 
 export function linesOf(box: number): [number, number, number, number] {
   const r = Math.floor(box / BOX);

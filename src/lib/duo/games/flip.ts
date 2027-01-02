@@ -14,7 +14,8 @@ export type FlipState = {
 };
 
 export function flipsFor(cells: (Side | null)[], at: number, side: Side): number[] {
-  if (cells[at] !== null) return [];
+  const max = FLIP_SIZE * FLIP_SIZE;
+  if (!Number.isInteger(at) || at < 0 || at >= max || cells.length < max || cells[at] !== null) return [];
   const r0 = Math.floor(at / FLIP_SIZE), c0 = at % FLIP_SIZE;
   const foe = other(side);
   const flipped: number[] = [];
@@ -34,7 +35,8 @@ export function flipsFor(cells: (Side | null)[], at: number, side: Side): number
 
 export function legalFlips(cells: (Side | null)[], side: Side): number[] {
   const out: number[] = [];
-  for (let i = 0; i < cells.length; i++) if (flipsFor(cells, i, side).length) out.push(i);
+  const limit = Math.min(cells.length, FLIP_SIZE * FLIP_SIZE);
+  for (let i = 0; i < limit; i++) if (flipsFor(cells, i, side).length) out.push(i);
   return out;
 }
 

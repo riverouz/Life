@@ -14,13 +14,15 @@ export type Four = {
 };
 
 export function dropRow(cells: Four["cells"], col: number): number {
+  if (!Number.isInteger(col) || col < 0 || col >= COLS) return -1;
   for (let r = ROWS - 1; r >= 0; r--) if (cells[r * COLS + col] === null) return r;
   return -1;
 }
 
 export function fourLine(cells: Four["cells"], at: number): number[] {
+  if (!Number.isInteger(at) || at < 0 || at >= COLS * ROWS) return [];
   const side = cells[at];
-  if (side === null) return [];
+  if (side === null || side === undefined) return [];
   const r0 = Math.floor(at / COLS);
   const c0 = at % COLS;
   for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {

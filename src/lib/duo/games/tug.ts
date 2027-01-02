@@ -12,10 +12,12 @@ export const TUG_MAX = TUG_SECONDS * 16;
 export const HEAVE = 1.5;
 const BONUS_MAX = 2 * HEAVE * 16;
 export function heavesOf(seed: number, round: number): [number, number] {
-  const r = seeded(seed + round * 977);
+  const safeSeed = Number.isFinite(seed) ? seed : 0;
+  const safeRound = Number.isFinite(round) ? Math.trunc(round) : 0;
+  const r = seeded(safeSeed + safeRound * 977);
   return [1.5 + r() * 2, 5.5 + r() * 2.5];
 }
-export const heaving = (heaves: readonly number[], at: number): boolean => heaves.some((h) => at >= h && at < h + HEAVE);
+export const heaving = (heaves: readonly number[], at: number): boolean => Number.isFinite(at) && heaves.some((h) => at >= h && at < h + HEAVE);
 export type Tug = {
   round: number;
   /** Taps of the round being played, by side. */
@@ -56,5 +58,8 @@ export function playTug(setup: Setup, moves: MoveRow[]): Tug {
 }
 
 /** Rope position from -1 (all theirs) to 1 (all mine). Ten taps ahead is a full pull. */
-export const rope = (mine: number, theirs: number): number => Math.max(-1, Math.min(1, (mine - theirs) / 12));
+export const rope = (mine: number, theirs: number): number => {
+  const diff = Number.isFinite(mine) && Number.isFinite(theirs) ? mine - theirs : 0;
+  return Math.max(-1, Math.min(1, diff / 12));
+};
 export { other };
