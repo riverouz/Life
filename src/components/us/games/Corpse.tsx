@@ -19,6 +19,8 @@ export function CorpseBoard({ us, setup, moves, myTurn, play, over }: { us: Us; 
   const cv = useRef<HTMLCanvasElement>(null);
   const [ink, setInk] = useState<string>(INKS[0]);
   const [strokes, setStrokes] = useState<DoodleStroke[]>([]);
+  const [sharing, setSharing] = useState(false);
+  const [shared, setShared] = useState(false);
   const cur = useRef<[number, number][] | null>(null);
   const clearedRef = useRef<DoodleStroke[] | null>(null);
 
@@ -65,10 +67,28 @@ export function CorpseBoard({ us, setup, moves, myTurn, play, over }: { us: Us; 
     const drawPart = (list: DoodleStroke[], dy: number) => list.map((sk, i) => sk.pts.length >= 2 && (
       <path key={i} d={sk.pts.map(([x, y], j) => `${j ? "L" : "M"}${x} ${y + dy}`).join("")} fill="none" stroke={sk.c || "#1b2445"} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
     ));
+    const shareCombined = async () => {
+      if (shared || sharing) return;
+      setSharing(true);
+      try {
+        const combined = compactDoodle([
+          ...st.top!.map((sk) => ({ ...sk, pts: sk.pts.map(([x, y]) => [x, Math.round(y * 0.66)] as [number, number]) })),
+          ...st.bottom!.map((sk) => ({ ...sk, pts: sk.pts.map(([x, y]) => [x, Math.round((y + 180) * 0.66)] as [number, number]) })),
+        ], 1800);
+        await post({ kind: "text", body: ar ? "رسمتنا المشتركة 🎨" : "Our combined doodle 🎨", meta: { doodle: combined } });
+        setShared(true);
+        vibrate("confirm");
+        toast("🎨", ar ? "انرسلت للشات" : "Sent to chat");
+      } catch {
+        toast("⚠️", ar ? "تعذر الإرسال" : "Could not send");
+      } finally {
+        setSharing(false);
+      }
+    };
     return (
       <div className="u-stack" style={{ alignItems: "center", width: "100%", gap: 12 }}>
         <h2 className="u-h2">{ar ? "النتيجة الكاملة!" : "Combined reveal!"}</h2>
-        <div className="st-paper" style={{ padding: 6 }}>
+        <div className="st-paper" data-paper style={{ padding: 6 }}>
           <svg viewBox="0 0 300 360" className="up-doodle-cv" style={{ maxWidth: 300, display: "block" }}>
             {drawPart(st.top, 0)}
             <line x1={0} y1={180} x2={300} y2={180} stroke="#ffc531" strokeDasharray="6 6" strokeWidth={2} />
@@ -81,17 +101,10 @@ export function CorpseBoard({ us, setup, moves, myTurn, play, over }: { us: Us; 
             data-paper
             className="st-chip-btn"
             data-primary
-            onClick={() => {
-              vibrate("confirm");
-              const combined = compactDoodle([
-                ...st.top!.map((sk) => ({ ...sk, pts: sk.pts.map(([x, y]) => [x, Math.round(y * 0.66)] as [number, number]) })),
-                ...st.bottom!.map((sk) => ({ ...sk, pts: sk.pts.map(([x, y]) => [x, Math.round((y + 180) * 0.66)] as [number, number]) })),
-              ], 1800);
-              void post({ kind: "text", body: ar ? "رسمتنا المشتركة 🎨" : "Our combined doodle 🎨", meta: { doodle: combined } });
-              toast("🎨", ar ? "انرسلت للشات" : "Sent to chat");
-            }}
+            disabled={shared || sharing}
+            onClick={() => void shareCombined()}
           >
-            {ar ? "أرسلها للشات" : "Send to chat"}
+            {shared ? (ar ? "انرسلت للشات ✓" : "Sent to chat ✓") : sharing ? (ar ? "جاري الإرسال..." : "Sending...") : (ar ? "أرسلها للشات" : "Send to chat")}
           </button>
         )}
       </div>
@@ -102,6 +115,7 @@ export function CorpseBoard({ us, setup, moves, myTurn, play, over }: { us: Us; 
     return <p className="u-quiet" style={{ textAlign: "center", paddingBlock: 32 }}>{ar ? "بانتظار القسم الثاني..." : "Waiting for the other half..."}</p>;
   }
 
+  const hasInk = strokes.some((sk) => sk.pts.length >= 2);
   return (
     <div className="u-stack" style={{ alignItems: "center", width: "100%", gap: 10 }}>
       <p style={{ fontWeight: 700 }}>{isTop ? (ar ? "ارسم القسم الفوك (الراس/فوك)" : "Draw the top half") : (ar ? "كمّل الرسمة من النقطتين الحمر" : "Continue down from the red seam dots")}</p>
@@ -115,7 +129,15 @@ export function CorpseBoard({ us, setup, moves, myTurn, play, over }: { us: Us; 
         className="up-doodle-cv st-paper"
         onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); cur.current = [pt(e)]; }}
         onPointerMove={(e) => { if (!cur.current) return; cur.current.push(pt(e)); paint([...strokes, { c: ink, pts: cur.current }]); }}
-        onPointerUp={() => { if (!cur.current) return; clearedRef.current = null; const next = [...strokes, { c: ink, pts: cur.current }]; cur.current = null; setStrokes(next); paint(next); }}
+        onPointerUp={() => {
+          if (!cur.current) return;
+          const pts = cur.current.length === 1 ? [cur.current[0], [Math.min(300, cur.current[0][0] + 0.5), Math.min(180, cur.current[0][1] + 0.5)] as [number, number]] : cur.current;
+          clearedRef.current = null;
+          const next = [...strokes, { c: ink, pts }];
+          cur.current = null;
+          setStrokes(next);
+          paint(next);
+        }}
         onPointerCancel={() => { cur.current = null; paint(strokes); }}
       />
       <div className="up-qchips" style={{ alignItems: "center" }}>
@@ -125,6 +147,7 @@ export function CorpseBoard({ us, setup, moves, myTurn, play, over }: { us: Us; 
             type="button"
             data-paper
             aria-label={c}
+            aria-pressed={ink === c}
             onClick={() => { vibrate("tick"); setInk(c); }}
             style={{ background: c, width: 30, height: 30, borderRadius: "50%", padding: 0, border: ink === c ? "3px solid var(--u-ink)" : "2px solid #fff" }}
           />
@@ -147,8 +170,9 @@ export function CorpseBoard({ us, setup, moves, myTurn, play, over }: { us: Us; 
           paint([]);
         }}>{ar ? "مسح" : "Clear"}</button>
       </div>
-      <button data-paper className="u-btn" disabled={!strokes.length} onClick={() => {
+      <button type="button" data-paper className="u-btn" disabled={!hasInk} onClick={() => {
         const packed = compactDoodle(strokes, 1800);
+        if (!packed.length) return;
         const low = packed.flatMap((sk) => sk.pts).filter((p) => p[1] > 140).map((p) => p[0]);
         const seam: [number, number] = low.length >= 2 ? [Math.min(...low), Math.max(...low)] : [110, 190];
         vibrate("done");

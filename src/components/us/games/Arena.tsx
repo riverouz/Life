@@ -28,6 +28,8 @@ export function Race({ us }: { us: Us }) {
   const [editStake, setEditStake] = useState(false);
   const [draftStake, setDraftStake] = useState("");
   const [tallies, setTallies] = useState<GameTallyRow[] | null>(null);
+  const [loadingTallies, setLoadingTallies] = useState(false);
+  const [sharingTallies, setSharingTallies] = useState(false);
 
   const activeStake = paired ? stakeFromThings(s.things, week, localStake) : localStake;
   const prize = (from: string) => activeStake.trim() || prizeOf(s.couple?.id ?? "", from)[ar ? 1 : 0];
@@ -36,6 +38,37 @@ export function Race({ us }: { us: Us }) {
   const coopWins = s.games.filter((g) => g.over_at && isCoopGame(g.kind)).length;
   const coopTarget = Math.max(5, Math.ceil((coopWins + 1) / 5) * 5);
   const rivalry = tallies ? summarizeRivalry(tallies) : null;
+
+  const openTallies = async () => {
+    if (loadingTallies) return;
+    vibrate("tap");
+    setLoadingTallies(true);
+    try {
+      setTallies(await readGameTallies());
+    } catch {
+      toast("⚠️", ar ? "تعذر التحميل" : "Could not load");
+    } finally {
+      setLoadingTallies(false);
+    }
+  };
+
+  const shareTallies = async () => {
+    if (!rivalry || sharingTallies) return;
+    setSharingTallies(true);
+    try {
+      const msg = ar
+        ? `🏆 سجل المنافسة الكلي: ${rivalry.mineTotal} – ${rivalry.theirsTotal} (${rivalry.totalGames} لعبة)`
+        : `🏆 All-time scorecard: ${rivalry.mineTotal} – ${rivalry.theirsTotal} (${rivalry.totalGames} games)`;
+      await post({ kind: "text", body: msg });
+      vibrate("done");
+      toast("💌", ar ? "انرسلت للشات" : "Sent to chat");
+      setTallies(null);
+    } catch {
+      toast("⚠️", ar ? "تعذر الإرسال" : "Could not send");
+    } finally {
+      setSharingTallies(false);
+    }
+  };
 
   const step = (mine: boolean) => {
     const n = mine ? now.mine : now.theirs, ahead = n - (mine ? now.theirs : now.mine);
@@ -53,7 +86,7 @@ export function Race({ us }: { us: Us }) {
       <p className="pl-prize">{line}</p>
       <div className="up-qchips" style={{ justifyContent: "center", marginTop: 6 }}>
         <button data-paper type="button" onClick={() => { setDraftStake(activeStake); setEditStake(true); }}>{w("play.stakes")}</button>
-        <button data-paper type="button" onClick={() => { vibrate("tap"); void readGameTallies().then(setTallies); }}>{w("play.rivalry")}</button>
+        <button data-paper type="button" disabled={loadingTallies} onClick={() => void openTallies()}>{w("play.rivalry")}</button>
       </div>
       {coopWins > 0 && (
         <div style={{ width: "100%", maxWidth: 260, marginTop: 8 }}>
@@ -77,8 +110,22 @@ export function Race({ us }: { us: Us }) {
             if (paired) void putThing({ id: `stake-${week}`, list: "stakes", title: v }, { title: v, kind: week, gone: !v });
             setEditStake(false);
           }}>
-            <input className="u-field" maxLength={60} dir="auto" value={draftStake} placeholder={ar ? "مثلاً: عشا على الخاسر" : "e.g. Loser makes tea"} onChange={(e) => setDraftStake(e.target.value)} />
-            <button data-paper className="u-btn">{w("save")}</button>
+            <input
+              className="u-field"
+              maxLength={60}
+              dir="auto"
+              value={draftStake}
+              placeholder={ar ? "مثلاً: عشا على الخاسر" : "e.g. Loser makes tea"}
+              onChange={(e) => setDraftStake(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && draftStake.length > 0) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setDraftStake("");
+                }
+              }}
+            />
+            <button type="submit" data-paper className="u-btn">{w("save")}</button>
           </form>
         </Pan>
       )}
@@ -89,7 +136,7 @@ export function Race({ us }: { us: Us }) {
               <p className="u-quiet">{ar ? "العبوا أول لعبة!" : "Play a game first!"}</p>
             ) : (
               <>
-                <div className="st-paper st-rival-head">
+                <div className="st-paper st-rival-head" data-paper>
                   <div>
                     <small className="st-micro">{ar ? "النتيجة الكلية" : "All-time series"}</small>
                     <b className="u-big u-num" dir="ltr" style={{ display: "block" }}>{rivalry.mineTotal} – {rivalry.theirsTotal}</b>
@@ -131,17 +178,10 @@ export function Race({ us }: { us: Us }) {
                     data-paper
                     type="button"
                     className="u-btn st-end-share"
-                    onClick={() => {
-                      vibrate("done");
-                      const msg = ar
-                        ? `🏆 سجل المنافسة الكلي: ${rivalry.mineTotal} – ${rivalry.theirsTotal} (${rivalry.totalGames} لعبة)`
-                        : `🏆 All-time scorecard: ${rivalry.mineTotal} – ${rivalry.theirsTotal} (${rivalry.totalGames} games)`;
-                      void post({ kind: "text", body: msg });
-                      toast("💌", ar ? "انرسلت للشات" : "Sent to chat");
-                      setTallies(null);
-                    }}
+                    disabled={sharingTallies}
+                    onClick={() => void shareTallies()}
                   >
-                    {ar ? "شارك النتيجة بالشات" : "Share scorecard to chat"}
+                    {sharingTallies ? (ar ? "جاري الإرسال..." : "Sending...") : (ar ? "شارك النتيجة بالشات" : "Share scorecard to chat")}
                   </button>
                 )}
               </>
@@ -163,7 +203,7 @@ export function Deck({ us, seats }: { us: Us; seats: Seat[] }) {
         const role = !g || mine ? myRole : theirRole;
         const says = join ? w("chat.join") : g ? (mine ? w(g.over_at ? "lines.read" : "play.yours") : wt("play.theirs")) : w("play.start");
         return (
-          <button key={k} className="pl-card st-paper" data-paper data-role={role} data-mine={(mine || !g) || undefined} onClick={() => openGame(k)}>
+          <button key={k} type="button" className="pl-card st-paper" data-paper data-role={role} data-mine={(mine || !g) || undefined} onClick={() => openGame(k)}>
             <span className="st-mode-tag" data-coop={isCoopGame(k) || undefined}>{isCoopGame(k) ? (ar ? "تعاوني" : "Co-op") : "1v1"}</span>
             <Preview us={us} kind={k} g={g} />
             <span className="pl-who u-live" key={role}><Bean role={join ? theirRole : role} face={join ? "happy" : mine || !g ? "wink" : "look"} size={56} bust act={{ key: g?.moved_at ?? "", do: mine ? "nod" : "think" }} /></span>
@@ -226,14 +266,14 @@ export function Shelf({ us, kinds, tone, fresh }: { us: Us; kinds: GameKind[]; t
       {kinds.map((k) => {
         const [a, b] = [wins(k, false), wins(k, true)];
         return (
-          <button key={k} data-kind={k} data-paper className={`${tone(k)} st-shelf-tile`} onClick={() => openGame(k)}>
+          <button key={k} type="button" data-kind={k} data-paper className={`${tone(k)} st-shelf-tile`} onClick={() => openGame(k)}>
             <span className="st-mode-tag" data-coop={isCoopGame(k) || undefined}>{isCoopGame(k) ? (ar ? "تعاوني" : "Co-op") : "1v1"}</span>
             <GameArt kind={k} size={56} /><b>{w(`game.${k}`)}</b>
             {fresh(k) ? <small data-role={myRole}>{w("chat.new")}</small> : a + b > 0 && <span className="pl-tally" aria-label={`${us.name} ${a}, ${w("you")} ${b}`}><i className="u-num" data-role={theirRole}>{a}</i><i className="u-num" data-role={myRole}>{b}</i></span>}
           </button>
         );
       })}
-      <button className="pl-any" data-paper disabled={spinning} aria-busy={spinning || undefined} style={{ gridColumn: `span ${Math.max(1, 3 - (kinds.length % 3))}` }} onClick={pick}><Icon name="dice" className="size-12" /><b>{w("play.any")}</b></button>
+      <button type="button" className="pl-any" data-paper disabled={spinning} aria-busy={spinning || undefined} style={{ gridColumn: `span ${Math.max(1, 3 - (kinds.length % 3))}` }} onClick={pick}><Icon name="dice" className="size-12" /><b>{w("play.any")}</b></button>
     </div>
   );
 }

@@ -28,8 +28,9 @@ const lengthOf = (p: number[]): number => {
 };
 const Line = memo(function Line({ s, ms, after }: { s: Stroke; ms?: number; after?: number }) {
   const style = ms === undefined ? undefined : { animationDuration: `${ms}ms`, animationDelay: `${after}ms` };
-  if (s.p.length === 2) return <circle className={style && "x-dot u-live"} style={style} cx={s.p[0]} cy={s.p[1]} r={s.w / 2} fill={COLORS[s.c]} />;
-  return <path className={style && "x-line u-live"} style={style} pathLength={style && 1} d={pathOf(s.p)} stroke={COLORS[s.c]} strokeWidth={s.w} fill="none" strokeLinecap="round" strokeLinejoin="round" />;
+  const strokeColor = COLORS[s.c] ?? "#ffffff";
+  if (s.p.length === 2) return <circle className={style && "x-dot u-live"} style={style} cx={s.p[0]} cy={s.p[1]} r={s.w / 2} fill={strokeColor} />;
+  return <path className={style && "x-line u-live"} style={style} pathLength={style && 1} d={pathOf(s.p)} stroke={strokeColor} strokeWidth={s.w} fill="none" strokeLinecap="round" strokeLinejoin="round" />;
 });
 /**
  * A drawing. Every line keeps itself, so a long one costs no more per move of the finger than its last line.
@@ -65,7 +66,7 @@ function Pick({ us, g, setup, round }: { us: Us; g: Game; setup: Setup; round: n
   const picks = useMemo(() => words?.wordChoices(setup, round, new Set(s.seals.map((x) => x.body.split("|")[0]))) ?? [], [words, setup, round, s.seals]);
   const [busy, setBusy] = useState(false);
   const take = async (body: string) => { setBusy(true); await tryIt(async () => { await rpc("seal", { p_game: g.id, p_round: round, p_body: body }); vibrate("tap"); refresh(["seals"], 0); }); setBusy(false); };
-  return <div className="u-words">{picks.map((x) => <button data-paper key={x[0]} disabled={busy} onClick={() => void take(words!.sealed(x))}>{x[lang === "ar" ? 1 : 0]}</button>)}</div>;
+  return <div className="u-words">{picks.map((x) => <button type="button" data-paper key={x[0]} disabled={busy} onClick={() => void take(words!.sealed(x))}>{x[lang === "ar" ? 1 : 0]}</button>)}</div>;
 }
 /** A place for every letter, and the first ones filled in for whoever is stuck. */
 function Blanks({ of, wrong }: { of: Blank; wrong: number }) {
@@ -139,6 +140,8 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play, over, bean }: Boa
   const draws = v.sent && !mine && !watched ? 2400 : turns ? 1800 : undefined;
   const lastSaid = v.guesses.length - 1;
   const blank = !mine && v.sent && v.blanks?.[lang === "ar" ? 1 : 0];
+  const eraserColor = COLORS.length;
+  const activeHex = COLORS[color] ?? "#ffffff";
   return (
     <div className="u-draw">
       <Peek role={mine && !v.sent ? myRole : theirRole} bean={bean(mine && !v.sent)} says={over ? null : mine ? (v.sent ? wt("draw.guessing") : w("draw.your", { word: word ?? "" })) : v.sent ? <>{w("draw.guess")}{blank && <Blanks of={blank} wrong={v.guesses.length} />}</> : wt("draw.wait")}>{dots}</Peek>
@@ -165,15 +168,15 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play, over, bean }: Boa
       {mine && !v.sent && (
         <>
           <div className="u-ink">
-            {COLORS.map((c, i) => <button data-paper key={c} aria-label={String(i + 1)} aria-pressed={color === i} style={{ background: c }} onClick={() => { vibrate("tick"); setColor(i); }} />)}
-            <button data-paper type="button" aria-label={lang === "ar" ? "ممحاة" : "Eraser"} aria-pressed={COLORS[color] === "#ffffff"} style={{ background: "#fff", border: "2px solid var(--u-ink)" }} onClick={() => { vibrate("tick"); setColor(COLORS.length - 1); }}>⌫</button>
+            {COLORS.map((c, i) => <button type="button" data-paper key={c} aria-label={String(i + 1)} aria-pressed={color === i} style={{ background: c }} onClick={() => { vibrate("tick"); setColor(i); }} />)}
+            <button data-paper type="button" aria-label={lang === "ar" ? "ممحاة" : "Eraser"} aria-pressed={color === eraserColor} style={{ background: "#fff", border: "2px solid var(--u-ink)" }} onClick={() => { vibrate("tick"); setColor(eraserColor); }}>⌫</button>
           </div>
           <div className="x-tools">
-            <span className="x-pens">{PENS.map((p, i) => <button data-paper key={p} aria-label={w("draw.pen", { n: i + 1 })} aria-pressed={pen === i} onClick={() => { vibrate("tick"); setPen(i); }}><i style={{ background: COLORS[color], width: 6 + p * 0.42, height: 6 + p * 0.42 }} /></button>)}</span>
-            <button data-paper className="u-round" aria-label={w("draw.undo")} disabled={!list.length} onClick={() => { vibrate("tick"); put(list.slice(0, -1)); }}><Icon name="undo" className="size-6" /></button>
-            <button data-paper className="u-round" aria-label={w("draw.clear")} disabled={list.length < 2} onClick={() => { vibrate("warn"); put([]); }}><Icon name="trash" className="size-6" /></button>
+            <span className="x-pens">{PENS.map((p, i) => <button type="button" data-paper key={p} aria-label={w("draw.pen", { n: i + 1 })} aria-pressed={pen === i} onClick={() => { vibrate("tick"); setPen(i); }}><i style={{ background: color === eraserColor ? "var(--u-ink)" : activeHex, opacity: color === eraserColor ? 0.35 : 1, width: 6 + p * 0.42, height: 6 + p * 0.42 }} /></button>)}</span>
+            <button type="button" data-paper className="u-round" aria-label={w("draw.undo")} disabled={!list.length} onClick={() => { vibrate("tick"); put(list.slice(0, -1)); }}><Icon name="undo" className="size-6" /></button>
+            <button type="button" data-paper className="u-round" aria-label={w("draw.clear")} disabled={list.length < 2} onClick={() => { vibrate("warn"); put([]); }}><Icon name="trash" className="size-6" /></button>
           </div>
-          <button data-paper className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={!list.length || size > 55_000} onClick={() => { play({ round: v.round, strokes: list, ...(body && { b: blanksOf(body) }) }); setDraft(`ink-${g.id}-${v.round}`, ""); }}>{w("draw.send")}</button>
+          <button type="button" data-paper className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={!list.length || size > 55_000} onClick={() => { play({ round: v.round, strokes: list, ...(body && { b: blanksOf(body) }) }); setDraft(`ink-${g.id}-${v.round}`, ""); }}>{w("draw.send")}</button>
         </>
       )}
       {v.sent && !over && (v.guesses.length > 0 || !!typed) && (
@@ -186,7 +189,7 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play, over, bean }: Boa
       )}
       {mine && v.sent && !over && lastSaid >= 0 && (
         <div className="x-hints">
-          {(["hot", "cold"] as const).map((h) => <button data-paper key={h} aria-label={w(`draw.${h}.them`)} aria-pressed={v.guesses[lastSaid].hint === h} onClick={() => { if (v.guesses[lastSaid].hint !== h) play({ round: v.round, hint: h, of: lastSaid }, true); }}>{h === "hot" ? "🔥" : "❄️"}</button>)}
+          {(["hot", "cold"] as const).map((h) => <button type="button" data-paper key={h} aria-label={w(`draw.${h}.them`)} aria-pressed={v.guesses[lastSaid].hint === h} onClick={() => { if (v.guesses[lastSaid].hint !== h) play({ round: v.round, hint: h, of: lastSaid }, true); }}>{h === "hot" ? "🔥" : "❄️"}</button>)}
         </div>
       )}
       {!mine && v.sent && myTurn && (
@@ -200,8 +203,25 @@ export function DrawBoard({ us, g, setup, moves, myTurn, play, over, bean }: Boa
           void tryIt(async () => { const ok = await rpc<boolean>("guess_near", { p_game: g.id, p_round: v.round, p_body: text }); vibrate(ok ? "done" : "warn"); refresh(["moves", "games", "seals"], 0); }).finally(() => setSendingGuess(false));
         }}>
           <div style={{ display: "flex", gap: 8 }}>
-            <input className="u-field" style={{ background: "var(--u-paper)" }} maxLength={40} autoComplete="off" value={guess} placeholder={w("draw.guess")} aria-label={w("draw.guess")} onChange={(e) => { setGuess(e.target.value); tell(e.target.value.trim() || null); }} />
-            <button data-paper className="u-round u-btn-sun" disabled={sendingGuess || !guess.trim()} style={{ width: 56, height: 56, background: "var(--u-sun)", color: "#1b2445" }} aria-label={w("send")}><Icon name="send" className="size-6" /></button>
+            <input
+              className="u-field"
+              style={{ background: "var(--u-paper)" }}
+              maxLength={40}
+              autoComplete="off"
+              value={guess}
+              placeholder={w("draw.guess")}
+              aria-label={w("draw.guess")}
+              onChange={(e) => { setGuess(e.target.value); tell(e.target.value.trim() || null); }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && guess.length > 0) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setGuess("");
+                  tell(null);
+                }
+              }}
+            />
+            <button type="submit" data-paper className="u-round u-btn-sun" disabled={sendingGuess || !guess.trim()} style={{ width: 56, height: 56, background: "var(--u-sun)", color: "#1b2445" }} aria-label={w("send")}><Icon name="send" className="size-6" /></button>
           </div>
           <button
             data-paper
@@ -233,17 +253,22 @@ function Reveal({ us, g, setup, moves, round, onNext }: Rounds & { round: number
   const r = playDraw(setup, moves).results[round], drew = userOf(setup, drawerOf(round)) === s.me;
   const word = wordOf(us, g, round);
   const [sent, setSent] = useState(false);
-  useEffect(() => { setSent(false); }, [round]);
-  const sendChat = () => {
-    if (sent) return;
-    setSent(true);
-    void import("@/lib/duo/store")
-      .then(({ post }) => post({ kind: "text", body: `🎨 ${word} ${r.ok ? "✅" : "🙈"}` }))
-      .then(() => {
-        vibrate("done");
-        toast("💬", lang === "ar" ? "انرسلت للشات" : "Sent to chat");
-      })
-      .catch(() => setSent(false));
+  const [sending, setSending] = useState(false);
+  useEffect(() => { setSent(false); setSending(false); }, [round]);
+  const sendChat = async () => {
+    if (sent || sending) return;
+    setSending(true);
+    try {
+      const { post } = await import("@/lib/duo/store");
+      await post({ kind: "text", body: `🎨 ${word} ${r.ok ? "✅" : "🙈"}` });
+      setSent(true);
+      vibrate("done");
+      toast("💬", lang === "ar" ? "انرسلت للشات" : "Sent to chat");
+    } catch {
+      toast("⚠️", lang === "ar" ? "تعذر الإرسال" : "Could not send");
+    } finally {
+      setSending(false);
+    }
   };
   return (
     <div className="x-reveal" data-ok={r.ok || undefined}>
@@ -253,12 +278,12 @@ function Reveal({ us, g, setup, moves, round, onNext }: Rounds & { round: number
       <div className="x-pair">{([theirRole, myRole] as const).map((x) => <Bean key={x} role={x} face={r.ok ? "laugh" : "sad"} size={132} touch act={r.ok ? { key: `${g.id}-${round}`, do: ["party", "dance"] } : undefined} />)}</div>
       {s.phase === "paired" && (
         <div className="up-qchips" style={{ justifyContent: "center" }}>
-          <button type="button" className="st-chip-btn" data-paper disabled={sent} onClick={sendChat}>
-            {sent ? (lang === "ar" ? "انرسلت للشات ✓" : "Sent to chat ✓") : (lang === "ar" ? "أرسل للشات" : "Send to chat")}
+          <button type="button" className="st-chip-btn" data-paper disabled={sent || sending} onClick={() => void sendChat()}>
+            {sent ? (lang === "ar" ? "انرسلت للشات ✓" : "Sent to chat ✓") : sending ? (lang === "ar" ? "جاري الإرسال..." : "Sending...") : (lang === "ar" ? "أرسل للشات" : "Send to chat")}
           </button>
         </div>
       )}
-      <button data-paper className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={onNext}>{w("draw.next")}</button>
+      <button type="button" data-paper className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} onClick={onNext}>{w("draw.next")}</button>
     </div>
   );
 }

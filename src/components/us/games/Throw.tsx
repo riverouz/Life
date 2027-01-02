@@ -58,13 +58,13 @@ export function useThrow(us: Us, here: boolean) {
     fly(face, true, text);
   };
   const button = here ? (
-    <button className="u-round x-face" data-paper data-on={shows || undefined} aria-expanded={shows} aria-label={us.w("play.faces")} onClick={() => { vibrate("tick"); setOpen(!shows); }}><Icon name={shows ? "close" : "smile"} className="size-6" /></button>
+    <button type="button" className="u-round x-face" data-paper data-on={shows || undefined} aria-expanded={shows} aria-label={us.w("play.faces")} onClick={() => { vibrate("tick"); setOpen(!shows); }}><Icon name={shows ? "close" : "smile"} className="size-6" /></button>
   ) : null;
   const air = (
     <>
       {shows && (
         <div className="x-row u-live" role="group" aria-label={us.w("play.faces")} style={{ flexWrap: "wrap", justifyContent: "center" }}>
-          {FACES.map((f) => <button key={f} aria-label={f} data-role={us.myRole} onClick={(e) => send(f, e.timeStamp)}><Bean role={us.myRole} face={f} size={48} bust /></button>)}
+          {FACES.map((f) => <button key={f} type="button" data-paper aria-label={f} data-role={us.myRole} onClick={(e) => send(f, e.timeStamp)}><Bean role={us.myRole} face={f} size={48} bust /></button>)}
           <div className="up-qchips" style={{ width: "100%", justifyContent: "center", paddingTop: 4 }}>
             {TAUNTS.map((t) => <button key={t.id} type="button" data-paper onClick={(e) => send("wink", e.timeStamp, us.lang === "ar" ? t.ar : t.en)}>{us.lang === "ar" ? t.ar : t.en}</button>)}
           </div>

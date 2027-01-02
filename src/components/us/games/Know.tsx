@@ -23,8 +23,8 @@ export function Know({ us, close }: { us: Us; close: () => void }) {
   const { s, w, tryIt } = us;
   const [id, setId] = useState<string | null>(() => (s.quizzes.find((q) => !q.done_at) ?? s.quizzes.find((q) => q.done_at && !sawOpen(q.id)))?.id ?? null);
   const live = s.quizzes.find((q) => !q.done_at);
-  if (!id && live) setId(live.id);
-  const q = s.quizzes.find((x) => x.id === id);
+  const activeId = id ?? live?.id ?? null;
+  const q = s.quizzes.find((x) => x.id === activeId);
   useEffect(() => {
     setPlace("know");
     return () => setPlace(null);
@@ -47,7 +47,7 @@ export function Know({ us, close }: { us: Us; close: () => void }) {
         <div className="u-pad u-stack" style={{ marginBlock: "auto", justifyItems: "center", paddingBottom: 48 }}>
           <GameArt kind="know" size={168} />
           <p className="u-h2" style={{ textAlign: "center" }}>{w("know.rule")}</p>
-          <button data-paper className="u-btn" disabled={busy} onClick={() => void begin()}>{w("play.start")}</button>
+          <button type="button" data-paper className="u-btn" disabled={busy} onClick={() => void begin()}>{w("play.start")}</button>
         </div>
       ) : over ? <Answers us={us} q={q} again={() => void begin()} busy={busy} /> : q.mine ? <Wait us={us} q={q} /> : <Ask key={q.id} us={us} q={q} />}
     </Over>
@@ -110,7 +110,7 @@ function Ask({ us, q }: { us: Us; q: Quiz }) {
   return (
     <div className="kn" style={tones(us)}>
       <div className="kn-top">
-        <button data-paper className="kn-back" disabled={!taps.length || full} onClick={back} aria-label={w("back")}><Icon name="undo" className="size-6" /></button>
+        <button type="button" data-paper className="kn-back" disabled={!taps.length || full} onClick={back} aria-label={w("back")}><Icon name="undo" className="size-6" /></button>
         <span className="kn-dots" role="img" aria-label={`${n + 1} / ${ASKS}`}>{asks.map((_, i) => <i key={i} data-on={i < n || (i === n && guess !== undefined) || undefined} data-now={i === n || undefined} />)}</span>
         <span />
       </div>
@@ -119,14 +119,14 @@ function Ask({ us, q }: { us: Us; q: Quiz }) {
         <span className="kn-who" key={role} data-role={role}><Bean role={role} face={mine ? "look" : guess === undefined ? "wink" : "happy"} look={0} size={128} bust act={{ key: role, do: "hop" }} /><b className="u-h2">{mine ? w("know.you") : wt("know.them")}</b></span>
         <div className="kn-is">
           {a.is.map((_, i) => (
-            <button data-paper key={i} disabled={full && !held} aria-pressed={own === i || guess === i} data-own={own === i || undefined} data-guess={guess === i || undefined} data-next={role} onClick={() => pick(i)}>
+            <button type="button" data-paper key={i} disabled={full && !held} aria-pressed={own === i || guess === i} data-own={own === i || undefined} data-guess={guess === i || undefined} data-next={role} onClick={() => pick(i)}>
               <b>{answerText(a, i, lang)}</b>
               {(own === i || guess === i) && <span className="kn-sit">{own === i && <Bean role={myRole} face="happy" size={52} bust className="u-pop u-live" />}{guess === i && <Bean role={theirRole} face="wink" size={52} bust className="u-pop u-live" />}</span>}
             </button>
           ))}
         </div>
       </div>
-      {full && !held && <button data-paper className="u-btn" onClick={() => send(taps)}>{w("send")}</button>}
+      {full && !held && <button type="button" data-paper className="u-btn" onClick={() => send(taps)}>{w("send")}</button>}
     </div>
   );
 }
@@ -151,6 +151,7 @@ function Answers({ us, q, again, busy }: { us: Us; q: Quiz; again: () => void; b
   const iKnew = rightOnes(a, b), theyKnew = rightOnes(b, a);
   const [up, setUp] = useState(() => sawOpen(q.id));
   const [shared, setShared] = useState(false);
+  const [sharing, setSharing] = useState(false);
   useEffect(() => {
     markOpen(q.id);
     const id = setTimeout(() => { setUp(true); vibrate("done"); }, 500);
@@ -159,6 +160,22 @@ function Answers({ us, q, again, busy }: { us: Us; q: Quiz; again: () => void; b
   const won = q.winner === null ? null : q.winner === me?.seat ? myRole : theirRole;
   const [left, right] = dir === "rtl" ? [myRole, theirRole] : [theirRole, myRole];
   const face = (r: Role): Face => (won ? (r === won ? "laugh" : "grumpy") : "love");
+  const shareScore = async () => {
+    if (shared || sharing) return;
+    setSharing(true);
+    try {
+      const body = formatGameShareLine({ gameName: w("game.know"), lang, outcome: won === null ? "draw" : won === myRole ? "won" : "lost", mine: points(a, b), theirs: points(b, a) });
+      const { post } = await import("@/lib/duo/store");
+      await post({ kind: "text", body });
+      setShared(true);
+      vibrate("done");
+      toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
+    } catch {
+      toast("⚠️", lang === "ar" ? "تعذر الإرسال" : "Could not send");
+    } finally {
+      setSharing(false);
+    }
+  };
   return (
     <div className="kn-end">
       <h2 className="u-h u-pop u-live">{won === null ? w("know.level") : won === myRole ? w("know.won") : wt("know.lost")}</h2>
@@ -181,21 +198,11 @@ function Answers({ us, q, again, busy }: { us: Us; q: Quiz; again: () => void; b
       </ol>
       <div className="kn-foot">
         {us.s.phase === "paired" && (
-          <button type="button" className="st-chip-btn" data-paper disabled={shared} onClick={() => {
-            const body = formatGameShareLine({ gameName: w("game.know"), lang, outcome: won === null ? "draw" : won === myRole ? "won" : "lost", mine: points(a, b), theirs: points(b, a) });
-            setShared(true);
-            void import("@/lib/duo/store")
-              .then(({ post }) => post({ kind: "text", body }))
-              .then(() => {
-                vibrate("done");
-                toast("💬", lang === "ar" ? "انرسلت للشات" : "Shared to chat");
-              })
-              .catch(() => setShared(false));
-          }}>
-            {shared ? (lang === "ar" ? "انرسلت للشات ✓" : "Shared ✓") : (lang === "ar" ? "💬 شارك النتيجة" : "💬 Share score")}
+          <button type="button" className="st-chip-btn" data-paper disabled={shared || sharing} onClick={() => void shareScore()}>
+            {shared ? (lang === "ar" ? "انرسلت للشات ✓" : "Shared ✓") : sharing ? (lang === "ar" ? "جاري الإرسال..." : "Sending...") : (lang === "ar" ? "💬 شارك النتيجة" : "💬 Share score")}
           </button>
         )}
-        <button data-paper className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={busy} onClick={again}>{w("play.again")}</button>
+        <button type="button" data-paper className={`u-btn ${myRole === "bride" ? "u-btn-sun" : "u-btn-blue"}`} disabled={busy} onClick={again}>{w("play.again")}</button>
       </div>
     </div>
   );
