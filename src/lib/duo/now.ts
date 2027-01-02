@@ -48,6 +48,9 @@ export function homeOrder({ part, slept, plate, question, night }: Situation): C
 /** How long a bar is, from 0 to 1. Each number is measured against a good day of its own, or the bigger of the two when they pass it. */
 const GOOD: Record<string, number> = { steps: 8000, sleep: 480, water: 8, habits: 100, stand: 8, energy: 5, drinks: 5 };
 export function barOf(key: string, value: number, other: number, goal?: number): number {
-  const full = Math.max(goal || GOOD[key] || 1, value, other);
-  return Math.max(0, Math.min(1, value / full));
+  const v = Number.isFinite(value) && value > 0 ? value : 0;
+  const o = Number.isFinite(other) && other > 0 ? other : 0;
+  const g = typeof goal === "number" && Number.isFinite(goal) && goal > 0 ? goal : 0;
+  const full = Math.max(g || GOOD[key] || 1, v, o);
+  return Math.max(0, Math.min(1, v / full));
 }

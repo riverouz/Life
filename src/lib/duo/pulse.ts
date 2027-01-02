@@ -1,10 +1,11 @@
 export function buildPulsePattern(tapsMs: readonly number[]): number[] {
-  if (tapsMs.length < 2) return [120];
+  const clean = tapsMs.filter((t) => Number.isFinite(t));
+  if (clean.length < 2) return [120];
   const out: number[] = [];
-  for (let i = 0; i < tapsMs.length; i++) {
+  for (let i = 0; i < clean.length; i++) {
     out.push(90);
-    if (i < tapsMs.length - 1) {
-      out.push(Math.min(1200, Math.max(80, Math.round(tapsMs[i + 1] - tapsMs[i]))));
+    if (i < clean.length - 1) {
+      out.push(Math.min(1200, Math.max(80, Math.round(clean[i + 1] - clean[i]))));
     }
   }
   return out;

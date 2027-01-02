@@ -84,7 +84,8 @@ export const QUESTIONS: readonly Question[] = [
 export function questionFor(coupleId: string, day: string): Question {
   let seed = 7;
   for (const ch of coupleId) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) | 0;
-  const n = daysBetween("2026-12-01", day);
+  const rawN = daysBetween("2026-12-01", day);
+  const n = Number.isFinite(rawN) ? rawN : 0;
   const lap = Math.floor(n / QUESTIONS.length);
   return shuffled(QUESTIONS, seed + lap)[((n % QUESTIONS.length) + QUESTIONS.length) % QUESTIONS.length];
 }

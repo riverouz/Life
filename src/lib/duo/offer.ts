@@ -22,9 +22,16 @@ export function offerOf(i: { today: Day; days: Parameters<typeof lastWeek>[1]; d
   if (i.seen.includes(offerId(friday)) || i.duels.some((d) => !d.closed_at || d.starts >= friday)) return null;
   const last = [...i.duels].sort((a, b) => b.starts.localeCompare(a.starts))[0];
   // The closest race of last week is the one worth running, but not the same one twice in a row.
-  const known = METRICS.flatMap((metric) => { const was = lastWeek(metric, i.days, i.me, friday); return was ? [{ metric, was, gap: Math.abs(was.mine - was.theirs) / (was.mine + was.theirs) }] : []; }).sort((a, b) => a.gap - b.gap);
+  const known = METRICS.flatMap((metric) => {
+    const was = lastWeek(metric, i.days, i.me, friday);
+    if (!was) return [];
+    const sum = was.mine + was.theirs;
+    return [{ metric, was, gap: sum > 0 ? Math.abs(was.mine - was.theirs) / sum : 1 }];
+  }).sort((a, b) => a.gap - b.gap);
   const pick = known.find((x) => x.metric !== last?.metric) ?? known[0];
-  const turn = Math.floor(daysBetween("2026-01-02", friday) / 7) % STAKES.length;
+  const diff = daysBetween("2026-01-02", friday);
+  const rawTurn = Number.isFinite(diff) ? Math.floor(diff / 7) : 0;
+  const turn = ((rawTurn % STAKES.length) + STAKES.length) % STAKES.length;
   const stake = STAKES[turn] === last?.stake ? STAKES[(turn + 1) % STAKES.length] : STAKES[turn];
   return { friday, metric: pick?.metric ?? "steps", stake, was: pick?.was ?? null };
 }

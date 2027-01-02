@@ -59,12 +59,17 @@ export function lastRead(posts: readonly Post[], me: string | null, them: Pick<M
 /** The first message from them that came in after `from`. Null when nothing was read here before: then all of it is new. */
 export function firstNew(posts: readonly Post[], me: string | null, from: string): string | null {
   if (!from) return null;
-  return posts.find((p) => p.author !== null && p.author !== me && !p.gone_at && !EVENTS.has(p.kind) && at(p) > Date.parse(from))?.id ?? null;
+  const fromMs = Date.parse(from);
+  if (!Number.isFinite(fromMs)) return null;
+  return posts.find((p) => p.author !== null && p.author !== me && !p.gone_at && !EVENTS.has(p.kind) && at(p) > fromMs)?.id ?? null;
 }
 
 const DAY = 86_400_000;
 /** The server allows a day; a minute less here, so what this offers is never refused. */
-export const canEdit = (p: Post, me: string | null, now: number): boolean => p.kind === "text" && p.author === me && !p.gone_at && !p.meta.night && now - at(p) < DAY - 60_000;
+export const canEdit = (p: Post, me: string | null, now: number): boolean => {
+  const ts = at(p);
+  return p.kind === "text" && p.author === me && !p.gone_at && !p.meta.night && Number.isFinite(now) && Number.isFinite(ts) && now - ts < DAY - 60_000;
+};
 export const canKeep = (p: Post): boolean => !p.gone_at && !EVENTS.has(p.kind);
 
 const EMOJI = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}{2}|[#*0-9]\ufe0f?\u20e3)/u;

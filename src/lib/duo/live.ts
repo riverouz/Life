@@ -19,24 +19,28 @@ export function readPost(raw: Record<string, unknown>, from: string, now: number
   const { id, kind, body, reply } = raw;
   if (typeof id !== "string" || !ID.test(id) || typeof kind !== "string" || !KINDS.has(kind)) return null;
   if (kind === "text" && (typeof body !== "string" || !body || body.length > 2000)) return null;
-  return { id, author: from, kind: kind as Post["kind"], body: typeof body === "string" ? body : null, photo: null, meta: obj(raw.meta), reply_to: typeof reply === "string" && ID.test(reply) ? reply : null, created_at: new Date(now).toISOString(), gone_at: null, live: now };
+  const safeNow = Number.isFinite(now) ? now : Date.now();
+  return { id, author: from, kind: kind as Post["kind"], body: typeof body === "string" ? body : null, photo: null, meta: obj(raw.meta), reply_to: typeof reply === "string" && ID.test(reply) ? reply : null, created_at: new Date(safeNow).toISOString(), gone_at: null, live: safeNow };
 }
 
 /** The server's messages, with the ones it doesn't have yet behind them: mine on their way out, and theirs that ran ahead. */
 export function withLive(rows: Post[], here: readonly Post[], now: number): Post[] {
+  const safeNow = Number.isFinite(now) ? now : Date.now();
   const known = new Set(rows.map((r) => r.id));
-  return [...rows, ...here.filter((p) => !known.has(p.id) && (p.waiting || (p.live !== undefined && now - p.live < HOLD)))];
+  return [...rows, ...here.filter((p) => !known.has(p.id) && (p.waiting || (p.live !== undefined && safeNow - p.live < HOLD)))];
 }
 
 /** Their move, when it is the very next one of a game that is still on. */
 export function readMove(raw: Record<string, unknown>, from: string, games: readonly Game[], moves: readonly Move[], now: number): Move | null {
   const g = games.find((x) => x.id === raw.game), move = obj(raw.move);
-  if (!g || g.over_at || "sys" in move || !Object.keys(move).length || typeof raw.n !== "number") return null;
-  return raw.n === moves.filter((m) => m.game_id === g.id).length ? { game_id: g.id, n: raw.n, user_id: from, move, at: new Date(now).toISOString(), live: now } : null;
+  if (!g || g.over_at || "sys" in move || !Object.keys(move).length || typeof raw.n !== "number" || !Number.isInteger(raw.n)) return null;
+  const safeNow = Number.isFinite(now) ? now : Date.now();
+  return raw.n === moves.filter((m) => m.game_id === g.id).length ? { game_id: g.id, n: raw.n, user_id: from, move, at: new Date(safeNow).toISOString(), live: safeNow } : null;
 }
 export function movesWithLive(rows: Move[], here: readonly Move[], now: number): Move[] {
+  const safeNow = Number.isFinite(now) ? now : Date.now();
   const known = new Set(rows.map((m) => `${m.game_id} ${m.n}`));
-  const ahead = here.filter((m) => m.live !== undefined && now - m.live < HOLD && !known.has(`${m.game_id} ${m.n}`));
+  const ahead = here.filter((m) => m.live !== undefined && safeNow - m.live < HOLD && !known.has(`${m.game_id} ${m.n}`));
   return ahead.length ? [...ahead, ...rows] : rows;
 }
 

@@ -33,7 +33,8 @@ export const MISSIONS: readonly Mission[] = [
 
 /** The same one on both phones, and none twice until all have had their day. */
 export function missionFor(couple: string, day: Day): Mission {
-  const n = Math.floor(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
+  const parsed = Date.parse(`${day}T00:00:00Z`);
+  const n = Number.isFinite(parsed) ? Math.floor(parsed / 86_400_000) : 0;
   const round = Math.floor(n / MISSIONS.length);
   let h = 11;
   for (const c of couple) h = (h * 33 + c.charCodeAt(0)) >>> 0;
@@ -45,7 +46,8 @@ export function missionFor(couple: string, day: Day): Mission {
   const list = order(round);
   // The last one of one round never opens the next.
   if (order(round - 1).at(-1)!.id === list[0].id) [list[0], list[1]] = [list[1], list[0]];
-  return list[n % MISSIONS.length];
+  const idx = ((n % MISSIONS.length) + MISSIONS.length) % MISSIONS.length;
+  return list[idx];
 }
 export function missionState(m: Mission, s: State, day: Day, who: { user_id: string; seat: 0 | 1 } | undefined): boolean {
   if (!who) return false;

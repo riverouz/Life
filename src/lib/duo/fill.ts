@@ -15,7 +15,12 @@ export function toFill(goal: { title: string; unit: string | null }, days: Itera
   const kind = kindOf(goal.title, goal.unit);
   if (!kind) return 0;
   let all = 0;
-  for (const d of days) all += kind === "km" ? (d.km ?? (d.steps ?? 0) * KM) : kind === "steps" ? (d.steps ?? 0) : d.trained ? 1 : 0;
+  for (const d of days) {
+    const km = typeof d.km === "number" && Number.isFinite(d.km) && d.km > 0 ? d.km : null;
+    const steps = typeof d.steps === "number" && Number.isFinite(d.steps) && d.steps > 0 ? d.steps : 0;
+    all += kind === "km" ? (km ?? steps * KM) : kind === "steps" ? steps : d.trained ? 1 : 0;
+  }
+  const safeMine = Number.isFinite(mine) && mine > 0 ? mine : 0;
   // One line in the ledger holds a hundred thousand at most.
-  return Math.min(100_000, Math.max(0, Math.floor(all + 1e-6) - Math.max(0, mine)));
+  return Math.min(100_000, Math.max(0, Math.floor(all + 1e-6) - safeMine));
 }
