@@ -70,7 +70,8 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
   const [editingId, setEditingId] = useState<string | null>(null);
   const [rpe, setRpe] = useState<RpeLevel | null>(null);
   const [showPlates, setShowPlates] = useState(false);
-  const { lang, t } = useI18n();
+  const [saving, setSaving] = useState(false);
+  const { lang, dir, t } = useI18n();
   const { myRole } = useUs();
   const go = useRef<HTMLButtonElement>(null);
 
@@ -81,26 +82,48 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
   const plates = !cardio && weight >= 20 ? platesPerSide(weight) : null;
 
   const add = async () => {
+    if (saving) return;
+    setSaving(true);
     vibrate("confirm");
-    if (editingId) {
-      if (cardio) await updateSet(editingId, { minutes });
-      else await updateSet(editingId, { reps, weightKg: weight });
-      if (rpe) await setSetRpe(editingId, rpe);
-      setEditingId(null);
-      return;
-    }
-    if (cardio) await addSet(today, machine.id, { minutes });
-    else {
-      const created = await addSet(today, machine.id, { reps, weightKg: weight });
-      if (rpe && created?.id) await setSetRpe(created.id, rpe);
-      startRest();
-      // A personal best only counts once there's a past to beat.
-      if (best > 0 && weight > best) {
-        setNewBest(weight);
-        vibrate("done");
-        burst(go.current, myRole, 18);
+    try {
+      if (editingId) {
+        if (cardio) await updateSet(editingId, { minutes });
+        else await updateSet(editingId, { reps, weightKg: weight });
+        if (rpe) await setSetRpe(editingId, rpe);
+        setEditingId(null);
+        return;
       }
+      if (cardio) await addSet(today, machine.id, { minutes });
+      else {
+        const created = await addSet(today, machine.id, { reps, weightKg: weight });
+        if (rpe && created?.id) await setSetRpe(created.id, rpe);
+        startRest();
+        // A personal best only counts once there's a past to beat.
+        if (best > 0 && weight > best) {
+          setNewBest(weight);
+          vibrate("done");
+          burst(go.current, myRole, 18);
+        }
+      }
+    } finally {
+      setSaving(false);
     }
+  };
+
+  const RPE_KEYS = ["easy", "solid", "max"] as const;
+  const onRpeKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const idx = rpe ? RPE_KEYS.indexOf(rpe) : -1;
+    let next = idx;
+    if (e.key === "ArrowRight") next = idx < 0 ? 0 : (idx + (dir === "rtl" ? -1 : 1) + RPE_KEYS.length) % RPE_KEYS.length;
+    else if (e.key === "ArrowLeft") next = idx < 0 ? RPE_KEYS.length - 1 : (idx + (dir === "rtl" ? 1 : -1) + RPE_KEYS.length) % RPE_KEYS.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = RPE_KEYS.length - 1;
+    else return;
+    e.preventDefault();
+    vibrate("tick");
+    setRpe(RPE_KEYS[next]);
+    e.currentTarget.querySelectorAll<HTMLButtonElement>("button")[next]?.focus();
   };
 
   const beginEdit = (s: WorkoutSet) => {
@@ -139,6 +162,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
           <p className="flex-1 text-[0.9375rem] font-semibold">{t(start.hint.key, start.hint.vars)}</p>
           {(start.hint.weightKg != null || start.hint.minutes != null) && (
             <button
+              type="button"
               data-paper
               onClick={() => {
                 if (start.hint!.weightKg != null) setWeight(start.hint!.weightKg);
@@ -197,15 +221,15 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
               </p>
             </div>
           )}
-          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={lang === "ar" ? "الجهد" : "Effort"}>
-            {(["easy", "solid", "max"] as const).map((k) => (
+          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={lang === "ar" ? "الجهد" : "Effort"} onKeyDown={onRpeKeyDown}>
+            {RPE_KEYS.map((k) => (
               <button key={k} type="button" data-paper aria-pressed={rpe === k} onClick={() => { vibrate("tick"); setRpe((x) => (x === k ? null : k)); }} className={`press min-h-10 rounded-xl text-sm font-bold ${rpe === k ? "bg-accent text-accent-ink" : "bg-sunken text-ink-2"}`}>{RPE_LABEL[k][lang]}</button>
             ))}
           </div>
         </>
       )}
 
-      <Button ref={go} onClick={add} className="w-full">
+      <Button ref={go} disabled={saving} onClick={() => void add()} className="w-full">
         <Icon name="plus" />{" "}
         {editingId
           ? t("work.saveFix")
@@ -241,6 +265,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
                     {lv && <span className="st-rpe-badge" data-rpe={lv}>{RPE_LABEL[lv][lang]}</span>}
                   </button>
                   <button
+                    type="button"
                     data-paper
                     onClick={() => {
                       if (editingId === s.id) setEditingId(null);
@@ -271,7 +296,7 @@ function SetForm({ machine, sets, today, onEdit }: { machine: Machine; sets: Wor
 /** Tiny single-series trend: top weight (or minutes) per session, last value labelled. */
 function Progress({ sessions, cardio }: { sessions: { day: Day; sets: WorkoutSet[] }[]; cardio: boolean }) {
   const vals = sessions.map((s) => (cardio ? s.sets.reduce((t, x) => t + (x.minutes ?? 0), 0) : topWeight(s.sets)));
-  if (vals.every((v) => v === 0)) return null;
+  if (vals.length < 2 || vals.every((v) => v === 0)) return null;
   return <ProgressChart vals={vals} cardio={cardio} />;
 }
 
@@ -281,7 +306,8 @@ function ProgressChart({ vals, cardio }: { vals: number[]; cardio: boolean }) {
   const H = 56;
   const lo = Math.min(...vals);
   const hi = Math.max(...vals);
-  const x = (i: number) => 8 + (i / (vals.length - 1)) * (W - 64);
+  const span = Math.max(1, vals.length - 1);
+  const x = (i: number) => 8 + (i / span) * (W - 64);
   const y = (v: number) => 8 + (hi === lo ? (H - 16) / 2 : ((hi - v) / (hi - lo)) * (H - 16));
   const last = vals.length - 1;
   return (

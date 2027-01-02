@@ -37,6 +37,7 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
   const [machineSheet, setMachineSheet] = useState<MachineSheetState>(null);
   // First-time setup stays open while you tap every machine you own.
   const [settingUp, setSettingUp] = useState(false);
+  const [repeating, setRepeating] = useState(false);
 
   if (!today || !machines || !sets) {
     return (
@@ -126,19 +127,23 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
         <div className="mt-4 flex items-center gap-2">
           <span className="text-sm text-ink-2">{t("work.aim")}</span>
           <button
+            type="button"
             data-paper
+            disabled={goal <= 1}
             aria-label={t("work.fewer")}
             onClick={() => updateSettings({ workoutGoalDays: Math.max(1, goal - 1) })}
-            className="press grid size-11 place-items-center rounded-xl bg-sunken text-lg font-bold"
+            className="press grid size-11 place-items-center rounded-xl bg-sunken text-lg font-bold disabled:opacity-40"
           >
             −
           </button>
           <span className="tabular min-w-6 text-center text-lg font-bold">{goal}</span>
           <button
+            type="button"
             data-paper
+            disabled={goal >= 7}
             aria-label={t("work.more")}
             onClick={() => updateSettings({ workoutGoalDays: Math.min(7, goal + 1) })}
-            className="press grid size-11 place-items-center rounded-xl bg-sunken text-lg font-bold"
+            className="press grid size-11 place-items-center rounded-xl bg-sunken text-lg font-bold disabled:opacity-40"
           >
             +
           </button>
@@ -158,13 +163,18 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
           </p>
           <Button
             data-paper
+            disabled={repeating}
             onClick={() => {
-              void repeatSession(today, previousSets, liveIds).then((ids) => {
-                if (!ids.length) return;
-                offerUndo(t("work.again"), async () => {
-                  for (const id of ids) await deleteSet(id);
-                });
-              });
+              if (repeating) return;
+              setRepeating(true);
+              void repeatSession(today, previousSets, liveIds)
+                .then((ids) => {
+                  if (!ids.length) return;
+                  offerUndo(t("work.again"), async () => {
+                    for (const id of ids) await deleteSet(id);
+                  });
+                })
+                .finally(() => setRepeating(false));
             }}
             className="w-full"
           >
@@ -217,7 +227,21 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
           </div>
           {!logging && (
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const ids = todayMachines.length ? todayMachines : active.map((m) => m.id); if (routineName.trim() && ids.length) { void saveRoutine(routineName, ids); setRoutineName(""); } }}>
-              <input value={routineName} maxLength={32} placeholder={lang === "ar" ? "حفظ كروتين (مثلاً: صدر)" : "Save routine (e.g. Push)"} onChange={(e) => setRoutineName(e.target.value)} className="min-h-10 flex-1 rounded-xl bg-sunken px-3 text-sm" />
+              <input
+                value={routineName}
+                maxLength={32}
+                dir="auto"
+                placeholder={lang === "ar" ? "حفظ كروتين (مثلاً: صدر)" : "Save routine (e.g. Push)"}
+                onChange={(e) => setRoutineName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape" && routineName.length > 0) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setRoutineName("");
+                  }
+                }}
+                className="min-h-10 flex-1 rounded-xl bg-sunken px-3 text-sm"
+              />
               <Button variant="soft" type="submit" disabled={!routineName.trim()}>{lang === "ar" ? "حفظ" : "Save"}</Button>
             </form>
           )}
@@ -233,7 +257,7 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
             </p>
             <MachineSuggestions existing={machines} onAdded={() => setSettingUp(true)} />
             <div className="mt-3 flex items-center justify-between">
-              <button onClick={() => setMachineSheet({ mode: "add" })} className="min-h-11 font-semibold text-accent">
+              <button type="button" onClick={() => setMachineSheet({ mode: "add" })} className="min-h-11 font-semibold text-accent">
                 {t("work.else")}
               </button>
               {active.length > 0 && (
@@ -250,6 +274,7 @@ export function WorkoutScreen({ embedded = false, logging = false }: { embedded?
             ))}
             <li>
               <button
+                type="button"
                 data-paper
                 onClick={() => setMachineSheet({ mode: "add" })}
                 className="i-new"
@@ -351,7 +376,7 @@ function MachineTile({ machine, sets, today, onOpen }: { machine: Machine; sets:
   const record = machine.kind === "strength" && isRecordToday(sessions, today);
   return (
     <li>
-      <button onClick={onOpen} data-done={todays ? "" : undefined}>
+      <button type="button" data-paper onClick={onOpen} data-done={todays ? "" : undefined}>
         <Kit emoji={machine.emoji} />
         {record ? <span className="i-best" role="img" aria-label={t("gym.pr")}><Icon name="trophy" className="size-5" /></span> : todays && <span className="i-tick" aria-hidden><Icon name="check" className="size-5" /></span>}
         <b><bdi>{displayName(machine.name, lang)}</bdi></b>
